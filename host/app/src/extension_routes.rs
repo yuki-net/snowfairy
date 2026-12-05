@@ -162,7 +162,7 @@ impl crate::HostInner {
 
     /// Workspace の権威から root と workspace_id を付け、Client の値を上書きする。
     /// Workspace を解決できない、または payload が object でない場合は拡張へ渡さない。
-    fn workspace_dispatch_request(
+    pub(crate) fn workspace_dispatch_request(
         &self,
         request: &protocol_wire::HostExtensionDispatchRequest,
         workspace: &protocol_wire::WorkspaceId,

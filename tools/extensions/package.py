@@ -54,27 +54,43 @@ def validate_manifest(metadata: object) -> None:
             seen.add((identifier, version))
 
 
+def _valid_operation(value: object) -> bool:
+    """操作名は拡張が自由に決める。記号と長さだけを制限する（Host の parser と同じ規則）。"""
+    return (isinstance(value, str) and 0 < len(value) <= 128
+            and all(character.isascii() and (character.isalnum() or character in ".-_")
+                    for character in value))
+
+
+def _valid_capability(value: object) -> bool:
+    return isinstance(value, str) and bool(value)
+
+
 def validate_dispatch(dispatch: object) -> None:
-    """dispatch 宣言を検証する。Host はこの宣言だけを読んで能力と resource を決める。"""
+    """dispatch 宣言を検証する。Host はこの宣言だけを読んで能力と resource を決める。
+
+    受理条件は `host/extensions-entry/src/package/manifest.rs` の parser と揃える。
+    ここで通して Host が拒否すると、配布物を作れても導入できない。
+    """
     allowed = {"operations", "payload_capabilities", "default", "resource_fields", "manage_operations"}
     if not isinstance(dispatch, dict) or not set(dispatch) <= allowed:
         raise ValueError("dispatch が不正です")
     operations = dispatch.get("operations", {})
     if (not isinstance(operations, dict) or len(operations) > 128
-            or any(not isinstance(key, str) or not isinstance(value, str)
+            or any(not _valid_operation(key) or not _valid_capability(value)
                    for key, value in operations.items())):
         raise ValueError("dispatch.operations が不正です")
     resources = dispatch.get("resource_fields", {})
     if (not isinstance(resources, dict) or len(resources) > 64
-            or any(not isinstance(key, str) or not isinstance(value, str)
+            or any(not _valid_operation(key) or not isinstance(value, str)
+                   or not 0 < len(value) <= 64
                    for key, value in resources.items())):
         raise ValueError("dispatch.resource_fields が不正です")
     manage = dispatch.get("manage_operations", [])
     if (not isinstance(manage, list) or len(manage) > 128
-            or any(not isinstance(name, str) for name in manage)
+            or any(not _valid_operation(name) for name in manage)
             or len(set(manage)) != len(manage)):
         raise ValueError("dispatch.manage_operations が不正です")
-    if "default" in dispatch and not isinstance(dispatch["default"], str):
+    if "default" in dispatch and not _valid_capability(dispatch["default"]):
         raise ValueError("dispatch.default が不正です")
     rules = dispatch.get("payload_capabilities", [])
     if not isinstance(rules, list) or len(rules) > 64:
@@ -82,12 +98,13 @@ def validate_dispatch(dispatch: object) -> None:
     for rule in rules:
         if (not isinstance(rule, dict)
                 or set(rule) != {"operation", "pointer", "values", "capability"}
-                or not isinstance(rule["operation"], str)
+                or not _valid_operation(rule["operation"])
                 or not isinstance(rule["pointer"], str)
                 or not rule["pointer"].startswith("/")
-                or not isinstance(rule["capability"], str)
+                or not 0 < len(rule["pointer"]) <= 128
+                or not _valid_capability(rule["capability"])
                 or not isinstance(rule["values"], list)
-                or not rule["values"]
+                or not 0 < len(rule["values"]) <= 32
                 or any(not isinstance(value, str) for value in rule["values"])):
             raise ValueError("dispatch.payload_capabilities が不正です")
 

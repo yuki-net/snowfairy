@@ -280,6 +280,19 @@ impl BackendHost {
         self.inner.extensions.required_capability(request)
     }
 
+    /// 実行時と同じ形（`workspace_id` / `root` を Host が補う）へ整えた dispatch 要求。
+    ///
+    /// Session の認可・package の承認・実行で同じ要求を使う。payload の条件付き能力は
+    /// この正規化後の値で判定するため、呼び出し元が workspace を偽装して認可を
+    /// すり抜けることはできない。
+    pub(crate) fn normalize_dispatch_request(
+        &self,
+        request: &protocol_wire::HostExtensionDispatchRequest,
+        workspace: &WorkspaceId,
+    ) -> Result<protocol_wire::HostExtensionDispatchRequest, String> {
+        self.inner.workspace_dispatch_request(request, workspace)
+    }
+
     /// 絶対 path を返す操作か。package の宣言だけを見る。
     pub(crate) fn requires_manage(&self, id: &str, operation: &str) -> Result<bool, String> {
         self.inner.extensions.requires_manage(id, operation)

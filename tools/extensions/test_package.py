@@ -240,6 +240,38 @@ class PackageTests(unittest.TestCase):
             signature = base64.b64decode(manifest.pop("signature"))
             self.assertTrue(ed25519.verify(ed25519.public_key(seed), canonical_bytes(manifest), signature))
 
+    def test_dispatch_rejects_what_the_host_parser_rejects(self):
+        bad_dispatches = [
+            {"default": ""},
+            {"operations": {"bad op": "workspace.git.read"}},
+            {"operations": {"git.v1.status": ""}},
+            {"resource_fields": {"git.v1.discard_worktree": "x" * 65}},
+            {"payload_capabilities": [{
+                "operation": "git.v1.action",
+                "pointer": "request/action",
+                "values": ["diff"],
+                "capability": "workspace.git.read",
+            }]},
+            {"payload_capabilities": [{
+                "operation": "git.v1.action",
+                "pointer": "/request/action/action",
+                "values": [],
+                "capability": "workspace.git.read",
+            }]},
+            {"payload_capabilities": [{
+                "operation": "git.v1.action",
+                "pointer": "/request/action/action",
+                "values": ["diff"],
+                "capability": "",
+            }]},
+            {"manage_operations": ["bad op"]},
+        ]
+        for dispatch in bad_dispatches:
+            self.metadata["dispatch"] = dispatch
+            self.write_metadata()
+            with self.assertRaises(ValueError, msg=str(dispatch)):
+                package(self.root, self.root / "out.snowfairy", seed=None, key_id=None)
+
     def test_manage_operations_must_be_a_unique_array(self):
         for bad in ("git.v1.worktree", ["git.v1.worktree", "git.v1.worktree"], [1]):
             self.metadata["dispatch"] = {"manage_operations": bad}

@@ -217,6 +217,14 @@ impl RemoteRequestHandler for HostRemoteHandler {
                         }
                     }
                     RequestBody::HostExtensionDispatch(request) => {
+                        // payload の `workspace_id` / `root` は Host が補う。認可と実行で
+                        // 同じ要求を使わないと、呼び出し元が送った値で能力判定だけを
+                        // 通し、実際には別 Workspace を操作できてしまう。
+                        let request =
+                            match host.normalize_dispatch_request(&request, grant.workspace_id()) {
+                                Ok(request) => request,
+                                Err(message) => return web_error(public_dispatch_error(&message)),
+                            };
                         // 拡張 package の能力承認に加え、呼び出し元 Session がその能力を
                         // 持つことを要求する。read 無しの Session に status、write 無しの
                         // Session に変更操作を許さない（イベント redaction と同じ境界）。
