@@ -96,13 +96,21 @@ impl SettingDefinition {
 pub struct SettingCategory {
     pub id: &'static str,
     pub label: &'static str,
+    /// 設定ナビのアイコン名。UI が自前のアイコンカタログで解決する。
+    pub icon: &'static str,
+    /// この項目の直前に区切り線を引く。
+    pub separator_before: bool,
+    /// 中間層を挟まず、この項目の直下へ並べるページ。
+    pub pages: &'static [&'static str],
     pub groups: &'static [SettingGroup],
 }
 
-/// 分類の下に置く中間層。ページの並び順をまとめるだけで、表示名も設定も持たない。
+/// 分類の下に置く中間層。折りたためる子として表示し、設定は持たない。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SettingGroup {
     pub id: &'static str,
+    pub label: &'static str,
+    pub icon: &'static str,
     pub pages: &'static [&'static str],
 }
 
@@ -261,8 +269,21 @@ impl DefinitionCatalog {
             {
                 return Err(format!("分類IDが重複しています: {}", category.id));
             }
-            if category.groups.is_empty() {
+            if category.pages.is_empty() && category.groups.is_empty() {
                 return Err(format!("分類にページがありません: {}", category.id));
+            }
+            for id in category.pages {
+                let direct = self
+                    .pages
+                    .iter()
+                    .find(|page| page.id == *id)
+                    .is_some_and(|page| page.category == Some(category.id) && page.group.is_none());
+                if !direct {
+                    return Err(format!(
+                        "分類直下のページが一致しません: {} -> {}",
+                        category.id, id
+                    ));
+                }
             }
         }
         for group in self.categories.iter().flat_map(|c| c.groups.iter()) {
@@ -287,12 +308,21 @@ impl DefinitionCatalog {
                         return Err(format!("ページが分類ツリーに属していません: {}", page.id));
                     }
                 }
+                (Some(category_id), None) => {
+                    let owned = self.categories.iter().any(|category| {
+                        category.id == category_id && category.pages.contains(&page.id)
+                    });
+                    if !owned {
+                        return Err(format!("ページが分類直下に属していません: {}", page.id));
+                    }
+                }
                 (None, None) => {
                     if self.categories.iter().any(|category| {
-                        category
-                            .groups
-                            .iter()
-                            .any(|group| group.pages.contains(&page.id))
+                        category.pages.contains(&page.id)
+                            || category
+                                .groups
+                                .iter()
+                                .any(|group| group.pages.contains(&page.id))
                     }) {
                         return Err(format!(
                             "分類を持たないページが分類ツリーに含まれています: {}",

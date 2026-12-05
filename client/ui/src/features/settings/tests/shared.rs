@@ -81,9 +81,15 @@ fn settings_navigation_renders_only_leaf_pages(cx: &mut gpui::TestAppContext) {
     let leaf = catalog
         .categories()
         .iter()
-        .flat_map(|category| category.groups.iter())
-        .flat_map(|group| group.pages.iter())
-        .count()
+        .map(|category| {
+            category.pages.len()
+                + category
+                    .groups
+                    .iter()
+                    .map(|group| group.pages.len())
+                    .sum::<usize>()
+        })
+        .sum::<usize>()
         + catalog.appended_pages().count();
     assert_eq!(leaf, catalog.pages().len());
     assert!(catalog.first_page().is_some());

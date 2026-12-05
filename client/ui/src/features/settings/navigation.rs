@@ -39,6 +39,14 @@ impl SettingsFeature {
         let mut pages = Vec::new();
         let catalog = protocol_types::settings::catalog();
         for category in catalog.categories() {
+            for id in category.pages {
+                if let Some(page) = catalog
+                    .page(id)
+                    .filter(|page| self.page_available(page) && self.page_matches_search(page))
+                {
+                    pages.push(page.id);
+                }
+            }
             for group in category.groups {
                 for id in group.pages {
                     if let Some(page) = catalog
@@ -126,10 +134,16 @@ impl SettingsFeature {
                     .find(|category| category.id == id)
             })
         });
+        let group = page.and_then(|page| {
+            page.group.and_then(|id| {
+                category.and_then(|category| category.groups.iter().find(|group| group.id == id))
+            })
+        });
         let mut fields = vec![
             category
                 .map(|value| self.t(value.label))
                 .unwrap_or_default(),
+            group.map(|value| self.t(value.label)).unwrap_or_default(),
             page.map(|value| self.t(value.label)).unwrap_or_default(),
             definition.key.as_str().to_owned(),
             self.t(definition.label),
@@ -152,10 +166,14 @@ impl SettingsFeature {
                 .iter()
                 .find(|category| category.id == id)
         });
+        let group = page.group.and_then(|id| {
+            category.and_then(|category| category.groups.iter().find(|group| group.id == id))
+        });
         self.matches_search(&[
             category
                 .map(|value| self.t(value.label))
                 .unwrap_or_default(),
+            group.map(|value| self.t(value.label)).unwrap_or_default(),
             self.t(page.label),
             page.description.map(|key| self.t(key)).unwrap_or_default(),
         ])
@@ -240,7 +258,7 @@ impl SettingsFeature {
             )
     }
 
-    /// 分類と中間層は分類専用の行として並べ、ページだけを選べるようにする。
+    /// 分類はトップレベル、中間層は子、ページは葉として並べる。区切り線は子ではなく次の項目が持つ。
     fn render_nav(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let catalog = protocol_types::settings::catalog();
         let visible = self.visible_pages();
@@ -252,41 +270,75 @@ impl SettingsFeature {
             .flex()
             .flex_col()
             .gap_1()
-            .children(
-                catalog
-                    .categories()
+            .children(catalog.categories().iter().filter_map(|category| {
+                let any_direct = category.pages.iter().any(|id| visible.contains(id));
+                let any_group = category
+                    .groups
                     .iter()
-                    .filter(|category| {
-                        category
-                            .groups
-                            .iter()
-                            .any(|group| group.pages.iter().any(|id| visible.contains(id)))
-                    })
-                    .map(|category| {
-                        div()
-                            .flex()
-                            .flex_col()
-                            .child(
+                    .any(|group| group.pages.iter().any(|id| visible.contains(id)));
+                if !any_direct && !any_group {
+                    return None;
+                }
+                Some(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .when(category.separator_before, |el| {
+                            el.child(
                                 div()
-                                    .px_3()
-                                    .pt_3()
-                                    .pb_1()
-                                    .text_size(px(11.0))
-                                    .font_weight(gpui::FontWeight::SEMIBOLD)
-                                    .text_color(theme::colors(cx).text_tertiary)
-                                    .child(self.t(category.label)),
+                                    .mx_3()
+                                    .my_2()
+                                    .h(px(1.0))
+                                    .bg(theme::colors(cx).border_default),
                             )
-                            .children(
-                                category
-                                    .groups
-                                    .iter()
-                                    .flat_map(|group| group.pages.iter())
-                                    .filter_map(|id| catalog.page(id))
-                                    .filter(|page| visible.contains(&page.id))
-                                    .map(|page| self.render_nav_page(page, cx)),
+                        })
+                        .child(
+                            div()
+                                .px_3()
+                                .pt_3()
+                                .pb_1()
+                                .text_size(px(11.0))
+                                .font_weight(gpui::FontWeight::SEMIBOLD)
+                                .text_color(theme::colors(cx).text_tertiary)
+                                .child(self.t(category.label)),
+                        )
+                        .children(
+                            category
+                                .pages
+                                .iter()
+                                .filter_map(|id| catalog.page(id))
+                                .filter(|page| visible.contains(&page.id))
+                                .map(|page| self.render_nav_page(page, cx)),
+                        )
+                        .children(category.groups.iter().filter_map(|group| {
+                            if !group.pages.iter().any(|id| visible.contains(id)) {
+                                return None;
+                            }
+                            Some(
+                                div()
+                                    .flex()
+                                    .flex_col()
+                                    .child(
+                                        div()
+                                            .px_3()
+                                            .pt_2()
+                                            .pb_1()
+                                            .text_size(px(11.0))
+                                            .text_color(theme::colors(cx).text_tertiary)
+                                            .child(self.t(group.label)),
+                                    )
+                                    .children(
+                                        group
+                                            .pages
+                                            .iter()
+                                            .filter_map(|id| catalog.page(id))
+                                            .filter(|page| visible.contains(&page.id))
+                                            .map(|page| self.render_nav_page(page, cx)),
+                                    ),
                             )
-                    }),
-            )
+                        })),
+                )
+            }))
             .children(
                 catalog
                     .appended_pages()

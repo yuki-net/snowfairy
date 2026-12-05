@@ -23,9 +23,14 @@ fn every_page_is_reachable_from_the_navigation_or_declared_as_appended() {
     let mut reachable = catalog
         .categories()
         .iter()
-        .flat_map(|category| category.groups.iter())
-        .flat_map(|group| group.pages.iter())
-        .copied()
+        .flat_map(|category| {
+            category.pages.iter().copied().chain(
+                category
+                    .groups
+                    .iter()
+                    .flat_map(|group| group.pages.iter().copied()),
+            )
+        })
         .chain(catalog.appended_pages().map(|page| page.id))
         .collect::<Vec<_>>();
     reachable.sort_unstable();
@@ -113,7 +118,7 @@ fn default_terminal_profile_is_a_project_overridable_choice() {
     assert_eq!(definition.page, "terminal.startup");
     assert_eq!(
         catalog().page("terminal.startup").map(|page| page.category),
-        Some(Some("terminal"))
+        Some(Some("editor"))
     );
 }
 
@@ -171,10 +176,7 @@ fn connection_page_is_a_feature_leaf_with_only_the_page_url_setting() {
         page.content,
         SettingPageContent::Feature(FeaturePage::WebConnection)
     );
-    assert_eq!(
-        (page.category, page.group),
-        (Some("connection"), Some("connection.local"))
-    );
+    assert_eq!((page.category, page.group), (Some("connection"), None));
     assert_eq!(
         catalog
             .settings_of(CONNECTION_WEB_PAGE)
@@ -190,9 +192,8 @@ fn connection_page_is_a_feature_leaf_with_only_the_page_url_setting() {
         catalog
             .categories()
             .iter()
-            .flat_map(|category| category.groups.iter())
-            .any(|group| group.pages.contains(&CONNECTION_WEB_PAGE)),
-        "接続ページは分類ツリーの葉として並ぶ"
+            .any(|category| category.pages.contains(&CONNECTION_WEB_PAGE)),
+        "接続ページは分類直下の葉として並ぶ"
     );
 }
 
@@ -217,7 +218,7 @@ fn feature_pages_declare_their_availability_and_open_action() {
         }
     );
     assert_eq!(web.on_open, Some(PageAction::RefreshWeb));
-    assert_eq!(web.category, None);
+    assert_eq!(web.category, Some("connection"));
     assert_eq!(web.group, None);
 }
 
