@@ -80,17 +80,11 @@ fn run() -> Result<(), Error> {
         AuthConfig::new(
             PairingLifetime::new(3600)?,
             CredentialLifetime::new(CREDENTIAL_LIFETIME_SECONDS)?,
-        )
-        .with_auto_approve_oidc_devices(auto_approve_oidc_devices()),
+        ),
         AuthPolicy::new(host_app::supported_capabilities()),
     );
     auth.set_workspace_resolver(Arc::new(host.clone()));
     let auth = Arc::new(Mutex::new(auth));
-    if let Some(oidc) = host_app::oidc_from_env()? {
-        auth.lock()
-            .map_err(|_| "authentication unavailable")?
-            .enable_oidc(oidc.verifier, oidc.client);
-    }
     let mut credential_store = match &credentials_path {
         Some(path) => match CredentialStore::open(path) {
             Ok(store) => {
@@ -158,21 +152,18 @@ fn run() -> Result<(), Error> {
                 .lock()
                 .map_err(|_| "authentication unavailable")?
                 .begin_pairing(workspace.clone())?;
-            let invitation = host_app::HostInvitation {
-                version: 1,
-                address,
-                server_name: "snowfairy-host".to_owned(),
-                certificate: identity.certificate.as_ref().to_vec(),
-                workspace_id: workspace.as_str().to_owned(),
-                name: options
-                    .workspace
-                    .file_name()
-                    .unwrap_or_default()
-                    .to_string_lossy()
-                    .into_owned(),
-                host_name: host_platform::host_name().to_owned(),
-                token: token.secret_bytes().to_vec(),
-            };
+            let invitation = host_app::InvitationMaterial::new(identity.certificate.as_ref())
+                .invitation(
+                    address,
+                    workspace.as_str(),
+                    options
+                        .workspace
+                        .file_name()
+                        .unwrap_or_default()
+                        .to_string_lossy()
+                        .into_owned(),
+                    token.secret_bytes().to_vec(),
+                );
             host_app::write_invitation_replacing(path, &invitation)?;
             println!("invitation={}", path.display());
         }
@@ -219,9 +210,4 @@ fn run() -> Result<(), Error> {
         }
         Ok::<_, Error>(())
     })
-}
-
-fn auto_approve_oidc_devices() -> bool {
-    std::env::var("SNOWFAIRY_AUTO_APPROVE_OIDC_DEVICES")
-        .is_ok_and(|value| value == "1" || value.eq_ignore_ascii_case("true"))
 }

@@ -42,10 +42,7 @@ pub fn run_managed_host(root: &Path, directory: &Path) -> Result<(), Error> {
             // Local所有者の鍵はOSユーザーとこのHostの寿命に紐付く。
             // Remoteへ配布する招待・credentialの期限とは分ける。
             CredentialLifetime::new(u64::MAX)?,
-        )
-        // managed Host は OS ユーザーが所有するローカル実行環境なので、
-        // 初回の OIDC Device を所有者承認なしで許可する。
-        .with_auto_approve_oidc_devices(true),
+        ),
         AuthPolicy::new(owner_capabilities.clone()),
     );
     let credential_store =
@@ -54,17 +51,6 @@ pub fn run_managed_host(root: &Path, directory: &Path) -> Result<(), Error> {
     auth.import_devices(credential_store.load_devices()?);
     auth.set_workspace_resolver(Arc::new(host.clone()));
     auth.enable();
-    match crate::oidc_from_env() {
-        Ok(Some(oidc)) => auth.enable_oidc(oidc.verifier, oidc.client),
-        Ok(None) => {}
-        Err(error) => {
-            eprintln!("OIDC設定エラー: {error}");
-            let mut stdout = io::stdout().lock();
-            writeln!(stdout, "error: OIDC設定エラー: {error}")?;
-            stdout.flush()?;
-            return Err(format!("OIDC設定エラー: {error}").into());
-        }
-    }
     let mut random = [0u8; 16];
     getrandom::fill(&mut random)?;
     let client = format!(
@@ -88,21 +74,30 @@ pub fn run_managed_host(root: &Path, directory: &Path) -> Result<(), Error> {
         .build()?
         .block_on(async {
             let limits = RemoteLimits::default();
-            let handler =
-                Arc::new(crate::HostRemoteHandler::new(host.clone()).with_auth(auth.clone()));
+            // 案内先は待受開始後に確定するため、材料を先に作り bind 後に埋める。
+            let invitation = Arc::new(crate::InvitationMaterial::new(
+                identity.certificate.as_ref(),
+            ));
+            let handler = Arc::new(
+                crate::HostRemoteHandler::new(host.clone())
+                    .with_auth(auth.clone())
+                    .with_invitation(invitation.clone()),
+            );
             // Web も loopback の同じ port を TCP で待ち受ける。loopback 以外へ公開する
             // 場合は Host を独立起動し、`--listen` で待受アドレスを指定する。
             let servers =
                 RemoteServers::bind("127.0.0.1:0".parse()?, tls, auth.clone(), handler, limits)
                     .await?;
+            let address = servers.listening_address()?;
+            invitation.set_address(address);
             let record = Record {
                 version: 1,
                 key: LOCAL_KEY.to_owned(),
                 pid: std::process::id(),
                 started_at: process_started_at(std::process::id()).ok().flatten(),
                 managed_lease: true,
-                address: servers.listening_address()?,
-                server_name: "snowfairy-host".to_owned(),
+                address,
+                server_name: invitation.server_name().to_owned(),
                 label: root
                     .file_name()
                     .unwrap_or_default()
@@ -114,7 +109,6 @@ pub fn run_managed_host(root: &Path, directory: &Path) -> Result<(), Error> {
                 client,
                 credential: Some(credential.id().as_str().to_owned()),
                 secret: Some(credential.secret_bytes().to_vec()),
-                id_token: None,
             };
             serde_json::to_writer(io::stdout().lock(), &record)?;
             println!();
