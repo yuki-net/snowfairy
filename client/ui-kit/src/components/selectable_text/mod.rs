@@ -6,10 +6,11 @@
 use std::{cell::RefCell, ops::Range, rc::Rc};
 
 use gpui::{
-    App, AvailableSpace, Bounds, Context, CursorStyle, Element, ElementId, FocusHandle, Focusable,
-    GlobalElementId, InspectorElementId, IntoElement, KeyDownEvent, LayoutId, MouseButton,
-    MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, Render, SharedString, Size, Style,
-    TextAlign, TextRun, Window, WrappedLine, div, fill, point, prelude::*,
+    App, AvailableSpace, Bounds, Context, CursorStyle, DispatchPhase, Element, ElementId, Entity,
+    FocusHandle, Focusable, GlobalElementId, InspectorElementId, IntoElement, KeyDownEvent,
+    LayoutId, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, Render,
+    SharedString, Size, Style, TextAlign, TextRun, TextStyle, Window, WrappedLine, div, fill,
+    point, prelude::*, px,
 };
 
 use crate::theme;
@@ -25,6 +26,8 @@ struct ShapedText {
     lines: Vec<WrappedLine>,
     line_height: Pixels,
     wrap_width: Option<Pixels>,
+    /// 測定時のテキストスタイル。同じ幅でもサイズや太さが変われば測り直す。
+    text_style: TextStyle,
     size: Size<Pixels>,
     bounds: Option<Bounds<Pixels>>,
 }
@@ -134,9 +137,10 @@ impl SelectableText {
         cx.notify();
     }
 
-    fn mouse_move(&mut self, event: &MouseMoveEvent, _: &mut Window, cx: &mut Context<Self>) {
-        if self.dragging && event.dragging() {
-            self.select_to(self.index_for_position(event.position), cx);
+    /// ドラッグ中の移動。要素の外へ出た移動も受け取れるよう、window の listener から呼ぶ。
+    fn drag_to(&mut self, position: Point<Pixels>, cx: &mut Context<Self>) {
+        if self.dragging {
+            self.select_to(self.index_for_position(position), cx);
         }
     }
 
@@ -165,13 +169,11 @@ impl Render for SelectableText {
             .cursor(CursorStyle::IBeam)
             .on_mouse_down(MouseButton::Left, cx.listener(Self::mouse_down))
             .on_mouse_down(MouseButton::Right, cx.listener(Self::context_menu))
-            .on_mouse_move(cx.listener(Self::mouse_move))
             .on_mouse_up(MouseButton::Left, cx.listener(Self::mouse_up))
+            .on_mouse_up_out(MouseButton::Left, cx.listener(Self::mouse_up))
             .on_key_down(cx.listener(Self::key_down))
             .child(SelectableTextElement {
-                text: self.text.clone(),
-                runs: self.runs.clone(),
-                selection: self.selection.clone(),
+                entity: cx.entity(),
                 shaped: self.shaped.clone(),
             })
     }
@@ -179,9 +181,7 @@ impl Render for SelectableText {
 
 /// `SelectableText` の内容をレイアウトし、選択範囲を描画する。
 struct SelectableTextElement {
-    text: SharedString,
-    runs: Option<Vec<TextRun>>,
-    selection: Range<usize>,
+    entity: Entity<SelectableText>,
     shaped: Rc<RefCell<Option<ShapedText>>>,
 }
 
@@ -210,7 +210,7 @@ impl Element for SelectableTextElement {
         _id: Option<&GlobalElementId>,
         _inspector_id: Option<&InspectorElementId>,
         window: &mut Window,
-        _cx: &mut App,
+        cx: &mut App,
     ) -> (LayoutId, Self::RequestLayoutState) {
         let text_style = window.text_style();
         let font_size = text_style.font_size.to_pixels(window.rem_size());
@@ -218,8 +218,9 @@ impl Element for SelectableTextElement {
             .line_height
             .to_pixels(font_size.into(), window.rem_size());
         let shaped = self.shaped.clone();
-        let text = self.text.clone();
-        let runs = self
+        let selectable = self.entity.read(cx);
+        let text = selectable.text.clone();
+        let runs = selectable
             .runs
             .clone()
             .unwrap_or_else(|| vec![text_style.to_run(text.len())]);
@@ -232,6 +233,7 @@ impl Element for SelectableTextElement {
                 });
                 if let Some(cached) = shaped.borrow().as_ref()
                     && cached.wrap_width == wrap_width
+                    && cached.text_style == text_style
                 {
                     return cached.size;
                 }
@@ -258,6 +260,7 @@ impl Element for SelectableTextElement {
                     lines,
                     line_height,
                     wrap_width,
+                    text_style: text_style.clone(),
                     size,
                     bounds: None,
                 });
@@ -291,12 +294,22 @@ impl Element for SelectableTextElement {
         window: &mut Window,
         cx: &mut App,
     ) {
+        // 要素の外へ出たドラッグ移動も受けるため、window の listener を毎フレーム登録する。
+        let entity = self.entity.downgrade();
+        window.on_mouse_event(move |event: &MouseMoveEvent, phase, _, cx| {
+            if phase == DispatchPhase::Bubble
+                && let Some(entity) = entity.upgrade()
+            {
+                entity.update(cx, |selectable, cx| selectable.drag_to(event.position, cx));
+            }
+        });
+        let selection = self.entity.read(cx).selection.clone();
         let shaped = self.shaped.borrow();
         let Some(shaped) = shaped.as_ref() else {
             return;
         };
         let highlight = theme::colors(cx).editor_selection;
-        for quad in shaped.selection_bounds(&self.selection) {
+        for quad in shaped.selection_bounds(&selection) {
             window.paint_quad(fill(quad, highlight));
         }
         let mut origin = bounds.origin;
@@ -323,19 +336,24 @@ impl ShapedText {
         let Some(bounds) = self.bounds else {
             return 0;
         };
+        let last = self.lines.len().saturating_sub(1);
         let mut line_origin = bounds.origin;
         let mut line_start = 0;
-        for line in &self.lines {
-            let line_bottom = line_origin.y + line.size(self.line_height).height;
-            if position.y > line_bottom {
-                line_origin.y = line_bottom;
+        for (paragraph, line) in self.lines.iter().enumerate() {
+            let height = line.size(self.line_height).height;
+            if paragraph < last && position.y >= line_origin.y + height {
+                line_origin.y += height;
                 line_start += line.len() + 1;
                 continue;
             }
-            let index =
-                match line.closest_index_for_position(position - line_origin, self.line_height) {
-                    Ok(index) | Err(index) => index,
-                };
+            // 段落の下端ちょうどは最終可視行として扱う。可視行の範囲外の y を渡すと
+            // `closest_index_for_position` が段落先頭を返すため、範囲内へ収める。
+            let offset = position - line_origin;
+            let last_line_top = self.line_height * line.wrap_boundaries().len() as f32;
+            let offset = point(offset.x, offset.y.max(px(0.)).min(last_line_top));
+            let index = match line.closest_index_for_position(offset, self.line_height) {
+                Ok(index) | Err(index) => index,
+            };
             return (line_start + index).min(text_len);
         }
         text_len
