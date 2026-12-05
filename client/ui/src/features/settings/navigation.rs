@@ -1,7 +1,9 @@
 use super::*;
-use crate::components::{ScrollAxis, scroll_items_viewport, scroll_viewport};
-use client_ui_kit::theme;
-use gpui::{Context, div, px};
+use crate::components::{
+    Icon, IconName, ScrollAxis, scroll_items_viewport, scroll_viewport, selectable_row,
+};
+use client_ui_kit::{theme, tokens};
+use gpui::{AnyElement, Context, div, px};
 use protocol_types::settings::{OptionSource, SettingControl, SettingDefinition};
 
 impl SettingsFeature {
@@ -258,10 +260,89 @@ impl SettingsFeature {
             )
     }
 
-    /// 分類はトップレベル、中間層は子、ページは葉として並べる。区切り線は子ではなく次の項目が持つ。
+    /// 行はすべて同じ高さで並べ、親だけがアイコンを持つ。区切り線は子ではなく次の項目が持つ。
     fn render_nav(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let catalog = protocol_types::settings::catalog();
         let visible = self.visible_pages();
+        let mut rows: Vec<AnyElement> = Vec::new();
+        for category in catalog.categories() {
+            let direct = category
+                .pages
+                .iter()
+                .copied()
+                .filter(|id| visible.contains(id))
+                .collect::<Vec<_>>();
+            let groups = category
+                .groups
+                .iter()
+                .filter(|group| group.pages.iter().any(|id| visible.contains(id)))
+                .collect::<Vec<_>>();
+            if direct.is_empty() && groups.is_empty() {
+                continue;
+            }
+            if category.separator_before {
+                rows.push(
+                    div()
+                        .mx_2()
+                        .my_1()
+                        .h(px(1.0))
+                        .flex_shrink_0()
+                        .bg(theme::colors(cx).border_default)
+                        .into_any_element(),
+                );
+            }
+            let first = direct.first().copied().or_else(|| {
+                groups
+                    .first()
+                    .and_then(|group| group.pages.iter().find(|id| visible.contains(id)).copied())
+            });
+            rows.push(
+                self.render_nav_parent(
+                    category.id,
+                    &self.t(category.label),
+                    IconName::for_settings(category.icon),
+                    0.0,
+                    first,
+                    cx,
+                )
+                .into_any_element(),
+            );
+            if self.collapsed.contains(category.id) {
+                continue;
+            }
+            for id in direct {
+                if let Some(page) = catalog.page(id) {
+                    rows.push(self.render_nav_page(page, 1.0, cx).into_any_element());
+                }
+            }
+            for group in groups {
+                let first = group.pages.iter().find(|id| visible.contains(id)).copied();
+                rows.push(
+                    self.render_nav_parent(
+                        group.id,
+                        &self.t(group.label),
+                        IconName::for_settings(group.icon),
+                        1.0,
+                        first,
+                        cx,
+                    )
+                    .into_any_element(),
+                );
+                if self.collapsed.contains(group.id) {
+                    continue;
+                }
+                for id in group
+                    .pages
+                    .iter()
+                    .copied()
+                    .filter(|id| visible.contains(id))
+                {
+                    if let Some(page) = catalog.page(id) {
+                        rows.push(self.render_nav_page(page, 2.0, cx).into_any_element());
+                    }
+                }
+            }
+        }
         div()
             .id("main-settings-nav")
             .debug_selector(|| "main-settings-nav".into())
@@ -269,88 +350,76 @@ impl SettingsFeature {
             .flex_shrink_0()
             .flex()
             .flex_col()
-            .gap_1()
-            .children(catalog.categories().iter().filter_map(|category| {
-                let any_direct = category.pages.iter().any(|id| visible.contains(id));
-                let any_group = category
-                    .groups
-                    .iter()
-                    .any(|group| group.pages.iter().any(|id| visible.contains(id)));
-                if !any_direct && !any_group {
-                    return None;
-                }
-                Some(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .when(category.separator_before, |el| {
-                            el.child(
-                                div()
-                                    .mx_3()
-                                    .my_2()
-                                    .h(px(1.0))
-                                    .bg(theme::colors(cx).border_default),
-                            )
-                        })
-                        .child(
-                            div()
-                                .px_3()
-                                .pt_3()
-                                .pb_1()
-                                .text_size(px(11.0))
-                                .font_weight(gpui::FontWeight::SEMIBOLD)
-                                .text_color(theme::colors(cx).text_tertiary)
-                                .child(self.t(category.label)),
-                        )
-                        .children(
-                            category
-                                .pages
-                                .iter()
-                                .filter_map(|id| catalog.page(id))
-                                .filter(|page| visible.contains(&page.id))
-                                .map(|page| self.render_nav_page(page, cx)),
-                        )
-                        .children(category.groups.iter().filter_map(|group| {
-                            if !group.pages.iter().any(|id| visible.contains(id)) {
-                                return None;
-                            }
-                            Some(
-                                div()
-                                    .flex()
-                                    .flex_col()
-                                    .child(
-                                        div()
-                                            .px_3()
-                                            .pt_2()
-                                            .pb_1()
-                                            .text_size(px(11.0))
-                                            .text_color(theme::colors(cx).text_tertiary)
-                                            .child(self.t(group.label)),
-                                    )
-                                    .children(
-                                        group
-                                            .pages
-                                            .iter()
-                                            .filter_map(|id| catalog.page(id))
-                                            .filter(|page| visible.contains(&page.id))
-                                            .map(|page| self.render_nav_page(page, cx)),
-                                    ),
-                            )
-                        })),
-                )
-            }))
-            .children(
-                catalog
-                    .appended_pages()
-                    .filter(|page| visible.contains(&page.id))
-                    .map(|page| self.render_nav_page(page, cx)),
-            )
+            .children(rows)
     }
 
-    /// ページ行は宣言の ID と表示名だけから作る。分類ツリーの有無で変わらない。
+    /// 親行はシェブロン・アイコン・ラベルを並べる。シェブロンだけが開閉し、行の残りは対象ページへ移る。
+    fn render_nav_parent(
+        &self,
+        id: &'static str,
+        label: &str,
+        icon: Option<IconName>,
+        depth: f32,
+        first_page: Option<&'static str>,
+        cx: &mut Context<Self>,
+    ) -> gpui::Stateful<gpui::Div> {
+        let expanded = !self.collapsed.contains(&id);
+        let colors = theme::colors(cx);
+        let row = selectable_row(gpui::ElementId::Name(id.into()), false, cx)
+            .h(px(27.0))
+            .flex_shrink_0()
+            .pl(px(6.0 + depth * 16.0))
+            .pr(tokens::spacing::XS)
+            .flex()
+            .items_center()
+            .gap(tokens::spacing::XS)
+            .text_size(tokens::typography::FONT_SM)
+            .text_color(colors.text_primary)
+            .child(
+                div()
+                    .id(gpui::ElementId::Name(format!("{id}-toggle").into()))
+                    .size(px(16.0))
+                    .flex_shrink_0()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .rounded(tokens::radius::CONTROL)
+                    .hover(move |style| style.bg(colors.button_background_hover))
+                    .child(
+                        Icon::new(if expanded {
+                            IconName::ChevronDown
+                        } else {
+                            IconName::ChevronRight
+                        })
+                        .size(px(14.0)),
+                    )
+                    .on_click(cx.listener(move |this, _, _, cx| this.toggle_nav(id, cx))),
+            )
+            .when_some(icon, |row, icon| {
+                row.child(
+                    div()
+                        .size(px(16.0))
+                        .flex_shrink_0()
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .child(Icon::new(icon).size(px(16.0))),
+                )
+            })
+            .child(div().whitespace_nowrap().child(label.to_owned()));
+        match first_page {
+            Some(page) => {
+                row.on_click(cx.listener(move |this, _, _, cx| this.select_page(page, cx)))
+            }
+            None => row,
+        }
+    }
+
+    /// 子行はアイコンを持たず、インデントだけを深くする。
     fn render_nav_page(
         &self,
-        page: &protocol_types::settings::SettingPage,
+        page: &'static protocol_types::settings::SettingPage,
+        depth: f32,
         cx: &mut Context<Self>,
     ) -> gpui::Stateful<gpui::Div> {
         let selected = page.id == self.page;
@@ -364,21 +433,27 @@ impl SettingsFeature {
             ) => Some("settings-extensions"),
             _ => None,
         };
-        div()
-            .id(id)
+        selectable_row(gpui::ElementId::Name(id.into()), selected, cx)
             .when_some(debug, |row, debug| row.debug_selector(move || debug.into()))
-            .px_5()
-            .py_2()
-            .rounded(px(6.0))
-            .when(page.on_open.is_some(), |row| row.focusable())
-            .when(selected, |row| {
-                row.bg(theme::colors(cx).button_background_selected)
-            })
-            .hover(|style| style.bg(theme::colors(cx).button_background_hover))
-            .text_size(px(12.0))
+            .h(px(27.0))
+            .flex_shrink_0()
+            .pl(px(6.0 + depth * 16.0 + 16.0))
+            .pr(tokens::spacing::XS)
+            .flex()
+            .items_center()
+            .gap(tokens::spacing::XS)
+            .text_size(tokens::typography::FONT_SM)
             .text_color(theme::colors(cx).text_primary)
-            .child(self.t(page.label))
+            .when(page.on_open.is_some(), |row| row.focusable())
+            .child(div().whitespace_nowrap().child(self.t(page.label)))
             .on_click(cx.listener(move |this, _, _, cx| this.select_page(id, cx)))
+    }
+
+    fn toggle_nav(&mut self, id: &'static str, cx: &mut Context<Self>) {
+        if !self.collapsed.remove(id) {
+            self.collapsed.insert(id);
+        }
+        cx.notify();
     }
 
     fn render_page(&self, page_id: &'static str, cx: &mut Context<Self>) -> gpui::Div {

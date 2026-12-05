@@ -39,6 +39,8 @@ pub(crate) struct SettingsFeature {
     search: gpui::Entity<crate::components::SearchInput>,
     _search_subscription: gpui::Subscription,
     query: String,
+    /// 折りたたんでいるナビ項目。既定はすべて開く。
+    collapsed: BTreeSet<&'static str>,
     open_choice: Option<SettingKey>,
     choice_scroll: ScrollState,
     content_scroll: ScrollState,
@@ -173,6 +175,7 @@ impl SettingsFeature {
             search,
             _search_subscription: search_subscription,
             query: String::new(),
+            collapsed: BTreeSet::new(),
             open_choice: None,
             choice_scroll: ScrollState::new(),
             content_scroll,
