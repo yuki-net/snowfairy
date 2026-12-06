@@ -3,6 +3,7 @@ mod desktop;
 mod extension_dispatch;
 mod extension_poll;
 mod install;
+mod scheme;
 mod update_fetch;
 mod updater;
 mod web_access;
@@ -27,6 +28,11 @@ use client_terminal_state::TerminalSession;
 /// `snowfairy-host.exe` が担当するため、このbinaryでは処理しない。
 fn main() {
     let arguments = std::env::args_os().collect::<Vec<_>>();
+    // 招待リンクをクリックで開けるよう、この binary を scheme の担当として登録する。
+    // 失敗しても起動は続ける（登録できなくても貼り付けからは接続できる）。
+    if let Err(error) = scheme::ensure_registered() {
+        eprintln!("招待リンクの登録に失敗しました: {error}");
+    }
     let Some(startup) = connection::Startup::open(&arguments).unwrap_or_else(|error| {
         let error = connection_hint(&error);
         if arguments

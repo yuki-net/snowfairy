@@ -57,6 +57,10 @@ def entry_for(route, os_name: str) -> dict:
         "wasm_bindgen": route.wasm_bindgen,
         "dylint": route.dylint,
         "cache": route.cache,
+        # rust-cache のキーと保存の可否。どちらも route が持ち、YAML は
+        # matrix を渡すだけにする。
+        "cache_key": route.cache_key,
+        "cache_save": os_name in route.cache_save_os,
     }
 
 

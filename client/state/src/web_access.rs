@@ -260,11 +260,8 @@ fn deduplicate(addresses: Vec<WebAddress>) -> Vec<WebAddress> {
     unique
 }
 
-/// Tailscale の CGNAT 範囲（100.64.0.0/10）か、名前が Tailscale の NIC か。
-pub fn is_tailscale_interface(interface: &str, ip: std::net::Ipv4Addr) -> bool {
-    interface.to_ascii_lowercase().contains("tailscale")
-        || (ip.octets()[0] == 100 && (64..128).contains(&ip.octets()[1]))
-}
+/// Tailscale の判定は Host と共通の基準を使う。
+pub use protocol_types::network::is_tailscale_interface;
 
 /// 端末の IPv4 候補を、表示用の種別と一緒に返す。
 ///
