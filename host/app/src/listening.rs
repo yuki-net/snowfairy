@@ -29,6 +29,11 @@ type Error = Box<dyn std::error::Error + Send + Sync>;
 /// 閉じるのを遅らせてよい側に倒し、接続中の Session を切らないことを優先する。
 const WATCH_INTERVAL: Duration = Duration::from_millis(500);
 
+/// 候補の一覧だけを求められて開いた待受を、閉じるまでの猶予。
+///
+/// 招待を発行すれば token の期限で延びる。一覧を見ただけで外部待受を開いたままにしない。
+const OPEN_LIFETIME: Duration = Duration::from_secs(300);
+
 /// 招待の発行中だけ開く待受。
 pub struct InviteListener {
     shared: Arc<Shared>,
@@ -111,7 +116,8 @@ impl InviteListener {
         let port = servers.listening_address()?.port();
         let mut state = self.shared.lock();
         state.generation = state.generation.wrapping_add(1);
-        state.deadline = None;
+        // 招待を発行しなくても、猶予を過ぎれば閉じる。
+        state.deadline = Some(Instant::now() + OPEN_LIFETIME);
         state.watch = Some(watch);
         state.servers = Some(servers);
         // 候補は待受の確定後に作る。bind アドレスは載せず、NIC の非 loopback を推奨順に並べる。

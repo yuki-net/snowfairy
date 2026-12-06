@@ -5,6 +5,23 @@ use host_remote::SharedRemoteAuth;
 use protocol_wire::*;
 use std::sync::Arc;
 
+/// 招待と、案内できる接続先の一覧でだけ、loopback 以外の待受を開く。
+///
+/// 候補に載せる port は待受を開くまで決まらない。開かずに返すと loopback だけを
+/// 案内してしまい、選ばれた接続先で招待を組めなくなる。
+pub(super) async fn open_for(
+    request: &RequestBody,
+    listener: Option<&Arc<InviteListener>>,
+) -> Result<(), ResponseBody> {
+    if !matches!(
+        request,
+        RequestBody::HostInvite(_) | RequestBody::HostAddressList(_)
+    ) {
+        return Ok(());
+    }
+    open(listener).await
+}
+
 /// 招待を発行する前に、loopback 以外の待受を開く。
 ///
 /// 開けないときは招待を組まず、失敗の応答を返す。

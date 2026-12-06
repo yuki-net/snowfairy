@@ -7,6 +7,18 @@ use protocol_wire::{RequestBody, ResponseBody, WorkspaceId};
 
 use super::{BackendClient, EmbeddedExtensionGuard, ExtensionConnection, Source};
 
+/// Host が返した失敗を、設定画面へそのまま出せる理由へ変える。
+///
+/// 応答の種類だけを見て `Unavailable` に畳むと、権限不足や接続先の食い違いが
+/// 「backend worker is unavailable」に化けて原因を追えなくなる。
+fn response_error(error: protocol_wire::ProtocolError) -> BackendServiceError {
+    BackendServiceError::Connection(
+        error
+            .detail
+            .unwrap_or_else(|| error.code.as_str().to_owned()),
+    )
+}
+
 impl BackendClient {
     /// 接続中の Host で Web 用の一回限りの招待 URL を発行する。呼び出しは worker で行う。
     ///
@@ -24,6 +36,7 @@ impl BackendClient {
             ResponseBody::HostInvite(mut response) => {
                 Ok(zeroize::Zeroizing::new(std::mem::take(&mut response.url)))
             }
+            ResponseBody::Error(error) => Err(response_error(error)),
             _ => Err(BackendServiceError::Unavailable),
         }
     }
@@ -39,6 +52,7 @@ impl BackendClient {
                 protocol_wire::HostAddressListRequest {},
             ))? {
             ResponseBody::HostAddressList(response) => Ok(response.addresses),
+            ResponseBody::Error(error) => Err(response_error(error)),
             _ => Err(BackendServiceError::Unavailable),
         }
     }
@@ -54,6 +68,7 @@ impl BackendClient {
                 protocol_wire::HostDeviceListRequest {},
             ))? {
             ResponseBody::HostDeviceList(response) => Ok(response.devices),
+            ResponseBody::Error(error) => Err(response_error(error)),
             _ => Err(BackendServiceError::Unavailable),
         }
     }
@@ -70,6 +85,7 @@ impl BackendClient {
                 protocol_wire::HostDeviceRevokeRequest { device_id },
             ))? {
             ResponseBody::HostDeviceRevoke(response) => Ok(response.revoked),
+            ResponseBody::Error(error) => Err(response_error(error)),
             _ => Err(BackendServiceError::Unavailable),
         }
     }

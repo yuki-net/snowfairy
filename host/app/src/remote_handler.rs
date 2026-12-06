@@ -156,10 +156,8 @@ impl RemoteRequestHandler for HostRemoteHandler {
                     body: error(FORBIDDEN),
                 };
             }
-            // 招待を発行するときだけ loopback 以外の待受を開く。候補は待受の確定後に作る。
-            if matches!(request.body, RequestBody::HostInvite(_))
-                && let Err(body) = invite::open(listener.as_ref()).await
-            {
+            // 招待の発行でも候補の一覧でも外部待受を開く。候補は待受の確定後にしか作れない。
+            if let Err(body) = invite::open_for(&request.body, listener.as_ref()).await {
                 return ResponseEnvelope {
                     request_id: id,
                     body,

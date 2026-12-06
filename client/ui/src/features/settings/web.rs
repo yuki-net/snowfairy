@@ -79,10 +79,13 @@ impl SettingsFeature {
             move |this, result, cx| {
                 let copied = this.t("settings.web.copied");
                 let Some(web) = &mut this.web else { return };
+                // 世代が変わっても要求は終わっている。busy を戻さないとボタンが
+                // 押せないまま固まる。
+                web.busy = false;
                 if web.generation != generation {
+                    cx.notify();
                     return;
                 }
-                web.busy = false;
                 match result {
                     Ok(result) => {
                         match result.devices {

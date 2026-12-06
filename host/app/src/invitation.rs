@@ -115,9 +115,15 @@ impl InvitationMaterial {
             return Err(InviteUrlError::NotListening);
         };
         match requested {
+            // 外部待受の port は開くたびに変わる。Client が一覧を取ってから選ぶまでに
+            // 開き直していることがあるため、port が古くても IP で受け止める。
             Some(requested) => addresses
                 .iter()
                 .find(|address| address.to_string() == requested)
+                .or_else(|| {
+                    let ip = requested.parse::<SocketAddr>().ok()?.ip();
+                    addresses.iter().find(|address| address.ip() == ip)
+                })
                 .copied()
                 .ok_or(InviteUrlError::UnknownAddress),
             // 候補が空なら案内できる接続先が無い。外部待受が開いていても招待は組めない。
@@ -274,6 +280,24 @@ mod tests {
         );
         assert_eq!(
             material.resolve_address(Some("100.64.1.23:4787")),
+            Err(InviteUrlError::UnknownAddress)
+        );
+    }
+
+    /// 外部待受を開き直すと port が変わる。一覧を取ったあとに選ばれた古い port でも、
+    /// 同じ IP なら今の待受へ読み替える。
+    #[test]
+    fn a_stale_port_is_resolved_to_the_live_listener_on_the_same_ip() {
+        let material = settled();
+        material.publish_invite(vec!["192.168.1.5:51000".parse().unwrap()]);
+        assert_eq!(
+            material.resolve_address(Some("192.168.1.5:4788")).unwrap(),
+            "192.168.1.5:51000".parse::<SocketAddr>().unwrap(),
+            "同じ IP なら今の待受の port を使う"
+        );
+        // 候補に無い IP は受け付けない。
+        assert_eq!(
+            material.resolve_address(Some("192.168.1.6:51000")),
             Err(InviteUrlError::UnknownAddress)
         );
     }

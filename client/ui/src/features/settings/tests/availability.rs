@@ -143,7 +143,8 @@ fn host_web_search_spans_title_and_actions(cx: &mut gpui::TestAppContext) {
         );
         cx.new(|cx| SettingsFeature::with_web_access(cx, Some(control)))
     });
-    for query in ["web access", "devices"] {
+    // ページ名（This Host connection）と操作ラベル（Create and copy）の両方で引ける。
+    for query in ["host connection", "create and copy"] {
         feature.update(cx, |feature, _| feature.query = query.to_owned());
         cx.update(|cx| {
             assert!(
