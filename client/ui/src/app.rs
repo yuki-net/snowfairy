@@ -41,11 +41,14 @@ pub type ExtensionCapabilityManager = std::sync::Arc<
 pub type ExtensionsFactory =
     std::sync::Arc<dyn Fn() -> Vec<Box<dyn crate::composition::ClientExtension>> + Send + Sync>;
 
+/// 招待リンクを受け取って接続を開く経路。
+pub(crate) type InviteConnector =
+    std::sync::Arc<dyn Fn(String) -> Result<(), String> + Send + Sync>;
+
 pub struct DesktopServices {
     pub(crate) connect_host: Option<std::sync::Arc<dyn Fn() -> Result<(), String> + Send + Sync>>,
     /// 招待リンクを渡して接続を開く経路。リンクの検証と起動は受け取る側が行う。
-    pub(crate) connect_invite:
-        Option<std::sync::Arc<dyn Fn(String) -> Result<(), String> + Send + Sync>>,
+    pub(crate) connect_invite: Option<InviteConnector>,
     pub(crate) connection: Option<ConnectionIdentity>,
     /// 外部拡張の Client 実装。Window ごとに個体を作り直す。
     pub(crate) extensions: ExtensionsFactory,
@@ -323,7 +326,7 @@ pub(crate) fn init_release_tracing() {
 #[derive(Clone)]
 pub(crate) struct WindowFactory {
     connect_host: Option<std::sync::Arc<dyn Fn() -> Result<(), String> + Send + Sync>>,
-    connect_invite: Option<std::sync::Arc<dyn Fn(String) -> Result<(), String> + Send + Sync>>,
+    connect_invite: Option<InviteConnector>,
     connection: Option<ConnectionIdentity>,
     repository: std::sync::Arc<dyn protocol_types::workspace::WorkspaceRepository>,
     dialog: std::sync::Arc<dyn client_state::WorkspaceDialog>,
