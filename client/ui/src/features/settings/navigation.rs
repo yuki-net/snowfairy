@@ -1,12 +1,8 @@
 use super::*;
-use crate::components::{
-    Icon, IconName, ScrollAxis, scroll_items_viewport, scroll_viewport, selectable_row,
-};
+use crate::components::{Icon, IconName, selectable_row};
 use client_ui_kit::{theme, tokens};
 use gpui::{Animation, AnimationExt, AnyElement, Context, div, px};
-use protocol_types::settings::{
-    OptionSource, SettingControl, SettingDefinition, SettingNode, SettingNodeKind, SettingPage,
-};
+use protocol_types::settings::{SettingNode, SettingNodeKind, SettingPage};
 
 /// 行の下にある、最初に表示できる葉。無ければ行ごと描かない。
 fn first_visible_page(node: &SettingNode, visible: &[&'static str]) -> Option<&'static str> {
@@ -20,7 +16,7 @@ fn first_visible_page(node: &SettingNode, visible: &[&'static str]) -> Option<&'
 
 impl SettingsFeature {
     /// ナビの幅。行の枠と文字が収まる最小限に抑え、右ペインへ幅を回す。
-    const NAV_WIDTH: f32 = 165.0;
+    pub(super) const NAV_WIDTH: f32 = 165.0;
     /// これより狭いタブでは、左のナビを畳んでトグルで開かせる。
     const NAV_BREAKPOINT: gpui::Pixels = px(560.0);
     /// 行の枠幅。シェブロン枠とアイコン枠を同じ幅にして、アイコンが無い行でも列を揃える。
@@ -28,7 +24,7 @@ impl SettingsFeature {
     /// 1段ぶんのインデント。枠幅と枠間の余白の合計にそろえる。
     const NAV_INDENT: f32 = 20.0;
     /// 検索欄と本文の最大幅。広い窓で行が間延びしないようにする。
-    const CONTENT_MAX_WIDTH: f32 = 880.0;
+    pub(super) const CONTENT_MAX_WIDTH: f32 = 880.0;
 
     pub(super) fn select_page(&mut self, page: &'static str, cx: &mut Context<Self>) {
         self.nav_selected = None;
@@ -77,117 +73,8 @@ impl SettingsFeature {
         cx.notify();
     }
 
-    pub(super) fn visible_pages(&self) -> Vec<&'static str> {
-        let catalog = protocol_types::settings::catalog();
-        let mut pages = catalog
-            .nav_pages()
-            .into_iter()
-            .filter(|page| self.page_available(page) && self.page_matches_search(page))
-            .map(|page| page.id)
-            .collect::<Vec<_>>();
-        for page in catalog.appended_pages() {
-            if self.page_available(page) && self.page_matches_search(page) {
-                pages.push(page.id);
-            }
-        }
-        pages
-    }
-
-    fn page_matches_search(&self, page: &protocol_types::settings::SettingPage) -> bool {
-        if matches!(
-            page.content,
-            protocol_types::settings::SettingPageContent::Feature(
-                protocol_types::settings::FeaturePage::WebDevices
-            )
-        ) {
-            return self.matches_search(&[
-                self.t("settings.web.title"),
-                self.t("settings.web.devices"),
-                self.t("settings.web.invite"),
-            ]);
-        }
-        if self.page_heading_matches_search(page)
-            || protocol_types::settings::catalog()
-                .settings_of(page.id)
-                .any(|field| self.field_matches_search(field))
-        {
-            return true;
-        }
-        match page.content {
-            protocol_types::settings::SettingPageContent::Feature(
-                protocol_types::settings::FeaturePage::Extensions,
-            ) => self.extension_page_matches_search(),
-            _ => false,
-        }
-    }
-
-    fn extension_page_matches_search(&self) -> bool {
-        let catalog_matches = self
-            .extension
-            .as_ref()
-            .and_then(|session| session.snapshot())
-            .is_some_and(|snapshot| {
-                snapshot.extensions().iter().any(|entry| {
-                    self.matches_search(&[
-                        entry.id.clone(),
-                        entry.version.clone(),
-                        self.t("settings.extensions.title"),
-                    ])
-                })
-            });
-        catalog_matches
-            || self
-                .extension_rows()
-                .iter()
-                .any(|row| self.matches_search(&[row.1.clone(), row.2.clone(), row.0.clone()]))
-    }
-
-    pub(super) fn matches_search(&self, fields: &[String]) -> bool {
-        let text = fields.join(" ").to_lowercase();
-        self.query
-            .split_whitespace()
-            .all(|term| text.contains(&term.to_lowercase()))
-    }
-
-    pub(super) fn field_matches_search(&self, definition: &SettingDefinition) -> bool {
-        let catalog = protocol_types::settings::catalog();
-        let mut fields = catalog
-            .nav_path(definition.page)
-            .iter()
-            .filter_map(|node| node.label().map(|label| self.t(label)))
-            .collect::<Vec<_>>();
-        fields.push(
-            catalog
-                .page(definition.page)
-                .map(|page| self.t(page.label))
-                .unwrap_or_default(),
-        );
-        fields.push(definition.key.as_str().to_owned());
-        fields.push(self.t(definition.label));
-        fields.push(
-            definition
-                .description
-                .map(|key| self.t(key))
-                .unwrap_or_default(),
-        );
-        if let SettingControl::Choice(OptionSource::Values(options)) = &definition.control {
-            fields.extend(options.iter().map(|option| self.option_label(option)));
-        }
-        self.matches_search(&fields)
-    }
-
-    fn page_heading_matches_search(&self, page: &SettingPage) -> bool {
-        let mut fields = protocol_types::settings::catalog()
-            .nav_path(page.id)
-            .iter()
-            .filter_map(|node| node.label().map(|label| self.t(label)))
-            .collect::<Vec<_>>();
-        fields.push(self.t(page.label));
-        self.matches_search(&fields)
-    }
-
     /// 切り替わりで現れる側を軽くフェードさせる。
-    fn fade_in(element: gpui::Div, id: &str) -> impl IntoElement {
+    pub(super) fn fade_in(element: gpui::Div, id: &str) -> impl IntoElement {
         element.with_animation(
             gpui::ElementId::Name(id.to_owned().into()),
             Animation::new(std::time::Duration::from_millis(120)),
@@ -215,193 +102,11 @@ impl SettingsFeature {
     }
 
     /// 幅が測れるまでは広い側として組む。狭いタブではナビを畳む。
-    fn is_narrow(width: gpui::Pixels) -> bool {
+    pub(super) fn is_narrow(width: gpui::Pixels) -> bool {
         width > px(0.0) && width < Self::NAV_BREAKPOINT
     }
 
-    pub(super) fn render_settings_content(&self, cx: &mut Context<Self>) -> gpui::Div {
-        let nav = self.render_nav(cx).into_any_element();
-        let catalog = protocol_types::settings::catalog();
-        let pages = self.visible_pages();
-        let sections = pages
-            .iter()
-            .map(|page| catalog.nav_path(page).first().copied())
-            .collect::<Vec<_>>();
-        let section_of = |index: usize| -> Option<&'static str> {
-            sections
-                .get(index)
-                .copied()
-                .flatten()
-                .and_then(|node| node.branch_id())
-        };
-        let mut items = Vec::new();
-        // 1ページを1項目にしてスクロール位置と番号を対応させたまま、
-        // カテゴリのカードを項目をまたいで連続させる。
-        for (index, page) in pages.iter().copied().enumerate() {
-            let first = index == 0 || section_of(index - 1) != section_of(index);
-            let last = index + 1 == pages.len() || section_of(index + 1) != section_of(index);
-            let mut item = div().flex().flex_col().flex_shrink_0();
-            // 大タイトルは最初のページの項目に載せる。スクロール位置と項目の番号がずれない。
-            if first && let Some(label) = sections[index].and_then(|node| node.label()) {
-                item = item.child(
-                    div()
-                        .when(index > 0, |heading| heading.pt_6())
-                        .pb_2()
-                        .child(self.render_category_heading(label, cx)),
-                );
-            }
-            item = item.child(self.render_page_section(page, first, last, cx));
-            items.push(item);
-        }
-        if items.is_empty() {
-            items.push(
-                div()
-                    .text_size(px(13.0))
-                    .text_color(theme::colors(cx).text_tertiary)
-                    .child(self.t("settings.search.empty")),
-            );
-        } else if self.query.trim().is_empty() {
-            items.push(div().pt_6().child(self.render_workspace_info(cx)));
-        }
-        let on_scroll = cx.listener(|this, _, _, cx| {
-            this.sync_page_on_scroll = true;
-            cx.notify();
-        });
-        let content = scroll_items_viewport(
-            "settings-content-scroll",
-            &self.content_scroll,
-            items,
-            px(0.0),
-            on_scroll,
-            cx,
-        );
-
-        let narrow = Self::is_narrow(self.body_width.get());
-        // トグルは検索欄の左隣に置く。
-        let mut search_row = div()
-            .w_full()
-            .max_w(px(Self::CONTENT_MAX_WIDTH))
-            .flex()
-            .items_center()
-            .gap_2();
-        if narrow {
-            search_row = search_row.child(
-                div()
-                    .id("settings-nav-toggle")
-                    .debug_selector(|| "settings-nav-toggle".into())
-                    .size(px(28.0))
-                    .flex_shrink_0()
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .rounded(tokens::radius::CONTROL)
-                    .cursor_pointer()
-                    .text_color(theme::colors(cx).text_secondary)
-                    .hover(|style| style.bg(theme::colors(cx).button_background_hover))
-                    .child(Icon::new(IconName::PanelLeft).size(px(16.0)))
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        this.nav_open = !this.nav_open;
-                        cx.notify();
-                    })),
-            );
-        }
-        let search_row = search_row.child(
-            div()
-                .id("settings-search")
-                .debug_selector(|| "settings-search".into())
-                .flex_1()
-                .min_w(px(0.0))
-                .child(self.search.clone()),
-        );
-
-        let nav_panel = div().flex_shrink_0().h_full().child(scroll_viewport(
-            "settings-nav-scroll",
-            ScrollAxis::Vertical,
-            &self.nav_scroll,
-            nav,
-            cx,
-        ));
-        let content_pane = div()
-            .debug_selector(|| "settings-content".into())
-            .h_full()
-            .child(content);
-        // 狭いタブでは、トグルでナビと内容を入れ替える。
-        let body = if narrow && self.nav_open {
-            div()
-                .w_full()
-                .h_full()
-                .flex()
-                .min_w(px(0.0))
-                .min_h(px(0.0))
-                .child(Self::fade_in(nav_panel.w_full(), "settings-nav-panel"))
-        } else if narrow {
-            div()
-                .w_full()
-                .h_full()
-                .flex()
-                .min_w(px(0.0))
-                .min_h(px(0.0))
-                .child(Self::fade_in(
-                    content_pane.flex_1().min_w(px(0.0)),
-                    "settings-content-panel",
-                ))
-        } else {
-            div()
-                .w_full()
-                .h_full()
-                .flex()
-                .gap_6()
-                .min_w(px(0.0))
-                .min_h(px(0.0))
-                .child(Self::fade_in(
-                    nav_panel.w(px(Self::NAV_WIDTH)),
-                    "settings-nav-panel",
-                ))
-                .child(Self::fade_in(
-                    content_pane.flex_1().min_w(px(0.0)),
-                    "settings-content-panel",
-                ))
-        };
-        div()
-            .size_full()
-            .min_w(px(0.0))
-            .min_h(px(0.0))
-            .flex()
-            .flex_col()
-            .items_center()
-            .pt_8()
-            .when(narrow, |root| root.px_2())
-            .when(!narrow, |root| root.px_4())
-            .gap_4()
-            .child(search_row)
-            .child(
-                div()
-                    .w_full()
-                    .max_w(px(Self::CONTENT_MAX_WIDTH))
-                    .flex_1()
-                    .min_w(px(0.0))
-                    .min_h(px(0.0))
-                    // 行の実幅は組んだ後でしか分からない。狭いタブの判定が
-                    // 変わったときだけ次のフレームを要求して組み直す。
-                    .on_children_prepainted({
-                        let slot = self.body_width.clone();
-                        let entity = cx.entity();
-                        move |bounds, _, app| {
-                            let Some(row) = bounds.first() else {
-                                return;
-                            };
-                            let previous = slot.replace(row.size.width);
-                            if Self::is_narrow(previous) != Self::is_narrow(row.size.width) {
-                                entity.update(app, |_, cx| cx.notify());
-                            }
-                        }
-                    })
-                    .child(body),
-            )
-    }
-
-    /// ナビツリーを宣言順に描く。表示できる葉を持たない見出しは行ごと省く。
-    fn render_nav(&self, cx: &mut Context<Self>) -> impl IntoElement {
+    pub(super) fn render_nav(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let visible = self.visible_pages();
         let mut rows: Vec<AnyElement> = Vec::new();
         self.render_nav_nodes(
@@ -477,44 +182,6 @@ impl SettingsFeature {
     }
 
     /// 右ペインの大タイトル。左の見出し行に対応し、その先頭ページの上に付く。
-    fn render_category_heading(&self, label: &str, cx: &mut Context<Self>) -> gpui::Div {
-        div()
-            .text_size(px(20.0))
-            .font_weight(gpui::FontWeight::BOLD)
-            .text_color(theme::colors(cx).text_primary)
-            .child(self.t(label))
-    }
-
-    /// カテゴリのカードに載る1セクション。カードは先頭と末尾だけ角を丸める。
-    ///
-    /// 機能が独自に組み立てるページは自前の見た目を持つため、カードに載せない。
-    fn render_page_section(
-        &self,
-        page: &'static str,
-        first: bool,
-        last: bool,
-        cx: &mut Context<Self>,
-    ) -> gpui::Div {
-        let is_settings = protocol_types::settings::catalog()
-            .page(page)
-            .is_some_and(|page| {
-                page.content == protocol_types::settings::SettingPageContent::Settings
-            });
-        if !is_settings {
-            return self.render_page(page, cx);
-        }
-        div()
-            .w_full()
-            .min_w(px(0.0))
-            .px_4()
-            .py_3()
-            .bg(theme::colors(cx).background_tertiary)
-            .when(first, |section| section.rounded_t(px(8.0)))
-            .when(last, |section| section.rounded_b(px(8.0)))
-            .child(self.render_page(page, cx))
-    }
-
-    /// 開閉する子。開閉した瞬間だけ高さを 0 と実測の間で動かす。
     fn nav_children(&self, id: &'static str, rows: Vec<AnyElement>) -> AnyElement {
         let expanded = !self.collapsed.contains(id);
         let height = self.nav_heights.borrow().get(id).copied();
@@ -728,45 +395,5 @@ impl SettingsFeature {
                 self.nav_motion.borrow_mut().remove(id);
             }
         }
-    }
-
-    fn render_page(&self, page_id: &'static str, cx: &mut Context<Self>) -> gpui::Div {
-        let catalog = protocol_types::settings::catalog();
-        let declared = catalog.page(page_id);
-        if let Some(page) = declared {
-            match page.content {
-                protocol_types::settings::SettingPageContent::Feature(
-                    protocol_types::settings::FeaturePage::WebDevices,
-                ) => return self.render_web_page(cx),
-                protocol_types::settings::SettingPageContent::Feature(
-                    protocol_types::settings::FeaturePage::Extensions,
-                ) => return self.render_extensions_page(cx),
-                _ => {}
-            }
-        }
-        let page = declared.or_else(|| catalog.first_page());
-        let mut container = div().w_full().min_w(px(0.0)).flex().flex_col().gap_4();
-        let Some(page) = page else {
-            return container.child(self.t("settings.empty"));
-        };
-        let heading = div()
-            .flex()
-            .items_center()
-            .gap_1()
-            .text_size(px(15.0))
-            .font_weight(gpui::FontWeight::SEMIBOLD)
-            .text_color(theme::colors(cx).text_primary)
-            .child(self.t(page.label));
-        container = container.child(heading);
-        let show_page = self.page_heading_matches_search(page);
-        let fields = catalog
-            .settings_of(page.id)
-            .filter(|definition| show_page || self.field_matches_search(definition))
-            .map(|definition| self.render_field(definition, cx))
-            .collect::<Vec<_>>();
-        if !fields.is_empty() {
-            container = container.child(div().w_full().flex().flex_col().gap_3().children(fields));
-        }
-        container
     }
 }

@@ -65,8 +65,10 @@ impl WebAccessControl for TestWeb {
     }
 }
 mod availability;
+mod control_rows;
 mod extensions_a;
 mod extensions_b;
+mod nav_tree;
 mod responsive;
 mod shared;
 mod update_connection;

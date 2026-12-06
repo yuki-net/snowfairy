@@ -3,11 +3,14 @@ use web::{WebOperation, WebState};
 
 mod availability;
 pub(crate) use availability::active_extension_views;
+mod choice;
+mod content;
 #[cfg(test)]
 mod coordinator_tests;
 mod extensions;
 mod fields;
 mod navigation;
+mod search;
 #[cfg(test)]
 mod tests;
 mod web;
