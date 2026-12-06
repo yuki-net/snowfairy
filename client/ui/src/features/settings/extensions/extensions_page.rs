@@ -40,7 +40,7 @@ impl SettingsFeature {
                         .gap_1()
                         .children(options.into_iter().enumerate().map(|(index, value)| {
                             let selected = current.as_ref() == Some(&value);
-                            let text = extension_value_text(&value);
+                            let text = value_text(&value);
                             let key = key.clone();
                             div()
                                 .id(gpui::SharedString::from(format!("extension-{key}-{index}")))
@@ -61,10 +61,7 @@ impl SettingsFeature {
                         }))
                         .into_any_element()
                 } else {
-                    let value = current
-                        .as_ref()
-                        .map(extension_value_text)
-                        .unwrap_or_default();
+                    let value = current.as_ref().map(value_text).unwrap_or_default();
                     let display = if value.is_empty() {
                         self.t("settings.value.unset")
                     } else {

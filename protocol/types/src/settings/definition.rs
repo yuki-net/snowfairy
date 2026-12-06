@@ -1,7 +1,7 @@
 //! 設定の定義データ。UI はこのデータだけを入力に画面を組み立てる。
 
 use crate::settings::scope::{ScopeKind, SettingsScope};
-use crate::settings::value::{Label, SettingOption, SettingValue, ValueKind};
+use crate::settings::value::{SettingOption, SettingValue, ValueKind};
 
 /// 設定キー。定義カタログに存在するキーだけが保存できる。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -110,7 +110,7 @@ pub struct SettingNode {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SettingNodeKind {
-    /// 子を持つ見出し行。自分自身はページを開かない。
+    /// 子を持つ見出し行。選ぶと子の先頭ページを開く。
     Branch {
         id: &'static str,
         /// 表示名の翻訳キー。
@@ -132,7 +132,7 @@ impl SettingNode {
         }
     }
 
-    /// 見出し行のID。葉行は開閉も選択もしないため持たない。
+    /// 見出し行のID。葉行は開閉しないため持たない。
     pub fn branch_id(&self) -> Option<&'static str> {
         match self.kind {
             SettingNodeKind::Branch { id, .. } => Some(id),
@@ -145,14 +145,6 @@ impl SettingNode {
         match self.kind {
             SettingNodeKind::Branch { label, .. } => Some(label),
             SettingNodeKind::Page { .. } => None,
-        }
-    }
-
-    /// 行が指すページ。見出し行は開くページを持たない。
-    pub fn page(&self) -> Option<&'static str> {
-        match self.kind {
-            SettingNodeKind::Branch { .. } => None,
-            SettingNodeKind::Page { page } => Some(page),
         }
     }
 }
@@ -193,7 +185,6 @@ pub enum PageAction {
 /// 機能が所有するページ本文の種類。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FeaturePage {
-    /// 現在の Web 接続情報。
     /// Web の招待と端末管理。
     WebDevices,
     /// 拡張が提供する設定。
@@ -216,7 +207,6 @@ const KNOWN_PAGE_VIEWS: &[&str] = &[PAGE_VIEW_TERMINAL_GRID];
 pub struct SettingPage {
     pub id: &'static str,
     pub label: &'static str,
-    pub description: Option<&'static str>,
     pub content: SettingPageContent,
     pub availability: PageAvailability,
     pub on_open: Option<PageAction>,
@@ -475,12 +465,4 @@ fn find_nav_path<'a>(
         }
     }
     false
-}
-
-/// 表示ラベルの翻訳キーを取り出す。
-pub fn label_key(label: Label) -> Option<&'static str> {
-    match label {
-        Label::Key(key) => Some(key),
-        Label::Literal(_) => None,
-    }
 }

@@ -11,7 +11,7 @@ fn update_settings_render_from_the_catalog_and_save_the_location(cx: &mut gpui::
     let feature = cx.update(|cx| cx.new(SettingsFeature::new));
     feature.update(cx, |feature, cx| {
         // 更新ページには定義済みの 3 項目だけが並ぶ。
-        let keys = catalog_for_tests()
+        let keys = protocol_types::settings::catalog()
             .settings_of("update.channel")
             .map(|definition| definition.key)
             .collect::<Vec<_>>();

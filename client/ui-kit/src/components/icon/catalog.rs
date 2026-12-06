@@ -65,12 +65,7 @@ define_icons! {
     Plug => ("icons/plug.svg", include_bytes!("../../../assets/icons/plug.svg")),
     Settings2 => ("icons/settings-2.svg", include_bytes!("../../../assets/icons/settings-2.svg")),
     Palette => ("icons/palette.svg", include_bytes!("../../../assets/icons/palette.svg")),
-    SlidersHorizontal => (
-        "icons/sliders-horizontal.svg",
-        include_bytes!("../../../assets/icons/sliders-horizontal.svg")
-    ),
     Puzzle => ("icons/puzzle.svg", include_bytes!("../../../assets/icons/puzzle.svg")),
-    RefreshCw => ("icons/refresh-cw.svg", include_bytes!("../../../assets/icons/refresh-cw.svg")),
 }
 
 impl IconName {
@@ -108,15 +103,14 @@ impl IconName {
     }
 
     /// 設定カタログが持つアイコン名を固定アイコンへ解決する。未知の名前は描かない。
+    ///
+    /// 名前は `protocol_types::settings::catalog` の見出しが宣言しているものだけを受ける。
     pub fn for_settings(icon: &str) -> Option<Self> {
         match icon {
             "general" => Some(Self::Settings2),
             "appearance" => Some(Self::Palette),
-            "terminal" => Some(Self::Terminal),
             "connection" => Some(Self::Plug),
-            "update" => Some(Self::RefreshCw),
             "extensions" => Some(Self::Puzzle),
-            "sliders" => Some(Self::SlidersHorizontal),
             _ => None,
         }
     }

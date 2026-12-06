@@ -68,7 +68,6 @@ pub(super) fn pages() -> Vec<SettingPage> {
         SettingPage {
             id: "appearance.theme",
             label: "settings.page.appearance.theme",
-            description: None,
             content: SettingPageContent::Settings,
             availability: PageAvailability::Always,
             on_open: None,
@@ -76,7 +75,6 @@ pub(super) fn pages() -> Vec<SettingPage> {
         SettingPage {
             id: "appearance.syntax",
             label: "settings.page.appearance.syntax",
-            description: None,
             content: SettingPageContent::Settings,
             availability: PageAvailability::Always,
             on_open: None,
@@ -84,7 +82,6 @@ pub(super) fn pages() -> Vec<SettingPage> {
         SettingPage {
             id: "terminal.font",
             label: "settings.page.terminal.font",
-            description: None,
             content: SettingPageContent::Settings,
             availability: PageAvailability::UnlessFeatureViewActive {
                 owner: PAGE_FEATURE_TERMINAL,
@@ -95,7 +92,6 @@ pub(super) fn pages() -> Vec<SettingPage> {
         SettingPage {
             id: "terminal.startup",
             label: "settings.page.terminal.startup",
-            description: None,
             content: SettingPageContent::Settings,
             availability: PageAvailability::UnlessFeatureViewActive {
                 owner: PAGE_FEATURE_TERMINAL,
@@ -106,7 +102,6 @@ pub(super) fn pages() -> Vec<SettingPage> {
         SettingPage {
             id: "language.locale",
             label: "settings.page.language.locale",
-            description: None,
             content: SettingPageContent::Settings,
             availability: PageAvailability::Always,
             on_open: None,
@@ -114,7 +109,6 @@ pub(super) fn pages() -> Vec<SettingPage> {
         SettingPage {
             id: "update.channel",
             label: "settings.page.update.channel",
-            description: None,
             content: SettingPageContent::Settings,
             availability: PageAvailability::Always,
             on_open: None,
@@ -122,7 +116,6 @@ pub(super) fn pages() -> Vec<SettingPage> {
         SettingPage {
             id: "host.web",
             label: "settings.web.title",
-            description: None,
             content: SettingPageContent::Feature(FeaturePage::WebDevices),
             availability: PageAvailability::Provided {
                 provider: PageProvider::WebControl,
@@ -132,7 +125,6 @@ pub(super) fn pages() -> Vec<SettingPage> {
         SettingPage {
             id: "extensions.settings",
             label: "settings.extensions.title",
-            description: None,
             content: SettingPageContent::Feature(FeaturePage::Extensions),
             availability: PageAvailability::Provided {
                 provider: PageProvider::ExtensionSettings,

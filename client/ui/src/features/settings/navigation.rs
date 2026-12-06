@@ -8,17 +8,7 @@ use protocol_types::settings::{
     OptionSource, SettingControl, SettingDefinition, SettingNode, SettingNodeKind, SettingPage,
 };
 
-/// 行の下に表示できる葉があるか。無ければ行ごと描かない。
-fn has_visible_page(node: &SettingNode, visible: &[&'static str]) -> bool {
-    match node.kind {
-        SettingNodeKind::Branch { children, .. } => children
-            .iter()
-            .any(|child| has_visible_page(child, visible)),
-        SettingNodeKind::Page { page } => visible.contains(&page),
-    }
-}
-
-/// 行の下にある、最初に表示できる葉。
+/// 行の下にある、最初に表示できる葉。無ければ行ごと描かない。
 fn first_visible_page(node: &SettingNode, visible: &[&'static str]) -> Option<&'static str> {
     match node.kind {
         SettingNodeKind::Branch { children, .. } => children
@@ -37,6 +27,8 @@ impl SettingsFeature {
     const NAV_SLOT: f32 = 16.0;
     /// 1段ぶんのインデント。枠幅と枠間の余白の合計にそろえる。
     const NAV_INDENT: f32 = 20.0;
+    /// 検索欄と本文の最大幅。広い窓で行が間延びしないようにする。
+    const CONTENT_MAX_WIDTH: f32 = 880.0;
 
     pub(super) fn select_page(&mut self, page: &'static str, cx: &mut Context<Self>) {
         self.nav_selected = None;
@@ -110,7 +102,6 @@ impl SettingsFeature {
         ) {
             return self.matches_search(&[
                 self.t("settings.web.title"),
-                page.description.map(|key| self.t(key)).unwrap_or_default(),
                 self.t("settings.web.devices"),
                 self.t("settings.web.invite"),
             ]);
@@ -192,7 +183,6 @@ impl SettingsFeature {
             .filter_map(|node| node.label().map(|label| self.t(label)))
             .collect::<Vec<_>>();
         fields.push(self.t(page.label));
-        fields.push(page.description.map(|key| self.t(key)).unwrap_or_default());
         self.matches_search(&fields)
     }
 
@@ -230,11 +220,6 @@ impl SettingsFeature {
     }
 
     pub(super) fn render_settings_content(&self, cx: &mut Context<Self>) -> gpui::Div {
-        let workspace_info = self
-            .root
-            .as_deref()
-            .map(|path| path.display().to_string())
-            .unwrap_or_else(|| self.t("settings.no-workspace"));
         let nav = self.render_nav(cx).into_any_element();
         let catalog = protocol_types::settings::catalog();
         let pages = self.visible_pages();
@@ -276,11 +261,7 @@ impl SettingsFeature {
                     .child(self.t("settings.search.empty")),
             );
         } else if self.query.trim().is_empty() {
-            items.push(
-                div()
-                    .pt_6()
-                    .child(self.render_workspace_info(cx, workspace_info)),
-            );
+            items.push(div().pt_6().child(self.render_workspace_info(cx)));
         }
         let on_scroll = cx.listener(|this, _, _, cx| {
             this.sync_page_on_scroll = true;
@@ -299,7 +280,7 @@ impl SettingsFeature {
         // トグルは検索欄の左隣に置く。
         let mut search_row = div()
             .w_full()
-            .max_w(px(880.0))
+            .max_w(px(Self::CONTENT_MAX_WIDTH))
             .flex()
             .items_center()
             .gap_2();
@@ -396,7 +377,7 @@ impl SettingsFeature {
             .child(
                 div()
                     .w_full()
-                    .max_w(px(880.0))
+                    .max_w(px(Self::CONTENT_MAX_WIDTH))
                     .flex_1()
                     .min_w(px(0.0))
                     .min_h(px(0.0))
@@ -448,7 +429,10 @@ impl SettingsFeature {
         rows: &mut Vec<AnyElement>,
         cx: &mut Context<Self>,
     ) {
-        for node in nodes.iter().filter(|node| has_visible_page(node, visible)) {
+        for node in nodes {
+            let Some(first) = first_visible_page(node, visible) else {
+                continue;
+            };
             if node.separator_before && !rows.is_empty() {
                 rows.push(
                     div()
@@ -470,11 +454,11 @@ impl SettingsFeature {
                     let expanded = !self.collapsed.contains(id);
                     rows.push(
                         self.nav_branch_row(id, icon, self.t(label), depth, expanded, cx)
-                            .when_some(first_visible_page(node, visible), |row, page| {
-                                row.on_click(cx.listener(move |this, _, _, cx| {
-                                    this.select_branch(id, page, cx);
-                                }))
-                            })
+                            .on_click(
+                                cx.listener(move |this, _, _, cx| {
+                                    this.select_branch(id, first, cx)
+                                }),
+                            )
                             .into_any_element(),
                     );
                     let mut nested: Vec<AnyElement> = Vec::new();
@@ -530,7 +514,6 @@ impl SettingsFeature {
             .child(self.render_page(page, cx))
     }
 
-    /// 折りたたみ中の子は描かない。開いたときは少し遅れて現れる。
     /// 開閉する子。開閉した瞬間だけ高さを 0 と実測の間で動かす。
     fn nav_children(&self, id: &'static str, rows: Vec<AnyElement>) -> AnyElement {
         let expanded = !self.collapsed.contains(id);
@@ -728,6 +711,15 @@ impl SettingsFeature {
         cx.notify();
     }
 
+    /// スクロールで今のページが変わったときの反映。
+    ///
+    /// ページを開く動作（`on_open`）は動かさない。選んだ操作ではないため。
+    pub(super) fn follow_page(&mut self, page: &'static str) {
+        self.page = page;
+        self.nav_selected = None;
+        self.reveal_page(page);
+    }
+
     /// 右の現在ページが変わったとき、左の該当する見出しを開く。
     pub(super) fn reveal_page(&mut self, page: &'static str) {
         for node in protocol_types::settings::catalog().nav_path(page) {
@@ -740,7 +732,8 @@ impl SettingsFeature {
 
     fn render_page(&self, page_id: &'static str, cx: &mut Context<Self>) -> gpui::Div {
         let catalog = protocol_types::settings::catalog();
-        if let Some(page) = catalog.page(page_id) {
+        let declared = catalog.page(page_id);
+        if let Some(page) = declared {
             match page.content {
                 protocol_types::settings::SettingPageContent::Feature(
                     protocol_types::settings::FeaturePage::WebDevices,
@@ -751,12 +744,12 @@ impl SettingsFeature {
                 _ => {}
             }
         }
-        let page = catalog.page(page_id).or_else(|| catalog.first_page());
+        let page = declared.or_else(|| catalog.first_page());
         let mut container = div().w_full().min_w(px(0.0)).flex().flex_col().gap_4();
         let Some(page) = page else {
             return container.child(self.t("settings.empty"));
         };
-        let mut heading = div()
+        let heading = div()
             .flex()
             .items_center()
             .gap_1()
@@ -764,9 +757,6 @@ impl SettingsFeature {
             .font_weight(gpui::FontWeight::SEMIBOLD)
             .text_color(theme::colors(cx).text_primary)
             .child(self.t(page.label));
-        if let Some(description) = page.description {
-            heading = heading.child(self.render_description_hint(page.id, description, cx));
-        }
         container = container.child(heading);
         let show_page = self.page_heading_matches_search(page);
         let fields = catalog

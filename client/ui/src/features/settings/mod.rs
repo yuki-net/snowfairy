@@ -59,6 +59,8 @@ pub(crate) struct SettingsFeature {
     /// 狭いタブでナビを開いているか。
     nav_open: bool,
     /// 選択中の親（枝）。葉を選んでいるときは `None`。
+    ///
+    /// ページが変わったら葉の選択に戻す（`activate_page` と `follow_page`）。
     nav_selected: Option<&'static str>,
     /// ナビの枝ごとの子の高さ。開閉のアニメーションで 0 と実測の間を動かす。
     nav_heights: Rc<RefCell<BTreeMap<&'static str, gpui::Pixels>>>,
@@ -76,7 +78,6 @@ pub(crate) struct SettingsFeature {
     editing: Option<TextEdit>,
     /// Desktop からの Web 招待発行と端末管理。リモート接続や Web 構成では `None`。
     web: Option<WebState>,
-    /// ローカル Web の接続情報を都度集める供給元。無い構成では接続ページを出さない。
     /// 接続中の Workspace ID。Web の初回接続で入力する値として表示する。
     workspace_id: Option<String>,
     extension: Option<client_state::ExtensionContributionSession>,
@@ -107,14 +108,6 @@ type ExtensionRow = (
     String,
     protocol_types::settings::ExtensionSettingDefinition,
 );
-
-fn extension_value_text(value: &SettingValue) -> String {
-    match value {
-        SettingValue::Text(value) => value.clone(),
-        SettingValue::Integer(value) => value.to_string(),
-        SettingValue::Flag(value) => value.to_string(),
-    }
-}
 
 /// 単一行の値編集。IME 対応は共通の入力部品に任せる。
 struct TextEdit {
@@ -273,10 +266,13 @@ impl SettingsFeature {
         self.locale
             .resolve(&protocol_types::localization::MessageId::new(key))
     }
-}
 
-impl SettingsFeature {
-    fn render_workspace_info(&self, cx: &mut Context<Self>, workspace_info: String) -> gpui::Div {
+    fn render_workspace_info(&self, cx: &mut Context<Self>) -> gpui::Div {
+        let workspace_info = self
+            .root
+            .as_deref()
+            .map(|path| path.display().to_string())
+            .unwrap_or_else(|| self.t("settings.no-workspace"));
         div()
             .w(px(600.0))
             .max_w_full()
@@ -310,10 +306,8 @@ impl SettingsFeature {
 }
 
 fn default_page() -> &'static str {
-    let catalog = protocol_types::settings::catalog();
-    catalog
+    protocol_types::settings::catalog()
         .first_page()
-        .or_else(|| catalog.appended_pages().next())
         .map_or("", |page| page.id)
 }
 
@@ -323,12 +317,6 @@ fn value_text(value: &SettingValue) -> String {
         SettingValue::Integer(number) => number.to_string(),
         SettingValue::Flag(flag) => flag.to_string(),
     }
-}
-
-/// 設定ページの描画に使う定義データ。テストからも同じものを参照する。
-#[cfg(test)]
-pub(super) fn catalog_for_tests() -> &'static protocol_types::settings::DefinitionCatalog {
-    protocol_types::settings::catalog()
 }
 
 impl Render for SettingsFeature {
@@ -350,9 +338,7 @@ impl Render for SettingsFeature {
             if let Some(page) = pages.get(index)
                 && self.page != *page
             {
-                self.page = page;
-                self.nav_selected = None;
-                self.reveal_page(page);
+                self.follow_page(page);
             }
             self.sync_page_on_scroll = false;
         }

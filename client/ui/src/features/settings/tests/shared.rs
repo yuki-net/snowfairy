@@ -77,10 +77,33 @@ fn two_features_observe_shared_theme_syntax_and_locale(cx: &mut gpui::TestAppCon
 
 #[gpui::test]
 fn settings_navigation_renders_only_leaf_pages(cx: &mut gpui::TestAppContext) {
-    let catalog = catalog_for_tests();
+    let catalog = protocol_types::settings::catalog();
     let leaf = catalog.nav_pages().len() + catalog.appended_pages().count();
     assert_eq!(leaf, catalog.pages().len());
     assert!(catalog.first_page().is_some());
+    let _ = cx;
+}
+
+/// ナビの見出しが宣言したアイコン名は、すべて固定アイコンへ解決できる。
+///
+/// 名前は文字列なので、宣言と描画の対応はここで留めないと抜けに気づけない。
+#[gpui::test]
+fn every_nav_branch_icon_resolves(cx: &mut gpui::TestAppContext) {
+    fn check(nodes: &[protocol_types::settings::SettingNode]) {
+        for node in nodes {
+            if let protocol_types::settings::SettingNodeKind::Branch {
+                id, icon, children, ..
+            } = node.kind
+            {
+                assert!(
+                    crate::components::IconName::for_settings(icon).is_some(),
+                    "見出し {id} のアイコン {icon} を描けない"
+                );
+                check(children);
+            }
+        }
+    }
+    check(protocol_types::settings::catalog().nav());
     let _ = cx;
 }
 

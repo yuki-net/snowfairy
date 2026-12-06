@@ -114,9 +114,20 @@ impl SettingsFeature {
     ) -> gpui::Div {
         let key = definition.key;
         let current = self.effective_value(definition, cx);
-        if definition.control == SettingControl::Toggle {
-            return self.render_toggle_row(definition, key, current.as_ref(), cx);
-        }
+        let control = match &definition.control {
+            // チェックボックスは見出しと横並びにするため、行ごと別に組む。
+            SettingControl::Toggle => {
+                return self.render_toggle_row(definition, key, current.as_ref(), cx);
+            }
+            SettingControl::Choice(_) => {
+                let options = self.options(definition, cx);
+                self.render_choice(key, options, current.as_ref(), cx)
+                    .into_any_element()
+            }
+            SettingControl::Input => self
+                .render_value_field(key, current.as_ref(), cx)
+                .into_any_element(),
+        };
         let mut label = div()
             .w(px(150.0))
             .flex_shrink_0()
@@ -129,18 +140,6 @@ impl SettingsFeature {
         if let Some(description) = definition.description {
             label = label.child(self.render_description_hint(key.as_str(), description, cx));
         }
-        let control = match &definition.control {
-            SettingControl::Choice(_) => {
-                let options = self.options(definition, cx);
-                self.render_choice(key, options, current.as_ref(), cx)
-                    .into_any_element()
-            }
-            SettingControl::Input => self
-                .render_value_field(key, current.as_ref(), cx)
-                .into_any_element(),
-            // チェックボックスは行ごと別に組む。
-            SettingControl::Toggle => div().into_any_element(),
-        };
         div()
             .w_full()
             .flex()

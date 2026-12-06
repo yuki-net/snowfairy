@@ -255,7 +255,6 @@ fn catalog_appended_page() -> SettingPage {
     SettingPage {
         id: "test.page",
         label: "test.page",
-        description: None,
         content: SettingPageContent::Feature(FeaturePage::Extensions),
         availability: PageAvailability::Always,
         on_open: None,
