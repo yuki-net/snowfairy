@@ -5,12 +5,12 @@
 //! `extension.event` だけで status が観測できることを確認する。本体の wire 契約には
 //! Git 固有の操作・イベントは存在しない。
 //!
-//! extensions route（Windows）でだけ実行する。fixture が無い環境（host / desktop route）では
+//! git_extensions route（Windows）でだけ実行する。fixture が無い環境（host / desktop route）では
 //! 実 git を実行せずに pass する。fixture は環境変数で渡す（リポジトリルートからの相対 path）:
 //! - `LAPIS_GIT_EXTENSION_DLL`: `cargo build -p ext-git-native` の成果物
 //! - `LAPIS_DEV_EXTENSION_HOST`: `cargo build -p host-extension-runtime --bin lapis-extension-host` の成果物
 //!
-//! extensions route は `LAPIS_REQUIRE_GIT_FIXTURE=1` を渡す。この環境変数があるときに
+//! git_extensions route は `LAPIS_REQUIRE_GIT_FIXTURE=1` を渡す。この環境変数があるときに
 //! fixture が無ければ失敗するため、route の緑は e2e を実行したことを意味する。
 
 use std::path::PathBuf;

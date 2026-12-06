@@ -49,7 +49,8 @@ python -m tools.ci.watch --worktree
 | `dev_commands` | Windows の開発用スクリプト・`.run` |
 | `rust_core` | Rust 共通クレート |
 | `host` | Host の build / test |
-| `extensions` | 拡張の native / PTY 検証 |
+| `extensions` | 拡張実行基盤（native ABI・署名・ロック・PTY）の検証 |
+| `git_extensions` | Git 拡張の crate と実 Host プロセスの e2e |
 | `desktop` | Desktop (GPUI) の test / build |
 | `web` | Web / wasm の検証 |
 | `sites_docs` | `sites/docs/` |

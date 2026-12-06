@@ -14,7 +14,7 @@ const TEST_KEY_ID: &str = "snowfairy-git-e2e-test";
 
 /// 実行環境に fixture があるか。無ければ実 git を実行せず pass する。
 ///
-/// extensions route は `LAPIS_REQUIRE_GIT_FIXTURE=1` を渡す。その環境で fixture が
+/// git_extensions route は `LAPIS_REQUIRE_GIT_FIXTURE=1` を渡す。その環境で fixture が
 /// 無い場合は失敗させ、route が緑でも実際には何も実行していない状態を防ぐ。
 pub(super) fn fixture() -> Option<(PathBuf, PathBuf)> {
     let resolved = resolve_fixture();

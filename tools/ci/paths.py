@@ -33,9 +33,9 @@ PATH_RULES = [
     (["clients/state/"], {"desktop", "rust_core", "web"}),
     (["apps/persistence/"], {"desktop", "rust_core"}),
     (["apps/launcher/"], {"desktop", "rust_core"}),
-    # 実 git 拡張を使う worktree 統合テスト（#446 part 3）。desktop route と
-    # extensions route の両方で実行する（fixture が無い環境では実 git を実行しない）。
-    (["apps/desktop/tests/git_extension_worktrees.rs"], {"desktop", "extensions"}),
+    # Worktree の UI 接続テスト（#577）。実拡張のプロセス・DLL を起こさず Desktop の
+    # 状態と保存先だけを見るため、Desktop のテストとしてだけ実行する（#578）。
+    (["apps/desktop/tests/git_extension_worktrees.rs"], {"desktop"}),
     # Dioxus.toml の application.name / bundle.short_description は dx（Hot Reload）が
     # 独立に読む。表示名との一致は app-identity の test が検査するため、Dioxus.toml
     # だけの変更でも rust_core を起こす。apps/desktop/ の汎用規則より先に置く。
@@ -67,8 +67,9 @@ PATH_RULES = [
     (["host/app/Cargo.toml"], {"host", "desktop", "rust_core"}),
     (["host/app/src/lib.rs", "host/app/src/client.rs", "host/app/src/profile.rs"],
      {"host", "desktop"}),
-    # git 拡張の e2e（#446 part 3）。host route と extensions route の両方で実行する。
-    (["host/app/tests/git_extension_e2e.rs"], {"host", "extensions"}),
+    # git 拡張の e2e（#446 part 3）。host route は fixture が無いため実 git を
+    # 実行しない（skip する）。実プロセスの検証は git_extensions route が持つ。
+    (["host/app/tests/git_extension_e2e.rs"], {"host", "git_extensions"}),
     (["host/app/"], {"host"}),
 
     # Backend 共通（Host 以外）。
@@ -112,13 +113,20 @@ PATH_RULES = [
     # Git の Host 実装は adapter（infrastructure）として external-extensions 配下へ
     # 移した。契約と異なり Client の wasm ではビルドせず、#446 part 2 で
     # Host 側の依存もなくなったため host / desktop は起こさない。
-    # 実 git を使う統合検証は extensions route 側へ移す（part 3）。
     (["external-extensions/git-adapter/"],
-     {"rust_core", "extensions"}),
+     {"rust_core", "git_extensions"}),
     # git 拡張の native package（実行コード・package 宣言・ビルド定義、#446 part 3）。
-    # native image のビルドと e2e は extensions route が持つ。
+    # native image のビルドと e2e は git_extensions route が持つ（#578）。
     (["external-extensions/git-native/", "external-extensions/git-native/native-build.json"],
-     {"repository", "rust_core", "extensions"}),
+     {"repository", "rust_core", "git_extensions"}),
+    # git 拡張の契約は native image と Desktop / Web の Composition Root の両方が
+    # 入力にするため、git_extensions route も起こす。
+    (["external-extensions/git-contract/"],
+     {"repository", "rust_core", "host", "desktop", "web", "git_extensions"}),
+    # git 拡張の Client 実装は Desktop / Web が組み立てる。ext-git-ui の test は
+    # Desktop route が持つため、git_extensions route は起こさない。
+    (["external-extensions/git-ui/", "external-extensions/git-state/"],
+     {"repository", "rust_core", "host", "desktop", "web"}),
     # 拡張の例は rust_core がビルドし、extensions route が native / PTY を
     # 実行する。fixture 自体は repository の検査対象でもある。外部拡張の
     # 実体と同じ領域に置き、generic の external-extensions/ より先に評価する。
@@ -131,9 +139,11 @@ PATH_RULES = [
 
     # 移設前の path は削除差分として現れるため、同じ面へ割り当てる（#500）。
     # 全 route を起こすと削除だけの差分で CI が過剰になる。
-    (["extensions/git/adapter/"], {"rust_core", "extensions"}),
+    (["extensions/git/adapter/"], {"rust_core", "git_extensions"}),
     (["extensions/git/native/", "extensions/git/native-build.json"],
-     {"repository", "rust_core", "extensions"}),
+     {"repository", "rust_core", "git_extensions"}),
+    (["extensions/git/contract/"],
+     {"repository", "rust_core", "host", "desktop", "web", "git_extensions"}),
     (["extensions/"], {"repository", "rust_core", "host", "desktop", "web", "extensions"}),
     (["examples/"], {"repository", "rust_core", "extensions"}),
 
