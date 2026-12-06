@@ -76,9 +76,11 @@ PATH_RULES = [
     (["host/extensions-entry/"], {"rust_core", "host", "desktop"}),
     (["host/runtime/"], {"rust_core", "host", "desktop"}),
     # 拡張の native 実行と PTY は extensions route が持つため、その実装を
-    # 含む adapter だけを先に拾う。
-    (["host/extension-runtime/", "host/local-process/"],
-     {"rust_core", "host", "desktop", "extensions"}),
+    # 含む adapter だけを先に拾う。extension-runtime は native 拡張の ABI 実装
+    # でもあるため、それを読み込む Git 拡張の e2e も同じ入力で走らせる。
+    (["host/extension-runtime/"],
+     {"rust_core", "host", "desktop", "extensions", "git_extensions"}),
+    (["host/local-process/"], {"rust_core", "host", "desktop", "extensions"}),
     (["host/local-terminal/"], {"rust_core", "host", "desktop"}),
     (["host/platform/"], {"rust_core", "host", "desktop"}),
     (["host/web/"], {"rust_core", "host", "desktop", "web"}),
@@ -93,10 +95,12 @@ PATH_RULES = [
     # 領域の README はコード変更ではないため repository だけで検証する。
     (["protocol/README.md", "protocol/extension-api/README.md"], {"repository"}),
     # native ABI の crate 本体は wasm ではビルドしない。WIT を含む領域全体は
-    # extensions / web の検証も必要なので、狭い規則を先に置く。
+    # extensions / web の検証も必要なので、狭い規則を先に置く。native ABI は
+    # Git 拡張の native image の入力でもあるため git_extensions も起こす。
     (["protocol/extension-api/src/", "protocol/extension-api/Cargo.toml"],
-     {"rust_core", "host", "desktop", "extensions"}),
-    (["protocol/extension-api/"], {"rust_core", "host", "desktop", "web", "extensions"}),
+     {"rust_core", "host", "desktop", "extensions", "git_extensions"}),
+    (["protocol/extension-api/"],
+     {"rust_core", "host", "desktop", "web", "extensions", "git_extensions"}),
     (["protocol/types/"], {"rust_core", "host", "desktop", "web"}),
     (["protocol/terminal-renderer/"], {"rust_core", "host", "desktop", "web"}),
     (["protocol/wire/"], {"rust_core", "host", "desktop", "web"}),

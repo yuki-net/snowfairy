@@ -204,13 +204,32 @@ class TestPathRouting(unittest.TestCase):
         self.assertEqual(jobs_for_paths(["tools/extensions/package.py"]), {"repository", "rust_core", "host", "extensions"})
 
     def test_extension_runtime_and_process_adapters_run_the_extensions_route(self):
-        """拡張の native 実行と PTY の実装は extensions route でも検証する。"""
-        expected = {"rust_core", "host", "desktop", "extensions"}
+        """拡張の native 実行と PTY の実装は extensions route でも検証する。
+
+        extension-runtime は Git 拡張の native image も読み込むため、Git route も
+        起こす。local-process は Git 拡張の入力ではない。
+        """
+        self.assertEqual(
+            jobs_for_paths(["host/extension-runtime/src/lib.rs"]),
+            {"rust_core", "host", "desktop", "extensions", "git_extensions"},
+        )
+        self.assertEqual(
+            jobs_for_paths(["host/local-process/src/lib.rs"]),
+            {"rust_core", "host", "desktop", "extensions"},
+        )
+
+    def test_git_route_follows_the_shared_native_inputs(self):
+        """native ABI とその実装の変更でも Git 拡張の e2e を走らせる。
+
+        route が選ばれなければ step の paths は評価されないため、共有入力を
+        Git route のトリガーにも入れる（#578）。
+        """
         for path in (
+            "protocol/extension-api/Cargo.toml",
+            "protocol/extension-api/wit/pty-v1/world.wit",
             "host/extension-runtime/src/lib.rs",
-            "host/local-process/src/lib.rs",
         ):
-            self.assertEqual(jobs_for_paths([path]), expected, path)
+            self.assertIn("git_extensions", jobs_for_paths([path]), path)
 
     def test_examples_run_repository_and_the_routes_that_build_them(self):
         """例は rust_core と extensions route がビルドし、repository が検査する。"""
@@ -239,7 +258,7 @@ class TestPathRouting(unittest.TestCase):
         )
         self.assertEqual(
             jobs_for_paths(["protocol/extension-api/src/lib.rs"]),
-            {"rust_core", "host", "desktop", "extensions"},
+            {"rust_core", "host", "desktop", "extensions", "git_extensions"},
         )
         # Terminal の Host 実装は host/local-terminal/ に集約した（#492, #494）。
         for path in (
