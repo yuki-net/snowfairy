@@ -10,6 +10,7 @@ pub mod extension_paths;
 pub mod extension_ui;
 pub mod language;
 pub mod localization;
+pub mod network;
 pub mod process;
 pub mod project;
 pub mod settings;

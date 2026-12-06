@@ -27,15 +27,8 @@ pub(super) fn resolve_advertise_with(
         return Ok(vec![listening]);
     }
     // Tailscale を優先し、次に名前順で安定させる。同じ IP は 1 つに畳む。
-    let mut interfaces = interfaces;
-    interfaces.sort_by_key(|(name, ip)| {
-        (
-            !name.to_ascii_lowercase().contains("tailscale"),
-            name.to_ascii_lowercase(),
-            *ip,
-        )
-    });
-    interfaces.dedup_by_key(|(_, ip)| *ip);
+    // 並び順と候補の絞り込みは Host と Client で共通の基準を使う。
+    let interfaces = protocol_types::network::ordered_addresses(interfaces);
     if interfaces.is_empty() {
         return Err("wildcard 待受の接続先を選べません。--advertise を指定してください".into());
     }
@@ -61,7 +54,7 @@ fn non_loopback_ipv4() -> Vec<(String, Ipv4Addr)> {
             let IpAddr::V4(ip) = address else {
                 return None;
             };
-            (!ip.is_loopback() && !ip.is_link_local() && !ip.is_unspecified()).then_some((name, ip))
+            protocol_types::network::is_advertisable(ip).then_some((name, ip))
         })
         .collect()
 }
