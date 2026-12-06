@@ -382,6 +382,20 @@ fn host_runs_git_extension_and_delivers_generic_events() {
     approve(&host, "workspace.git.write");
     assert!(stage().is_ok(), "承認後は stage が動く");
 
+    // Worktree の作成と作業ディレクトリの解決は、実拡張が持つ worktree の状態に依存する。
+    let created = call("git.v1.create_worktree", json!({})).unwrap();
+    let created_id = created["worktree"]["worktree_id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let resolved = call("git.v1.worktree", json!({ "worktree_id": created_id })).unwrap();
+    let path = PathBuf::from(resolved["worktree"]["path"].as_str().unwrap());
+    assert!(
+        path.is_dir(),
+        "git.v1.worktree は作業ディレクトリの実 path を返す: {}",
+        path.display()
+    );
+
     // working tree を変更すると、拡張の監視経由で再計算された status が event で届く。
     std::fs::write(repo.join("note.txt"), "base\nchanged\n").unwrap();
     let deadline = Instant::now() + Duration::from_secs(20);
