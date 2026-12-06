@@ -120,11 +120,15 @@ impl RemoteRequestHandler for HostRemoteHandler {
                         capability::EXTENSIONS_MANAGE | capability::HOST_MANAGE
                     )
                 })
-            } else if matches!(
-                request.body,
-                RequestBody::HostInvite(_) | RequestBody::HostAddressList(_)
-            ) {
-                // 招待 URL と接続先の候補は、認証済みで接続中の Session なら誰でも要求できる。
+            } else if matches!(request.body, RequestBody::HostInvite(_)) {
+                // 招待は Workspace を切り替えられる Session に限る。Workspace に閉じた
+                // ゲストが切り替え可能な招待を発行すると、範囲外の Workspace へ広げられる。
+                grant
+                    .capabilities()
+                    .iter()
+                    .any(|capability| capability.as_str() == capability::WORKSPACES_SWITCH)
+            } else if matches!(request.body, RequestBody::HostAddressList(_)) {
+                // 接続先の候補は、認証済みで接続中の Session なら誰でも要求できる。
                 true
             } else {
                 let owner = grant

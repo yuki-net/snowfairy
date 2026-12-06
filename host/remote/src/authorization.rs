@@ -301,7 +301,8 @@ mod tests {
 
     /// host.* 管理操作と DocumentRelocate は host.manage を要求する。
     /// Workspace 限定の pairing では host.* が除かれるため、常に拒否される。
-    /// 招待 URL と接続先の列挙だけは、接続済みなら誰でも要求できる。
+    /// 招待は Workspace を切り替えられる Session だけが要求でき、接続先の列挙は
+    /// 接続済みなら誰でも要求できる。
     #[test]
     fn host_management_requests_require_host_manage() {
         let workspace = WorkspaceId::try_new("workspace-1").unwrap();
@@ -318,18 +319,30 @@ mod tests {
             )
         };
         let reader = make_grant(&[capability::WORKSPACES, capability::FILES_READ]);
-        // 招待 URL と接続先の候補は、接続済みの Session なら誰でも要求できる。
-        for request in [
-            RequestBody::HostInvite(protocol_wire::HostInviteRequest::default()),
-            RequestBody::HostAddressList(protocol_wire::HostAddressListRequest {}),
-        ] {
-            assert_eq!(
-                reader.require_request(&request),
-                Ok(()),
-                "{} must not require host.manage",
-                request.method()
-            );
-        }
+        // 接続先の候補は、接続済みなら誰でも要求できる。
+        assert_eq!(
+            reader.require_request(&RequestBody::HostAddressList(
+                protocol_wire::HostAddressListRequest {}
+            )),
+            Ok(())
+        );
+        // 招待は Workspace を切り替えられる Session に限る。切り替えられないゲストが
+        // 発行できると、切り替え可能な credential を配れてしまう。
+        assert!(
+            reader
+                .require_request(&RequestBody::HostInvite(
+                    protocol_wire::HostInviteRequest::default()
+                ))
+                .is_err(),
+            "workspace-limited session must not mint an invitation"
+        );
+        let switcher = make_grant(&[capability::WORKSPACES, capability::WORKSPACES_SWITCH]);
+        assert_eq!(
+            switcher.require_request(&RequestBody::HostInvite(
+                protocol_wire::HostInviteRequest::default()
+            )),
+            Ok(())
+        );
         let requests = [
             RequestBody::HostDeviceList(protocol_wire::HostDeviceListRequest {}),
             RequestBody::HostDeviceRevoke(protocol_wire::HostDeviceRevokeRequest {

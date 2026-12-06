@@ -148,8 +148,11 @@ impl RequestBody {
             Self::WorkbenchGet(_) => Some(capability::WORKSPACE_SYNC),
             Self::WorkbenchPut(_) => Some(capability::WORKBENCH_WRITE),
             Self::HostRegister(_) => Some(capability::WORKSPACES_REGISTER),
-            // 接続済みの Session なら誰でも、自分の接続先と招待 URL を要求できる。
-            Self::HostInvite(_) | Self::HostAddressList(_) => None,
+            // 招待は Workspace を切り替えられる Session に限る。Workspace に閉じた
+            // ゲストが切り替え可能な招待を発行できると、自分の範囲外へ権限を広げられる。
+            Self::HostInvite(_) => Some(capability::WORKSPACES_SWITCH),
+            // 接続先の候補は、接続済みの Session なら誰でも要求できる。
+            Self::HostAddressList(_) => None,
             Self::HostWorktree(_) | Self::DocumentRelocate(_) => Some(capability::HOST_MANAGE),
             Self::HostDeviceList(_) | Self::HostDeviceRevoke(_) => Some(capability::HOST_MANAGE),
             Self::HostExtensionDispatch(_) | Self::HostExtensionEvent(_) => {
@@ -375,10 +378,11 @@ mod tests {
     }
 
     #[test]
-    fn invitation_requests_need_no_capability() {
+    fn invitation_requests_need_only_the_capability_they_use() {
         let invite = RequestBody::HostInvite(crate::HostInviteRequest::default());
         assert_eq!(invite.method(), "host.invite");
-        assert_eq!(invite.required_capability(), None);
+        // 招待は Workspace を切り替えられる Session に限る。
+        assert_eq!(invite.required_capability(), Some("workspace.switch"));
         assert_eq!(invite.workspace_id(), None);
         let encoded = serde_json::to_string(&invite).unwrap();
         assert_eq!(encoded, r#"{"type":"host.invite","payload":{}}"#);
@@ -388,6 +392,7 @@ mod tests {
         );
         let addresses = RequestBody::HostAddressList(crate::HostAddressListRequest {});
         assert_eq!(addresses.method(), "host.addresses.list");
+        // 接続先の候補は、接続済みの Session なら誰でも要求できる。
         assert_eq!(addresses.required_capability(), None);
     }
 }

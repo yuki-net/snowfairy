@@ -284,7 +284,7 @@ fn web_invitation_never_grants_host_capabilities() {
     );
     assert!(grant.capabilities().contains(&switch));
     assert!(grant.capabilities().contains(&files));
-    // host.* は持たないが、招待 URL と接続先の候補は接続済みの Session なら要求できる。
+    // host.* は持たないが、workspace.switch を持つので招待は要求できる。
     assert!(
         auth.authorize_request(
             &grant,

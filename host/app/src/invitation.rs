@@ -71,16 +71,7 @@ impl InvitationMaterial {
         requested: Option<&str>,
         token: &PairingToken,
     ) -> Result<String, InviteUrlError> {
-        let Some(addresses) = self.addresses() else {
-            return Err(InviteUrlError::NotListening);
-        };
-        let address = match requested {
-            Some(requested) => addresses
-                .iter()
-                .find(|address| address.to_string() == requested),
-            None => addresses.first(),
-        }
-        .ok_or(InviteUrlError::UnknownAddress)?;
+        let address = self.resolve_address(requested)?;
         // 候補は SocketAddr 由来、token は 32 バイトなので、組めないのは候補外の指定だけ。
         InviteFragment::new(
             address.to_string(),
@@ -89,6 +80,24 @@ impl InvitationMaterial {
         )
         .map(|fragment| fragment.url())
         .map_err(|_| InviteUrlError::UnknownAddress)
+    }
+
+    /// 招待に載せる接続先を決める。候補外と未待受を弾く。
+    ///
+    /// token を発行する前に呼べるように分けてある。組めない URL のために token を
+    /// 消費すると、その token が期限まで保留枠に残る。
+    pub fn resolve_address(&self, requested: Option<&str>) -> Result<SocketAddr, InviteUrlError> {
+        let Some(addresses) = self.addresses() else {
+            return Err(InviteUrlError::NotListening);
+        };
+        match requested {
+            Some(requested) => addresses
+                .iter()
+                .find(|address| address.to_string() == requested)
+                .copied(),
+            None => addresses.first().copied(),
+        }
+        .ok_or(InviteUrlError::UnknownAddress)
     }
 
     /// 既存の招待ファイル。接続先は呼び出し側が確定した値を渡す。

@@ -15,6 +15,12 @@ pub(super) fn invite(
     let (Some(auth), Some(invitation)) = (auth, invitation) else {
         return super::error(UNSUPPORTED);
     };
+    // 組めない URL のために token を発行しない。発行済みの token は期限まで保留枠に残る。
+    let address = match invitation.resolve_address(address.as_deref()) {
+        Ok(address) => address,
+        Err(InviteUrlError::NotListening) => return super::error(INTERNAL),
+        Err(InviteUrlError::UnknownAddress) => return super::error(INVALID_REQUEST),
+    };
     let Ok(mut auth) = auth.lock() else {
         return super::error(INTERNAL);
     };
@@ -24,11 +30,11 @@ pub(super) fn invite(
     let Some(expires_at) = auth.pairing_expires_at(&token) else {
         return super::error(INTERNAL);
     };
-    match invitation.invite_url(address.as_deref(), &token) {
-        Ok(url) => ResponseBody::HostInvite(HostInviteResponse { url, expires_at }),
-        Err(InviteUrlError::NotListening) => super::error(INTERNAL),
-        Err(InviteUrlError::UnknownAddress) => super::error(INVALID_REQUEST),
-    }
+    // 接続先は確定済みなので、ここでの失敗は材料の不整合として扱う。
+    let Ok(url) = invitation.invite_url(Some(&address.to_string()), &token) else {
+        return super::error(INTERNAL);
+    };
+    ResponseBody::HostInvite(HostInviteResponse { url, expires_at })
 }
 
 /// 案内できる接続先を推奨順で返す。

@@ -8,9 +8,9 @@ mod common;
 use common::{Scope, env, forbidden, grant, handle, hello, owner_capabilities, runtime};
 use protocol_wire::*;
 
-/// Workspace 限定の client は招待 URL と接続先の候補だけを受け取れ、host 管理操作は使えない。
+/// Workspace 限定の client は接続先の候補だけを受け取れ、招待の発行と host 管理操作は使えない。
 #[test]
-fn workspace_client_can_only_read_invitation_and_addresses_from_host_requests() {
+fn workspace_client_can_only_read_addresses_from_host_requests() {
     let env = env();
     let rt = runtime();
     let (_credential, grant) = grant(
@@ -19,22 +19,19 @@ fn workspace_client_can_only_read_invitation_and_addresses_from_host_requests() 
         "guest",
         &host_app::supported_capabilities(),
     );
-    // 招待 URL と接続先の候補は、接続済みの Session なら誰でも要求できる。
-    let ResponseBody::HostInvite(invite) = handle(
-        &rt,
-        &env,
-        &grant,
-        1,
-        RequestBody::HostInvite(HostInviteRequest::default()),
-    ) else {
-        panic!("guest invitation failed")
-    };
-    assert_eq!(
-        InviteFragment::parse(&invite.url)
-            .expect("invite url")
-            .sha256(),
-        env.invitation.certificate_sha256()
+    // 招待は Workspace を切り替えられる Session に限る。切り替えられないゲストが
+    // 発行できると、切り替え可能な credential を配れてしまう。
+    assert!(
+        forbidden(handle(
+            &rt,
+            &env,
+            &grant,
+            1,
+            RequestBody::HostInvite(HostInviteRequest::default()),
+        )),
+        "guest must not mint an invitation"
     );
+    // 接続先の候補は、接続済みの Session なら誰でも要求できる。
     let ResponseBody::HostAddressList(addresses) = handle(
         &rt,
         &env,
