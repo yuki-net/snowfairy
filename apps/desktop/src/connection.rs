@@ -1,5 +1,8 @@
 use host_app::BackendClient;
-use std::{ffi::OsString, path::PathBuf};
+use std::{
+    ffi::OsString,
+    path::{Path, PathBuf},
+};
 type Error = Box<dyn std::error::Error + Send + Sync>;
 
 pub(super) fn open_picker(directory: PathBuf) -> Result<(), String> {
@@ -56,22 +59,18 @@ impl Startup {
         } else {
             host_file
         };
-        if let Some(path) = host_file {
-            let (backend, root, profile) =
-                host_app::open_host_file(&path, &directory.join("hosts"))?;
-            eprintln!("Host接続profile: {}", profile.display());
-            let connection = host_app::host_profile_info(&profile)?;
-            let connector_directory = directory.clone();
-            let directory = directory
-                .join("views")
-                .join(profile.file_stem().ok_or("Host profile名が不正です")?);
-            Ok(Some(Self {
-                backend,
-                root: Some(root),
-                directory,
-                connector_directory,
-                connection: Some(connection),
-            }))
+        // 招待リンクは指紋だけを運ぶので、接続先の証明書を確かめてから繋ぐ。
+        let invite_link =
+            option(arguments, "--open-invite")?.map(|value| value.to_string_lossy().into_owned());
+        let remote = if let Some(link) = invite_link {
+            Some(host_app::open_invite_link(&link, &directory.join("hosts"))?)
+        } else if let Some(path) = host_file {
+            Some(host_app::open_host_file(&path, &directory.join("hosts"))?)
+        } else {
+            None
+        };
+        if let Some((backend, root, profile)) = remote {
+            remote_startup(&directory, backend, root, profile).map(Some)
         } else {
             let hosts_directory = local_hosts_directory(arguments, &directory)?;
             let backend = match local_host_executable(arguments)? {
@@ -88,6 +87,28 @@ impl Startup {
         }
     }
 }
+/// 保存済み profile から起動する。招待ファイルと招待リンクで同じ入口を使う。
+fn remote_startup(
+    directory: &Path,
+    backend: BackendClient,
+    root: PathBuf,
+    profile: PathBuf,
+) -> Result<Startup, Error> {
+    eprintln!("Host接続profile: {}", profile.display());
+    let connection = host_app::host_profile_info(&profile)?;
+    let connector_directory = directory.to_owned();
+    let directory = directory
+        .join("views")
+        .join(profile.file_stem().ok_or("Host profile名が不正です")?);
+    Ok(Startup {
+        backend,
+        root: Some(root),
+        directory,
+        connector_directory,
+        connection: Some(connection),
+    })
+}
+
 fn option<'a>(arguments: &'a [OsString], name: &str) -> Result<Option<&'a OsString>, Error> {
     match arguments.iter().rposition(|value| value == name) {
         Some(index) => Ok(Some(

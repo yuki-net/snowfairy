@@ -128,17 +128,21 @@ impl QuicConnectionConfig {
         workspace_id: Option<WorkspaceId>,
         token: &[u8; SECRET_BYTES],
     ) -> Result<Self, Box<dyn std::error::Error + Send + Sync>> {
-        let certificate = quic::fetch_certificate(
-            address,
-            &server_name,
-            ClientLimits::default(),
-        )
-        .await?;
+        let certificate =
+            quic::fetch_certificate(address, &server_name, ClientLimits::default()).await?;
         let actual = format!("{:x}", Sha256::digest(&certificate));
         if !actual.eq_ignore_ascii_case(certificate_sha256.trim()) {
             return Err("Host の証明書が招待の指紋と一致しません".into());
         }
-        Self::pair(address, server_name, certificate, hello, workspace_id, token).await
+        Self::pair(
+            address,
+            server_name,
+            certificate,
+            hello,
+            workspace_id,
+            token,
+        )
+        .await
     }
 
     /// 指定された認証材料で Host に接続し、検証済みの HelloResponse を返す。
