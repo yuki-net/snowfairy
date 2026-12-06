@@ -46,9 +46,7 @@ pub(crate) struct SettingsFeature {
     open_choice: Option<SettingKey>,
     /// 選択枠の実測幅。候補パネルの幅を枠に合わせるために使う。
     choice_width: Rc<Cell<gpui::Pixels>>,
-    /// 設定画面の実測幅。狭いタブでは左のナビを畳む。
-    content_width: Rc<Cell<gpui::Pixels>>,
-    /// 本文の行の実測幅。重ねたナビを左へ寄せる幅に使う。
+    /// 本文の行の実測幅。狭いタブの判定と、重ねたナビの幅に使う。
     body_width: Rc<Cell<gpui::Pixels>>,
     /// 狭いタブでナビを開いているか。
     nav_open: bool,
@@ -188,7 +186,6 @@ impl SettingsFeature {
             collapsed: BTreeSet::new(),
             open_choice: None,
             choice_width: Rc::new(Cell::new(px(0.0))),
-            content_width: Rc::new(Cell::new(px(0.0))),
             body_width: Rc::new(Cell::new(px(0.0))),
             nav_open: false,
             open_hint: None,

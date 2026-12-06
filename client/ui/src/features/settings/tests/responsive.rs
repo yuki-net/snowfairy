@@ -44,6 +44,8 @@ fn a_narrow_pane_collapses_the_nav_and_overlays_it_without_moving_the_content(
 
     // 開いたナビは内容の上に重なり、内容の幅は押す前と変わらない。
     let before = visual.debug_bounds("settings-content").expect("内容");
+    let row = feature.read_with(visual, |feature, _| feature.body_width.get());
+    assert_eq!(row, before.size.width, "行の実幅を行の子から測る");
     visual.simulate_click(toggle.center(), gpui::Modifiers::none());
     draw(&mut *visual);
     let after = visual.debug_bounds("settings-content").expect("内容");

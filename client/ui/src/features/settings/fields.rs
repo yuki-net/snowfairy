@@ -3,7 +3,7 @@ use crate::components::{Icon, IconName};
 use crate::features::settings_coordinator::Change;
 use client_ui_kit::components::{Popup, PopupPlacement, PopupScope, SurfaceVariant, surface};
 use client_ui_kit::{theme, tokens};
-use gpui::{Context, Focusable, Window, canvas, div, px};
+use gpui::{Context, Focusable, Window, div, px};
 use protocol_types::settings::{
     Label, OptionSource, SettingControl, SettingDefinition, SettingKey, SettingOption,
     SettingValue, ValueKind,
@@ -363,24 +363,18 @@ impl SettingsFeature {
                     _ => {}
                 }
             }));
-        // 枠の外側で幅を測り、候補パネルの幅を枠に合わせる。
+        // 枠の幅を測り、候補パネルの幅を枠に合わせる。
         let anchor = div()
-            .relative()
             .w_full()
             .min_w(px(0.0))
-            .child(
-                canvas(
-                    {
-                        let slot = self.choice_width.clone();
-                        move |bounds, _, _| slot.set(bounds.size.width)
-                    },
-                    |_, _, _, _| {},
-                )
-                .absolute()
-                .left_0()
-                .top_0()
-                .size_full(),
-            )
+            .on_children_prepainted({
+                let slot = self.choice_width.clone();
+                move |bounds, _, _| {
+                    if let Some(trigger) = bounds.first() {
+                        slot.set(trigger.size.width);
+                    }
+                }
+            })
             .child(trigger);
         Popup::new(anchor, PopupPlacement::BelowStart, PopupScope::default())
             .on_dismiss(cx.listener(move |this, _: &(), _, cx| {

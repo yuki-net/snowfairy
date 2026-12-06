@@ -3,7 +3,7 @@ use crate::components::{
     Icon, IconName, ScrollAxis, scroll_items_viewport, scroll_viewport, selectable_row,
 };
 use client_ui_kit::{theme, tokens};
-use gpui::{Animation, AnimationExt, AnyElement, Context, canvas, div, px};
+use gpui::{Animation, AnimationExt, AnyElement, Context, div, px};
 use protocol_types::settings::{
     OptionSource, SettingControl, SettingDefinition, SettingNode, SettingNodeKind, SettingPage,
 };
@@ -50,7 +50,7 @@ impl SettingsFeature {
             self.pending_scroll = true;
         }
         // 狭いタブでは選んだらナビを閉じ、内容に戻る。
-        if Self::is_narrow(self.content_width.get()) {
+        if Self::is_narrow(self.body_width.get()) {
             self.nav_open = false;
         }
         self.activate_page(page, cx);
@@ -255,7 +255,7 @@ impl SettingsFeature {
             cx,
         );
 
-        let narrow = Self::is_narrow(self.content_width.get());
+        let narrow = Self::is_narrow(self.body_width.get());
         // 狭いタブで開いたナビは内容の上に重ねる。内容の幅は押す前と変えない。
         let drawer = narrow && self.nav_open;
 
@@ -353,7 +353,6 @@ impl SettingsFeature {
                 .child(content_pane.flex_1().min_w(px(0.0)))
         };
         div()
-            .relative()
             .size_full()
             .min_w(px(0.0))
             .min_h(px(0.0))
@@ -364,45 +363,28 @@ impl SettingsFeature {
             .when(narrow, |root| root.px_2())
             .when(!narrow, |root| root.px_4())
             .gap_4()
-            .child({
-                // ペインの実幅は描いた後でしか分からない。狭いタブの判定が
-                // 変わったときだけ次のフレームを要求して組み直す。
-                let slot = self.content_width.clone();
-                let entity = cx.entity();
-                canvas(
-                    move |bounds, _, app| {
-                        let previous = slot.replace(bounds.size.width);
-                        if Self::is_narrow(previous) != Self::is_narrow(bounds.size.width) {
-                            entity.update(app, |_, cx| cx.notify());
-                        }
-                    },
-                    |_, _, _, _| {},
-                )
-                .absolute()
-                .left_0()
-                .top_0()
-                .size_full()
-            })
             .child(search_row)
             .child(
                 div()
-                    .relative()
                     .w_full()
                     .max_w(px(920.0))
                     .flex_1()
                     .min_w(px(0.0))
                     .min_h(px(0.0))
-                    .child({
-                        // 重ねたナビの幅と寄せ幅に使う、行の実幅。
+                    // 行の実幅は組んだ後でしか分からない。狭いタブの判定が
+                    // 変わったときだけ次のフレームを要求して組み直す。
+                    .on_children_prepainted({
                         let slot = self.body_width.clone();
-                        canvas(
-                            move |bounds, _, _| slot.set(bounds.size.width),
-                            |_, _, _, _| {},
-                        )
-                        .absolute()
-                        .left_0()
-                        .top_0()
-                        .size_full()
+                        let entity = cx.entity();
+                        move |bounds, _, app| {
+                            let Some(row) = bounds.first() else {
+                                return;
+                            };
+                            let previous = slot.replace(row.size.width);
+                            if Self::is_narrow(previous) != Self::is_narrow(row.size.width) {
+                                entity.update(app, |_, cx| cx.notify());
+                            }
+                        }
                     })
                     .child(body),
             )
