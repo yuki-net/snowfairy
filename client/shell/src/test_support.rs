@@ -10,11 +10,9 @@ use protocol_types::extension_ui::{FeatureDescriptor, ToolInstancePolicy, UiCont
 pub fn registry() -> FeatureRegistry {
     let simple = [
         (ids::VIEW_FILES, "view.files"),
-        (ids::VIEW_SEARCH, "view.search"),
         (ids::VIEW_GIT, "view.git"),
         (ids::VIEW_CHANGES, "view.changes"),
         (ids::VIEW_PROJECT_TASKS, "view.projects"),
-        (ids::VIEW_PREVIEW, "view.preview"),
         (ids::VIEW_RESOURCES, "view.resources"),
         (ids::VIEW_COMMAND_SEARCH, "view.command-search"),
         (ids::VIEW_SETTINGS, "view.settings"),

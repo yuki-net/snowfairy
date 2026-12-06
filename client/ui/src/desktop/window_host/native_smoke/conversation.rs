@@ -89,8 +89,8 @@ pub(super) async fn verify_conversation_switch_routes(
                     .layout
                     .first_panel_in_zone(ZonePosition::Left)
                     .unwrap();
-                let first = crate::shell::PanelTab::tool(crate::features::id::VIEW_PREVIEW);
-                let second = crate::shell::PanelTab::tool(crate::features::id::VIEW_SEARCH);
+                let first = crate::shell::PanelTab::tool(crate::features::id::VIEW_PROJECT_TASKS);
+                let second = crate::shell::PanelTab::tool(crate::features::id::VIEW_COMMAND_SEARCH);
                 let source = shell
                     .shell
                     .layout

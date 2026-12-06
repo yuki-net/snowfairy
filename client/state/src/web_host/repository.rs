@@ -1,4 +1,4 @@
-//! Workspace・設定・検索のうち Web が提供しない操作の実装。
+//! Workspace・設定のうち Web が提供しない操作の実装。
 
 use std::path::{Path, PathBuf};
 
@@ -6,8 +6,7 @@ use protocol_types::settings::{
     SettingsDocument, SettingsError, SettingsRepository, SettingsScope,
 };
 use protocol_types::workspace::{
-    FileEntry, SearchError, SearchHit, WorkspaceError, WorkspaceIdentity, WorkspaceRepository,
-    WorkspaceSearchBackend,
+    FileEntry, WorkspaceError, WorkspaceIdentity, WorkspaceRepository,
 };
 
 use super::ROOT;
@@ -58,32 +57,5 @@ impl SettingsRepository for WebBackend {
     }
     fn save(&self, _: &SettingsDocument) -> Result<(), SettingsError> {
         Ok(())
-    }
-}
-
-impl WorkspaceSearchBackend for WebBackend {
-    fn search(
-        &self,
-        _: &Path,
-        _: &str,
-        _: &std::sync::atomic::AtomicBool,
-    ) -> Result<Vec<SearchHit>, SearchError> {
-        // ブラウザーは同期で Host の応答を待てない。UI は start_search を使う。
-        Err(SearchError::unsupported(
-            "Web の検索は Host の応答を非同期に待って実行します",
-        ))
-    }
-
-    fn start_search(
-        self: std::sync::Arc<Self>,
-        _root: PathBuf,
-        query: String,
-        cancelled: std::sync::Arc<std::sync::atomic::AtomicBool>,
-    ) -> Option<std::sync::mpsc::Receiver<Result<Vec<SearchHit>, SearchError>>> {
-        let (sender, receiver) = std::sync::mpsc::channel();
-        wasm_bindgen_futures::spawn_local(async move {
-            let _ = sender.send(super::search::search(&query, &cancelled).await);
-        });
-        Some(receiver)
     }
 }

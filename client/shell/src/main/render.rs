@@ -46,7 +46,6 @@ impl Shell {
             .on_action(cx.listener(Self::new_document))
             .on_action(cx.listener(Self::show_commands))
             .on_action(cx.listener(Self::dismiss))
-            .on_action(cx.listener(Self::toggle_preview))
             .on_action(cx.listener(Self::toggle_bottom_zone))
             .on_action(cx.listener(Self::toggle_left_zone))
             .on_action(cx.listener(Self::toggle_right_zone))

@@ -6,7 +6,6 @@ pub(super) fn root_subscriptions(
     settings: &Entity<SettingsFeature>,
     shell: &Entity<Shell>,
     files: &Entity<FilesFeature>,
-    search: &Entity<SearchFeature>,
     conversation: &Entity<ConversationFeature>,
     editor: &Entity<Editor>,
     window: &mut Window,
@@ -56,9 +55,6 @@ pub(super) fn root_subscriptions(
         cx.subscribe_in(files, window, |root, _, command, window, cx| {
             root.command(command.clone(), window, cx)
         }),
-        cx.subscribe_in(search, window, |root, _, command, window, cx| {
-            root.command(command.clone(), window, cx)
-        }),
         cx.subscribe_in(editor, window, |root, _, event, _window, cx| match event {
             EditorEvent::Snapshot(snapshot) => {
                 root.group
@@ -89,13 +85,6 @@ pub(super) fn root_subscriptions(
                 root.apply_remote_session_view(cx);
                 root.sync_session_view_stale(cx);
             }
-            EditorEvent::WorkspaceSearch(query) => {
-                root.search
-                    .update(cx, |search, cx| search.start(query.clone(), cx));
-                root.shell.update(cx, |shell, cx| {
-                    shell.open_view_in_zone(ZonePosition::Left, id::VIEW_SEARCH.into(), cx)
-                });
-            }
         }),
         cx.subscribe(conversation, |root, _, event, cx| {
             root.handle_conversation_event(event.clone(), cx);
@@ -109,12 +98,10 @@ pub(super) fn root_subscriptions(
                     cx.notify();
                 }
             });
-            root.sync_preview(cx);
             root.schedule_persist(cx);
         }),
         cx.observe(shell, |root, _, cx| {
             root.record_window_layout(cx);
-            root.sync_preview(cx);
             // Layout のターミナルタブと実体を一致させ、表示中のタブだけ自動起動する。
             root.sync_resource_tabs(cx);
             root.sync_resource_manager_visibility(cx);

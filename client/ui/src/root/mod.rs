@@ -10,9 +10,7 @@ use crate::{
         editor::{Editor, EditorEvent},
         files::FilesFeature,
         id,
-        preview::PreviewFeature,
         resource_manager::{ProcessWorker, ResourceManagerFeature},
-        search::SearchFeature,
         settings::SettingsFeature,
         settings_sources::SettingsSources,
         terminal::TerminalContext,
@@ -115,13 +113,7 @@ pub(crate) struct DesktopRoot {
     /// Composition Root が組み立てた外部拡張。本体は具体型を知らない。
     extensions: Vec<Box<dyn ClientExtension>>,
     resources: Entity<ResourceManagerFeature>,
-    search: Entity<SearchFeature>,
     conversation: Entity<ConversationFeature>,
-    preview: Entity<PreviewFeature>,
-    preview_revision: Option<(
-        protocol_types::editor_core::DocumentId,
-        protocol_types::document::Revision,
-    )>,
     line_ending_cache: Option<(
         (
             protocol_types::editor_core::DocumentId,

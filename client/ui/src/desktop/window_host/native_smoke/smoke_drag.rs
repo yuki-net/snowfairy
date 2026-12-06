@@ -113,7 +113,7 @@ pub(super) async fn verify_panel_drag_resize(
                 .layout
                 .open_tab(
                     ZonePosition::Left,
-                    PanelTab::tool(crate::features::id::VIEW_PREVIEW),
+                    PanelTab::tool(crate::features::id::VIEW_PROJECT_TASKS),
                 )
                 .unwrap();
             cx.notify();

@@ -31,7 +31,6 @@ pub enum UiCommand {
     Redo,
     Find,
     FindNext,
-    FindWorkspace,
     Quit,
     Cut,
     Copy,

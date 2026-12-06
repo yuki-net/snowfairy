@@ -20,10 +20,8 @@ use app_persistence::{
 };
 use client_state::{
     ConversationRepository, ConversationSession, EditorSession, ProcessSession, SettingsSession,
-    WorkspaceSearchSession,
 };
 use client_terminal_state::TerminalSession;
-use host_platform::{ConnectionGate, LocalWorkspaceSearchBackend, LoopbackBackend};
 
 /// Starts the Desktop Client. Host関連のモード (--managed-host / --task-worker) は
 /// `snowfairy-host.exe` が担当するため、このbinaryでは処理しない。
@@ -48,12 +46,6 @@ fn main() {
     };
     let mut host_profile = startup.connection.clone();
     let is_remote = startup.root.is_some();
-    let use_loopback = is_remote || arguments.iter().any(|value| value == "--loopback");
-    let connection = if is_remote {
-        ConnectionGate::default()
-    } else {
-        ConnectionGate::connected()
-    };
     let host = startup.backend;
     let state = Arc::new(LocalWorkspaceStateRepository::new(
         startup.directory.join("session-v1.txt"),
@@ -212,14 +204,6 @@ fn main() {
     );
     let terminal_backend: Arc<dyn protocol_types::terminal::TerminalBackend> = host.terminals();
     let terminal_session = TerminalSession::new(terminal_backend);
-    let search_session = if use_loopback {
-        WorkspaceSearchSession::new(Arc::new(LoopbackBackend::new(
-            Arc::new(LocalWorkspaceSearchBackend),
-            connection,
-        )))
-    } else {
-        WorkspaceSearchSession::new(Arc::new(LocalWorkspaceSearchBackend))
-    };
 
     let show_terminal = arguments.iter().any(|value| value == "--show-terminal");
     let initial_view = client_ui::InitialView {
@@ -242,7 +226,6 @@ fn main() {
     let poll_cache = declaration_cache.clone();
     let mut desktop_services = client_ui::DesktopServices::new(
         terminal_session,
-        search_session,
         conversation_session,
         settings_session.clone(),
     )

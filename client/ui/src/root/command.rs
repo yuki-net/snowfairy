@@ -207,9 +207,6 @@ impl DesktopRoot {
             UiCommand::FindNext => self.editor.update(cx, |editor, cx| {
                 editor.find_next(&crate::app::FindNext, window, cx)
             }),
-            UiCommand::FindWorkspace => self.editor.update(cx, |editor, cx| {
-                editor.find_workspace(&crate::app::FindWorkspace, window, cx)
-            }),
             UiCommand::Quit => self.close_application(window, cx),
             UiCommand::Copy => self
                 .editor
