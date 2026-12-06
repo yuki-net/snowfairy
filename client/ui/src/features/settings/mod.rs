@@ -24,7 +24,7 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-/// 左ナビ3層（分類 → 中間層 → ページ）と、定義データから組み立てる設定ページ。
+/// 左ナビのツリーと、定義データから組み立てる設定ページ。
 pub(crate) struct SettingsFeature {
     coordinator: gpui::Entity<SettingsCoordinator>,
     _subscription: gpui::Subscription,
@@ -42,6 +42,8 @@ pub(crate) struct SettingsFeature {
     /// 折りたたんでいるナビ項目。既定はすべて開く。
     collapsed: BTreeSet<&'static str>,
     open_choice: Option<SettingKey>,
+    /// 説明を開いている項目。フィールドのキーかページIDを持つ。
+    open_hint: Option<&'static str>,
     choice_scroll: ScrollState,
     content_scroll: ScrollState,
     nav_scroll: ScrollState,
@@ -177,6 +179,7 @@ impl SettingsFeature {
             query: String::new(),
             collapsed: BTreeSet::new(),
             open_choice: None,
+            open_hint: None,
             choice_scroll: ScrollState::new(),
             content_scroll,
             nav_scroll: ScrollState::new(),
@@ -287,15 +290,6 @@ fn default_page() -> &'static str {
         .first_page()
         .or_else(|| catalog.appended_pages().next())
         .map_or("", |page| page.id)
-}
-
-fn scope_label(scope: &SettingsScope) -> &'static str {
-    match scope {
-        SettingsScope::User => "settings.scope.user",
-        SettingsScope::Host { .. } => "settings.scope.host",
-        SettingsScope::ProjectShared { .. } => "settings.scope.project-shared",
-        SettingsScope::ProjectLocal { .. } => "settings.scope.project-local",
-    }
 }
 
 fn value_text(value: &SettingValue) -> String {

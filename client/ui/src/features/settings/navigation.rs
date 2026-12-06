@@ -545,25 +545,18 @@ impl SettingsFeature {
         let Some(page) = page else {
             return container.child(self.t("settings.empty"));
         };
-        container = container.child(
-            div()
-                .flex()
-                .flex_col()
-                .gap_1()
-                .child(
-                    div()
-                        .text_size(px(15.0))
-                        .font_weight(gpui::FontWeight::SEMIBOLD)
-                        .text_color(theme::colors(cx).text_primary)
-                        .child(self.t(page.label)),
-                )
-                .children(page.description.map(|description| {
-                    div()
-                        .text_size(px(12.0))
-                        .text_color(theme::colors(cx).text_tertiary)
-                        .child(self.t(description))
-                })),
-        );
+        let mut heading = div()
+            .flex()
+            .items_center()
+            .gap_1()
+            .text_size(px(15.0))
+            .font_weight(gpui::FontWeight::SEMIBOLD)
+            .text_color(theme::colors(cx).text_primary)
+            .child(self.t(page.label));
+        if let Some(description) = page.description {
+            heading = heading.child(self.render_description_hint(page.id, description, cx));
+        }
+        container = container.child(heading);
         let show_page = self.page_heading_matches_search(page);
         let fields = catalog
             .settings_of(page.id)
