@@ -266,7 +266,8 @@ impl EntityInputHandler for TerminalFeature {
         _: &mut Window,
         _: &mut Context<Self>,
     ) -> Option<Bounds<Pixels>> {
-        Some(bounds)
+        // 変換候補ウィンドウをカーソル付近へ出すため、ターミナル全体ではなくカーソルセルを返す。
+        self.cursor_cell_bounds(bounds.origin)
     }
 
     fn character_index_for_point(

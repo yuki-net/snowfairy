@@ -237,4 +237,18 @@ impl TerminalFeature {
         };
         self.send_input(TerminalInput::Paste(text), cx);
     }
+
+    /// 範囲選択があればその文字列を、無ければ画面全体をクリップボードへ書く。
+    pub(crate) fn copy(&mut self, cx: &mut gpui::Context<Self>) {
+        let Some(screen) = self.active_screen() else {
+            return;
+        };
+        let text = match self.selection {
+            Some(selection) if !selection.is_empty() => {
+                crate::selection::selection_text(screen, &selection)
+            }
+            _ => screen.plain_text(),
+        };
+        cx.write_to_clipboard(gpui::ClipboardItem::new_string(text));
+    }
 }
