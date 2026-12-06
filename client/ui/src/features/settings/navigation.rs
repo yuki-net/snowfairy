@@ -217,7 +217,7 @@ impl SettingsFeature {
     ) -> impl IntoElement {
         Icon::new(name).size(size).with_animation(
             gpui::ElementId::Name(id.to_owned().into()),
-            Animation::new(std::time::Duration::from_millis(160)),
+            Animation::new(std::time::Duration::from_millis(180)).with_easing(gpui::ease_in_out),
             move |icon, delta| {
                 icon.with_rotation((from_deg + (to_deg - from_deg) * delta).to_radians())
             },
@@ -564,7 +564,8 @@ impl SettingsFeature {
         container
             .with_animation(
                 gpui::ElementId::Name(format!("{id}-children-{}", motion.nonce).into()),
-                Animation::new(std::time::Duration::from_millis(160)),
+                Animation::new(std::time::Duration::from_millis(180))
+                    .with_easing(gpui::ease_in_out),
                 move |element, delta| {
                     element.h(px(motion.from + (motion.to - motion.from) * delta))
                 },
