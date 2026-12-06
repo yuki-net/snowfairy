@@ -120,11 +120,11 @@ fn protected_profile_is_encrypted_at_rest_and_corruption_is_rejected() {
 #[test]
 fn invite_link_token_is_32_bytes_of_hex() {
     let mut out = [0u8; 32];
-    super::decode_invite_token(&"ab".repeat(32), &mut out).expect("64 桁 hex は通る");
+    super::invite::decode_invite_token(&"ab".repeat(32), &mut out).expect("64 桁 hex は通る");
     assert_eq!(out, [0xab; 32]);
     // 長さと文字種の違う値は弾く。
-    assert!(super::decode_invite_token(&"ab".repeat(31), &mut out).is_err());
-    assert!(super::decode_invite_token(&"zz".repeat(32), &mut out).is_err());
+    assert!(super::invite::decode_invite_token(&"ab".repeat(31), &mut out).is_err());
+    assert!(super::invite::decode_invite_token(&"zz".repeat(32), &mut out).is_err());
 }
 
 #[test]
