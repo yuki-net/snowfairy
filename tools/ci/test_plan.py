@@ -45,6 +45,8 @@ class PlanTests(unittest.TestCase):
             self.assertEqual(entry["timeout"], route.timeout_minutes)
             self.assertEqual(entry["runner"], RUNNERS[entry["os"]])
             self.assertIs(entry["cache"], route.cache)
+            self.assertEqual(entry["cache_key"], route.cache_key)
+            self.assertIs(entry["cache_save"], entry["os"] in route.cache_save_os)
             self.assertNotIn("runs_on", entry)
             self.assertNotIn("cache_paths", entry)
             self.assertNotIn("workdir", entry)
@@ -99,6 +101,37 @@ class PlanTests(unittest.TestCase):
         self.assertIn("solaris", str(raised.exception))
         with self.assertRaises(ValueError):
             validate({"empty": replace(route, runs_on=())})
+
+    def test_validate_rejects_two_routes_saving_the_same_cache_key(self):
+        """1 つのキーの保存者が 2 route になると、片方の保存が必ず捨てられる。
+
+        GitHub のキャッシュはキーごとに 1 つで、後から予約した方は
+        "Unable to reserve cache" で失敗する。どちらが勝つかは終了順なので、
+        重い route が毎回 cold になる。定義時に落とす。
+        """
+        from dataclasses import replace
+
+        from tools.ci.routes import validate
+
+        host = route_for("host")
+        with self.assertRaises(ValueError) as raised:
+            validate({"host": host, "copy": replace(host, key="copy")})
+        self.assertIn("rust-windows", str(raised.exception))
+        with self.assertRaises(ValueError):
+            validate({"host": replace(host, cache_save_os=("linux",))})
+        # 保存者を 1 本にすれば、同じキーを読む route はいくつでも置ける。
+        validate({"host": host, "reader": replace(host, key="reader", cache_save_os=())})
+
+    def test_validate_rejects_a_cache_key_without_a_saver(self):
+        """保存者が居ないキーは永久に空のままで、復元の待ち時間だけを払う。"""
+        from dataclasses import replace
+
+        from tools.ci.routes import validate
+
+        host = route_for("host")
+        with self.assertRaises(ValueError) as raised:
+            validate({"reader": replace(host, key="reader", cache_save_os=())})
+        self.assertIn("rust-windows", str(raised.exception))
 
     def test_matrix_carries_working_directory_indirectly(self):
         """作業ディレクトリは matrix ではなく run.py が route から解決する。"""
