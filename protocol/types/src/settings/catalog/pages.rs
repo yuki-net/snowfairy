@@ -46,7 +46,7 @@ pub(super) fn nav() -> Vec<SettingNode> {
             },
         },
         SettingNode {
-            separator_before: true,
+            separator_before: false,
             kind: SettingNodeKind::Branch {
                 id: "connection",
                 label: "settings.category.connection",

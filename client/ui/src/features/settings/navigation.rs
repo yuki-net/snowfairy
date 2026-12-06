@@ -29,6 +29,8 @@ fn first_visible_page(node: &SettingNode, visible: &[&'static str]) -> Option<&'
 }
 
 impl SettingsFeature {
+    /// ナビの幅。行の枠と文字が収まる最小限に抑え、右ペインへ幅を回す。
+    const NAV_WIDTH: f32 = 165.0;
     /// 行の枠幅。シェブロン枠とアイコン枠を同じ幅にして、アイコンが無い行でも列を揃える。
     const NAV_SLOT: f32 = 16.0;
     /// 1段ぶんのインデント。枠幅と枠間の余白の合計にそろえる。
@@ -182,11 +184,22 @@ impl SettingsFeature {
             .map(|path| path.display().to_string())
             .unwrap_or_else(|| self.t("settings.no-workspace"));
         let nav = self.render_nav(cx).into_any_element();
-        let mut items = self
-            .visible_pages()
-            .into_iter()
-            .map(|page| self.render_page(page, cx).flex_shrink_0())
-            .collect::<Vec<_>>();
+        let catalog = protocol_types::settings::catalog();
+        let mut items = Vec::new();
+        let mut section: Option<&'static str> = None;
+        // 大タイトルは最初のページの項目に載せる。スクロール位置と項目の番号がずれない。
+        for page in self.visible_pages() {
+            let category = catalog.nav_path(page).first().copied();
+            let mut item = div().flex().flex_col().gap_4();
+            let id = category.and_then(|node| node.branch_id());
+            if id != section {
+                if let Some(label) = category.and_then(|node| node.label()) {
+                    item = item.child(self.render_category_heading(label, cx));
+                }
+                section = id;
+            }
+            items.push(item.child(self.render_page(page, cx)).flex_shrink_0());
+        }
         if items.is_empty() {
             items.push(
                 div()
@@ -237,19 +250,15 @@ impl SettingsFeature {
                     .min_h(px(0.0))
                     .flex()
                     .gap_6()
-                    .child(
-                        div()
-                            .w(px(220.0))
-                            .flex_shrink_0()
-                            .h_full()
-                            .child(scroll_viewport(
-                                "settings-nav-scroll",
-                                ScrollAxis::Vertical,
-                                &self.nav_scroll,
-                                nav,
-                                cx,
-                            )),
-                    )
+                    .child(div().w(px(Self::NAV_WIDTH)).flex_shrink_0().h_full().child(
+                        scroll_viewport(
+                            "settings-nav-scroll",
+                            ScrollAxis::Vertical,
+                            &self.nav_scroll,
+                            nav,
+                            cx,
+                        ),
+                    ))
                     .child(div().flex_1().min_w(px(0.0)).h_full().child(content)),
             )
     }
@@ -268,7 +277,7 @@ impl SettingsFeature {
         div()
             .id("main-settings-nav")
             .debug_selector(|| "main-settings-nav".into())
-            .w(px(220.0))
+            .w(px(Self::NAV_WIDTH))
             .flex_shrink_0()
             .flex()
             .flex_col()
@@ -328,6 +337,15 @@ impl SettingsFeature {
                 }
             }
         }
+    }
+
+    /// 右ペインの大タイトル。左の見出し行に対応し、その先頭ページの上に付く。
+    fn render_category_heading(&self, label: &str, cx: &mut Context<Self>) -> gpui::Div {
+        div()
+            .text_size(px(20.0))
+            .font_weight(gpui::FontWeight::BOLD)
+            .text_color(theme::colors(cx).text_primary)
+            .child(self.t(label))
     }
 
     /// 折りたたみ中の子は描かない。開いたときは少し遅れて現れる。
@@ -487,8 +505,8 @@ impl SettingsFeature {
                 .gap_1()
                 .child(
                     div()
-                        .text_size(px(16.0))
-                        .font_weight(gpui::FontWeight::BOLD)
+                        .text_size(px(15.0))
+                        .font_weight(gpui::FontWeight::SEMIBOLD)
                         .text_color(theme::colors(cx).text_primary)
                         .child(self.t(page.label)),
                 )
