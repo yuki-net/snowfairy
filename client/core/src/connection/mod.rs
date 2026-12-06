@@ -25,6 +25,7 @@ use protocol_wire::{
     RequestBody, ResponseBody, ServerMessage, SessionId, WorkspaceId,
 };
 use rustls::pki_types::CertificateDer;
+use sha2::{Digest, Sha256};
 
 /// Client 側の接続処理が返す失敗。Host の runtime の error 型とは分離する。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -113,6 +114,31 @@ impl QuicConnectionConfig {
             host_id,
             credential,
         })
+    }
+
+    /// 招待リンクの指紋だけで Host に接続する。
+    ///
+    /// 証明書を受け取り、SHA-256 指紋が一致したときだけペアリングへ進む。
+    /// 一致しなければ接続しない。
+    pub async fn pair_with_fingerprint(
+        address: SocketAddr,
+        server_name: String,
+        certificate_sha256: &str,
+        hello: HelloRequest,
+        workspace_id: Option<WorkspaceId>,
+        token: &[u8; SECRET_BYTES],
+    ) -> Result<Self, Box<dyn std::error::Error + Send + Sync>> {
+        let certificate = quic::fetch_certificate(
+            address,
+            &server_name,
+            ClientLimits::default(),
+        )
+        .await?;
+        let actual = format!("{:x}", Sha256::digest(&certificate));
+        if !actual.eq_ignore_ascii_case(certificate_sha256.trim()) {
+            return Err("Host の証明書が招待の指紋と一致しません".into());
+        }
+        Self::pair(address, server_name, certificate, hello, workspace_id, token).await
     }
 
     /// 指定された認証材料で Host に接続し、検証済みの HelloResponse を返す。
