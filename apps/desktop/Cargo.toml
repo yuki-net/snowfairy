@@ -38,13 +38,6 @@ sysinfo.workspace = true
 [dev-dependencies]
 protocol-types = { path = "../../protocol/types" }
 tempfile.workspace = true
-# git 拡張の e2e fixture（署名済み package の組み立て）を tests/git_extension_worktrees.rs が使う。
-base64 = "0.22"
-ed25519-dalek = "3"
-host-extension-runtime = { path = "../../host/extension-runtime", default-features = false }
-sha2.workspace = true
-serde_json.workspace = true
-zip = { version = "9.5.1", default-features = false, features = ["deflate-flate2"] }
 
 [build-dependencies]
 protocol-types = { path = "../../protocol/types" }

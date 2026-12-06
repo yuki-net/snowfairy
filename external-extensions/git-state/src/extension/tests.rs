@@ -1,4 +1,6 @@
 use std::collections::VecDeque;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use ext_git_contract::GitConnection as _;
@@ -9,6 +11,9 @@ use super::*;
 struct FakeHost {
     calls: Mutex<Vec<(String, String)>>,
     events: Mutex<VecDeque<EventEnvelope>>,
+    /// `git.v1.worktree` が返す Worktree の状態。
+    worktree_state: Mutex<&'static str>,
+    host_paths: AtomicBool,
 }
 
 impl FakeHost {
@@ -16,6 +21,8 @@ impl FakeHost {
         Self {
             calls: Mutex::new(Vec::new()),
             events: Mutex::new(events.into()),
+            worktree_state: Mutex::new("active"),
+            host_paths: AtomicBool::new(true),
         }
     }
 }
@@ -27,6 +34,18 @@ fn worktree_json() -> serde_json::Value {
         "worktree_id": "task-1",
         "base_commit": "abc",
         "state": "active",
+        "conflict": null,
+    })
+}
+
+/// 拡張が返す TaskWorktree（作業ディレクトリの解決結果）。
+fn task_worktree_json(state: &str) -> serde_json::Value {
+    serde_json::json!({
+        "task_id": "task-1",
+        "repository_root": "repo",
+        "path": "repo/.snowfairy/worktrees/task-1",
+        "base_commit": "abc",
+        "state": state,
         "conflict": null,
     })
 }
@@ -56,12 +75,19 @@ impl client_state::ExtensionDispatch for FakeHost {
                 "files": [],
             }}),
             OP_WORKTREES => serde_json::json!({"worktrees": [worktree_json()]}),
+            OP_WORKTREE => serde_json::json!({
+                "worktree": task_worktree_json(&self.worktree_state.lock().unwrap()),
+            }),
             OP_CREATE_WORKTREE | OP_IMPORT_FILE | OP_DISCARD_WORKTREE => {
                 serde_json::json!({"worktree": worktree_json()})
             }
             _ => serde_json::json!({}),
         };
         Ok(result.to_string())
+    }
+
+    fn allows_host_paths(&self) -> bool {
+        self.host_paths.load(Ordering::SeqCst)
     }
 
     fn subscribe(
@@ -160,6 +186,38 @@ fn worktree_operations_parse_client_snapshots() {
             assert!(!payload.contains("root"), "{operation}: {payload}");
         }
     }
+}
+
+#[test]
+fn worktree_port_reports_unsupported_host_paths_and_discarded_worktrees() {
+    let workspace = protocol_types::editor_core::WorkspaceId::new("workspace-1");
+    let task = TaskId::new("task-1");
+    let host = Arc::new(FakeHost::new(Vec::new()));
+    let session =
+        crate::GitSession::new(Arc::new(ExtensionGit::new("snowfairy.git", host.clone())));
+    let port = session.worktree_environments();
+
+    // 絶対 path を返せない接続（Remote）では、切替の失敗を空の path で隠さない。
+    host.host_paths.store(false, Ordering::SeqCst);
+    assert_eq!(
+        port.open_worktree(&workspace, &task).unwrap_err(),
+        "Worktreeの作業環境切替に対応していません"
+    );
+
+    host.host_paths.store(true, Ordering::SeqCst);
+    *host.worktree_state.lock().unwrap() = "discarded";
+    assert_eq!(
+        port.open_worktree(&workspace, &task).unwrap_err(),
+        "Worktreeは削除されています"
+    );
+
+    *host.worktree_state.lock().unwrap() = "active";
+    assert_eq!(
+        port.open_worktree(&workspace, &task).unwrap(),
+        PathBuf::from("repo/.snowfairy/worktrees/task-1")
+    );
+
+    port.discard_worktree(&workspace, &task).unwrap();
 }
 
 #[test]

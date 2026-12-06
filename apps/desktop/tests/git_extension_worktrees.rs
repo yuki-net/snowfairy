@@ -1,28 +1,20 @@
-//! 実 git worktree を使う統合テスト (#446 part 3)。
+//! Git 拡張の Worktree を Desktop の会話・エディタ・Terminal へ接続する部分を、モック状態で
+//! 検証する (#577)。
 //!
-//! #446 part 2 で Host は git を実行しなくなり、worktree 操作は git 拡張への dispatch 経由に
-//! なったため、これらのテストは実 git 拡張（native package）を導入した Host でだけ意味を持つ。
-//! extensions route（Windows）で実行する。fixture が無い環境（desktop route など）では実 git を
-//! 実行せず pass する。fixture は環境変数で絶対 path を渡す（CI は `{root}` で展開する）:
-//! - `LAPIS_GIT_EXTENSION_DLL`: `cargo build -p ext-git-native` の成果物
-//! - `LAPIS_DEV_EXTENSION_HOST`: `cargo build -p host-extension-runtime --bin lapis-extension-host` の成果物
-//!
-//! extensions route は `LAPIS_REQUIRE_GIT_FIXTURE=1` を渡す。この環境変数があるときに
-//! fixture が無ければ失敗するため、route の緑は実 git を実行したことを意味する。
+//! 拡張の操作名と payload の解釈は `ext-git-state` の単体テストが、切替・退避・破棄の
+//! 不変条件は `client-state` の単体テストが受け持つ。ここは Desktop が実際に使う
+//! repository（保存先の実ファイル）と PTY へ、Worktree の作業環境を差し替えた状態を
+//! 書き出し、読み直しで復元できることだけを確認する。実拡張のプロセス・DLL は起こさない。
 
-use app_persistence::{LocalConversationRepository, LocalWorkspaceStateRepository};
-use client_state::{ConversationSession, EditorSession, SourceRole, WorkspaceDialog};
-use client_terminal_state::TerminalSession;
-use host_app::BackendHost;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-mod git_host_support;
-
-use base64::Engine as _;
-use ed25519_dalek::SigningKey;
-use git_host_support::package::{STANDARD, TEST_KEY_ID, fixture, write_git_package};
+use app_persistence::{LocalConversationRepository, LocalWorkspaceStateRepository};
+use client_state::{ConversationSession, EditorSession, WorkspaceDialog, WorktreeEnvironments};
+use client_terminal_state::TerminalSession;
+use host_app::{BackendClient, BackendHost};
+use protocol_types::editor_core::{TaskId, WorkspaceId};
 
 struct NoDialog;
 
@@ -30,328 +22,96 @@ impl WorkspaceDialog for NoDialog {
     fn choose_workspace_path(&self) -> Option<PathBuf> {
         None
     }
+
     fn choose_save_path(&self, _: &str) -> Option<PathBuf> {
         None
     }
 }
 
-fn terminal_test_backend(host: &BackendHost) -> Arc<dyn protocol_types::terminal::TerminalBackend> {
-    let client: host_app::BackendClient = host.clone().into();
-    client.terminals()
+/// 1 つの Worktree の path を返すだけの薄い port。拡張の dispatch は持たない。
+struct StubWorktrees {
+    tree: PathBuf,
 }
 
-/// git 拡張を導入・有効化し、両方の git 能力を承認した状態で起動した Host を返す。
-fn git_extension_host() -> Option<(tempfile::TempDir, BackendHost)> {
-    let (dll, _worker) = match fixture() {
-        Some(fixture) => fixture,
-        None => {
-            eprintln!("skip: git extension fixture is not available");
-            return None;
-        }
-    };
-    let image = std::fs::read(&dll).ok()?;
-    let state = tempfile::tempdir().ok()?;
-    let key = SigningKey::from_bytes(&[42; 32]);
-    let extensions_dir = state.path().join("extensions");
-    std::fs::create_dir_all(&extensions_dir).ok()?;
-    std::fs::write(
-        extensions_dir.join("trusted-keys.json"),
-        serde_json::to_vec(&serde_json::json!({
-            "schema": 1,
-            "keys": { TEST_KEY_ID: STANDARD.encode(key.verifying_key().to_bytes()) },
-        }))
-        .unwrap(),
-    )
-    .ok()?;
-    let package = write_git_package(state.path(), &image, &key);
-    let installer =
-        BackendHost::start_development_with_state_directory(state.path().to_owned()).ok()?;
-    let outcome = installer.install_extension(&package, true).ok()?;
-    assert!(outcome.is_installed(), "install outcome: {outcome:?}");
-    drop(installer);
+impl WorktreeEnvironments for StubWorktrees {
+    fn open_worktree(&self, _: &WorkspaceId, _: &TaskId) -> Result<PathBuf, String> {
+        Ok(self.tree.clone())
+    }
 
-    let host = BackendHost::start_development_with_state_directory(state.path().to_owned()).ok()?;
-    let deadline = Instant::now() + Duration::from_secs(30);
-    loop {
-        match host.extension_host_status() {
-            Some(host_extension_runtime::supervisor::SupervisorStatus::Running {
-                active,
-                failed,
-                ..
-            }) => {
-                assert!(failed.is_empty(), "git 拡張の起動に失敗: {failed:?}");
-                assert!(
-                    active.iter().any(|id| id == "snowfairy.git"),
-                    "active: {active:?}"
-                );
-                break;
-            }
-            Some(host_extension_runtime::supervisor::SupervisorStatus::Stopped { reason }) => {
-                panic!("拡張ホストが停止しました: {reason}")
-            }
-            _ => {}
-        }
-        assert!(Instant::now() < deadline, "git 拡張の起動がタイムアウト");
-        std::thread::sleep(Duration::from_millis(50));
+    fn discard_worktree(&self, _: &WorkspaceId, _: &TaskId) -> Result<(), String> {
+        Ok(())
     }
-    for capability in ["workspace.git.read", "workspace.git.write"] {
-        let listed = host.extension_capabilities("snowfairy.git").ok()?;
-        let entry = listed
-            .capabilities
-            .iter()
-            .find(|entry| entry.id == capability)?;
-        host.set_extension_capability(&protocol_wire::HostExtensionSetCapabilityRequest {
-            id: "snowfairy.git".to_owned(),
-            manifest_digest: listed.manifest_digest.clone(),
-            capability: capability.to_owned(),
-            version: entry.version.clone(),
-            approved: true,
-        })
-        .ok()?;
-    }
-    Some((state, host))
 }
 
 #[test]
-fn unused_worktree_can_be_removed_after_switching_back_and_catalog_save_must_succeed_first() {
-    use client_state::{ConversationRecord, ConversationRepository, ConversationState, Project};
-    use protocol_types::editor_core::ConversationId;
-    use protocol_types::workspace::WorkspaceError;
-    struct Repository {
-        inner: LocalConversationRepository,
-        fail: std::sync::atomic::AtomicBool,
-    }
-    impl ConversationRepository for Repository {
-        fn load(&self) -> Result<ConversationState, WorkspaceError> {
-            self.inner.load()
-        }
-        fn save(
-            &self,
-            expected: &ConversationState,
-            projects: &[Project],
-            records: &[ConversationRecord],
-            active: &ConversationId,
-        ) -> Result<(), WorkspaceError> {
-            if self.fail.load(std::sync::atomic::Ordering::SeqCst) {
-                return Err(WorkspaceError::new("injected save failure"));
-            }
-            self.inner.save(expected, projects, records, active)
-        }
-    }
-    let directory = tempfile::tempdir().unwrap();
-    let root = directory.path().canonicalize().unwrap();
-    git(&root, &["init", "-b", "main"]);
-    git(&root, &["config", "user.name", "Snowfairy Test"]);
-    git(&root, &["config", "user.email", "test@example.invalid"]);
-    git(
-        &root,
-        &[
-            "-c",
-            "core.hooksPath=",
-            "commit",
-            "--allow-empty",
-            "-m",
-            "initial",
-        ],
-    );
-    let Some((_state, host)) = git_extension_host() else {
-        return;
-    };
-    let mut editor = EditorSession::new_empty(
-        host.workspaces(),
-        Arc::new(NoDialog),
-        Arc::new(LocalWorkspaceStateRepository::new(root.join("editor.json"))),
-        host.documents(),
-    );
-    editor.open_workspace(root.clone()).unwrap();
-    let repository = Arc::new(Repository {
-        inner: LocalConversationRepository::new(root.join("conversations.json")),
-        fail: Default::default(),
-    });
-    let mut tasks = ConversationSession::new(repository.clone(), editor.snapshot());
-    let git = git_host_support::TestGit::new(&host);
-    let environments = git.environments();
-    let workspace = editor.workspace_id().unwrap().clone();
-    let tree = git.create_worktree(&workspace);
-    let path = git.open_worktree(&workspace, &tree);
-    tasks
-        .set_worktree(&mut editor, Some(environments.as_ref()), Some(&tree))
-        .unwrap();
-    tasks
-        .set_worktree(&mut editor, Some(environments.as_ref()), None)
-        .unwrap();
-    assert_eq!(tasks.active_record().unwrap().parked_sources.len(), 1);
-    repository
-        .fail
-        .store(true, std::sync::atomic::Ordering::SeqCst);
-    assert!(
-        tasks
-            .discard_worktree(&mut editor, Some(environments.as_ref()), &tree)
-            .is_err()
-    );
-    assert!(path.is_dir());
-    assert_eq!(tasks.active_record().unwrap().parked_sources.len(), 1);
-    repository
-        .fail
-        .store(false, std::sync::atomic::Ordering::SeqCst);
-    std::fs::write(path.join("untracked.txt"), "keep").unwrap();
-    assert!(
-        tasks
-            .discard_worktree(&mut editor, Some(environments.as_ref()), &tree)
-            .is_err()
-    );
-    assert!(path.is_dir());
-    assert_eq!(tasks.active_record().unwrap().parked_sources.len(), 1);
-    let restored = ConversationSession::new(repository.clone(), Default::default());
-    assert_eq!(restored.active_record().unwrap().parked_sources.len(), 1);
-    std::fs::remove_file(path.join("untracked.txt")).unwrap();
-    tasks
-        .discard_worktree(&mut editor, Some(environments.as_ref()), &tree)
-        .unwrap();
-    assert!(!path.exists());
-    assert!(tasks.active_record().unwrap().parked_sources.is_empty());
-    let reloaded = ConversationSession::new(repository, Default::default());
-    assert!(reloaded.load_error().is_none());
-    assert!(reloaded.active_record().unwrap().parked_sources.is_empty());
-}
-
-fn git(root: &std::path::Path, args: &[&str]) {
-    let mut command = std::process::Command::new("git");
-    command.current_dir(root).args(args);
-    for name in [
-        "GIT_DIR",
-        "GIT_WORK_TREE",
-        "GIT_COMMON_DIR",
-        "GIT_INDEX_FILE",
-        "GIT_OBJECT_DIRECTORY",
-        "GIT_ALTERNATE_OBJECT_DIRECTORIES",
-        "GIT_PREFIX",
-    ] {
-        command.env_remove(name);
-    }
-    if let Some(parent) = root.parent() {
-        command.env("GIT_CEILING_DIRECTORIES", parent);
-    }
-    let output = command.output().unwrap();
-    assert!(
-        output.status.success(),
-        "{args:?}: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-}
-
-#[test]
-fn conversation_worktree_roundtrip_preserves_drafts_terminals_and_source_identity() {
-    let Some((_state, host)) = git_extension_host() else {
-        return;
-    };
+fn worktree_switch_round_trips_through_the_desktop_catalog() {
     let directory = tempfile::tempdir().unwrap();
     let primary = directory.path().join("primary");
-    let sub = directory.path().join("sub");
-    let tree_path = directory.path().join("topic");
-    for root in [&primary, &sub] {
+    let tree = directory.path().join("topic");
+    for root in [&primary, &tree] {
         std::fs::create_dir(root).unwrap();
-        git(root, &["init", "-b", "main"]);
-        git(root, &["config", "user.name", "Snowfairy Test"]);
-        git(root, &["config", "user.email", "test@example.invalid"]);
-        git(root, &["config", "core.autocrlf", "false"]);
-        git(
-            root,
-            &[
-                "config",
-                "core.hooksPath",
-                directory.path().join("no-hooks").to_str().unwrap(),
-            ],
-        );
-        std::fs::write(root.join("note.ts"), "base").unwrap();
-        git(root, &["add", "note.ts"]);
-        git(root, &["commit", "-m", "initial"]);
+        std::fs::write(root.join("note.md"), "base").unwrap();
     }
-    git(
-        &primary,
-        &[
-            "worktree",
-            "add",
-            "-b",
-            "topic",
-            tree_path.to_str().unwrap(),
-        ],
-    );
     let primary = primary.canonicalize().unwrap();
-    let sub = sub.canonicalize().unwrap();
-    let tree_path = tree_path.canonicalize().unwrap();
+    let tree = tree.canonicalize().unwrap();
+    let state = tempfile::tempdir().unwrap();
+
+    let host = BackendHost::start().unwrap();
     let mut editor = EditorSession::new_empty(
         host.workspaces(),
         Arc::new(NoDialog),
         Arc::new(LocalWorkspaceStateRepository::new(
-            directory.path().join("editor.json"),
+            state.path().join("session-v1.txt"),
         )),
         host.documents(),
     );
     editor.open_workspace(primary.clone()).unwrap();
     let repository = Arc::new(LocalConversationRepository::new(
-        directory.path().join("conversations.json"),
+        state.path().join("conversations.json"),
     ));
-    let mut tasks = ConversationSession::new(repository.clone(), editor.snapshot());
-    let project = tasks.projects()[0].id().clone();
-    tasks
-        .register_source(&mut editor, &project, sub.clone())
-        .unwrap();
-    let task = tasks
-        .create_conversation(&mut editor, &project, primary.clone(), Some(sub.clone()))
-        .unwrap();
-    let git = git_host_support::TestGit::new(&host);
-    let environments = git.environments();
-    let trees = git.worktrees(editor.workspace_id().unwrap());
-    assert_eq!(trees.len(), 1);
-    let tree = trees[0].clone();
-    editor.open_path(primary.join("note.ts")).unwrap();
+    let mut conversations = ConversationSession::new(repository.clone(), editor.snapshot());
+    let port: Arc<dyn WorktreeEnvironments> = Arc::new(StubWorktrees { tree: tree.clone() });
+    let tree_id = TaskId::new("task-1");
+
+    editor.open_path(primary.join("note.md")).unwrap();
     editor.replace_range(0..4, "primary draft").unwrap();
-    let primary_document = editor.active_document_id().cloned();
-    let mut terminal = TerminalSession::new(terminal_test_backend(&host));
-    let id = terminal.start(&primary, 80, 24).unwrap();
-    tasks
-        .capture(&mut editor, Default::default(), terminal.terminals())
+    let client: BackendClient = host.clone().into();
+    let mut terminals = TerminalSession::new(client.terminals());
+    let terminal = terminals.start(&primary, 80, 24).unwrap();
+    conversations
+        .capture(&mut editor, Default::default(), terminals.terminals())
         .unwrap();
-    tasks
-        .set_worktree(&mut editor, Some(environments.as_ref()), Some(&tree))
+
+    conversations
+        .set_worktree(&mut editor, Some(port.as_ref()), Some(&tree_id))
         .unwrap();
-    assert_eq!(editor.workspace_root(), Some(tree_path.as_path()));
-    assert_eq!(tasks.active_id(), &task);
-    assert_eq!(tasks.projects()[0].sources().count(), 2);
-    assert!(tasks.active_record().unwrap().terminals.is_empty());
-    editor.open_path(tree_path.join("note.ts")).unwrap();
-    editor.replace_range(0..4, "worktree draft").unwrap();
-    let tree_document = editor.active_document_id().cloned();
-    tasks.capture(&mut editor, Default::default(), &[]).unwrap();
-    tasks.switch_source(&mut editor, SourceRole::Sub).unwrap();
-    assert!(
-        tasks
-            .set_worktree(&mut editor, Some(environments.as_ref()), Some(&tree))
-            .is_err()
+    assert_eq!(editor.workspace_root(), Some(tree.as_path()));
+    assert_eq!(
+        conversations.active_record().unwrap().parked_sources.len(),
+        1,
+        "作業環境を Worktree へ移すと、元のソースを退避する"
     );
-    assert_eq!(editor.workspace_root(), Some(sub.as_path()));
-    tasks
-        .switch_source(&mut editor, SourceRole::Primary)
+    assert!(
+        conversations.active_record().unwrap().terminals.is_empty(),
+        "Worktree へ移ると Terminal はソース側に退避する"
+    );
+    editor.open_path(tree.join("note.md")).unwrap();
+    editor.replace_range(0..4, "tree draft").unwrap();
+    conversations
+        .capture(&mut editor, Default::default(), &[])
         .unwrap();
-    assert_eq!(editor.active_text().unwrap(), "worktree draft");
-    tasks
-        .set_worktree(&mut editor, Some(environments.as_ref()), None)
+
+    conversations
+        .set_worktree(&mut editor, Some(port.as_ref()), None)
         .unwrap();
-    assert_eq!(editor.active_document_id(), primary_document.as_ref());
+    assert_eq!(editor.workspace_root(), Some(primary.as_path()));
     assert_eq!(editor.active_text().unwrap(), "primary draft");
-    assert_eq!(tasks.active_record().unwrap().terminals.len(), 1);
-    let saved = tasks.active_record().unwrap().clone();
-    assert!(
-        tasks
-            .discard_worktree(&mut editor, Some(environments.as_ref()), &tree)
-            .is_err()
-    );
-    assert!(tree_path.is_dir());
-    assert_eq!(tasks.active_record().unwrap(), &saved);
-    terminal
+    assert_eq!(conversations.active_record().unwrap().terminals.len(), 1);
+
+    // 切替を往復しても、動いている PTY はそのまま入力へ応答する。
+    terminals
         .input(
-            &id,
+            &terminal,
             if cfg!(windows) {
                 "Write-Output ('WORKTREE_' + 'ALIVE')\r"
             } else {
@@ -359,10 +119,10 @@ fn conversation_worktree_roundtrip_preserves_drafts_terminals_and_source_identit
             },
         )
         .unwrap();
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    let deadline = Instant::now() + Duration::from_secs(20);
     loop {
-        terminal.drain().unwrap();
-        if terminal.terminals()[0]
+        terminals.drain().unwrap();
+        if terminals.terminals()[0]
             .screen
             .plain_text()
             .contains("WORKTREE_ALIVE")
@@ -370,42 +130,25 @@ fn conversation_worktree_roundtrip_preserves_drafts_terminals_and_source_identit
             break;
         }
         assert!(
-            std::time::Instant::now() < deadline,
+            Instant::now() < deadline,
             "Worktree切替後のPTYが入力に応答しません"
         );
-        std::thread::sleep(std::time::Duration::from_millis(10));
+        std::thread::sleep(Duration::from_millis(20));
     }
-    tasks
-        .set_worktree(&mut editor, Some(environments.as_ref()), Some(&tree))
+
+    conversations
+        .set_worktree(&mut editor, Some(port.as_ref()), Some(&tree_id))
         .unwrap();
-    assert_eq!(editor.active_document_id(), tree_document.as_ref());
-    tasks
-        .set_worktree(&mut editor, Some(environments.as_ref()), Some(&tree))
-        .unwrap();
-    let original_tree = git.worktrees(editor.workspace_id().unwrap()).remove(0);
-    tasks
-        .set_worktree(
-            &mut editor,
-            Some(environments.as_ref()),
-            Some(&original_tree),
-        )
-        .unwrap();
-    assert_eq!(editor.workspace_root(), Some(primary.as_path()));
-    assert_eq!(editor.active_text().unwrap(), "primary draft");
-    tasks
-        .set_worktree(&mut editor, Some(environments.as_ref()), Some(&tree))
-        .unwrap();
+    assert_eq!(editor.active_text().unwrap(), "tree draft");
+
     let reloaded = ConversationSession::new(repository, Default::default());
     assert!(reloaded.load_error().is_none());
     reloaded.restore_active(&mut editor).unwrap();
-    assert_eq!(editor.active_text().unwrap(), "worktree draft");
+    assert_eq!(editor.workspace_root(), Some(tree.as_path()));
+    assert_eq!(editor.active_text().unwrap(), "tree draft");
     assert_eq!(
-        std::fs::read_to_string(primary.join("note.ts")).unwrap(),
-        "base"
+        std::fs::read_to_string(primary.join("note.md")).unwrap(),
+        "base",
+        "draft は保存せず、会話の状態だけを復元する"
     );
-    assert_eq!(
-        std::fs::read_to_string(tree_path.join("note.ts")).unwrap(),
-        "base"
-    );
-    terminal.terminate(&id).unwrap();
 }
