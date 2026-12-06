@@ -21,6 +21,20 @@ pub(super) fn open_picker(directory: PathBuf) -> Result<(), String> {
     Ok(())
 }
 
+/// 招待リンクを渡して接続を開く。起動中のウィンドウはそのままにする。
+pub(super) fn open_invite(link: &str) -> Result<(), String> {
+    let mut command =
+        std::process::Command::new(std::env::current_exe().map_err(|error| error.to_string())?);
+    command.arg("--open-invite").arg(link);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(0x08000000);
+    }
+    command.spawn().map_err(|error| error.to_string())?;
+    Ok(())
+}
+
 pub(super) struct Startup {
     pub backend: BackendClient,
     pub root: Option<PathBuf>,

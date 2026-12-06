@@ -43,6 +43,9 @@ pub type ExtensionsFactory =
 
 pub struct DesktopServices {
     pub(crate) connect_host: Option<std::sync::Arc<dyn Fn() -> Result<(), String> + Send + Sync>>,
+    /// 招待リンクを渡して接続を開く経路。リンクの検証と起動は受け取る側が行う。
+    pub(crate) connect_invite:
+        Option<std::sync::Arc<dyn Fn(String) -> Result<(), String> + Send + Sync>>,
     pub(crate) connection: Option<ConnectionIdentity>,
     /// 外部拡張の Client 実装。Window ごとに個体を作り直す。
     pub(crate) extensions: ExtensionsFactory,
@@ -112,6 +115,7 @@ impl DesktopServices {
     ) -> Self {
         Self {
             connect_host: None,
+            connect_invite: None,
             connection: None,
             extensions: std::sync::Arc::new(Vec::new),
             terminal,
@@ -159,6 +163,14 @@ impl DesktopServices {
     }
     pub fn with_connection_identity(mut self, connection: ConnectionIdentity) -> Self {
         self.connection = Some(connection);
+        self
+    }
+    /// 招待リンクを受け取って接続を開く経路を設定する。
+    pub fn with_invite_connector(
+        mut self,
+        connector: impl Fn(String) -> Result<(), String> + Send + Sync + 'static,
+    ) -> Self {
+        self.connect_invite = Some(std::sync::Arc::new(connector));
         self
     }
     pub fn with_host_connector(
@@ -311,6 +323,7 @@ pub(crate) fn init_release_tracing() {
 #[derive(Clone)]
 pub(crate) struct WindowFactory {
     connect_host: Option<std::sync::Arc<dyn Fn() -> Result<(), String> + Send + Sync>>,
+    connect_invite: Option<std::sync::Arc<dyn Fn(String) -> Result<(), String> + Send + Sync>>,
     connection: Option<ConnectionIdentity>,
     repository: std::sync::Arc<dyn protocol_types::workspace::WorkspaceRepository>,
     dialog: std::sync::Arc<dyn client_state::WorkspaceDialog>,
@@ -339,6 +352,7 @@ impl WindowFactory {
     pub(crate) fn new(editor: &EditorSession, services: &DesktopServices) -> Self {
         Self {
             connect_host: services.connect_host.clone(),
+            connect_invite: services.connect_invite.clone(),
             connection: services.connection.clone(),
             repository: editor.repository(),
             dialog: editor.file_dialog(),
@@ -372,6 +386,7 @@ impl WindowFactory {
         );
         services.extensions = self.extensions;
         services.connect_host = self.connect_host;
+        services.connect_invite = self.connect_invite;
         services.extension_terminal = self.extension_terminal;
         services.connection = self.connection;
         services.process = self.process;
@@ -386,7 +401,13 @@ impl WindowFactory {
         }
         (editor, services)
     }
-    pub(crate) fn open_host(self) -> Result<(), String> {
+    /// クリップボードに招待リンクがあればそのまま接続し、無ければ接続先を選ぶ。
+    pub(crate) fn open_host(self, invitation: Option<String>) -> Result<(), String> {
+        if let Some(link) = invitation
+            && let Some(connect) = self.connect_invite.clone()
+        {
+            return connect(link);
+        }
         self.connect_host
             .ok_or_else(|| "この起動構成ではHost接続を開けません".to_owned())?()
     }
