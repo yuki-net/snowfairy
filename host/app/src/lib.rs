@@ -14,13 +14,13 @@ pub use profile::{
 pub use remote_handler::HostRemoteHandler;
 mod document;
 pub use client::{BackendClient, ExtensionConnection, WebInvitation};
-mod extension_capabilities;
+mod dispatch_policy;
 mod extension_events;
+mod extension_paths;
 #[cfg(windows)]
 mod extension_pty;
 mod extension_routes;
 mod extensions;
-mod extensions_identity;
 mod features;
 mod host_terminals;
 mod session_view;
@@ -42,8 +42,8 @@ pub fn supported_capabilities() -> protocol_wire::CapabilitySet {
             DOCUMENTS_READ,
             DOCUMENTS_WRITE,
             // 拡張イベントの配信可否（redaction）と Git 操作の承認を判断する wire capability。
-            crate::extension_capabilities::READ_CAPABILITY,
-            crate::extension_capabilities::WRITE_CAPABILITY,
+            protocol_wire::capability::WORKSPACE_GIT_READ,
+            protocol_wire::capability::WORKSPACE_GIT_WRITE,
             "workspace.process.read",
             "workspace.process.control",
             "workspace.terminal",
@@ -83,10 +83,10 @@ pub(crate) struct HostInner {
     store: Option<Mutex<host_platform::WorkspaceStore>>,
     /// 導入済み拡張の目録。state directory が無い Host は持たない。
     extensions: Arc<crate::extensions::HostExtensions>,
-    /// 起動時に検証した git 拡張の ID。worktree の path 解決にだけ使う。
-    git_extension: Option<String>,
-    /// `workspace.git.read` を宣言した全 package。イベント redaction の対象。
-    git_extension_ids: Vec<String>,
+    /// `snowfairy.extension.paths` を宣言した拡張。resource の path 解決にだけ使う。
+    path_resolver: Option<String>,
+    /// その契約を宣言した全 package。イベント redaction の対象。
+    path_extension_ids: Vec<String>,
     /// 拡張の有効状態と実行中のプロセスは Host 起動時に固定する。
     extension_host: Option<host_extension_runtime::supervisor::ExtensionSupervisor>,
     #[cfg(windows)]
@@ -267,9 +267,35 @@ impl BackendHost {
         Some(host_platform::host_name().to_owned())
     }
 
-    /// `workspace.git.read` を宣言した全 package id。イベント redaction の対象。
-    pub(crate) fn git_extension_ids(&self) -> Vec<String> {
-        self.inner.git_extension_ids.clone()
+    /// `snowfairy.extension.paths` を宣言した全 package id。イベント redaction の対象。
+    pub(crate) fn path_extension_ids(&self) -> Vec<String> {
+        self.inner.path_extension_ids.clone()
+    }
+
+    /// 操作が必要とする能力。承認の照合は dispatch 側で行う。
+    pub(crate) fn dispatch_capability(
+        &self,
+        request: &protocol_wire::HostExtensionDispatchRequest,
+    ) -> Result<Option<String>, String> {
+        self.inner.extensions.required_capability(request)
+    }
+
+    /// 実行時と同じ形（`workspace_id` / `root` を Host が補う）へ整えた dispatch 要求。
+    ///
+    /// Session の認可・package の承認・実行で同じ要求を使う。payload の条件付き能力は
+    /// この正規化後の値で判定するため、呼び出し元が workspace を偽装して認可を
+    /// すり抜けることはできない。
+    pub(crate) fn normalize_dispatch_request(
+        &self,
+        request: &protocol_wire::HostExtensionDispatchRequest,
+        workspace: &WorkspaceId,
+    ) -> Result<protocol_wire::HostExtensionDispatchRequest, String> {
+        self.inner.workspace_dispatch_request(request, workspace)
+    }
+
+    /// 絶対 path を返す操作か。package の宣言だけを見る。
+    pub(crate) fn requires_manage(&self, id: &str, operation: &str) -> Result<bool, String> {
+        self.inner.extensions.requires_manage(id, operation)
     }
 
     /// Workspace ID が Host に登録されているか。

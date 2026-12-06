@@ -4,7 +4,6 @@ use client_state::{
 use client_terminal_state::TerminalSession;
 use gpui::{App, AppContext, Application};
 
-use crate::features::git::GitHost;
 use crate::root::DesktopRoot;
 
 /// Workspace の view state 共有のハンドル。Desktop は購読 session、Web は watch。
@@ -40,10 +39,15 @@ pub type ExtensionCapabilityManager = std::sync::Arc<
         + Sync,
 >;
 
+/// 外部拡張の Client 実装を作る。Window ごとに 1 度だけ呼ぶ。
+pub type ExtensionsFactory =
+    std::sync::Arc<dyn Fn() -> Vec<Box<dyn crate::composition::ClientExtension>> + Send + Sync>;
+
 pub struct DesktopServices {
     pub(crate) connect_host: Option<std::sync::Arc<dyn Fn() -> Result<(), String> + Send + Sync>>,
     pub(crate) connection: Option<ConnectionIdentity>,
-    pub(crate) git: std::sync::Arc<dyn GitHost>,
+    /// 外部拡張の Client 実装。Window ごとに個体を作り直す。
+    pub(crate) extensions: ExtensionsFactory,
     pub(crate) terminal: TerminalSession,
     pub(crate) extension_terminal: bool,
     pub(crate) search: WorkspaceSearchSession,
@@ -105,7 +109,6 @@ impl UpdaterHandle {
 
 impl DesktopServices {
     pub fn new(
-        git: std::sync::Arc<dyn GitHost>,
         terminal: TerminalSession,
         search: WorkspaceSearchSession,
         conversation: ConversationSession,
@@ -114,7 +117,7 @@ impl DesktopServices {
         Self {
             connect_host: None,
             connection: None,
-            git,
+            extensions: std::sync::Arc::new(Vec::new),
             terminal,
             extension_terminal: false,
             search,
@@ -144,6 +147,14 @@ impl DesktopServices {
     /// 宣言とウィンドウ配置のローカルキャッシュを有効にする。
     pub fn with_declaration_cache(mut self, cache: client_state::DeclarationCache) -> Self {
         self.declaration_cache = Some(cache);
+        self
+    }
+    /// Composition Root が組み立てる外部拡張の Client 実装を設定する。
+    pub fn with_extensions(
+        mut self,
+        build: impl Fn() -> Vec<Box<dyn crate::composition::ClientExtension>> + Send + Sync + 'static,
+    ) -> Self {
+        self.extensions = std::sync::Arc::new(build);
         self
     }
     /// 拡張版 Terminal を使用する構成では Host の宣言で利用可否を決める。
@@ -310,7 +321,7 @@ pub(crate) struct WindowFactory {
     dialog: std::sync::Arc<dyn client_state::WorkspaceDialog>,
     state: std::sync::Arc<dyn client_state::WorkspaceStateRepository>,
     documents: std::sync::Arc<dyn protocol_types::document::DocumentConnection>,
-    git: std::sync::Arc<dyn GitHost>,
+    extensions: ExtensionsFactory,
     terminal: std::sync::Arc<dyn protocol_types::terminal::TerminalBackend>,
     extension_terminal: bool,
     search: std::sync::Arc<dyn protocol_types::workspace::WorkspaceSearchBackend>,
@@ -339,7 +350,7 @@ impl WindowFactory {
             dialog: editor.file_dialog(),
             state: editor.state_repository(),
             documents: editor.document_connection(),
-            git: services.git.clone(),
+            extensions: services.extensions.clone(),
             terminal: services.terminal.backend(),
             extension_terminal: services.extension_terminal,
             search: services.search.backend(),
@@ -362,12 +373,12 @@ impl WindowFactory {
             EditorSession::new_empty(self.repository, self.dialog, self.state, self.documents);
         let conversation = ConversationSession::new(self.conversation, editor.snapshot());
         let mut services = DesktopServices::new(
-            self.git,
             TerminalSession::new(self.terminal),
             WorkspaceSearchSession::new(self.search),
             conversation,
             self.settings,
         );
+        services.extensions = self.extensions;
         services.connect_host = self.connect_host;
         services.extension_terminal = self.extension_terminal;
         services.connection = self.connection;
