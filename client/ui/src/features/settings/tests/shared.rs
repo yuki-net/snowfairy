@@ -78,19 +78,7 @@ fn two_features_observe_shared_theme_syntax_and_locale(cx: &mut gpui::TestAppCon
 #[gpui::test]
 fn settings_navigation_renders_only_leaf_pages(cx: &mut gpui::TestAppContext) {
     let catalog = catalog_for_tests();
-    let leaf = catalog
-        .categories()
-        .iter()
-        .map(|category| {
-            category.pages.len()
-                + category
-                    .groups
-                    .iter()
-                    .map(|group| group.pages.len())
-                    .sum::<usize>()
-        })
-        .sum::<usize>()
-        + catalog.appended_pages().count();
+    let leaf = catalog.nav_pages().len() + catalog.appended_pages().count();
     assert_eq!(leaf, catalog.pages().len());
     assert!(catalog.first_page().is_some());
     let _ = cx;

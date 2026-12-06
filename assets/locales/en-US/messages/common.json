@@ -176,7 +176,6 @@
   "settings.empty": "There is no setting to show.",
   "settings.category.general": "General",
   "settings.category.editor": "Appearance & Editor",
-  "settings.group.terminal": "Terminal",
   "settings.page.appearance.theme": "App theme",
   "settings.page.appearance.theme.description": "Changes apply to every window right away.",
   "settings.page.appearance.syntax": "Syntax colors",

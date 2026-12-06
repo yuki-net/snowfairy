@@ -176,7 +176,6 @@
   "settings.empty": "表示できる設定がありません。",
   "settings.category.general": "一般",
   "settings.category.editor": "外観・エディター",
-  "settings.group.terminal": "ターミナル",
   "settings.page.appearance.theme": "アプリのテーマ",
   "settings.page.appearance.theme.description": "変更はすべてのウィンドウへ即時反映されます。",
   "settings.page.appearance.syntax": "構文配色",

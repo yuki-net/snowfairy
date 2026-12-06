@@ -4,7 +4,29 @@ use crate::components::{
 };
 use client_ui_kit::{theme, tokens};
 use gpui::{Animation, AnimationExt, AnyElement, Context, div, px};
-use protocol_types::settings::{OptionSource, SettingControl, SettingDefinition};
+use protocol_types::settings::{
+    OptionSource, SettingControl, SettingDefinition, SettingNode, SettingNodeKind, SettingPage,
+};
+
+/// 行の下に表示できる葉があるか。無ければ行ごと描かない。
+fn has_visible_page(node: &SettingNode, visible: &[&'static str]) -> bool {
+    match node.kind {
+        SettingNodeKind::Branch { children, .. } => children
+            .iter()
+            .any(|child| has_visible_page(child, visible)),
+        SettingNodeKind::Page { page } => visible.contains(&page),
+    }
+}
+
+/// 行の下にある、最初に表示できる葉。
+fn first_visible_page(node: &SettingNode, visible: &[&'static str]) -> Option<&'static str> {
+    match node.kind {
+        SettingNodeKind::Branch { children, .. } => children
+            .iter()
+            .find_map(|child| first_visible_page(child, visible)),
+        SettingNodeKind::Page { page } => visible.contains(&page).then_some(page),
+    }
+}
 
 impl SettingsFeature {
     /// 行の枠幅。シェブロン枠とアイコン枠を同じ幅にして、アイコンが無い行でも列を揃える。
@@ -43,28 +65,13 @@ impl SettingsFeature {
     }
 
     pub(super) fn visible_pages(&self) -> Vec<&'static str> {
-        let mut pages = Vec::new();
         let catalog = protocol_types::settings::catalog();
-        for category in catalog.categories() {
-            for id in category.pages {
-                if let Some(page) = catalog
-                    .page(id)
-                    .filter(|page| self.page_available(page) && self.page_matches_search(page))
-                {
-                    pages.push(page.id);
-                }
-            }
-            for group in category.groups {
-                for id in group.pages {
-                    if let Some(page) = catalog
-                        .page(id)
-                        .filter(|page| self.page_available(page) && self.page_matches_search(page))
-                    {
-                        pages.push(page.id);
-                    }
-                }
-            }
-        }
+        let mut pages = catalog
+            .nav_pages()
+            .into_iter()
+            .filter(|page| self.page_available(page) && self.page_matches_search(page))
+            .map(|page| page.id)
+            .collect::<Vec<_>>();
         for page in catalog.appended_pages() {
             if self.page_available(page) && self.page_matches_search(page) {
                 pages.push(page.id);
@@ -132,58 +139,40 @@ impl SettingsFeature {
 
     pub(super) fn field_matches_search(&self, definition: &SettingDefinition) -> bool {
         let catalog = protocol_types::settings::catalog();
-        let page = catalog.page(definition.page);
-        let category = page.and_then(|page| {
-            page.category.and_then(|id| {
-                catalog
-                    .categories()
-                    .iter()
-                    .find(|category| category.id == id)
-            })
-        });
-        let group = page.and_then(|page| {
-            page.group.and_then(|id| {
-                category.and_then(|category| category.groups.iter().find(|group| group.id == id))
-            })
-        });
-        let mut fields = vec![
-            category
-                .map(|value| self.t(value.label))
+        let mut fields = catalog
+            .nav_path(definition.page)
+            .iter()
+            .filter_map(|node| node.label().map(|label| self.t(label)))
+            .collect::<Vec<_>>();
+        fields.push(
+            catalog
+                .page(definition.page)
+                .map(|page| self.t(page.label))
                 .unwrap_or_default(),
-            group.map(|value| self.t(value.label)).unwrap_or_default(),
-            page.map(|value| self.t(value.label)).unwrap_or_default(),
-            definition.key.as_str().to_owned(),
-            self.t(definition.label),
+        );
+        fields.push(definition.key.as_str().to_owned());
+        fields.push(self.t(definition.label));
+        fields.push(
             definition
                 .description
                 .map(|key| self.t(key))
                 .unwrap_or_default(),
-        ];
+        );
         if let SettingControl::Choice(OptionSource::Values(options)) = &definition.control {
             fields.extend(options.iter().map(|option| self.option_label(option)));
         }
         self.matches_search(&fields)
     }
 
-    fn page_heading_matches_search(&self, page: &protocol_types::settings::SettingPage) -> bool {
-        let catalog = protocol_types::settings::catalog();
-        let category = page.category.and_then(|id| {
-            catalog
-                .categories()
-                .iter()
-                .find(|category| category.id == id)
-        });
-        let group = page.group.and_then(|id| {
-            category.and_then(|category| category.groups.iter().find(|group| group.id == id))
-        });
-        self.matches_search(&[
-            category
-                .map(|value| self.t(value.label))
-                .unwrap_or_default(),
-            group.map(|value| self.t(value.label)).unwrap_or_default(),
-            self.t(page.label),
-            page.description.map(|key| self.t(key)).unwrap_or_default(),
-        ])
+    fn page_heading_matches_search(&self, page: &SettingPage) -> bool {
+        let mut fields = protocol_types::settings::catalog()
+            .nav_path(page.id)
+            .iter()
+            .filter_map(|node| node.label().map(|label| self.t(label)))
+            .collect::<Vec<_>>();
+        fields.push(self.t(page.label));
+        fields.push(page.description.map(|key| self.t(key)).unwrap_or_default());
+        self.matches_search(&fields)
     }
 
     pub(super) fn render_settings_content(&self, cx: &mut Context<Self>) -> gpui::Div {
@@ -265,27 +254,37 @@ impl SettingsFeature {
             )
     }
 
-    /// 行は固定幅の枠（シェブロン・アイコン）に分け、アイコンが無い行でもラベルの開始位置を揃える。
+    /// ナビツリーを宣言順に描く。表示できる葉を持たない見出しは行ごと省く。
     fn render_nav(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let catalog = protocol_types::settings::catalog();
         let visible = self.visible_pages();
         let mut rows: Vec<AnyElement> = Vec::new();
-        for category in catalog.categories() {
-            let direct = category
-                .pages
-                .iter()
-                .copied()
-                .filter(|id| visible.contains(id))
-                .collect::<Vec<_>>();
-            let groups = category
-                .groups
-                .iter()
-                .filter(|group| group.pages.iter().any(|id| visible.contains(id)))
-                .collect::<Vec<_>>();
-            if direct.is_empty() && groups.is_empty() {
-                continue;
-            }
-            if category.separator_before {
+        self.render_nav_nodes(
+            protocol_types::settings::catalog().nav(),
+            0.0,
+            &visible,
+            &mut rows,
+            cx,
+        );
+        div()
+            .id("main-settings-nav")
+            .debug_selector(|| "main-settings-nav".into())
+            .w(px(220.0))
+            .flex_shrink_0()
+            .flex()
+            .flex_col()
+            .children(rows)
+    }
+
+    fn render_nav_nodes(
+        &self,
+        nodes: &'static [SettingNode],
+        depth: f32,
+        visible: &[&'static str],
+        rows: &mut Vec<AnyElement>,
+        cx: &mut Context<Self>,
+    ) {
+        for node in nodes.iter().filter(|node| has_visible_page(node, visible)) {
+            if node.separator_before && !rows.is_empty() {
                 rows.push(
                     div()
                         .mx_2()
@@ -296,80 +295,39 @@ impl SettingsFeature {
                         .into_any_element(),
                 );
             }
-            let expanded = !self.collapsed.contains(category.id);
-            let first = direct.first().copied().or_else(|| {
-                groups
-                    .first()
-                    .and_then(|group| group.pages.iter().find(|id| visible.contains(id)).copied())
-            });
-            rows.push(
-                self.nav_row(
-                    category.id,
-                    0.0,
-                    false,
-                    Some(expanded),
-                    IconName::for_settings(category.icon),
-                    self.t(category.label),
-                    cx,
-                )
-                .when_some(first, |row, page| {
-                    row.on_click(cx.listener(move |this, _, _, cx| this.select_page(page, cx)))
-                })
-                .into_any_element(),
-            );
-            if !expanded {
-                continue;
-            }
-            let mut children: Vec<AnyElement> = Vec::new();
-            for id in direct {
-                if let Some(page) = catalog.page(id) {
-                    children.push(self.render_nav_page(page, 1.0, cx).into_any_element());
-                }
-            }
-            for group in groups {
-                let expanded = !self.collapsed.contains(group.id);
-                let first = group.pages.iter().find(|id| visible.contains(id)).copied();
-                children.push(
-                    self.nav_row(
-                        group.id,
-                        1.0,
-                        false,
-                        Some(expanded),
-                        IconName::for_settings(group.icon),
-                        self.t(group.label),
-                        cx,
-                    )
-                    .when_some(first, |row, page| {
-                        row.on_click(cx.listener(move |this, _, _, cx| this.select_page(page, cx)))
-                    })
-                    .into_any_element(),
-                );
-                if !expanded {
-                    continue;
-                }
-                let mut nested: Vec<AnyElement> = Vec::new();
-                for id in group
-                    .pages
-                    .iter()
-                    .copied()
-                    .filter(|id| visible.contains(id))
-                {
-                    if let Some(page) = catalog.page(id) {
-                        nested.push(self.render_nav_page(page, 2.0, cx).into_any_element());
+            match node.kind {
+                SettingNodeKind::Branch {
+                    id,
+                    label,
+                    icon,
+                    children,
+                } => {
+                    let expanded = !self.collapsed.contains(id);
+                    rows.push(
+                        self.nav_branch_row(id, icon, self.t(label), depth, expanded, cx)
+                            .when_some(first_visible_page(node, visible), |row, page| {
+                                row.on_click(
+                                    cx.listener(move |this, _, _, cx| this.select_page(page, cx)),
+                                )
+                            })
+                            .into_any_element(),
+                    );
+                    if !expanded {
+                        continue;
+                    }
+                    let mut nested: Vec<AnyElement> = Vec::new();
+                    self.render_nav_nodes(children, depth + 1.0, visible, &mut nested, cx);
+                    if !nested.is_empty() {
+                        rows.push(self.nav_children(id, nested));
                     }
                 }
-                children.push(self.nav_children(group.id, nested));
+                SettingNodeKind::Page { page } => {
+                    if let Some(page) = protocol_types::settings::catalog().page(page) {
+                        rows.push(self.nav_leaf_row(page, depth, cx).into_any_element());
+                    }
+                }
             }
-            rows.push(self.nav_children(category.id, children));
         }
-        div()
-            .id("main-settings-nav")
-            .debug_selector(|| "main-settings-nav".into())
-            .w(px(220.0))
-            .flex_shrink_0()
-            .flex()
-            .flex_col()
-            .children(rows)
     }
 
     /// 折りたたみ中の子は描かない。開いたときは少し遅れて現れる。
@@ -386,20 +344,15 @@ impl SettingsFeature {
             .into_any_element()
     }
 
-    /// シェブロン枠・アイコン枠・ラベルの3列。シェブロンが無い行は枠ごと省き、深さで位置を揃える。
+    /// 行の共通部分。深さぶんだけ左を空けて段を揃える。
     fn nav_row(
         &self,
         id: &'static str,
         depth: f32,
         selected: bool,
-        chevron: Option<bool>,
-        icon: Option<IconName>,
-        label: String,
         cx: &mut Context<Self>,
     ) -> gpui::Stateful<gpui::Div> {
-        let colors = theme::colors(cx);
-        let slot = px(Self::NAV_SLOT);
-        let mut row = selectable_row(gpui::ElementId::Name(id.into()), selected, cx)
+        selectable_row(gpui::ElementId::Name(id.into()), selected, cx)
             .h(px(27.0))
             .flex_shrink_0()
             .pl(px(6.0 + depth * Self::NAV_INDENT))
@@ -407,53 +360,62 @@ impl SettingsFeature {
             .flex()
             .items_center()
             .text_size(tokens::typography::FONT_SM)
-            .text_color(colors.text_primary);
-        // シェブロン枠。開閉できない行も同じ幅を空けてアイコン列を揃える。
-        row = row.child(match chevron {
-            Some(expanded) => div()
-                .id(gpui::ElementId::Name(format!("{id}-toggle").into()))
-                .size(slot)
-                .mr(tokens::spacing::XS)
-                .flex_shrink_0()
-                .flex()
-                .items_center()
-                .justify_center()
-                .rounded(tokens::radius::CONTROL)
-                .hover(move |style| style.bg(colors.button_background_hover))
-                .child(
-                    Icon::new(if expanded {
-                        IconName::ChevronDown
-                    } else {
-                        IconName::ChevronRight
-                    })
-                    .size(px(12.0)),
-                )
-                .on_click(cx.listener(move |this, _, _, cx| this.toggle_nav(id, cx))),
-            None => div()
-                .id(gpui::ElementId::Name(format!("{id}-chevron").into()))
-                .size(slot)
-                .mr(tokens::spacing::XS)
-                .flex_shrink_0(),
-        });
-        row.child(
-            div()
-                .size(slot)
-                .mr(tokens::spacing::XS)
-                .flex_shrink_0()
-                .flex()
-                .items_center()
-                .justify_center()
-                .when_some(icon, |slot, icon| {
-                    slot.child(Icon::new(icon).size(px(16.0)))
-                }),
-        )
-        .child(div().whitespace_nowrap().child(label))
+            .text_color(theme::colors(cx).text_primary)
     }
 
-    /// 子行はアイコンもシェブロンも持たない。深さだけを深くする。
-    fn render_nav_page(
+    /// 見出し行。開閉のシェブロン枠・アイコン枠・ラベルの3列。
+    fn nav_branch_row(
         &self,
-        page: &'static protocol_types::settings::SettingPage,
+        id: &'static str,
+        icon: &'static str,
+        label: String,
+        depth: f32,
+        expanded: bool,
+        cx: &mut Context<Self>,
+    ) -> gpui::Stateful<gpui::Div> {
+        let colors = theme::colors(cx);
+        let slot = px(Self::NAV_SLOT);
+        self.nav_row(id, depth, false, cx)
+            .child(
+                div()
+                    .id(gpui::ElementId::Name(format!("{id}-toggle").into()))
+                    .size(slot)
+                    .mr(tokens::spacing::XS)
+                    .flex_shrink_0()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .rounded(tokens::radius::CONTROL)
+                    .hover(move |style| style.bg(colors.button_background_hover))
+                    .child(
+                        Icon::new(if expanded {
+                            IconName::ChevronDown
+                        } else {
+                            IconName::ChevronRight
+                        })
+                        .size(px(12.0)),
+                    )
+                    .on_click(cx.listener(move |this, _, _, cx| this.toggle_nav(id, cx))),
+            )
+            .child(
+                div()
+                    .size(slot)
+                    .mr(tokens::spacing::XS)
+                    .flex_shrink_0()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .when_some(IconName::for_settings(icon), |slot, icon| {
+                        slot.child(Icon::new(icon).size(px(16.0)))
+                    }),
+            )
+            .child(div().whitespace_nowrap().child(label))
+    }
+
+    /// 葉の行。アイコン枠を持たないので、シェブロン枠の次がそのままラベルになる。
+    fn nav_leaf_row(
+        &self,
+        page: &'static SettingPage,
         depth: f32,
         cx: &mut Context<Self>,
     ) -> gpui::Stateful<gpui::Div> {
@@ -468,7 +430,14 @@ impl SettingsFeature {
             ) => Some("settings-extensions"),
             _ => None,
         };
-        self.nav_row(id, depth, selected, None, None, self.t(page.label), cx)
+        self.nav_row(id, depth, selected, cx)
+            .child(
+                div()
+                    .size(px(Self::NAV_SLOT))
+                    .mr(tokens::spacing::XS)
+                    .flex_shrink_0(),
+            )
+            .child(div().whitespace_nowrap().child(self.t(page.label)))
             .when_some(debug, |row, debug| row.debug_selector(move || debug.into()))
             .when(page.on_open.is_some(), |row| row.focusable())
             .on_click(cx.listener(move |this, _, _, cx| this.select_page(id, cx)))
@@ -481,16 +450,12 @@ impl SettingsFeature {
         cx.notify();
     }
 
-    /// 右の現在ページが変わったとき、左の該当する親を開く。
+    /// 右の現在ページが変わったとき、左の該当する見出しを開く。
     pub(super) fn reveal_page(&mut self, page: &'static str) {
-        let Some(page) = protocol_types::settings::catalog().page(page) else {
-            return;
-        };
-        if let Some(category) = page.category {
-            self.collapsed.remove(category);
-        }
-        if let Some(group) = page.group {
-            self.collapsed.remove(group);
+        for node in protocol_types::settings::catalog().nav_path(page) {
+            if let Some(id) = node.branch_id() {
+                self.collapsed.remove(id);
+            }
         }
     }
 

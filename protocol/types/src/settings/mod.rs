@@ -22,8 +22,8 @@ pub use crate::settings::document::{
 pub use catalog::catalog;
 pub use definition::{
     DefinitionCatalog, FeaturePage, OptionSource, PAGE_FEATURE_TERMINAL, PAGE_VIEW_TERMINAL_GRID,
-    PageAction, PageAvailability, PageProvider, SettingCategory, SettingControl, SettingDefinition,
-    SettingGroup, SettingKey, SettingPage, SettingPageContent, TERMINAL_CARET_SHAPE,
+    PageAction, PageAvailability, PageProvider, SettingControl, SettingDefinition, SettingKey,
+    SettingNode, SettingNodeKind, SettingPage, SettingPageContent, TERMINAL_CARET_SHAPE,
     TERMINAL_DEFAULT_PROFILE, TERMINAL_FONT_FAMILY, TERMINAL_FONT_SIZE, TERMINAL_LINE_HEIGHT,
     UI_LOCALE, UI_SYNTAX_THEME, UI_THEME, UPDATE_MODE, UPDATE_SOURCE, UPDATE_SOURCE_LOCATION,
     WEB_PAGE_URL,
