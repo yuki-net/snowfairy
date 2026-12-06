@@ -78,6 +78,7 @@ ROUTE = Route(
     rust_components="rustfmt, clippy",
     # Step.paths の判定で base との merge-base まで見るため全履歴を取る。
     checkout_depth=0,
+    # Host と同じキーを復元し、保存はしない（`cache_save_os` は既定の空）。
     cache=True,
     steps=STEPS,
 )

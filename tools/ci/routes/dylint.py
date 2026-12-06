@@ -60,6 +60,10 @@ ROUTE = Route(
     rust_components="llvm-tools, rustc-dev",
     dylint=VERSION,
     cache=True,
+    # 成果物は独自 toolchain（nightly）の `target/dylint*` 配下にしか無く、
+    # 他の route のキャッシュを復元しても当たらない。
+    cache_key="-dylint",
+    cache_save_os=("windows",),
     steps=(
         Step(
             "Prepare dylint driver directory",

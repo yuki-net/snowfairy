@@ -35,6 +35,9 @@ ROUTE = Route(
     timeout_minutes=45,
     rust=True,
     rust_components="clippy",
+    # clippy の成果物は RUSTC_WRAPPER が違うため build / test の
+    # fingerprint と噛み合わず、他 route は 1 つも再利用できない。復元は
+    # cargo レジストリ（依存 crate の取得）に効くので残し、保存だけを譲る。
     cache=True,
     steps=(
         Step(

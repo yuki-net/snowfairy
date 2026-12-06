@@ -22,6 +22,9 @@ ROUTE = Route(
     rust_components="rustfmt, clippy",
     rust_targets="wasm32-wasip2",
     cache=True,
+    # GPUI の成果物は Host 側と共有できないため独立キーにする。
+    cache_key="-desktop",
+    cache_save_os=("windows",),
     steps=(
         Step("Check architecture", py("tools/check.py", "desktop", "architecture")),
         # テストの前提になるビルド。2 step で合計 35 分を上限の目安にする。

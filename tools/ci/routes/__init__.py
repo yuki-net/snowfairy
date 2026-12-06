@@ -63,7 +63,12 @@ def validate(routes: dict[str, Route]) -> None:
 
     ここを素通りさせると、matrix を作るときに `RUNNERS[os_name]` で
     KeyError になり、原因が分からないまま plan が落ちる。
+
+    rust-cache のキーも同じ場所で検査する。保存者が 2 route 居ると片方の保存が
+    黙って捨てられ、0 route ならキーは永久に空のままで、どちらもエラーに
+    ならないまま重い route が毎回 cold ビルドになる。
     """
+    writers: dict[tuple[str, str], str] = {}
     for route in routes.values():
         if not route.runs_on:
             raise ValueError(f"{route.key}: runs_on を空にしない")
@@ -73,6 +78,27 @@ def validate(routes: dict[str, Route]) -> None:
                 f"{route.key}: unknown OS {', '.join(unknown)} "
                 f"(expected {', '.join(RUNNERS)})"
             )
+        if route.cache_save_os and not route.cache:
+            raise ValueError(f"{route.key}: cache 無しで cache_save_os を指定しない")
+        for os_name in route.cache_save_os:
+            if os_name not in route.runs_on:
+                raise ValueError(
+                    f"{route.key}: cache_save_os の {os_name} は runs_on に無い"
+                )
+            slot = (os_name, route.cache_key)
+            if slot in writers:
+                raise ValueError(
+                    f"{route.key}: {os_name} のキー rust-{os_name}{route.cache_key} を "
+                    f"{writers[slot]} も保存する（保存者は 1 route だけ）"
+                )
+            writers[slot] = route.key
+    for route in routes.values():
+        for os_name in route.runs_on:
+            if route.cache and (os_name, route.cache_key) not in writers:
+                raise ValueError(
+                    f"{route.key}: {os_name} のキー rust-{os_name}{route.cache_key} を "
+                    "保存する route が無い"
+                )
 
 
 validate(ROUTES)

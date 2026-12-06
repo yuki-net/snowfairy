@@ -104,22 +104,21 @@ jobs:
         with:
           tool: wasm-bindgen@${{ matrix.route.wasm_bindgen }}
 
-      # rust-cache のキーは OS ではなく route 単位で分ける。同じキーを複数の
-      # route が共有すると、先に終わった 1 本の target/ だけが保存され、最後に
-      # 走る Desktop は自分のビルド成果物を一度もキャッシュに持てない（毎回
-      # 600 クレート以上をコンパイルし直す）。全 route を分けると容量が増える
-      # ため、Desktop だけ `-desktop` を足して軽い route と分ける。
-      # dylint は独自の toolchain（nightly）で check し、成果物は target/dylint/
-      # 配下にしか無い。他の route のキャッシュを復元しても当たらないので
-      # `-dylint` で分ける。
-      # target 配下（--target-dir で分けたものも含む）はすべて target/ の
-      # 内側なので、これだけで足りる。
+      # rust-cache のキーは OS と route の組で決める。キーと保存の可否は
+      # route が持ち（tools/ci/model.py の cache_key / cache_save_os）、
+      # ここは matrix の値を渡すだけ。
+      #
+      # 同じキーを複数の route が保存すると、GitHub は先に予約した方だけを
+      # 残し、後続は "Unable to reserve cache" で捨てる。先に終わるのは
+      # たいてい軽い route なので、重い route が毎回 cold になる。
+      # そのため 1 キーにつき保存者は 1 route に固定する（Windows の build は
+      # Host、Linux は Rust Core、Desktop と dylint は独立キーの所有者）。
       - uses: Swatinem/rust-cache@v2
         if: matrix.route.cache
         with:
-          shared-key: rust-${{ matrix.route.os }}${{ matrix.route.job == 'desktop' && '-desktop' || matrix.route.job == 'dylint' && '-dylint' || '' }}
+          shared-key: rust-${{ matrix.route.os }}${{ matrix.route.cache_key }}
           # PR では保存しない。develop / main のキャッシュを全 PR が読む。
-          save-if: ${{ github.event_name != 'pull_request' }}
+          save-if: ${{ github.event_name != 'pull_request' && matrix.route.cache_save }}
 
       # 復元された中身を次回以降の判断材料にする（L2 の計測）。
       # Windows runner の既定は PowerShell で du / find が無いため bash を使う。

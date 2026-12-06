@@ -83,6 +83,7 @@ ROUTE = Route(
     rust=True,
     rust_components="rustfmt, clippy",
     rust_targets="wasm32-wasip2",
+    # Host と同じキーを復元し、保存はしない（`cache_save_os` は既定の空）。
     cache=True,
     # Step.paths の判定で base との merge-base まで見るため全履歴を取る。
     checkout_depth=0,

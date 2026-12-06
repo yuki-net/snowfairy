@@ -42,7 +42,10 @@ route が選ばれても、その中の step が変更 path に無関係なこ�
 
 - `pull_request`（すべての PR。stacked PR も検証する）、`push`（`develop` / `main`）、`workflow_dispatch`（`full` 入力あり）で起動する。
 - PR の **base ブランチで範囲を変える**: `main` への PR は全 route・全 OS、それ以外は変更 path から選択で **Linux 優先**（`--prefer-os linux`。Linux 実装が無い route だけ元の OS）。手動実行は base が無いので全 route。
-- Rust のビルドキャッシュは `Swatinem/rust-cache`。キーは OS ではなく route 単位で、Desktop は `rust-<os>-desktop`、dylint は `rust-<os>-dylint`（成果物が `target/dylint/` 配下にしか無い）、それ以外の同じ OS の route は `rust-<os>` を共有する。1 つのキーを複数の route が共有すると、先に終わった route の `target/` だけが保存され、最後に走る Desktop の成果物が一度も入らない。全 route の分離は容量が増えるため、Desktop だけ独立させている。**PR では保存しない**（PR のキャッシュは他の PR から見えない）。キャッシュの実在は `gh api repos/<owner>/<repo>/actions/caches` で確認できる。
+- Rust のビルドキャッシュは `Swatinem/rust-cache`。キーは `rust-<os><cache_key>` で、`cache_key` と保存の可否は route が持つ（`tools/ci/model.py` の `cache_key` / `cache_save_os`）。成果物が他 route と噛み合わない Desktop（GPUI）と dylint（nightly の `target/dylint*`）は独立キーにする。
+- **1 つのキーにつき保存する route は 1 本**にする（Windows は Host、Linux は Rust Core）。同じキーを 2 route が保存すると、GitHub は先に予約した方だけを残し、後続は `Unable to reserve cache` で捨てる。先に終わるのは軽い route なので、重い route が毎回 cold になる。この不変条件は `validate()` が定義時に検査する。
+- Lint は**キーを読むだけで保存しない**。clippy の成果物は `RUSTC_WRAPPER` が違うため build / test の fingerprint と噛み合わず、他 route は 1 つも再利用できない。復元自体は cargo レジストリ（依存 crate の取得）に効くので残す。
+- **PR では保存しない**（PR のキャッシュは他の PR から見えない）。キャッシュの実在は `gh api repos/<owner>/<repo>/actions/caches` で確認できる。`:per_page=100` で全件取り、`size_in_bytes` の合計がリポジトリ上限（10 GiB）に収まっているかを見る。
 
 ## 保護パス（policy）
 
