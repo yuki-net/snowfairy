@@ -276,11 +276,7 @@ impl TerminalFeature {
             ZOOM_IN => self.zoom_in(cx),
             ZOOM_OUT => self.zoom_out(cx),
             ZOOM_RESET => self.zoom_reset(cx),
-            COPY => {
-                if let Some(screen) = self.active_screen() {
-                    cx.write_to_clipboard(gpui::ClipboardItem::new_string(screen.plain_text()));
-                }
-            }
+            COPY => self.copy(cx),
             DISCOVER => self.discover(cx),
             TERMINATE => self.confirm_terminate(cx),
             _ => {}

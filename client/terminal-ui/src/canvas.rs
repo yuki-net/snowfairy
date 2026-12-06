@@ -10,6 +10,7 @@ use gpui::{
 use protocol_types::terminal::TerminalRow;
 
 use super::TerminalFeature;
+use super::selection::display_row;
 use super::view::TerminalMetrics;
 
 mod colors;
@@ -27,6 +28,7 @@ const CELL_ALIGNMENT_TOLERANCE: f32 = 0.01;
 pub(super) struct TerminalColors {
     pub(super) foreground: gpui::Rgba,
     pub(super) background: gpui::Rgba,
+    pub(super) selection: gpui::Rgba,
 }
 
 /// 表示範囲の行を直接 paint する Element。
@@ -133,15 +135,10 @@ impl Element for TerminalElement {
             let Some(screen) = screen else {
                 return;
             };
-            let scrollback_len = screen.scrollback.len();
+            let selection = feature.selection;
             let cache = &mut feature.line_cache;
             for (offset, absolute) in range.clone().enumerate() {
-                let row = if absolute < scrollback_len {
-                    screen.scrollback.get(absolute)
-                } else {
-                    screen.rows.get(absolute - scrollback_len)
-                };
-                let Some(row) = row else {
+                let Some(row) = display_row(screen, absolute) else {
                     continue;
                 };
                 let key = line_key(row, &metrics, colors);
@@ -150,7 +147,19 @@ impl Element for TerminalElement {
                     left,
                     top + px(offset as f32 * metrics.row_height.to_f64() as f32),
                 );
-                let backgrounds = background_quads(row, origin, &metrics, colors);
+                let mut backgrounds = background_quads(row, origin, &metrics, colors);
+                let columns = row.cells.len() as u16;
+                if let Some((start, end)) =
+                    selection.and_then(|selection| selection.columns_in_row(absolute, columns))
+                {
+                    backgrounds.push(background_quad(
+                        origin,
+                        u32::from(start),
+                        u32::from(end - start) + 1,
+                        &metrics,
+                        colors.selection,
+                    ));
+                }
                 lines.push(TerminalLine {
                     layout,
                     origin,

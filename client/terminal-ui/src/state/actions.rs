@@ -64,6 +64,8 @@ impl TerminalFeature {
             .cloned();
         self.discovered.clear();
         self.marked.clear();
+        self.selection = None;
+        self.selecting = false;
         // 送信先の session が変わるため、未送信入力は引き継がない。
         self.inputs.clear();
         self.input_flush_scheduled = false;
@@ -242,6 +244,8 @@ impl TerminalFeature {
         self.bound_resource = None;
         self.selected_by_context.clear();
         self.discovered.clear();
+        self.selection = None;
+        self.selecting = false;
         self.inputs.clear();
         self.input_flush_scheduled = false;
         self.resyncing_inputs = false;
