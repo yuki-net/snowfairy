@@ -13,6 +13,8 @@ pub enum SearchInputEvent {
 }
 
 pub struct SearchInput {
+    /// 検索欄としての枠・余白・アイコンを持つか。行の中へ直接置く入力欄では外す。
+    chrome: bool,
     text: String,
     placeholder: String,
     selection: Range<usize>,
@@ -44,7 +46,17 @@ fn utf16_index(text: &str, byte: usize) -> usize {
 
 impl SearchInput {
     pub fn new(placeholder: &str, cx: &mut Context<Self>) -> Self {
+        Self::with_chrome(placeholder, true, cx)
+    }
+
+    /// 枠も余白もアイコンも持たない入力欄。呼び出し側が枠を描く。
+    pub fn plain(placeholder: &str, cx: &mut Context<Self>) -> Self {
+        Self::with_chrome(placeholder, false, cx)
+    }
+
+    fn with_chrome(placeholder: &str, chrome: bool, cx: &mut Context<Self>) -> Self {
         Self {
+            chrome,
             text: String::new(),
             placeholder: placeholder.into(),
             selection: 0..0,
@@ -263,15 +275,19 @@ impl Render for SearchInput {
             .id("search-input")
             .track_focus(&self.focus)
             .w_full()
-            .h(px(32.))
-            .px_2()
-            .rounded(px(5.))
-            .border_1()
-            .border_color(if focused {
-                theme::colors(cx).button_border_focused
-            } else {
-                theme::colors(cx).floating_border
+            .when(self.chrome, |input| {
+                input
+                    .h(px(32.))
+                    .px_2()
+                    .rounded(px(5.))
+                    .border_1()
+                    .border_color(if focused {
+                        theme::colors(cx).button_border_focused
+                    } else {
+                        theme::colors(cx).floating_border
+                    })
             })
+            .when(!self.chrome, |input| input.h(px(18.)))
             .flex()
             .items_center()
             .gap_2()
@@ -292,7 +308,9 @@ impl Render for SearchInput {
                     cx.notify();
                 }),
             )
-            .child(Icon::new(IconName::Search))
+            .when(self.chrome, |input| {
+                input.child(Icon::new(IconName::Search))
+            })
             .child(
                 canvas(
                     move |bounds, window, cx| {

@@ -187,9 +187,92 @@ fn search_filters_settings_and_restores_them_when_cleared(cx: &mut gpui::TestApp
     cx.update(|cx| assert!(feature.read(cx).visible_pages().len() > 1));
 }
 
+/// 数値の項目は行の中の入力欄で編集し、確定すると数値として保存する。
 #[cfg(debug_assertions)]
 #[gpui::test]
-fn custom_choice_opens_and_saves_a_value(cx: &mut gpui::TestAppContext) {
+fn integer_field_commits_the_typed_number(cx: &mut gpui::TestAppContext) {
+    cx.update(|cx| {
+        theme::init(&ThemeId::new("snowfairy.dark"), None, cx);
+        let settings = client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
+        SettingsCoordinator::init(settings, cx);
+    });
+    let (feature, visual) = cx.add_window_view(|_, cx| SettingsFeature::new(cx));
+    visual.update(|window, cx| {
+        feature.update(cx, |feature, cx| {
+            feature.begin_text_edit(protocol_types::settings::TERMINAL_FONT_SIZE, window, cx)
+        });
+    });
+    visual.update(|window, cx| {
+        window.refresh();
+        window.draw(cx).clear();
+    });
+    // 入力欄に数値を入れて確定する。
+    feature.update(cx, |feature, cx| {
+        if let Some(edit) = feature.editing.as_mut() {
+            edit.draft = "16".to_owned();
+        }
+        feature.commit_text_edit(cx);
+    });
+    wait_for_settings(cx);
+    cx.update(|cx| {
+        assert_eq!(
+            feature
+                .read(cx)
+                .values
+                .value(protocol_types::settings::TERMINAL_FONT_SIZE),
+            Some(&SettingValue::integer(16))
+        )
+    });
+}
+
+/// 候補のパネルは選択枠の幅に合わせ、高さは中身の行数で決まる。
+#[cfg(debug_assertions)]
+#[gpui::test]
+fn choice_panel_matches_the_trigger_width_and_fits_its_rows(cx: &mut gpui::TestAppContext) {
+    cx.update(|cx| {
+        theme::init(&ThemeId::new("snowfairy.dark"), None, cx);
+        let settings = client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
+        SettingsCoordinator::init(settings, cx);
+    });
+    let (feature, visual) = cx.add_window_view(|_, cx| SettingsFeature::new(cx));
+    let options = visual.update(|_, cx| {
+        feature.update(cx, |feature, cx| {
+            let definition = protocol_types::settings::catalog()
+                .definition(protocol_types::settings::UPDATE_MODE)
+                .expect("更新の確認の定義がある");
+            feature.options(definition, cx)
+        })
+    });
+    assert!(options.len() > 2, "3つ以上の候補でパネルを出す");
+    visual.update(|_, cx| {
+        feature.update(cx, |feature, cx| {
+            feature.open_choice = Some(protocol_types::settings::UPDATE_MODE);
+            cx.notify();
+        });
+    });
+    visual.update(|window, cx| {
+        window.refresh();
+        window.draw(cx).clear();
+    });
+    let trigger = visual
+        .debug_bounds("settings-choice-update.mode")
+        .expect("選択枠");
+    let panel = visual
+        .debug_bounds("settings-choice-panel")
+        .expect("候補パネル");
+    assert_eq!(panel.size.width, trigger.size.width, "幅は選択枠に合わせる");
+    // 高さは行数なりに伸び、全行を収める。
+    let first = visual.debug_bounds("update.mode-0").expect("先頭の候補");
+    assert!(
+        panel.size.height >= first.size.height * options.len() as f32,
+        "高さは全ての候補を収める"
+    );
+    assert!(panel.top() <= first.top());
+}
+
+#[cfg(debug_assertions)]
+#[gpui::test]
+fn two_option_choice_switches_in_place_and_saves_a_value(cx: &mut gpui::TestAppContext) {
     cx.update(|cx| {
         theme::init(&ThemeId::new("snowfairy.dark"), None, cx);
         let settings = client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
@@ -210,14 +293,11 @@ fn custom_choice_opens_and_saves_a_value(cx: &mut gpui::TestAppContext) {
         window.draw(cx).clear();
     });
     assert!(visual.debug_bounds("settings-search").is_some());
-    let choice = visual
-        .debug_bounds("settings-choice-ui.theme")
-        .expect("theme choice");
-    visual.simulate_click(choice.center(), gpui::Modifiers::none());
-    visual.update(|window, cx| {
-        window.refresh();
-        window.draw(cx).clear();
-    });
+    // 候補が2つだけの項目はパネルを持たず、2分割をそのまま押せる。
+    assert!(
+        visual.debug_bounds("settings-choice-ui.theme").is_none(),
+        "2択の項目は開閉する枠を持たない"
+    );
     let option = visual.debug_bounds("ui.theme-1").expect("second theme");
     visual.simulate_click(option.center(), gpui::Modifiers::none());
     feature.read_with(visual, |feature, _| assert!(feature.open_choice.is_none()));

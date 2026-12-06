@@ -51,6 +51,7 @@ define_icons! {
     ChevronDown => ("icons/chevron-down.svg", include_bytes!("../../../assets/icons/chevron-down.svg")),
     ChevronUp => ("icons/chevron-up.svg", include_bytes!("../../../assets/icons/chevron-up.svg")),
     Info => ("icons/info.svg", include_bytes!("../../../assets/icons/info.svg")),
+    Check => ("icons/check.svg", include_bytes!("../../../assets/icons/check.svg")),
     Pencil => ("icons/pencil.svg", include_bytes!("../../../assets/icons/pencil.svg")),
     HelpCircle => ("icons/help-circle.svg", include_bytes!("../../../assets/icons/help-circle.svg")),
     Save => ("icons/save.svg", include_bytes!("../../../assets/icons/save.svg")),

@@ -68,7 +68,7 @@ pub(super) fn pages() -> Vec<SettingPage> {
         SettingPage {
             id: "appearance.theme",
             label: "settings.page.appearance.theme",
-            description: Some("settings.page.appearance.theme.description"),
+            description: None,
             content: SettingPageContent::Settings,
             availability: PageAvailability::Always,
             on_open: None,
@@ -76,7 +76,7 @@ pub(super) fn pages() -> Vec<SettingPage> {
         SettingPage {
             id: "appearance.syntax",
             label: "settings.page.appearance.syntax",
-            description: Some("settings.page.appearance.syntax.description"),
+            description: None,
             content: SettingPageContent::Settings,
             availability: PageAvailability::Always,
             on_open: None,
@@ -95,7 +95,7 @@ pub(super) fn pages() -> Vec<SettingPage> {
         SettingPage {
             id: "terminal.startup",
             label: "settings.page.terminal.startup",
-            description: Some("settings.page.terminal.startup.description"),
+            description: None,
             content: SettingPageContent::Settings,
             availability: PageAvailability::UnlessFeatureViewActive {
                 owner: PAGE_FEATURE_TERMINAL,
@@ -114,7 +114,7 @@ pub(super) fn pages() -> Vec<SettingPage> {
         SettingPage {
             id: "update.channel",
             label: "settings.page.update.channel",
-            description: Some("settings.page.update.channel.description"),
+            description: None,
             content: SettingPageContent::Settings,
             availability: PageAvailability::Always,
             on_open: None,
@@ -122,7 +122,7 @@ pub(super) fn pages() -> Vec<SettingPage> {
         SettingPage {
             id: "host.web",
             label: "settings.web.title",
-            description: Some("settings.web.description"),
+            description: None,
             content: SettingPageContent::Feature(FeaturePage::WebDevices),
             availability: PageAvailability::Provided {
                 provider: PageProvider::WebControl,

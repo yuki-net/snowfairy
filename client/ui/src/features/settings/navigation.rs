@@ -562,7 +562,6 @@ impl SettingsFeature {
         if !fields.is_empty() {
             container = container.child(div().w_full().flex().flex_col().gap_3().children(fields));
         }
-        container = container.children(self.render_text_edit_panel(page.id, cx));
         container
     }
 }

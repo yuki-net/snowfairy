@@ -131,9 +131,9 @@ fn every_page_provider_resolves_through_the_evaluator(cx: &mut gpui::TestAppCont
     });
 }
 
-/// host.web の検索語は title / description / 操作ラベルを同じ haystack で照合する。
+/// host.web の検索語は title と操作ラベルを同じ haystack で照合する。
 #[gpui::test]
-fn host_web_search_spans_title_description_and_actions(cx: &mut gpui::TestAppContext) {
+fn host_web_search_spans_title_and_actions(cx: &mut gpui::TestAppContext) {
     let control: Arc<dyn WebAccessControl> = Arc::new(TestWeb::default());
     let feature = cx.update(|cx| {
         theme::init(&ThemeId::new("snowfairy.dark"), None, cx);
@@ -143,7 +143,7 @@ fn host_web_search_spans_title_description_and_actions(cx: &mut gpui::TestAppCon
         );
         cx.new(|cx| SettingsFeature::with_web_access(cx, Some(control)))
     });
-    for query in ["web devices", "snowfairy"] {
+    for query in ["web access", "devices"] {
         feature.update(cx, |feature, _| feature.query = query.to_owned());
         cx.update(|cx| {
             assert!(

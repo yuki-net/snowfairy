@@ -20,8 +20,10 @@ use client_ui_kit::localization::Localizer;
 use client_ui_kit::theme;
 use gpui::{Context, Render, Window, div, px};
 use protocol_types::settings::{SettingKey, SettingValue, SettingsScope};
+use std::cell::Cell;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
+use std::rc::Rc;
 use std::sync::Arc;
 
 /// 左ナビのツリーと、定義データから組み立てる設定ページ。
@@ -42,9 +44,10 @@ pub(crate) struct SettingsFeature {
     /// 折りたたんでいるナビ項目。既定はすべて開く。
     collapsed: BTreeSet<&'static str>,
     open_choice: Option<SettingKey>,
+    /// 選択枠の実測幅。候補パネルの幅を枠に合わせるために使う。
+    choice_width: Rc<Cell<gpui::Pixels>>,
     /// 説明を開いている項目。フィールドのキーかページIDを持つ。
     open_hint: Option<&'static str>,
-    choice_scroll: ScrollState,
     content_scroll: ScrollState,
     nav_scroll: ScrollState,
     pending_scroll: bool,
@@ -178,8 +181,8 @@ impl SettingsFeature {
             query: String::new(),
             collapsed: BTreeSet::new(),
             open_choice: None,
+            choice_width: Rc::new(Cell::new(px(0.0))),
             open_hint: None,
-            choice_scroll: ScrollState::new(),
             content_scroll,
             nav_scroll: ScrollState::new(),
             pending_scroll: false,

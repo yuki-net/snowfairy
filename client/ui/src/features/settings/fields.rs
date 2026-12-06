@@ -1,22 +1,28 @@
 use super::*;
-use crate::components::{Icon, IconName, ScrollAxis, scroll_viewport};
+use crate::components::{Icon, IconName};
 use crate::features::settings_coordinator::Change;
 use client_ui_kit::components::{Popup, PopupPlacement, PopupScope, SurfaceVariant, surface};
 use client_ui_kit::{theme, tokens};
-use gpui::{Context, Focusable, Window, div, px};
+use gpui::{Context, Focusable, Window, canvas, div, px};
 use protocol_types::settings::{
-    Label, OptionSource, SettingControl, SettingDefinition, SettingKey, SettingOption, SettingValue,
+    Label, OptionSource, SettingControl, SettingDefinition, SettingKey, SettingOption,
+    SettingValue, ValueKind,
 };
 
 impl SettingsFeature {
     /// 候補を持たない値を編集する。確定するまで保存しない。
-    fn begin_text_edit(&mut self, key: SettingKey, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn begin_text_edit(
+        &mut self,
+        key: SettingKey,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         if self.editing.as_ref().is_some_and(|edit| edit.key == key) {
             return;
         }
         let current = self.values.text(key).unwrap_or_default().to_owned();
         let placeholder = self.t("settings.value.placeholder");
-        let input = cx.new(|cx| crate::components::SearchInput::new(&placeholder, cx));
+        let input = cx.new(|cx| crate::components::SearchInput::plain(&placeholder, cx));
         input.update(cx, |input, cx| input.set_text(current.clone(), cx));
         crate::gpui_compat::focus(window, &input.read(cx).focus_handle(cx), cx);
         let subscription = cx.subscribe(&input, |this, _, event, cx| {
@@ -39,95 +45,30 @@ impl SettingsFeature {
         let Some(edit) = self.editing.take() else {
             return;
         };
-        if edit.draft.trim().is_empty() {
-            self.coordinator
-                .update(cx, |coordinator, cx| coordinator.clear(edit.key, cx));
-        } else {
-            self.choose(edit.key, SettingValue::text(edit.draft), cx);
+        let kind = protocol_types::settings::catalog()
+            .definition(edit.key)
+            .map(|definition| definition.value_kind);
+        let draft = edit.draft.trim().to_owned();
+        match kind {
+            // 数値として読めない入力は捨て、保存済みの値を残す。
+            Some(ValueKind::Integer) => {
+                if let Ok(number) = draft.parse::<i64>() {
+                    self.choose(edit.key, SettingValue::integer(number), cx);
+                }
+            }
+            _ if draft.is_empty() => {
+                self.coordinator
+                    .update(cx, |coordinator, cx| coordinator.clear(edit.key, cx));
+            }
+            _ => self.choose(edit.key, SettingValue::text(draft), cx),
         }
+        cx.notify();
     }
 
     pub(super) fn cancel_text_edit(&mut self, cx: &mut Context<Self>) {
         if self.editing.take().is_some() {
             cx.notify();
         }
-    }
-
-    /// 編集中のテキスト項目の入力パネル。そのページの項目を編集中のときだけ表示する。
-    pub(super) fn render_text_edit_panel(
-        &self,
-        page_id: &str,
-        cx: &mut Context<Self>,
-    ) -> Option<gpui::Div> {
-        let edit = self.editing.as_ref()?;
-        let catalog = protocol_types::settings::catalog();
-        if !catalog
-            .settings_of(page_id)
-            .any(|definition| definition.key == edit.key)
-        {
-            return None;
-        }
-        let input = edit.input.clone();
-        let key = edit.key.as_str();
-        Some(
-            div()
-                .flex()
-                .flex_col()
-                .gap_2()
-                .p_4()
-                .rounded(px(8.0))
-                .border_1()
-                .border_color(theme::colors(cx).border_default)
-                .bg(theme::colors(cx).background_tertiary)
-                .child(
-                    div()
-                        .text_size(px(12.0))
-                        .text_color(theme::colors(cx).text_tertiary)
-                        .child(self.t("settings.value.edit-description")),
-                )
-                .child(input)
-                .child(
-                    div()
-                        .flex()
-                        .gap_2()
-                        .child(
-                            div()
-                                .id(gpui::SharedString::from(format!(
-                                    "settings-text-save-{key}"
-                                )))
-                                .px_3()
-                                .py_2()
-                                .rounded(px(6.0))
-                                .bg(theme::colors(cx).button_background_selected)
-                                .text_size(px(12.0))
-                                .text_color(theme::colors(cx).text_accent)
-                                .child(self.t("settings.value.save"))
-                                .on_click(cx.listener(|this, _, _, cx| this.commit_text_edit(cx))),
-                        )
-                        .child(
-                            div()
-                                .id(gpui::SharedString::from(format!(
-                                    "settings-text-cancel-{key}"
-                                )))
-                                .px_3()
-                                .py_2()
-                                .rounded(px(6.0))
-                                .border_1()
-                                .border_color(theme::colors(cx).border_default)
-                                .text_size(px(12.0))
-                                .text_color(theme::colors(cx).text_primary)
-                                .child(self.t("settings.value.cancel"))
-                                .on_click(cx.listener(|this, _, _, cx| this.cancel_text_edit(cx))),
-                        ),
-                )
-                .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, _, cx| {
-                    if event.keystroke.key != "enter" {
-                        return;
-                    }
-                    cx.stop_propagation();
-                    this.commit_text_edit(cx);
-                })),
-        )
     }
 
     /// 保存する値は定義データの候補から来るため、UI 側で型を組み立てない。
@@ -153,6 +94,8 @@ impl SettingsFeature {
     /// 1項目は定義データだけで決まる。値の保存キーも定義から取る。
     ///
     /// 説明は常時出さず、見出しの印を押したときだけ浮かせる。
+    /// コントロールは値の形で決める。真偽はチェック、数値と文字列は入力欄、
+    /// 候補が2つだけなら開かずに切り替えられる2分割、それ以外はパネル。
     pub(super) fn render_field(
         &self,
         definition: &SettingDefinition,
@@ -172,58 +115,28 @@ impl SettingsFeature {
         if let Some(description) = definition.description {
             label = label.child(self.render_description_hint(key.as_str(), description, cx));
         }
-        let control = match &definition.control {
-            SettingControl::Choice(_) => self
-                .render_choice(key, definition, current.as_ref(), cx)
+        let control = match definition.value_kind {
+            ValueKind::Flag => self
+                .render_flag(key, current.as_ref(), cx)
                 .into_any_element(),
-            SettingControl::Text => {
-                let value_text = current
-                    .as_ref()
-                    .and_then(|value| value.as_text().map(ToOwned::to_owned))
-                    .filter(|value| !value.is_empty())
-                    .unwrap_or_else(|| self.t("settings.value.unset"));
-                div()
-                    .flex_1()
-                    .min_w(px(0.0))
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .child(
-                        div()
-                            .id(gpui::SharedString::from(format!(
-                                "settings-value-{}",
-                                key.as_str()
-                            )))
-                            .flex_1()
-                            .min_w(px(0.0))
-                            .px_3()
-                            .py_2()
-                            .rounded(px(4.0))
-                            .border_1()
-                            .border_color(theme::colors(cx).border_default)
-                            .bg(theme::colors(cx).background_secondary)
-                            .text_size(px(12.0))
-                            .child(value_text),
-                    )
-                    .child(
-                        div()
-                            .id(gpui::SharedString::from(format!(
-                                "settings-edit-{}",
-                                key.as_str()
-                            )))
-                            .px_3()
-                            .py_2()
-                            .rounded(px(4.0))
-                            .cursor_pointer()
-                            .text_size(px(12.0))
-                            .text_color(theme::colors(cx).text_accent)
-                            .child(self.t("settings.value.edit"))
-                            .on_click(cx.listener(move |this, _, window, cx| {
-                                this.begin_text_edit(key, window, cx)
-                            })),
-                    )
-                    .into_any_element()
-            }
+            ValueKind::Integer => self
+                .render_value_field(key, current.as_ref(), cx)
+                .into_any_element(),
+            ValueKind::Text => match &definition.control {
+                SettingControl::Choice(_) => {
+                    let options = self.options(definition, cx);
+                    if options.len() == 2 {
+                        self.render_segments(key, options, current.as_ref(), cx)
+                            .into_any_element()
+                    } else {
+                        self.render_choice(key, options, current.as_ref(), cx)
+                            .into_any_element()
+                    }
+                }
+                SettingControl::Text => self
+                    .render_value_field(key, current.as_ref(), cx)
+                    .into_any_element(),
+            },
         };
         div()
             .w_full()
@@ -234,16 +147,183 @@ impl SettingsFeature {
             .child(div().flex_1().min_w(px(0.0)).child(control))
     }
 
-    /// 選択中の値を出したボタンと、候補を浮かせるパネル。
-    fn render_choice(
+    /// 真偽値はチェックボックス1つで出す。
+    fn render_flag(
         &self,
         key: SettingKey,
-        definition: &SettingDefinition,
         current: Option<&SettingValue>,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let colors = theme::colors(cx);
-        let options = self.options(definition, cx);
+        let checked = matches!(current, Some(SettingValue::Flag(true)));
+        let box_color = if checked {
+            colors.text_accent
+        } else {
+            colors.border_default
+        };
+        div()
+            .id(gpui::SharedString::from(format!(
+                "settings-flag-{}",
+                key.as_str()
+            )))
+            .debug_selector({
+                let key = key.as_str();
+                move || format!("settings-flag-{key}")
+            })
+            .size(px(16.0))
+            .flex_shrink_0()
+            .rounded(px(4.0))
+            .border_1()
+            .border_color(box_color)
+            .when(checked, |box_| box_.bg(colors.text_accent))
+            .flex()
+            .items_center()
+            .justify_center()
+            .cursor_pointer()
+            .when(checked, |box_| {
+                box_.child(Icon::new(IconName::Check).size(px(11.0)))
+            })
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.choose(key, SettingValue::flag(!checked), cx);
+            }))
+    }
+
+    /// 候補が2つだけの項目は、開かずに切り替えられる2分割で出す。
+    fn render_segments(
+        &self,
+        key: SettingKey,
+        options: Vec<(SettingValue, String)>,
+        current: Option<&SettingValue>,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
+        let colors = theme::colors(cx);
+        let segments = options
+            .into_iter()
+            .enumerate()
+            .map(|(index, (value, label))| {
+                let selected = current == Some(&value);
+                div()
+                    .id(gpui::SharedString::from(format!(
+                        "{}-{index}",
+                        key.as_str()
+                    )))
+                    .debug_selector({
+                        let key = key.as_str();
+                        move || format!("{key}-{index}")
+                    })
+                    .flex_1()
+                    .min_w(px(0.0))
+                    .flex()
+                    .justify_center()
+                    .px_3()
+                    .py_1()
+                    .rounded(px(4.0))
+                    .when(selected, |segment| {
+                        segment.bg(colors.button_background_selected)
+                    })
+                    .hover(move |style| style.bg(colors.button_background_hover))
+                    .cursor_pointer()
+                    .text_size(tokens::typography::FONT_SM)
+                    .text_color(if selected {
+                        colors.text_primary
+                    } else {
+                        colors.text_secondary
+                    })
+                    .child(label)
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.open_choice = None;
+                        this.open_hint = None;
+                        this.choose(key, value.clone(), cx);
+                    }))
+            })
+            .collect::<Vec<_>>();
+        div()
+            .w_full()
+            .flex()
+            .items_center()
+            .gap_1()
+            .p_1()
+            .rounded(tokens::radius::CONTROL)
+            .bg(colors.floating_background)
+            .children(segments)
+    }
+
+    /// 数値と文字列は、行の中へ直接置いた入力欄で編集する。
+    fn render_value_field(
+        &self,
+        key: SettingKey,
+        current: Option<&SettingValue>,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
+        let colors = theme::colors(cx);
+        let editing = self.editing.as_ref().filter(|edit| edit.key == key);
+        let shown = current
+            .and_then(|value| match value {
+                SettingValue::Text(text) => Some(text.clone()),
+                SettingValue::Integer(number) => Some(number.to_string()),
+                SettingValue::Flag(flag) => Some(flag.to_string()),
+            })
+            .filter(|value| !value.is_empty())
+            .unwrap_or_else(|| self.t("settings.value.unset"));
+        let mut field = div()
+            .id(gpui::SharedString::from(format!(
+                "settings-value-{}",
+                key.as_str()
+            )))
+            .debug_selector({
+                let key = key.as_str();
+                move || format!("settings-value-{key}")
+            })
+            .w_full()
+            .min_w(px(0.0))
+            .px_3()
+            .rounded(tokens::radius::CONTROL)
+            .bg(colors.floating_background)
+            .text_size(tokens::typography::FONT_SM)
+            .text_color(colors.text_primary)
+            .flex()
+            .items_center();
+        match editing {
+            Some(edit) => {
+                field = field
+                    .py_1()
+                    .child(edit.input.clone())
+                    .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, _, cx| {
+                        match event.keystroke.key.as_str() {
+                            "enter" => {
+                                cx.stop_propagation();
+                                this.commit_text_edit(cx);
+                            }
+                            "escape" => {
+                                cx.stop_propagation();
+                                this.cancel_text_edit(cx);
+                            }
+                            _ => {}
+                        }
+                    }));
+            }
+            None => {
+                field = field
+                    .py_2()
+                    .cursor_pointer()
+                    .child(div().min_w(px(0.0)).truncate().child(shown))
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.begin_text_edit(key, window, cx)
+                    }));
+            }
+        }
+        field
+    }
+
+    /// 選択中の値を出したボタンと、候補を浮かせるパネル。
+    fn render_choice(
+        &self,
+        key: SettingKey,
+        options: Vec<(SettingValue, String)>,
+        current: Option<&SettingValue>,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
+        let colors = theme::colors(cx);
         let selected = options
             .iter()
             .find(|(value, _)| Some(value) == current)
@@ -261,6 +341,7 @@ impl SettingsFeature {
                 let key = key.as_str();
                 move || format!("settings-choice-{key}")
             })
+            .relative()
             .w_full()
             .px_3()
             .py_2()
@@ -275,6 +356,20 @@ impl SettingsFeature {
             .gap_2()
             .text_size(tokens::typography::FONT_SM)
             .text_color(colors.text_primary)
+            // 枠の実測幅を覚えて、候補パネルの幅を枠に合わせる。
+            .child(
+                canvas(
+                    {
+                        let slot = self.choice_width.clone();
+                        move |bounds, _, _| slot.set(bounds.size.width)
+                    },
+                    |_, _, _, _| {},
+                )
+                .absolute()
+                .left_0()
+                .top_0()
+                .size_full(),
+            )
             .child(div().min_w(px(0.0)).truncate().child(selected))
             .child(
                 Icon::new(if open {
@@ -324,7 +419,7 @@ impl SettingsFeature {
             })
     }
 
-    /// 候補の一覧。値の数で高さを決め、長い一覧だけスクロールさせる。
+    /// 候補の一覧。幅は選択枠に合わせ、高さは中身なりに伸ばす。
     fn render_choice_panel(
         &self,
         key: SettingKey,
@@ -333,7 +428,6 @@ impl SettingsFeature {
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let colors = theme::colors(cx);
-        let height = px((options.len() as f32 * 30.0).clamp(30.0, 240.0));
         let rows = options
             .into_iter()
             .enumerate()
@@ -372,15 +466,10 @@ impl SettingsFeature {
             })
             .collect::<Vec<_>>();
         surface(SurfaceVariant::Menu, cx)
-            .min_w(px(220.0))
+            .debug_selector(|| "settings-choice-panel".into())
+            .w(self.choice_width.get())
             .p_1()
-            .child(div().h(height).child(scroll_viewport(
-                gpui::SharedString::from(format!("settings-choices-{}", key.as_str())),
-                ScrollAxis::Vertical,
-                &self.choice_scroll,
-                div().w_full().flex().flex_col().gap(px(2.0)).children(rows),
-                cx,
-            )))
+            .child(div().w_full().flex().flex_col().gap(px(2.0)).children(rows))
     }
 
     /// 説明の印。押したときだけ説明を浮かせ、常時は出さない。
@@ -437,7 +526,7 @@ impl SettingsFeature {
             })
     }
 
-    /// 候補のパネルを開閉する。開くたびに先頭から見せる。
+    /// 候補のパネルを開閉する。
     fn toggle_choice(&mut self, key: SettingKey, cx: &mut Context<Self>) {
         self.open_hint = None;
         self.open_choice = if self.open_choice == Some(key) {
@@ -445,9 +534,6 @@ impl SettingsFeature {
         } else {
             Some(key)
         };
-        self.choice_scroll
-            .handle()
-            .set_offset(gpui::point(px(0.0), px(0.0)));
         cx.notify();
     }
 
