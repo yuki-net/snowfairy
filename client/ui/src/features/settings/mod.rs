@@ -48,6 +48,8 @@ pub(crate) struct SettingsFeature {
     choice_width: Rc<Cell<gpui::Pixels>>,
     /// 設定画面の実測幅。狭いタブでは左のナビを畳む。
     content_width: Rc<Cell<gpui::Pixels>>,
+    /// 本文の行の実測幅。重ねたナビを左へ寄せる幅に使う。
+    body_width: Rc<Cell<gpui::Pixels>>,
     /// 狭いタブでナビを開いているか。
     nav_open: bool,
     /// 説明を開いている項目。フィールドのキーかページIDを持つ。
@@ -187,6 +189,7 @@ impl SettingsFeature {
             open_choice: None,
             choice_width: Rc::new(Cell::new(px(0.0))),
             content_width: Rc::new(Cell::new(px(0.0))),
+            body_width: Rc::new(Cell::new(px(0.0))),
             nav_open: false,
             open_hint: None,
             content_scroll,

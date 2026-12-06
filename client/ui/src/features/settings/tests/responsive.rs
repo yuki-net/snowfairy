@@ -1,12 +1,14 @@
 use super::*;
 
-/// 狭いペインではナビを畳み、左上のトグルと少ない余白で組み直す。
+/// 狭いペインではナビを畳み、検索欄の左隣のトグルで内容の上に重ねる。
 ///
 /// 幅は描いた後でしか分からないため、1フレーム目は広い側で組まれる。
 /// 測った幅で組み直した2フレーム目を見る。
 #[cfg(debug_assertions)]
 #[gpui::test]
-fn a_narrow_pane_collapses_the_nav_and_keeps_the_fields_inside(cx: &mut gpui::TestAppContext) {
+fn a_narrow_pane_collapses_the_nav_and_overlays_it_without_moving_the_content(
+    cx: &mut gpui::TestAppContext,
+) {
     cx.update(|cx| {
         theme::init(&ThemeId::new("snowfairy.dark"), None, cx);
         let settings = client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
@@ -33,19 +35,23 @@ fn a_narrow_pane_collapses_the_nav_and_keeps_the_fields_inside(cx: &mut gpui::Te
         .debug_bounds("settings-nav-toggle")
         .expect("狭いペインではナビを開くトグルを出す");
     let search = visual.debug_bounds("settings-search").expect("検索欄");
+    assert!(toggle.right() <= search.left(), "トグルは検索欄の左隣");
     assert!(search.right() <= pane, "検索欄をペインの幅に収める");
     let trigger = visual
         .debug_bounds("settings-choice-ui.theme")
         .expect("選択枠");
     assert!(trigger.right() <= pane, "選択枠をペインの幅に収める");
 
-    // 開いたナビは細い列にせず、内容と入れ替えてペインの幅を使う。
+    // 開いたナビは内容の上に重なり、内容の幅は押す前と変わらない。
+    let before = visual.debug_bounds("settings-content").expect("内容");
     visual.simulate_click(toggle.center(), gpui::Modifiers::none());
     draw(&mut *visual);
+    let after = visual.debug_bounds("settings-content").expect("内容");
+    assert_eq!(after.size.width, before.size.width, "内容の幅を変えない");
     let nav = visual.debug_bounds("main-settings-nav").expect("ナビ");
     assert_eq!(
-        nav.size.width, search.size.width,
-        "ナビは検索欄と同じ幅まで広がる"
+        nav.size.width, before.size.width,
+        "ナビは内容の幅ぶん重なる"
     );
     assert!(nav.right() <= pane, "ナビをペインの幅に収める");
 

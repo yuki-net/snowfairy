@@ -254,15 +254,18 @@ impl SettingsFeature {
         );
 
         let narrow = Self::is_narrow(self.content_width.get());
-        let show_nav = !narrow || self.nav_open;
-        let mut header = div()
+        // 狭いタブで開いたナビは内容の上に重ねる。内容の幅は押す前と変えない。
+        let drawer = narrow && self.nav_open;
+
+        // トグルは検索欄の左隣に置く。
+        let mut search_row = div()
             .w_full()
             .max_w(px(920.0))
             .flex()
             .items_center()
             .gap_2();
         if narrow {
-            header = header.child(
+            search_row = search_row.child(
                 div()
                     .id("settings-nav-toggle")
                     .debug_selector(|| "settings-nav-toggle".into())
@@ -282,20 +285,61 @@ impl SettingsFeature {
                     })),
             );
         }
-        // 狭いタブで開いたナビは、細い列にせず内容と入れ替える。
-        let drawer = narrow && self.nav_open;
-        let nav_column = div()
-            .when(drawer, |column| column.w_full())
-            .when(!drawer, |column| column.w(px(Self::NAV_WIDTH)))
-            .flex_shrink_0()
+        let search_row = search_row.child(
+            div()
+                .id("settings-search")
+                .debug_selector(|| "settings-search".into())
+                .flex_1()
+                .min_w(px(0.0))
+                .child(self.search.clone()),
+        );
+
+        let nav_panel = div().flex_shrink_0().h_full().child(scroll_viewport(
+            "settings-nav-scroll",
+            ScrollAxis::Vertical,
+            &self.nav_scroll,
+            nav,
+            cx,
+        ));
+        let content_pane = div()
+            .debug_selector(|| "settings-content".into())
             .h_full()
-            .child(scroll_viewport(
-                "settings-nav-scroll",
-                ScrollAxis::Vertical,
-                &self.nav_scroll,
-                nav,
-                cx,
-            ));
+            .child(content);
+        // 重ねたナビは行の幅ぶん左へ寄せる。位置指定は使わず、flex の並びだけで重ねる。
+        let body_width = self.body_width.get();
+        let body = if drawer {
+            div()
+                .w_full()
+                .h_full()
+                .flex()
+                .min_w(px(0.0))
+                .min_h(px(0.0))
+                .child(content_pane.w_full().flex_shrink_0())
+                .child(
+                    nav_panel
+                        .w(body_width)
+                        .ml(px(-f32::from(body_width)))
+                        .bg(theme::colors(cx).background_secondary),
+                )
+        } else if narrow {
+            div()
+                .w_full()
+                .h_full()
+                .flex()
+                .min_w(px(0.0))
+                .min_h(px(0.0))
+                .child(content_pane.flex_1().min_w(px(0.0)))
+        } else {
+            div()
+                .w_full()
+                .h_full()
+                .flex()
+                .gap_6()
+                .min_w(px(0.0))
+                .min_h(px(0.0))
+                .child(nav_panel.w(px(Self::NAV_WIDTH)))
+                .child(content_pane.flex_1().min_w(px(0.0)))
+        };
         div()
             .relative()
             .size_full()
@@ -327,29 +371,28 @@ impl SettingsFeature {
                 .top_0()
                 .size_full()
             })
-            .child(header)
+            .child(search_row)
             .child(
                 div()
-                    .id("settings-search")
-                    .debug_selector(|| "settings-search".into())
+                    .relative()
                     .w_full()
-                    .max_w(px(920.0))
-                    .child(self.search.clone()),
-            )
-            .child(
-                div()
-                    .w_full()
-                    .min_w(px(0.0))
                     .max_w(px(920.0))
                     .flex_1()
+                    .min_w(px(0.0))
                     .min_h(px(0.0))
-                    .flex()
-                    .when(narrow, |row| row.gap_4())
-                    .when(!narrow, |row| row.gap_6())
-                    .when(show_nav, |row| row.child(nav_column))
-                    .when(!drawer, |row| {
-                        row.child(div().flex_1().min_w(px(0.0)).h_full().child(content))
-                    }),
+                    .child({
+                        // 重ねたナビの幅と寄せ幅に使う、行の実幅。
+                        let slot = self.body_width.clone();
+                        canvas(
+                            move |bounds, _, _| slot.set(bounds.size.width),
+                            |_, _, _, _| {},
+                        )
+                        .absolute()
+                        .left_0()
+                        .top_0()
+                        .size_full()
+                    })
+                    .child(body),
             )
     }
 
