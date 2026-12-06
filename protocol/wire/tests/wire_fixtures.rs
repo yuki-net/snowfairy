@@ -18,8 +18,8 @@ const EVENT_ENVELOPE: &str =
     r#"{"event_sequence":7,"type":"workspace.changed","payload":{"workspace_id":"workspace-1"}}"#;
 const PROTOCOL_ERROR: &str =
     r#"{"type":"error","payload":{"code":"invalid_request","retryable":false}}"#;
-/// Host が認証済みの Local 接続へ返す招待。封筒（リンク）の組み立ては Client が行う。
-const HOST_INVITE: &str = r#"{"token":"abababababababababababababababababababababababababababababababab","server_name":"snowfairy-host","certificate_sha256":"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd","host_name":"workstation","workspace_id":"workspace-1","expires_at":1700000000}"#;
+/// Host が認証済みの Local 接続へ返す招待。URL の組み立ては Host が行う。
+const HOST_INVITE: &str = r#"{"url":"snowfairy://connect?host=100.64.1.23:4787&token=abababababababababababababababababababababababababababababababab&sha256=cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd","expires_at":1700000000}"#;
 /// 招待に載せられる接続先の候補。先頭が推奨。
 const HOST_ADDRESSES: &str = r#"{"addresses":["100.64.1.23:4787","192.168.1.5:4787"]}"#;
 const PAIRED_RESPONSE: &str = r#"{"type":"auth.accepted","payload":{"hello":{"protocol":{"major":0,"minor":18},"session_id":"session-1","granted_capabilities":[]},"credential":{"credential_id":"0123456789abcdef0123456789abcdef","secret":"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"}}}"#;
@@ -187,11 +187,11 @@ fn protocol_error_matches_wire_fixture() {
 #[test]
 fn host_invite_matches_wire_fixture() {
     let response = HostInviteResponse {
-        token: "ab".repeat(32),
-        server_name: "snowfairy-host".to_owned(),
-        certificate_sha256: "cd".repeat(32),
-        host_name: "workstation".to_owned(),
-        workspace_id: "workspace-1".to_owned(),
+        url: format!(
+            "snowfairy://connect?host=100.64.1.23:4787&token={}&sha256={}",
+            "ab".repeat(32),
+            "cd".repeat(32)
+        ),
         expires_at: 1_700_000_000,
     };
     let json = serde_json::to_string(&response).unwrap();

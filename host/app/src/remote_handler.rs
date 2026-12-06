@@ -120,6 +120,12 @@ impl RemoteRequestHandler for HostRemoteHandler {
                         capability::EXTENSIONS_MANAGE | capability::HOST_MANAGE
                     )
                 })
+            } else if matches!(
+                request.body,
+                RequestBody::HostInvite(_) | RequestBody::HostAddressList(_)
+            ) {
+                // 招待 URL と接続先の候補は、認証済みで接続中の Session なら誰でも要求できる。
+                true
             } else {
                 let owner = grant
                     .capabilities()
@@ -196,8 +202,8 @@ impl RemoteRequestHandler for HostRemoteHandler {
                             Err(_) => error(INTERNAL),
                         }
                     }
-                    RequestBody::HostInvite(_) => {
-                        invite::invite(auth, invitation, grant.workspace_id())
+                    RequestBody::HostInvite(request) => {
+                        invite::invite(auth, invitation, request.address, grant.workspace_id())
                     }
                     RequestBody::HostAddressList(_) => invite::addresses(invitation),
                     RequestBody::HostExtensions(_) => match host.extensions() {

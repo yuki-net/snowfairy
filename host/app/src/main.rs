@@ -138,13 +138,22 @@ fn run() -> Result<(), Error> {
         })?;
     runtime.block_on(async {
         let limits = RemoteLimits::default();
-        let handler = Arc::new(host_app::HostRemoteHandler::new(host.clone()));
+        // 招待 URL の材料は、待受開始後に確定する接続先を埋めるまで空のまま handler と共有する。
+        let invitation = Arc::new(host_app::InvitationMaterial::new(
+            identity.certificate.as_ref(),
+        ));
+        let handler = Arc::new(
+            host_app::HostRemoteHandler::new(host.clone())
+                .with_auth(auth.clone())
+                .with_invitation(invitation.clone()),
+        );
         // Desktop は QUIC、ブラウザーは同じアドレスの TCP へ WebSocket で直結する。
         // port 0 のときは両方が空くまで選び直す。
         let servers = RemoteServers::bind(options.listen, tls, auth.clone(), handler, limits).await?;
         // listenに失敗した起動が稼働中Hostの証明書を置き換えない。
         write_public_certificate(&options.certificate, identity.certificate.as_ref(), options.replace_certificate)?;
         let addresses = resolve_advertise(servers.listening_address()?, options.advertise)?;
+        invitation.settle(addresses.clone());
         // resolve_advertise は空を返さない。
         let Some(&address) = addresses.first() else {
             return Err("案内先を決められません".into());
@@ -156,28 +165,26 @@ fn run() -> Result<(), Error> {
                 .lock()
                 .map_err(|_| "authentication unavailable")?
                 .begin_pairing(workspace.clone())?;
-            let invitation = host_app::InvitationMaterial::new(identity.certificate.as_ref())
-                .invitation(
-                    address,
-                    workspace.as_str(),
-                    options
-                        .workspace
-                        .file_name()
-                        .unwrap_or_default()
-                        .to_string_lossy()
-                        .into_owned(),
-                    token.secret_bytes().to_vec(),
-                );
-            host_app::write_invitation_replacing(path, &invitation)?;
+            let file = invitation.invitation(
+                address,
+                workspace.as_str(),
+                options
+                    .workspace
+                    .file_name()
+                    .unwrap_or_default()
+                    .to_string_lossy()
+                    .into_owned(),
+                token.secret_bytes().to_vec(),
+            );
+            host_app::write_invitation_replacing(path, &file)?;
             println!("invitation={}", path.display());
         }
-        println!("Commands: pair / pair-user / register <directory> / invite <address:port> <new-file.json> / devices / approve <device-id> / revoke-device <device-id> / revoke <credential-id> / ext-install <file.snowfairy> [--disabled] / ext-enable <id> / ext-disable <id> / ext-remove <id> / quit");
+        println!("Commands: pair / pair-user / register <directory> / invite [<address:port>] / devices / approve <device-id> / revoke-device <device-id> / revoke <credential-id> / ext-install <file.snowfairy> [--disabled] / ext-enable <id> / ext-disable <id> / ext-remove <id> / quit");
         std::io::stdout().flush()?;
         let console = console::Console {
             host: &host,
             workspace: &workspace,
-            workspace_root: &options.workspace,
-            identity: &identity,
+            invitation: &invitation,
             auth: &auth,
         };
         let mut credential_save = tokio::time::interval(CREDENTIAL_SAVE_INTERVAL);

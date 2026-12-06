@@ -8,9 +8,9 @@ mod common;
 use common::{Scope, env, forbidden, grant, handle, hello, owner_capabilities, runtime};
 use protocol_wire::*;
 
-/// Workspace 限定の client は host 管理操作を一切使えない。
+/// Workspace 限定の client は招待 URL と接続先の候補だけを受け取れ、host 管理操作は使えない。
 #[test]
-fn workspace_client_cannot_use_host_management_requests() {
+fn workspace_client_can_only_read_invitation_and_addresses_from_host_requests() {
     let env = env();
     let rt = runtime();
     let (_credential, grant) = grant(
@@ -19,21 +19,47 @@ fn workspace_client_cannot_use_host_management_requests() {
         "guest",
         &host_app::supported_capabilities(),
     );
+    // 招待 URL と接続先の候補は、接続済みの Session なら誰でも要求できる。
+    let ResponseBody::HostInvite(invite) = handle(
+        &rt,
+        &env,
+        &grant,
+        1,
+        RequestBody::HostInvite(HostInviteRequest::default()),
+    ) else {
+        panic!("guest invitation failed")
+    };
+    assert_eq!(
+        InviteFragment::parse(&invite.url)
+            .expect("invite url")
+            .sha256(),
+        env.invitation.certificate_sha256()
+    );
+    let ResponseBody::HostAddressList(addresses) = handle(
+        &rt,
+        &env,
+        &grant,
+        2,
+        RequestBody::HostAddressList(HostAddressListRequest {}),
+    ) else {
+        panic!("guest address list failed")
+    };
+    assert_eq!(addresses.addresses.len(), 2);
+
     let requests = [
-        (1, RequestBody::HostInvite(HostInviteRequest {})),
-        (2, RequestBody::HostDeviceList(HostDeviceListRequest {})),
+        (3, RequestBody::HostDeviceList(HostDeviceListRequest {})),
         (
-            3,
+            4,
             RequestBody::HostDeviceRevoke(HostDeviceRevokeRequest {
                 device_id: "device-x".into(),
             }),
         ),
         (
-            4,
+            5,
             RequestBody::HostWorktree(protocol_types::editor_core::TaskId::new("unknown")),
         ),
         (
-            5,
+            6,
             RequestBody::DocumentRelocate(DocumentRelocateRequest {
                 document_id: DocumentId::try_new("unknown").unwrap(),
                 destination_workspace: env.workspace.clone(),
@@ -42,7 +68,7 @@ fn workspace_client_cannot_use_host_management_requests() {
             }),
         ),
         (
-            6,
+            7,
             RequestBody::HostRegister(HostRegisterRequest {
                 root: "/not/registered".into(),
             }),
@@ -71,22 +97,33 @@ fn owner_can_invite_and_manage_devices_but_cannot_revoke_itself() {
         &env,
         &owner_grant,
         1,
-        RequestBody::HostInvite(HostInviteRequest {}),
+        RequestBody::HostInvite(HostInviteRequest::default()),
     ) else {
         panic!("owner invitation failed")
     };
-    assert_eq!(invite.token.len(), 64);
-    assert!(invite.token.chars().all(|c| c.is_ascii_hexdigit()));
-    // 封筒を組み立てる材料が欠けず、案内先が wildcard の bind アドレスにならない。
-    assert_eq!(invite.server_name, env.invitation.server_name());
+    // 接続先を省いたので候補の先頭。指紋は材料と一致し、bind アドレスは載らない。
+    let fragment = InviteFragment::parse(&invite.url).expect("invite url");
     assert_eq!(
-        invite.certificate_sha256,
-        env.invitation.certificate_sha256()
+        fragment.host(),
+        env.invitation.addresses().expect("settled addresses")[0].to_string()
     );
-    assert_eq!(invite.certificate_sha256.len(), 64);
-    assert_eq!(invite.host_name, env.invitation.host_name());
-    assert_eq!(invite.workspace_id, env.workspace.as_str());
+    assert_eq!(fragment.token().len(), 64);
+    assert!(fragment.token().chars().all(|c| c.is_ascii_hexdigit()));
+    assert_eq!(fragment.sha256(), env.invitation.certificate_sha256());
     assert!(invite.expires_at > 0);
+    // 候補に無い接続先は拒否する。
+    assert!(matches!(
+        handle(
+            &rt,
+            &env,
+            &owner_grant,
+            8,
+            RequestBody::HostInvite(HostInviteRequest {
+                address: Some("10.0.0.1:4787".into())
+            })
+        ),
+        ResponseBody::Error(ref error) if error.code.as_str() == INVALID_REQUEST
+    ));
 
     let ResponseBody::HostAddressList(addresses) = handle(
         &rt,
@@ -221,13 +258,15 @@ fn web_invitation_grants_user_scope_without_host_management() {
         &env,
         &owner_grant,
         1,
-        RequestBody::HostInvite(HostInviteRequest {}),
+        RequestBody::HostInvite(HostInviteRequest::default()),
     ) else {
         panic!("owner invitation failed")
     };
+    let fragment = InviteFragment::parse(&invite.url).expect("invite url");
+    let token = fragment.token();
     let mut secret = [0u8; 32];
     for (index, byte) in secret.iter_mut().enumerate() {
-        *byte = u8::from_str_radix(&invite.token[index * 2..index * 2 + 2], 16).unwrap();
+        *byte = u8::from_str_radix(&token[index * 2..index * 2 + 2], 16).unwrap();
     }
     let token = host_remote::PairingToken::from_secret_bytes(&mut secret);
 

@@ -1,7 +1,7 @@
 //! ローカル Host の Web 招待と端末管理。
 //!
 //! Web ページ自体は別プロセスの `snowfairy-web` が配信するため、ページの開始/停止は
-//! ここには持たない。招待リンクの接続先は Host が返す候補から選ぶ。
+//! ここには持たない。招待リンクは接続先を指定するだけで、URL の組み立ては Host が行う。
 
 use std::path::Path;
 
@@ -27,16 +27,9 @@ impl WebAccessControl for LocalWebAccess {
 
     fn invite(&self, root: &Path, address: &str) -> Result<zeroize::Zeroizing<String>, String> {
         let workspace = self.workspace(root)?;
-        let invitation = self
-            .0
-            .issue_web_invitation(workspace)
-            .map_err(|error| error.to_string())?;
-        let invite = protocol_wire::InviteFragment::new(
-            address.trim(),
-            invitation.token.as_str(),
-            &invitation.certificate_sha256,
-        )?;
-        Ok(zeroize::Zeroizing::new(invite.url()))
+        self.0
+            .issue_web_invitation(workspace, Some(address.trim().to_owned()))
+            .map_err(|error| error.to_string())
     }
 
     fn devices(&self, root: &Path) -> Result<Vec<HostDevice>, String> {

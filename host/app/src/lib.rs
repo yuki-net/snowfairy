@@ -5,7 +5,7 @@ mod local;
 mod profile;
 mod remote_handler;
 pub use host_platform::HostIdentity;
-pub use invitation::InvitationMaterial;
+pub use invitation::{InvitationMaterial, InviteUrlError};
 pub use local::run_managed_host;
 pub use profile::{
     HostInvitation, HostProfileInfo, host_profile_info, open_host_file, open_invite_link,
@@ -13,7 +13,7 @@ pub use profile::{
 };
 pub use remote_handler::HostRemoteHandler;
 mod document;
-pub use client::{BackendClient, ExtensionConnection, WebInvitation};
+pub use client::{BackendClient, ExtensionConnection};
 mod dispatch_policy;
 mod extension_events;
 mod extension_paths;

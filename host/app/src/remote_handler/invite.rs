@@ -1,14 +1,15 @@
 //! 招待の発行と、招待に載せられる接続先の列挙。
 
-use crate::InvitationMaterial;
+use crate::{InvitationMaterial, InviteUrlError};
 use host_remote::SharedRemoteAuth;
 use protocol_wire::*;
 use std::sync::Arc;
 
-/// 一回限りの招待を発行する。封筒（リンク）の組み立ては Client が行う。
+/// 一回限りの招待を発行する。URL の組み立ては Host が行う。
 pub(super) fn invite(
     auth: Option<SharedRemoteAuth>,
     invitation: Option<Arc<InvitationMaterial>>,
+    address: Option<String>,
     workspace: &WorkspaceId,
 ) -> ResponseBody {
     let (Some(auth), Some(invitation)) = (auth, invitation) else {
@@ -23,7 +24,11 @@ pub(super) fn invite(
     let Some(expires_at) = auth.pairing_expires_at(&token) else {
         return super::error(INTERNAL);
     };
-    ResponseBody::HostInvite(invitation.response(&token, workspace.as_str(), expires_at))
+    match invitation.invite_url(address.as_deref(), &token) {
+        Ok(url) => ResponseBody::HostInvite(HostInviteResponse { url, expires_at }),
+        Err(InviteUrlError::NotListening) => super::error(INTERNAL),
+        Err(InviteUrlError::UnknownAddress) => super::error(INVALID_REQUEST),
+    }
 }
 
 /// 案内できる接続先を推奨順で返す。
