@@ -39,6 +39,7 @@ impl SettingsFeature {
     const NAV_INDENT: f32 = 20.0;
 
     pub(super) fn select_page(&mut self, page: &'static str, cx: &mut Context<Self>) {
+        self.nav_selected = None;
         if let Some(index) = self
             .visible_pages()
             .iter()
@@ -61,6 +62,7 @@ impl SettingsFeature {
             return false;
         }
         self.page = page;
+        self.nav_selected = None;
         if protocol_types::settings::catalog()
             .page(page)
             .and_then(|page| page.on_open)
@@ -69,6 +71,18 @@ impl SettingsFeature {
             self.web_request(WebOperation::Refresh, cx);
         }
         true
+    }
+
+    /// 親を選ぶ。子は先頭の表示ページを開き、選択の印は親に置く。
+    pub(super) fn select_branch(
+        &mut self,
+        branch: &'static str,
+        page: &'static str,
+        cx: &mut Context<Self>,
+    ) {
+        self.select_page(page, cx);
+        self.nav_selected = Some(branch);
+        cx.notify();
     }
 
     pub(super) fn visible_pages(&self) -> Vec<&'static str> {
@@ -457,9 +471,9 @@ impl SettingsFeature {
                     rows.push(
                         self.nav_branch_row(id, icon, self.t(label), depth, expanded, cx)
                             .when_some(first_visible_page(node, visible), |row, page| {
-                                row.on_click(
-                                    cx.listener(move |this, _, _, cx| this.select_page(page, cx)),
-                                )
+                                row.on_click(cx.listener(move |this, _, _, cx| {
+                                    this.select_branch(id, page, cx);
+                                }))
                             })
                             .into_any_element(),
                     );
@@ -586,15 +600,24 @@ impl SettingsFeature {
         selected: bool,
         cx: &mut Context<Self>,
     ) -> gpui::Stateful<gpui::Div> {
+        let colors = theme::colors(cx);
+        // 選択中はタブやファイルと同じ青系で示す。枠は常に置いて、選んでも幅を変えない。
         selectable_row(gpui::ElementId::Name(id.into()), selected, cx)
             .h(px(27.0))
             .flex_shrink_0()
             .pl(px(6.0 + depth * Self::NAV_INDENT))
             .pr(tokens::spacing::XS)
+            .border_1()
+            .border_color(if selected {
+                colors.button_border_focused
+            } else {
+                gpui::rgba(0x00000000)
+            })
+            .when(selected, |row| row.bg(colors.button_background_focused))
             .flex()
             .items_center()
             .text_size(tokens::typography::FONT_SM)
-            .text_color(theme::colors(cx).text_primary)
+            .text_color(colors.text_primary)
     }
 
     /// 見出し行。開閉のシェブロン枠・アイコン枠・ラベルの3列。
@@ -611,10 +634,13 @@ impl SettingsFeature {
         let slot = px(Self::NAV_SLOT);
         let chevron_open = format!("{id}-chevron-open");
         let chevron_close = format!("{id}-chevron-close");
-        self.nav_row(id, depth, false, cx)
+        let selected = self.nav_selected == Some(id);
+        self.nav_row(id, depth, selected, cx)
+            .debug_selector(move || format!("settings-nav-branch-{id}"))
             .child(
                 div()
                     .id(gpui::ElementId::Name(format!("{id}-toggle").into()))
+                    .debug_selector(move || format!("settings-nav-branch-toggle-{id}"))
                     .size(slot)
                     .mr(tokens::spacing::XS)
                     .flex_shrink_0()
@@ -640,7 +666,11 @@ impl SettingsFeature {
                             0.0,
                         )
                     })
-                    .on_click(cx.listener(move |this, _, _, cx| this.toggle_nav(id, cx))),
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        // 開閉だけ。行の選択へ伝えない。
+                        cx.stop_propagation();
+                        this.toggle_nav(id, cx);
+                    })),
             )
             .child(
                 div()
@@ -664,7 +694,7 @@ impl SettingsFeature {
         depth: f32,
         cx: &mut Context<Self>,
     ) -> gpui::Stateful<gpui::Div> {
-        let selected = page.id == self.page;
+        let selected = self.nav_selected.is_none() && page.id == self.page;
         let id = page.id;
         let debug = match page.content {
             protocol_types::settings::SettingPageContent::Feature(

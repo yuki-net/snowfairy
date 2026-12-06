@@ -58,6 +58,8 @@ pub(crate) struct SettingsFeature {
     body_width: Rc<Cell<gpui::Pixels>>,
     /// 狭いタブでナビを開いているか。
     nav_open: bool,
+    /// 選択中の親（枝）。葉を選んでいるときは `None`。
+    nav_selected: Option<&'static str>,
     /// ナビの枝ごとの子の高さ。開閉のアニメーションで 0 と実測の間を動かす。
     nav_heights: Rc<RefCell<BTreeMap<&'static str, gpui::Pixels>>>,
     /// 開閉中の枝と、その動き。開閉した瞬間だけ入る。
@@ -201,6 +203,7 @@ impl SettingsFeature {
             choice_width: Rc::new(Cell::new(px(0.0))),
             body_width: Rc::new(Cell::new(px(0.0))),
             nav_open: false,
+            nav_selected: None,
             nav_heights: Rc::new(RefCell::new(BTreeMap::new())),
             nav_motion: Rc::new(RefCell::new(BTreeMap::new())),
             nav_motion_nonce: Rc::new(Cell::new(0)),
@@ -348,6 +351,7 @@ impl Render for SettingsFeature {
                 && self.page != *page
             {
                 self.page = page;
+                self.nav_selected = None;
                 self.reveal_page(page);
             }
             self.sync_page_on_scroll = false;

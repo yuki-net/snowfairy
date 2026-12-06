@@ -530,3 +530,106 @@ fn navigation_scrolls_to_sections_without_moving_navigation(cx: &mut gpui::TestA
         assert_eq!(feature.page, pages[index]);
     });
 }
+
+/// 親の行も子と同じように選べる。シェブロンは開閉だけで、選択には伝わらない。
+#[cfg(debug_assertions)]
+#[gpui::test]
+fn a_parent_row_can_be_selected_and_its_chevron_only_toggles(cx: &mut gpui::TestAppContext) {
+    cx.update(|cx| {
+        theme::init(&ThemeId::new("snowfairy.dark"), None, cx);
+        let settings = client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
+        SettingsCoordinator::init(settings, cx);
+    });
+    let (feature, visual) = cx.add_window_view(|_, cx| SettingsFeature::new(cx));
+    let draw = |visual: &mut gpui::VisualTestContext| {
+        visual.update(|window, cx| {
+            window.refresh();
+            window.draw(cx).clear();
+        });
+    };
+    visual.simulate_resize(gpui::size(px(1200.0), px(900.0)));
+    visual.update(|_, cx| {
+        feature.update(cx, |feature, cx| feature.select_page("language.locale", cx))
+    });
+    draw(&mut *visual);
+    draw(&mut *visual);
+
+    let parent = visual
+        .debug_bounds("settings-nav-branch-general")
+        .expect("親の行");
+    visual.simulate_click(parent.center(), gpui::Modifiers::none());
+    draw(&mut *visual);
+    feature.read_with(visual, |feature, _| {
+        assert_eq!(feature.nav_selected, Some("general"), "親を選ぶ");
+        assert_eq!(feature.page, "appearance.theme", "子の先頭のページを開く");
+    });
+
+    let chevron = visual
+        .debug_bounds("settings-nav-branch-toggle-general")
+        .expect("シェブロン");
+    visual.simulate_click(chevron.center(), gpui::Modifiers::none());
+    draw(&mut *visual);
+    feature.read_with(visual, |feature, _| {
+        assert!(
+            feature.collapsed.contains("general"),
+            "シェブロンは開閉する"
+        );
+        assert_eq!(feature.page, "appearance.theme", "開閉でページは動かさない");
+        assert_eq!(
+            feature.nav_selected,
+            Some("general"),
+            "開閉で選択は動かさない"
+        );
+    });
+
+    visual.update(|_, cx| {
+        feature.update(cx, |feature, cx| {
+            feature.select_page("appearance.syntax", cx)
+        })
+    });
+    feature.read_with(visual, |feature, _| {
+        assert_eq!(feature.nav_selected, None, "子を選んだら印は子へ移る");
+    });
+}
+
+/// 狭いペインでシェブロンを押しても、開閉だけでナビは閉じない。
+#[cfg(debug_assertions)]
+#[gpui::test]
+fn the_chevron_keeps_the_narrow_nav_open(cx: &mut gpui::TestAppContext) {
+    cx.update(|cx| {
+        theme::init(&ThemeId::new("snowfairy.dark"), None, cx);
+        let settings = client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
+        SettingsCoordinator::init(settings, cx);
+    });
+    let (feature, visual) = cx.add_window_view(|_, cx| SettingsFeature::new(cx));
+    let draw = |visual: &mut gpui::VisualTestContext| {
+        visual.update(|window, cx| {
+            window.refresh();
+            window.draw(cx).clear();
+        });
+    };
+    visual.simulate_resize(gpui::size(px(420.0), px(700.0)));
+    visual.update(|_, cx| {
+        feature.update(cx, |feature, cx| {
+            feature.nav_open = true;
+            cx.notify();
+        })
+    });
+    draw(&mut *visual);
+    draw(&mut *visual);
+    let page = feature.read_with(visual, |feature, _| feature.page);
+    let chevron = visual
+        .debug_bounds("settings-nav-branch-toggle-general")
+        .expect("開いたナビのシェブロン");
+    visual.simulate_click(chevron.center(), gpui::Modifiers::none());
+    draw(&mut *visual);
+    feature.read_with(visual, |feature, _| {
+        assert!(
+            feature.collapsed.contains("general"),
+            "シェブロンは開閉する"
+        );
+        assert!(feature.nav_open, "開閉でナビを閉じない");
+        assert_eq!(feature.page, page, "開閉でページは動かさない");
+        assert_eq!(feature.nav_selected, None, "開閉で選択は動かさない");
+    });
+}
