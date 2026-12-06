@@ -7,6 +7,11 @@ use gpui::{Animation, AnimationExt, AnyElement, Context, div, px};
 use protocol_types::settings::{OptionSource, SettingControl, SettingDefinition};
 
 impl SettingsFeature {
+    /// 行の枠幅。シェブロン枠とアイコン枠を同じ幅にして、アイコンが無い行でも列を揃える。
+    const NAV_SLOT: f32 = 16.0;
+    /// 1段ぶんのインデント。枠幅と枠間の余白の合計にそろえる。
+    const NAV_INDENT: f32 = 20.0;
+
     pub(super) fn select_page(&mut self, page: &'static str, cx: &mut Context<Self>) {
         if let Some(index) = self
             .visible_pages()
@@ -393,41 +398,47 @@ impl SettingsFeature {
         cx: &mut Context<Self>,
     ) -> gpui::Stateful<gpui::Div> {
         let colors = theme::colors(cx);
+        let slot = px(Self::NAV_SLOT);
         let mut row = selectable_row(gpui::ElementId::Name(id.into()), selected, cx)
             .h(px(27.0))
             .flex_shrink_0()
-            .pl(px(6.0 + depth * 16.0))
+            .pl(px(6.0 + depth * Self::NAV_INDENT))
             .pr(tokens::spacing::XS)
             .flex()
             .items_center()
-            .gap(tokens::spacing::XS)
             .text_size(tokens::typography::FONT_SM)
             .text_color(colors.text_primary);
-        if let Some(expanded) = chevron {
-            row = row.child(
-                div()
-                    .id(gpui::ElementId::Name(format!("{id}-toggle").into()))
-                    .size(px(16.0))
-                    .flex_shrink_0()
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .rounded(tokens::radius::CONTROL)
-                    .hover(move |style| style.bg(colors.button_background_hover))
-                    .child(
-                        Icon::new(if expanded {
-                            IconName::ChevronDown
-                        } else {
-                            IconName::ChevronRight
-                        })
-                        .size(px(12.0)),
-                    )
-                    .on_click(cx.listener(move |this, _, _, cx| this.toggle_nav(id, cx))),
-            );
-        }
+        // シェブロン枠。開閉できない行も同じ幅を空けてアイコン列を揃える。
+        row = row.child(match chevron {
+            Some(expanded) => div()
+                .id(gpui::ElementId::Name(format!("{id}-toggle").into()))
+                .size(slot)
+                .mr(tokens::spacing::XS)
+                .flex_shrink_0()
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded(tokens::radius::CONTROL)
+                .hover(move |style| style.bg(colors.button_background_hover))
+                .child(
+                    Icon::new(if expanded {
+                        IconName::ChevronDown
+                    } else {
+                        IconName::ChevronRight
+                    })
+                    .size(px(12.0)),
+                )
+                .on_click(cx.listener(move |this, _, _, cx| this.toggle_nav(id, cx))),
+            None => div()
+                .id(gpui::ElementId::Name(format!("{id}-chevron").into()))
+                .size(slot)
+                .mr(tokens::spacing::XS)
+                .flex_shrink_0(),
+        });
         row.child(
             div()
-                .size(px(16.0))
+                .size(slot)
+                .mr(tokens::spacing::XS)
                 .flex_shrink_0()
                 .flex()
                 .items_center()
