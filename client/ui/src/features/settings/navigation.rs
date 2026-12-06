@@ -47,6 +47,10 @@ impl SettingsFeature {
             self.content_scroll.handle().scroll_to_top_of_item(index);
             self.pending_scroll = true;
         }
+        // 狭いタブでは選んだらナビを閉じ、内容に戻る。
+        if Self::is_narrow(self.content_width.get()) {
+            self.nav_open = false;
+        }
         self.activate_page(page, cx);
         cx.notify();
     }
@@ -178,6 +182,11 @@ impl SettingsFeature {
         self.matches_search(&fields)
     }
 
+    /// 幅が測れるまでは広い側として組む。狭いタブではナビを畳む。
+    fn is_narrow(width: gpui::Pixels) -> bool {
+        width > px(0.0) && width < Self::NAV_BREAKPOINT
+    }
+
     pub(super) fn render_settings_content(&self, cx: &mut Context<Self>) -> gpui::Div {
         let workspace_info = self
             .root
@@ -244,9 +253,7 @@ impl SettingsFeature {
             cx,
         );
 
-        let width = self.content_width.get();
-        // 幅が測れるまでは広い側として組む。
-        let narrow = width > px(0.0) && width < Self::NAV_BREAKPOINT;
+        let narrow = Self::is_narrow(self.content_width.get());
         let show_nav = !narrow || self.nav_open;
         let mut header = div()
             .w_full()
@@ -275,18 +282,20 @@ impl SettingsFeature {
                     })),
             );
         }
-        let nav_column =
-            div()
-                .w(px(Self::NAV_WIDTH))
-                .flex_shrink_0()
-                .h_full()
-                .child(scroll_viewport(
-                    "settings-nav-scroll",
-                    ScrollAxis::Vertical,
-                    &self.nav_scroll,
-                    nav,
-                    cx,
-                ));
+        // 狭いタブで開いたナビは、細い列にせず内容と入れ替える。
+        let drawer = narrow && self.nav_open;
+        let nav_column = div()
+            .when(drawer, |column| column.w_full())
+            .when(!drawer, |column| column.w(px(Self::NAV_WIDTH)))
+            .flex_shrink_0()
+            .h_full()
+            .child(scroll_viewport(
+                "settings-nav-scroll",
+                ScrollAxis::Vertical,
+                &self.nav_scroll,
+                nav,
+                cx,
+            ));
         div()
             .relative()
             .size_full()
@@ -299,20 +308,25 @@ impl SettingsFeature {
             .when(narrow, |root| root.px_2())
             .when(!narrow, |root| root.px_4())
             .gap_4()
-            .child(
-                // 実際の幅を覚えて、狭いタブでナビを畳む判断に使う。
+            .child({
+                // ペインの実幅は描いた後でしか分からない。狭いタブの判定が
+                // 変わったときだけ次のフレームを要求して組み直す。
+                let slot = self.content_width.clone();
+                let entity = cx.entity();
                 canvas(
-                    {
-                        let slot = self.content_width.clone();
-                        move |bounds, _, _| slot.set(bounds.size.width)
+                    move |bounds, _, app| {
+                        let previous = slot.replace(bounds.size.width);
+                        if Self::is_narrow(previous) != Self::is_narrow(bounds.size.width) {
+                            entity.update(app, |_, cx| cx.notify());
+                        }
                     },
                     |_, _, _, _| {},
                 )
                 .absolute()
                 .left_0()
                 .top_0()
-                .size_full(),
-            )
+                .size_full()
+            })
             .child(header)
             .child(
                 div()
@@ -333,7 +347,9 @@ impl SettingsFeature {
                     .when(narrow, |row| row.gap_4())
                     .when(!narrow, |row| row.gap_6())
                     .when(show_nav, |row| row.child(nav_column))
-                    .child(div().flex_1().min_w(px(0.0)).h_full().child(content)),
+                    .when(!drawer, |row| {
+                        row.child(div().flex_1().min_w(px(0.0)).h_full().child(content))
+                    }),
             )
     }
 
@@ -351,7 +367,7 @@ impl SettingsFeature {
         div()
             .id("main-settings-nav")
             .debug_selector(|| "main-settings-nav".into())
-            .w(px(Self::NAV_WIDTH))
+            .w_full()
             .flex_shrink_0()
             .flex()
             .flex_col()
