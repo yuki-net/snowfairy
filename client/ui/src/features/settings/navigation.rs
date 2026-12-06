@@ -185,20 +185,36 @@ impl SettingsFeature {
             .unwrap_or_else(|| self.t("settings.no-workspace"));
         let nav = self.render_nav(cx).into_any_element();
         let catalog = protocol_types::settings::catalog();
+        let pages = self.visible_pages();
+        let sections = pages
+            .iter()
+            .map(|page| catalog.nav_path(page).first().copied())
+            .collect::<Vec<_>>();
+        let section_of = |index: usize| -> Option<&'static str> {
+            sections
+                .get(index)
+                .copied()
+                .flatten()
+                .and_then(|node| node.branch_id())
+        };
         let mut items = Vec::new();
-        let mut section: Option<&'static str> = None;
-        // 大タイトルは最初のページの項目に載せる。スクロール位置と項目の番号がずれない。
-        for page in self.visible_pages() {
-            let category = catalog.nav_path(page).first().copied();
-            let mut item = div().flex().flex_col().gap_4();
-            let id = category.and_then(|node| node.branch_id());
-            if id != section {
-                if let Some(label) = category.and_then(|node| node.label()) {
-                    item = item.child(self.render_category_heading(label, cx));
-                }
-                section = id;
+        // 1ページを1項目にしてスクロール位置と番号を対応させたまま、
+        // カテゴリのカードを項目をまたいで連続させる。
+        for (index, page) in pages.iter().copied().enumerate() {
+            let first = index == 0 || section_of(index - 1) != section_of(index);
+            let last = index + 1 == pages.len() || section_of(index + 1) != section_of(index);
+            let mut item = div().flex().flex_col().flex_shrink_0();
+            // 大タイトルは最初のページの項目に載せる。スクロール位置と項目の番号がずれない。
+            if first && let Some(label) = sections[index].and_then(|node| node.label()) {
+                item = item.child(
+                    div()
+                        .when(index > 0, |heading| heading.pt_6())
+                        .pb_2()
+                        .child(self.render_category_heading(label, cx)),
+                );
             }
-            items.push(item.child(self.render_page(page, cx)).flex_shrink_0());
+            item = item.child(self.render_page_section(page, first, last, cx));
+            items.push(item);
         }
         if items.is_empty() {
             items.push(
@@ -209,8 +225,9 @@ impl SettingsFeature {
             );
         } else if self.query.trim().is_empty() {
             items.push(
-                self.render_workspace_info(cx, workspace_info)
-                    .flex_shrink_0(),
+                div()
+                    .pt_6()
+                    .child(self.render_workspace_info(cx, workspace_info)),
             );
         }
         let on_scroll = cx.listener(|this, _, _, cx| {
@@ -221,6 +238,7 @@ impl SettingsFeature {
             "settings-content-scroll",
             &self.content_scroll,
             items,
+            px(0.0),
             on_scroll,
             cx,
         );
@@ -346,6 +364,35 @@ impl SettingsFeature {
             .font_weight(gpui::FontWeight::BOLD)
             .text_color(theme::colors(cx).text_primary)
             .child(self.t(label))
+    }
+
+    /// カテゴリのカードに載る1セクション。カードは先頭と末尾だけ角を丸める。
+    ///
+    /// 機能が独自に組み立てるページは自前の見た目を持つため、カードに載せない。
+    fn render_page_section(
+        &self,
+        page: &'static str,
+        first: bool,
+        last: bool,
+        cx: &mut Context<Self>,
+    ) -> gpui::Div {
+        let is_settings = protocol_types::settings::catalog()
+            .page(page)
+            .is_some_and(|page| {
+                page.content == protocol_types::settings::SettingPageContent::Settings
+            });
+        if !is_settings {
+            return self.render_page(page, cx);
+        }
+        div()
+            .w_full()
+            .min_w(px(0.0))
+            .px_4()
+            .py_3()
+            .bg(theme::colors(cx).background_tertiary)
+            .when(first, |section| section.rounded_t(px(8.0)))
+            .when(last, |section| section.rounded_b(px(8.0)))
+            .child(self.render_page(page, cx))
     }
 
     /// 折りたたみ中の子は描かない。開いたときは少し遅れて現れる。
@@ -524,17 +571,7 @@ impl SettingsFeature {
             .map(|definition| self.render_field(definition, cx))
             .collect::<Vec<_>>();
         if !fields.is_empty() {
-            container = container.child(
-                div()
-                    .w_full()
-                    .p_4()
-                    .rounded(px(8.0))
-                    .bg(theme::colors(cx).background_tertiary)
-                    .flex()
-                    .flex_col()
-                    .gap_3()
-                    .children(fields),
-            );
+            container = container.child(div().w_full().flex().flex_col().gap_3().children(fields));
         }
         container = container.children(self.render_text_edit_panel(page.id, cx));
         container

@@ -196,10 +196,13 @@ pub fn scroll_viewport(
 }
 
 /// 可変高さの各項目を直接追跡し、ナビゲーションから位置を指定できる縦スクロール。
+///
+/// 項目の間隔は呼び出し側が決める。背景を連続させたい画面は 0 を渡す。
 pub fn scroll_items_viewport(
     id: impl Into<ElementId>,
     state: &ScrollState,
     items: Vec<gpui::Div>,
+    gap: gpui::Pixels,
     on_scroll: impl Fn(&gpui::ScrollWheelEvent, &mut gpui::Window, &mut gpui::App) + 'static,
     cx: &gpui::App,
 ) -> gpui::Div {
@@ -214,7 +217,7 @@ pub fn scroll_items_viewport(
         .track_scroll(&state.handle())
         .flex()
         .flex_col()
-        .gap_6()
+        .gap(gap)
         .children(items)
         .on_scroll_wheel(move |event, window, cx| {
             wheel_state.reveal();
