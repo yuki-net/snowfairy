@@ -415,6 +415,8 @@ pub struct BuiltinSettingsItem {
     pub icon: &'static str,
     pub enabled: bool,
     pub command: Option<&'static str>,
+    /// 操作ではなく、接続中の Host と接続先を右側へ表示する行。
+    pub connection: bool,
 }
 
 pub const SETTINGS_MENU_ITEMS: &[BuiltinSettingsItem] = &[
@@ -424,6 +426,7 @@ pub const SETTINGS_MENU_ITEMS: &[BuiltinSettingsItem] = &[
         icon: "settings",
         enabled: true,
         command: Some(crate::ids::COMMAND_OPEN_SETTINGS_PAGE),
+        connection: false,
     },
     BuiltinSettingsItem {
         id: "settings-menu-keymap",
@@ -431,6 +434,7 @@ pub const SETTINGS_MENU_ITEMS: &[BuiltinSettingsItem] = &[
         icon: "keyboard",
         enabled: false,
         command: None,
+        connection: false,
     },
     BuiltinSettingsItem {
         id: "settings-menu-plugins",
@@ -438,5 +442,14 @@ pub const SETTINGS_MENU_ITEMS: &[BuiltinSettingsItem] = &[
         icon: "plug",
         enabled: false,
         command: None,
+        connection: false,
+    },
+    BuiltinSettingsItem {
+        id: "settings-menu-connection",
+        label: "settings.menu.connection",
+        icon: "plug",
+        enabled: false,
+        command: None,
+        connection: true,
     },
 ];

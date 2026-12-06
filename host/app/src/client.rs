@@ -198,6 +198,7 @@ impl BackendClient {
             Source::Embedded(host) => Some(HostProfileInfo {
                 name: "Local Host".to_owned(),
                 host_id: host.host_id(),
+                address: None,
             }),
             Source::Local(hosts) => hosts.info(),
             Source::Quic { .. } => None,

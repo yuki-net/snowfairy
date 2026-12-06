@@ -8,7 +8,7 @@ use protocol_wire::{RequestBody, ResponseBody, WorkspaceId};
 use super::{BackendClient, EmbeddedExtensionGuard, ExtensionConnection, Source};
 
 impl BackendClient {
-    /// Local Host で Web 用の一回限りの招待 URL を発行する。呼び出しは worker で行う。
+    /// 接続中の Host で Web 用の一回限りの招待 URL を発行する。呼び出しは worker で行う。
     ///
     /// URL の組み立ては Host が行う。接続先を省いたときは Host が推奨順の先頭を使う。
     pub fn issue_web_invitation(
@@ -16,9 +16,6 @@ impl BackendClient {
         workspace: WorkspaceId,
         address: Option<String>,
     ) -> Result<zeroize::Zeroizing<String>, BackendServiceError> {
-        if !matches!(&self.source, Source::Local(_)) {
-            return Err(BackendServiceError::Unavailable);
-        }
         match self
             .connect_workspace(workspace)?
             .request(RequestBody::HostInvite(protocol_wire::HostInviteRequest {
@@ -31,14 +28,11 @@ impl BackendClient {
         }
     }
 
-    /// Local Host が案内できる接続先アドレスの候補を取得する。招待は発行しない。
+    /// 接続中の Host が案内できる接続先アドレスの候補を取得する。招待は発行しない。
     pub fn web_addresses(
         &self,
         workspace: WorkspaceId,
     ) -> Result<Vec<String>, BackendServiceError> {
-        if !matches!(&self.source, Source::Local(_)) {
-            return Err(BackendServiceError::Unavailable);
-        }
         match self
             .connect_workspace(workspace)?
             .request(RequestBody::HostAddressList(
@@ -49,14 +43,11 @@ impl BackendClient {
         }
     }
 
-    /// Local Host の認証済み端末を取得する。呼び出しは worker で行う。
+    /// 接続中の Host の認証済み端末を取得する。呼び出しは worker で行う。
     pub fn managed_devices(
         &self,
         workspace: WorkspaceId,
     ) -> Result<Vec<protocol_wire::HostDevice>, BackendServiceError> {
-        if !matches!(&self.source, Source::Local(_)) {
-            return Err(BackendServiceError::Unavailable);
-        }
         match self
             .connect_workspace(workspace)?
             .request(RequestBody::HostDeviceList(
@@ -73,9 +64,6 @@ impl BackendClient {
         workspace: WorkspaceId,
         device_id: String,
     ) -> Result<bool, BackendServiceError> {
-        if !matches!(&self.source, Source::Local(_)) {
-            return Err(BackendServiceError::Unavailable);
-        }
         match self
             .connect_workspace(workspace)?
             .request(RequestBody::HostDeviceRevoke(

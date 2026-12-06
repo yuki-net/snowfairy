@@ -10,7 +10,7 @@ Windows で Desktop と Web を起動して確認する手順の正本です。�
 | `Run Desktop` | Desktop だけ。Host の招待を待って接続する |
 | `Run Web` | ページ配信だけ。TCP `4747`。`apps/web` の `npm run build` が先に必要 |
 
-通常の Web 接続は `cargo dev` の Local Host と Desktop の設定から利用します。別起動 Host の招待発行は Desktop 設定では扱いません。
+通常の Web 接続は `cargo dev` の Local Host と Desktop の設定から利用します。招待の発行と端末の失効は接続中の Host の設定ページ（「この Host 接続」）1 箇所で行い、別起動 Host へ接続した Desktop でも同じページを使います。
 
 `Run Desktop (Hot Reload)` は `Run Desktop` の起動方法だけを変えたもので、Host の招待待ちと `target/dev-desktop/state` は共通です。
 
@@ -67,16 +67,16 @@ Hot Reload は次を守ります。
 
 ## Web
 
-通常の初回接続は、Desktop が管理する Local Host を使います。別起動 Host の Web 招待管理は対象外です。
+通常の初回接続は、Desktop が管理する Local Host を使います。招待の発行と端末管理は、接続中の Host の設定ページで行います。
 
 1. `apps/web` で `npm ci` と `npm run build` を実行します。Node.js 24、`wasm32-unknown-unknown`、`wasm-bindgen-cli` 0.2.129 が必要です。
  2. Web ページサーバーを別プロセスで起動します。`Run Web`（`snowfairy-web --listen 127.0.0.1:4747 --dist apps/web/dist`）が既定で `http://127.0.0.1:4747/` を配信します。
- 3. `cargo dev` で Desktop と Local Host を起動し、設定の「接続 → Web 接続」を開きます。
- 4. 設定の「Web 接続」ページで接続先を選び「作成してコピー」を押します。コピーされるのは Host が組み立てた `snowfairy://connect?host=…&token=…&sha256=…` です。ブラウザーでは、配信ページの URL に同じ query を `#/connect?…` として付けて開きます。ページ URL は Desktop も Host も保存しません。
+ 3. `cargo dev` で Desktop と Local Host を起動し、設定の「この Host 接続」を開きます。
+ 4. 「この Host 接続」ページで接続先を選び「作成してコピー」を押します。コピーされるのは Host が組み立てた `snowfairy://connect?host=…&token=…&sha256=…` です。ブラウザーでは、配信ページの URL に同じ query を `#/connect?…` として付けて開きます。ページ URL は Desktop も Host も保存しません。
  5. 同じ PC またはページへ到達できる端末のブラウザーで、`#/connect?…` を付けた URL を開きます。リンクは5分間有効で一回限りです。
  6. 接続後は `/<host>/<workspace>` を使用し、同じブラウザーでは保存済み credential で再接続します。
 
-ページ配信は `snowfairy-web` が独立したプロセスとして行い、Host や Desktop とは寿命が分かれます。ページのアドレスは `snowfairy-web` の待受で決まり、Desktop は保存しません。別のポートや別端末で配信している場合は、ブラウザーでその URL に `#/connect?…` を付けて開いてください。Tailscale ACL と OS ファイアウォールで到達可能な端末を制限してください。端末の失効は Desktop の Web 接続ページから行います。
+ページ配信は `snowfairy-web` が独立したプロセスとして行い、Host や Desktop とは寿命が分かれます。ページのアドレスは `snowfairy-web` の待受で決まり、Desktop は保存しません。別のポートや別端末で配信している場合は、ブラウザーでその URL に `#/connect?…` を付けて開いてください。Tailscale ACL と OS ファイアウォールで到達可能な端末を制限してください。端末の失効は Desktop の「この Host 接続」ページから行います。
 
 Tailscale アドレスの `http://` はブラウザー上では secure context ではなく、Clipboard API や WebGPU などが利用できない場合があります。WebGPU が使えない場合は `?backend=webgl` を指定してください（例: `http://<host>/?backend=webgl#/connect?...`）。`#` より後ろに足すと接続情報が壊れるため、必ず `#` の前のクエリ部分へ追加します。通信は Tailscale の経路で保護されますが、Web サーバー自体は TLS を提供しません。localhost はブラウザー上の扱いが異なります。
 
@@ -87,7 +87,7 @@ Tailscale アドレスの `http://` はブラウザー上では secure context �
 
 `?demo=1` を付けると Host なしのサンプル Workspace で UI だけを確認できます。
 
-Desktop からは設定ナビ末尾の「Web 接続」（`host.web`）で接続先の候補（`host.addresses.list` が返す推奨順）から 1 つ選び、「作成してコピー」で、選んだ接続先を Host へ渡して組み立ててもらった `snowfairy://connect?host=<host:port>&token=<token>&sha256=<指紋>` を取得します。Desktop アプリは URL スキームとして受け取ります。起動時に `snowfairy://` を OS へ登録する（Windows は HKCU のレジストリ、Linux は `~/.local/share/applications` の `.desktop` と `xdg-mime`、macOS はアプリバンドルの `Info.plist`）ので、2 回目以降はリンクのクリックで開きます。OS へスキームを登録していない環境では、リンクをコピーして「Host に接続…」を実行するとクリップボードの招待リンクで接続します（リンクが無ければ従来どおり接続先を選ぶ）。Web クライアントの入力欄も同じリンクを受け取り、`#/connect` の fragment として接続します。発行する URL にページ URL は含めず、Host もページ URL を知りません。URL の組み立ては Host が行うため、受け取り側は返ってきたリンクをそのまま使います。接続先の解決も受け取り側が行うため、Host URL の入力は不要です。
+Desktop からは設定ナビ末尾の「この Host 接続」（`host.web`）で接続先の候補（`host.addresses.list` が返す推奨順）から 1 つ選び、「作成してコピー」で、選んだ接続先を Host へ渡して組み立ててもらった `snowfairy://connect?host=<host:port>&token=<token>&sha256=<指紋>` を取得します。Desktop アプリは URL スキームとして受け取ります。起動時に `snowfairy://` を OS へ登録する（Windows は HKCU のレジストリ、Linux は `~/.local/share/applications` の `.desktop` と `xdg-mime`、macOS はアプリバンドルの `Info.plist`）ので、2 回目以降はリンクのクリックで開きます。OS へスキームを登録していない環境では、リンクをコピーして「Host に接続…」を実行するとクリップボードの招待リンクで接続します（リンクが無ければ従来どおり接続先を選ぶ）。Web クライアントの入力欄も同じリンクを受け取り、`#/connect` の fragment として接続します。発行する URL にページ URL は含めず、Host もページ URL を知りません。URL の組み立ては Host が行うため、受け取り側は返ってきたリンクをそのまま使います。接続先の解決も受け取り側が行うため、Host URL の入力は不要です。
 
 ### 通信の経路
 
@@ -126,7 +126,7 @@ loopback で待ち受けているときは `open` の 1 行だけです。`hostn
 
 ## Web の UI を確認する
 
-変更のたびに Web を再ビルドするときは、`Run Web` の代わりに `cargo run -p host-web -- --dev --dist apps/web/dist` で起動します（`--dev` は起動時にも `npm run build` を実行します）。Host に接続する場合は `npm run build` を実行し、`snowfairy-web` を別プロセスで起動してから、Desktop の設定の Web 接続で招待リンクをコピーします。
+変更のたびに Web を再ビルドするときは、`Run Web` の代わりに `cargo run -p host-web -- --dev --dist apps/web/dist` で起動します（`--dev` は起動時にも `npm run build` を実行します）。Host に接続する場合は `npm run build` を実行し、`snowfairy-web` を別プロセスで起動してから、Desktop の設定の「この Host 接続」で招待リンクをコピーします。
 
 - 反映は再読み込みで行います。Desktop の Hot Reload のように State を保ったまま差し替えるものではありません。
 - 初回と依存 crate を変えたときは数十秒かかります。2回目以降は cargo の増分ビルドで数秒です。

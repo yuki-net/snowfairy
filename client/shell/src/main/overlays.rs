@@ -12,10 +12,21 @@ impl Shell {
                     .command
                     .map(protocol_types::extension_ui::CommandId::new);
                 let enabled = item.enabled && command.is_some();
+                let connection = self.session.connection.as_ref();
+                let value = item
+                    .connection
+                    .then(|| {
+                        client_state::connected_host_label(
+                            connection.and_then(|connection| connection.host_name.as_deref()),
+                            connection.and_then(|connection| connection.address.as_deref()),
+                            &self.t("settings.menu.connection.disconnected"),
+                        )
+                    })
+                    .map(SharedString::from);
                 let spec = MenuItemSpec {
                     id: id.into(),
                     label: self.t(item.label).into(),
-                    shortcut: None,
+                    shortcut: value,
                     icon: Some(IconName::for_tool(item.icon)),
                     enabled,
                     selected: false,

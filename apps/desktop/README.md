@@ -54,7 +54,7 @@ WindowsのRustRoverでは `Run Host` と `Run Desktop`、`Run Desktop (Hot Reloa
 
 Web をブラウザーから使う手順は [開発時の起動](../../docs/dev.md) を参照してください。
 
-Web ページは Host とは別プロセスの `snowfairy-web` が配信します。開発ランチャーはページサーバーを Host の session には配置せず、`Run Web`（`snowfairy-web --listen 127.0.0.1:4747 --dist apps/web/dist`）で単独起動します。Desktop の設定 → 接続 → Web 接続では接続先を選んで招待リンクのコピーと端末の失効を行います。ページ URL は設定値としても発行する URL にも持たず、Host も知りません。Web の利用前に `apps/web` で `npm run build` が必要です。
+Web ページは Host とは別プロセスの `snowfairy-web` が配信します。開発ランチャーはページサーバーを Host の session には配置せず、`Run Web`（`snowfairy-web --listen 127.0.0.1:4747 --dist apps/web/dist`）で単独起動します。Desktop の設定の「この Host 接続」では接続先を選んで招待リンクのコピーと端末の失効を行います。ページ URL は設定値としても発行する URL にも持たず、Host も知りません。Web の利用前に `apps/web` で `npm run build` が必要です。
 
 `cargo dev` は `target/debug/` のbinaryを使い、開発用の設定・会話・復元状態・Host接続情報を `target/dev-state/` に保存します。他のworktreeや通常起動の保存先とは共有しません。アプリとHostの処理は通常版と同じで、起動引数だけが異なります。明示的に同じファイルやRemote Hostを開いた場合、その実体の共有まで防ぐ仕組みではありません。新しい保存先に既存の個人設定を自動コピーしません。
 

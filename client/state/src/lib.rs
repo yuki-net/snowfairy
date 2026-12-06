@@ -23,8 +23,8 @@ mod workbench_sync;
 // Session 共有の適用判定は platform 共通。Desktop だけが背景 thread で受信する。
 mod session_view;
 pub use connection_display::{
-    connected_workspace_name, connection_label, host_label, host_name_from_url,
-    short_workspace_label, window_title, workspace_label,
+    connected_host_label, connected_workspace_name, connection_label, host_label,
+    host_name_from_url, short_workspace_label, window_title, workspace_label,
 };
 pub use declaration_cache::{
     DECLARATION_CACHE_TTL_SECONDS, DECLARATION_CACHE_VERSION, DeclarationCache,
