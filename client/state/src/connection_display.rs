@@ -47,6 +47,22 @@ pub fn workspace_label(workspace_name: Option<&str>, workspace_id: Option<&str>)
     }
 }
 
+/// 接続中 Host の表示。Host 名と接続先を 1 行にまとめる。
+///
+/// 接続が無いとき、または名前も接続先も無いときは `disconnected` をそのまま返す。
+pub fn connected_host_label(
+    host_name: Option<&str>,
+    address: Option<&str>,
+    disconnected: &str,
+) -> String {
+    match (non_empty(host_name), non_empty(address)) {
+        (Some(name), Some(address)) => format!("{name}  {address}"),
+        (Some(name), None) => name.to_owned(),
+        (None, Some(address)) => address.to_owned(),
+        (None, None) => disconnected.to_owned(),
+    }
+}
+
 /// 接続中 Workspace の表示名。Host の identity だけを使う。
 ///
 /// 切り替え候補の一覧は切り替え UI 専用であり、接続表示の名前解決には使わない。
@@ -140,6 +156,27 @@ mod tests {
                 Some("workspace-1")
             ),
             "Host my-host (host-1) / Workspace repo (workspace-1)"
+        );
+    }
+
+    #[test]
+    fn host_label_adds_the_connected_address() {
+        assert_eq!(
+            connected_host_label(Some("Local Host"), Some("127.0.0.1:4757"), "未接続"),
+            "Local Host  127.0.0.1:4757"
+        );
+        assert_eq!(
+            connected_host_label(Some("Local Host"), None, "未接続"),
+            "Local Host"
+        );
+        assert_eq!(
+            connected_host_label(None, Some("127.0.0.1:4757"), "未接続"),
+            "127.0.0.1:4757"
+        );
+        assert_eq!(connected_host_label(None, None, "未接続"), "未接続");
+        assert_eq!(
+            connected_host_label(Some("  "), Some(""), "未接続"),
+            "未接続"
         );
     }
 

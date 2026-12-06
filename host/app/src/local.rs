@@ -173,6 +173,8 @@ impl LocalHosts {
         Some(HostProfileInfo {
             name: record.label.clone(),
             host_id: record.host_id.clone(),
+            // 自動起動した Host は loopback で待ち受ける。その値をそのまま表示する。
+            address: Some(record.address.to_string()),
         })
     }
     pub(crate) fn config(&self, root: &Path) -> Result<QuicConnectionConfig, Error> {

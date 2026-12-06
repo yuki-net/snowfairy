@@ -90,26 +90,6 @@ impl Shell {
             false,
         );
         let mut entries = Vec::new();
-        if self.session.connection.is_some() || self.session.workspace_id.is_some() {
-            let connection = self.session.connection.as_ref();
-            let label = client_state::connection_label(
-                connection.and_then(|connection| connection.host_name.as_deref()),
-                connection.and_then(|connection| connection.host_id.as_deref()),
-                Some(self.session.workspace_name()),
-                self.session.workspace_id.as_deref(),
-            );
-            let identity = spec(
-                "workspace-connection-summary".into(),
-                label,
-                Some(IconName::Plug),
-                false,
-                false,
-            );
-            entries.push(MenuEntry::new(identity, cx, |row| {
-                row.debug_selector(|| "workspace-menu-connection".into())
-                    .into_any_element()
-            }));
-        }
         if let Some(connection) = self
             .session
             .connection
@@ -162,21 +142,6 @@ impl Shell {
             false,
         );
         entries.push(MenuEntry::new(clone, cx, |row| row.into_any_element()));
-        let host = spec(
-            "workspace-host".into(),
-            "Host に接続…".into(),
-            Some(IconName::Plug),
-            true,
-            false,
-        );
-        entries.push(MenuEntry::new(host, cx, |row| {
-            row.debug_selector(|| "workspace-menu-host".into())
-                .on_click(cx.listener(|this, _, _, cx| {
-                    this.close_workspace_menu(cx);
-                    cx.emit(UiCommand::ConnectHost);
-                }))
-                .into_any_element()
-        }));
         let rename = spec(
             "workspace-rename".into(),
             "ワークスペース名を変更…".into(),

@@ -227,6 +227,8 @@ pub(crate) fn host_sessions() -> Result<(EditorSession, DesktopServices), String
         services = services.with_connection_identity(client_ui::ConnectionIdentity {
             host_name: Some(info.host_name),
             host_id: info.host_id,
+            // Web は接続に使った URL を Host 名として持つため、別の接続先を出さない。
+            address: None,
             workspace_name: Some(info.workspace_name),
             workspace_id: Some(info.workspace_id),
             can_switch: info.can_switch,

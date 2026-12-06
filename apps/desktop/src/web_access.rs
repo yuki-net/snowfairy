@@ -1,4 +1,4 @@
-//! ローカル Host の Web 招待と端末管理。
+//! 接続中の Host の招待発行と端末管理。
 //!
 //! Web ページ自体は別プロセスの `snowfairy-web` が配信するため、ページの開始/停止は
 //! ここには持たない。招待リンクは接続先を指定するだけで、URL の組み立ては Host が行う。
@@ -7,10 +7,12 @@ use std::path::Path;
 
 use client_state::{HostDevice, WebAccessControl};
 
-/// Desktop から Local Host の招待発行と端末管理を行う操作の実装。
-pub(super) struct LocalWebAccess(pub host_app::BackendClient);
+/// Desktop から接続中の Host の招待発行と端末管理を行う操作の実装。
+///
+/// Local Host でも Remote Host でも同じ要求を送り、可否は Host が capability で決める。
+pub(super) struct HostWebAccess(pub host_app::BackendClient);
 
-impl LocalWebAccess {
+impl HostWebAccess {
     fn workspace(&self, root: &Path) -> Result<protocol_wire::WorkspaceId, String> {
         self.0
             .register_workspace(root)
@@ -18,7 +20,7 @@ impl LocalWebAccess {
     }
 }
 
-impl WebAccessControl for LocalWebAccess {
+impl WebAccessControl for HostWebAccess {
     fn addresses(&self, root: &Path) -> Result<Vec<String>, String> {
         self.0
             .web_addresses(self.workspace(root)?)

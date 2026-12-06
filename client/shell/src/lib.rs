@@ -59,6 +59,8 @@ pub struct WorkspaceOption {
 pub struct ConnectionIdentity {
     pub host_name: Option<String>,
     pub host_id: Option<String>,
+    /// 表示用の接続先。`127.0.0.1:<port>` のようにポート込みで持つ。
+    pub address: Option<String>,
     /// Present when the UI owns the Host-side workspace name (for example Web).
     pub workspace_name: Option<String>,
     pub workspace_id: Option<String>,

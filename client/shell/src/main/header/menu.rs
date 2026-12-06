@@ -429,6 +429,14 @@ mod tests {
             visual.debug_bounds("workspace-menu-switch-0").is_none(),
             "切替できない接続では候補を表示しない"
         );
+        assert!(
+            visual.debug_bounds("workspace-menu-connection").is_none(),
+            "接続の表示は設定メニューへ移した"
+        );
+        assert!(
+            visual.debug_bounds("workspace-menu-host").is_none(),
+            "接続の入口は設定にだけ置く"
+        );
         visual.simulate_click(trigger.center(), Modifiers::none());
         shell.update(visual, |shell, _| {
             shell.session.connection = Some(connection(true));
@@ -443,8 +451,18 @@ mod tests {
     }
 
     #[gpui::test]
-    fn settings_menu_lists_settings_keymap_and_plugins(cx: &mut TestAppContext) {
-        let (_, visual) = setup(cx);
+    fn settings_menu_lists_settings_keymap_plugins_and_the_connection_host(
+        cx: &mut TestAppContext,
+    ) {
+        let (shell, visual) = setup(cx);
+        // 接続中は Host 名と接続先を同じ行へ出す。値の整形は client-state で試験する。
+        shell.update(visual, |shell, _| {
+            shell.session.connection = Some(crate::ConnectionIdentity {
+                host_name: Some("Local Host".into()),
+                address: Some("127.0.0.1:4757".into()),
+                ..Default::default()
+            });
+        });
         draw(visual);
         let trigger = visual.debug_bounds("settings-menu-trigger").unwrap();
         visual.simulate_click(trigger.center(), Modifiers::none());
@@ -452,8 +470,10 @@ mod tests {
         let settings = visual.debug_bounds("settings-menu-settings").unwrap();
         let keymap = visual.debug_bounds("settings-menu-keymap").unwrap();
         let plugins = visual.debug_bounds("settings-menu-plugins").unwrap();
+        let connection = visual.debug_bounds("settings-menu-connection").unwrap();
         assert!(settings.top() < keymap.top());
         assert!(keymap.top() < plugins.top());
+        assert!(plugins.top() < connection.top());
         assert!(visual.debug_bounds("settings-menu-theme").is_none());
     }
 }

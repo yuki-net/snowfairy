@@ -17,6 +17,8 @@ type Error = Box<dyn std::error::Error + Send + Sync>;
 pub struct HostProfileInfo {
     pub name: String,
     pub host_id: Option<String>,
+    /// 表示用の接続先。保存済み profile の接続先をポート込みで持つ。
+    pub address: Option<String>,
 }
 
 /// 保存済み profile から Host の表示情報を読む。
@@ -25,6 +27,7 @@ pub fn host_profile_info(path: &Path) -> Result<HostProfileInfo, Error> {
     Ok(HostProfileInfo {
         name: record.label.clone(),
         host_id: record.host_id.clone(),
+        address: Some(record.address.to_string()),
     })
 }
 

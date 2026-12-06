@@ -221,6 +221,7 @@ fn main() {
         .map(|info| client_ui::ConnectionIdentity {
             host_name: Some(info.name),
             host_id: info.host_id,
+            address: info.address,
             ..Default::default()
         })
         .or_else(|| {
@@ -296,11 +297,9 @@ fn main() {
     }))
     .with_host_connector(move || connection::open_picker(startup.connector_directory.clone()))
     // クリップボードの招待リンクは、選択を求めずそのまま接続へ渡す。
-    .with_invite_connector(|link| connection::open_invite(&link));
-    if !is_remote {
-        desktop_services = desktop_services
-            .with_web_access_control(Arc::new(web_access::LocalWebAccess(host.clone())));
-    }
+    .with_invite_connector(|link| connection::open_invite(&link))
+    // 接続先の候補・招待の発行・端末の失効は接続の種類で分けない。
+    .with_web_access_control(Arc::new(web_access::HostWebAccess(host.clone())));
     // 更新は install layout を検出できた実行だけ有効にする。開発用 binary では何もしない。
     if let Some(layout) = install::InstallLayout::detect() {
         layout.record();
