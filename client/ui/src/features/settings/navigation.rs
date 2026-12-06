@@ -191,18 +191,22 @@ impl SettingsFeature {
         )
     }
 
-    /// アイコンを角度 `from` から `to` へ回す。開閉の変わり目に一度だけ動く。
+    /// アイコンを `from_deg` 度から `to_deg` 度へ回す。開閉の変わり目に一度だけ動く。
+    ///
+    /// `Icon::with_rotation` はラジアンを取るので、ここで度から直す。
     fn rotated_icon(
         name: IconName,
         size: gpui::Pixels,
         id: &str,
-        from: f32,
-        to: f32,
+        from_deg: f32,
+        to_deg: f32,
     ) -> impl IntoElement {
         Icon::new(name).size(size).with_animation(
             gpui::ElementId::Name(id.to_owned().into()),
             Animation::new(std::time::Duration::from_millis(160)),
-            move |icon, delta| icon.with_rotation(from + (to - from) * delta),
+            move |icon, delta| {
+                icon.with_rotation((from_deg + (to_deg - from_deg) * delta).to_radians())
+            },
         )
     }
 
