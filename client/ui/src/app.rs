@@ -45,6 +45,50 @@ pub type ExtensionsFactory =
 pub(crate) type InviteConnector =
     std::sync::Arc<dyn Fn(String) -> Result<(), String> + Send + Sync>;
 
+/// クリップボードの文字列が招待リンクなら、その文字列を返す。
+///
+/// ページ URL や通常のコピーを接続先として扱わないよう、接頭辞だけを見る。
+pub(crate) fn invite_link_in(text: Option<String>) -> Option<String> {
+    let text = text?.trim().to_owned();
+    if text.starts_with(client_state::INVITE_SCHEME)
+        || text.starts_with(client_state::INVITE_FRAGMENT_PREFIX)
+    {
+        Some(text)
+    } else {
+        None
+    }
+}
+
+#[cfg(test)]
+mod invite_link_tests {
+    use super::invite_link_in;
+
+    #[test]
+    fn only_invite_links_are_taken_from_the_clipboard() {
+        let token = "ab".repeat(32);
+        let sha256 = "cd".repeat(32);
+        let scheme =
+            format!("snowfairy://connect?host=127.0.0.1:4787&token={token}&sha256={sha256}");
+        assert_eq!(
+            invite_link_in(Some(format!("  {scheme}  "))).as_deref(),
+            Some(scheme.as_str())
+        );
+        assert!(
+            invite_link_in(Some(format!("#/connect?host=127.0.0.1:4787&token={token}"))).is_some()
+        );
+        // ページ URL や無関係なコピーは接続に使わない。
+        assert_eq!(
+            invite_link_in(Some(format!(
+                "http://127.0.0.1:4747/#/connect?token={token}"
+            ))),
+            None
+        );
+        assert_eq!(invite_link_in(Some("const value = 1;".to_owned())), None);
+        assert_eq!(invite_link_in(Some("  ".to_owned())), None);
+        assert_eq!(invite_link_in(None), None);
+    }
+}
+
 pub struct DesktopServices {
     pub(crate) connect_host: Option<std::sync::Arc<dyn Fn() -> Result<(), String> + Send + Sync>>,
     /// 招待リンクを渡して接続を開く経路。リンクの検証と起動は受け取る側が行う。

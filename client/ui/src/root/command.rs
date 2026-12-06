@@ -300,14 +300,9 @@ impl DesktopRoot {
             }
             UiCommand::ConnectHost => {
                 // クリップボードに招待リンクがあれば、選択を求めずそのまま接続する。
-                let invitation = cx
-                    .read_from_clipboard()
-                    .and_then(|item| item.text())
-                    .map(|text| text.trim().to_owned())
-                    .filter(|text| {
-                        text.starts_with(client_state::INVITE_SCHEME)
-                            || text.starts_with(client_state::INVITE_FRAGMENT_PREFIX)
-                    });
+                let invitation = crate::app::invite_link_in(
+                    cx.read_from_clipboard().and_then(|item| item.text()),
+                );
                 let factory = self.factory.clone();
                 let admitted = self.worker.submit(
                     cx,
