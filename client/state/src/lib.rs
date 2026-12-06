@@ -64,13 +64,11 @@ mod web_switch;
 mod web_tree;
 
 mod editor_session;
-mod search_session;
 mod settings_session;
 
 pub use editor_session::{
     DocumentCloseFailure, DocumentCloseProgress, DocumentCloseStage, DocumentTab, EditorSession,
 };
-pub use search_session::WorkspaceSearchSession;
 pub use settings_session::SettingsSession;
 
 #[cfg(test)]

@@ -181,7 +181,7 @@ fn terminal_tab_visibility_follows_the_selected_tab_of_each_panel() {
         .layout
         .open_tab(ZonePosition::Bottom, terminal.clone())
         .unwrap();
-    let other = PanelTab::tool_instance(ViewId::new(id::VIEW_PREVIEW), "preview:visible-test");
+    let other = PanelTab::tool_instance(ViewId::new(id::VIEW_GIT), "git:visible-test");
     assert!(
         state
             .layout

@@ -168,7 +168,7 @@ fn multi_binding_preset_and_user_replace_and_unbind(cx: &mut gpui::TestAppContex
 fn rebind_replaces_command_and_preserves_internal_bindings(cx: &mut gpui::TestAppContext) {
     cx.update(|cx| {
         bind_keys(cx);
-        assert_eq!(cx.key_bindings().borrow().bindings().len(), 54);
+        assert_eq!(cx.key_bindings().borrow().bindings().len(), 52);
         let key = |s| gpui::Keystroke::parse(s).unwrap();
         assert_eq!(cx.all_bindings_for_input(&[key("ctrl-s")]).len(), 1);
         let before = cx.all_bindings_for_input(&[key("backspace")]).len();
@@ -335,19 +335,16 @@ fn quick_search_input_wins_over_a_command_override() {
 fn additional_builtin_bindings_are_not_limited_by_adapter_slots() {
     let mut registry = crate::keymap::KeymapRegistry::bundled();
     let defaults = registry.definitions.get_mut(&registry.fallback).unwrap();
-    for command in [
-        crate::features::id::COMMAND_SAVE_DOCUMENT,
-        crate::features::id::COMMAND_TOGGLE_PREVIEW,
-    ] {
-        let Some(KeymapEntry::Bindings(bindings)) = defaults.bindings.get_mut(&command.into())
-        else {
-            panic!("missing default")
-        };
-        bindings.push(Shortcut {
-            keystroke: "ctrl-alt-9".into(),
-            label: String::new(),
-        });
-    }
+    let Some(KeymapEntry::Bindings(bindings)) = defaults
+        .bindings
+        .get_mut(&crate::features::id::COMMAND_SAVE_DOCUMENT.into())
+    else {
+        panic!("missing default")
+    };
+    bindings.push(Shortcut {
+        keystroke: "ctrl-alt-9".into(),
+        label: String::new(),
+    });
     let bindings = resolved_bindings(&registry).unwrap();
     let matching = gpui::Keymap::new(bindings)
         .all_bindings_for_input(&[gpui::Keystroke::parse("ctrl-alt-9").unwrap()]);
@@ -355,11 +352,6 @@ fn additional_builtin_bindings_are_not_limited_by_adapter_slots() {
         matching
             .iter()
             .any(|binding| binding.action().partial_eq(&Save))
-    );
-    assert!(
-        matching
-            .iter()
-            .any(|binding| binding.action().partial_eq(&TogglePreview))
     );
 }
 #[test]
@@ -395,7 +387,6 @@ fn default_bindings_match_previous_gpui_bindings() {
         KeyBinding::new("ctrl-y", Redo, Some("Editor")),
         KeyBinding::new("cmd-f", Find, Some("Editor")),
         KeyBinding::new("ctrl-f", Find, Some("Editor")),
-        KeyBinding::new("ctrl-shift-f", FindWorkspace, Some("!Terminal")),
         KeyBinding::new("cmd-g", FindNext, Some("Editor")),
         KeyBinding::new("f3", FindNext, Some("Editor")),
         KeyBinding::new("cmd-shift-k", ShowCommands, None),
@@ -413,7 +404,6 @@ fn default_bindings_match_previous_gpui_bindings() {
         KeyBinding::new("enter", SearchConfirm, Some("QuickSearch")),
         KeyBinding::new("escape", SearchDismiss, Some("QuickSearch")),
         KeyBinding::new("escape", Dismiss, Some("!Terminal")),
-        KeyBinding::new("ctrl-alt-p", TogglePreview, Some("!Terminal")),
         KeyBinding::new("ctrl-j", ToggleBottomZone, Some("!Terminal")),
         KeyBinding::new("ctrl-alt-l", ToggleLeftZone, Some("!Terminal")),
         KeyBinding::new("ctrl-alt-r", ToggleRightZone, Some("!Terminal")),

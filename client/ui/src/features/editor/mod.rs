@@ -42,7 +42,6 @@ pub(crate) enum EditorEvent {
     Snapshot(Box<ClientSnapshot>),
     Idle,
     Status(String),
-    WorkspaceSearch(String),
 }
 
 pub(crate) struct Editor {

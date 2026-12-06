@@ -5,9 +5,7 @@ pub(crate) mod command_search;
 pub(crate) mod conversation;
 pub(crate) mod editor;
 pub(crate) mod files;
-pub(crate) mod preview;
 pub(crate) mod resource_manager;
-pub(crate) mod search;
 pub(crate) mod settings;
 pub(crate) use client_runtime::{settings_coordinator, settings_sources};
 pub(crate) use client_terminal_ui as terminal;
@@ -77,12 +75,9 @@ pub fn registry(extensions: impl IntoIterator<Item = FeatureDescriptor>) -> Feat
         editor::descriptor(),
         conversation::descriptor(),
         files::descriptor(),
-        search::descriptor(),
-        preview::descriptor(),
         terminal::descriptor(),
         resource_manager::descriptor(),
         editor::rust_descriptor(),
-        preview::markdown_descriptor(),
     ];
     #[cfg(debug_assertions)]
     let descriptors = {
@@ -111,7 +106,7 @@ mod tests {
     use super::*;
     use client_shell::extension_ui::ActivationEvent;
     use protocol_types::extension_ui::{
-        CommandId, PanelScrollPolicy, ScrollAxis, UiSlot, ViewId, ZonePosition,
+        PanelScrollPolicy, ScrollAxis, UiSlot, ViewId, ZonePosition,
     };
 
     #[test]
@@ -129,11 +124,38 @@ mod tests {
         assert!(registry.state(id::FEATURE_RESOURCES).running);
         registry.set_active_view(UiSlot::BottomDock, Some(ViewId::new(id::VIEW_TERMINAL)));
         assert!(!registry.state(id::FEATURE_RESOURCES).running);
+    }
 
-        registry.activate(ActivationEvent::CommandInvoked(CommandId::new(
-            id::COMMAND_FIND_WORKSPACE,
-        )));
-        assert!(registry.state(id::FEATURE_SEARCH).running);
+    #[test]
+    fn prototype_tab_views_and_their_commands_are_not_declared() {
+        let registry = bundled_registry();
+        for removed in ["snowfairy.view.search", "snowfairy.view.preview"] {
+            assert!(
+                registry.declaration(&ViewId::new(removed)).is_none(),
+                "{removed} は削除済みのタブ内機能"
+            );
+        }
+        let palette = registry
+            .contributions(UiSlot::CommandPalette)
+            .into_iter()
+            .filter_map(|contribution| contribution.command.as_ref())
+            .map(|command| command.as_str().to_owned())
+            .collect::<Vec<_>>();
+        for removed in [
+            "snowfairy.command.find-workspace",
+            "snowfairy.command.toggle-preview",
+        ] {
+            assert!(
+                !palette.iter().any(|command| command == removed),
+                "{removed}"
+            );
+        }
+        // ヘッダー右上のクイック検索は主導線として残す。
+        assert!(
+            registry
+                .declaration(&ViewId::new(id::VIEW_COMMAND_SEARCH))
+                .is_some()
+        );
     }
 
     #[test]
@@ -165,9 +187,7 @@ mod tests {
         for view in [
             id::VIEW_FILES,
             id::VIEW_RESOURCES,
-            id::VIEW_SEARCH,
             id::VIEW_PROJECT_TASKS,
-            id::VIEW_PREVIEW,
             id::VIEW_SETTINGS,
         ] {
             assert_eq!(
@@ -224,13 +244,7 @@ mod tests {
             assert_eq!(policy(view), PanelScrollPolicy::FeatureOwned);
         }
 
-        for view in [
-            id::VIEW_FILES,
-            id::VIEW_SEARCH,
-            id::VIEW_PROJECT_TASKS,
-            id::VIEW_PREVIEW,
-            id::VIEW_RESOURCES,
-        ] {
+        for view in [id::VIEW_FILES, id::VIEW_PROJECT_TASKS, id::VIEW_RESOURCES] {
             assert_eq!(
                 policy(view),
                 PanelScrollPolicy::Panel(ScrollAxis::Both),

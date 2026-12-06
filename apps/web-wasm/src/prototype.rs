@@ -4,10 +4,7 @@ use std::{
     collections::{BTreeMap, BTreeSet, HashMap},
     ops::Range,
     path::{Path, PathBuf},
-    sync::{
-        Arc, Mutex,
-        atomic::{AtomicBool, Ordering},
-    },
+    sync::{Arc, Mutex},
 };
 
 use client_state::{
@@ -22,10 +19,7 @@ use protocol_types::settings::{
     SettingsDocument, SettingsError, SettingsRepository, SettingsScope,
 };
 use protocol_types::terminal::{TerminalBackend, TerminalError, TerminalEvent, TerminalId};
-use protocol_types::workspace::{
-    FileEntry, FileEntryKind, SearchError, SearchHit, WorkspaceError, WorkspaceRepository,
-    WorkspaceSearchBackend,
-};
+use protocol_types::workspace::{FileEntry, FileEntryKind, WorkspaceError, WorkspaceRepository};
 
 /// プロトタイプ Workspace のルート。表示名は Web の定義から取る。
 pub(super) fn workspace_root() -> PathBuf {
@@ -56,7 +50,7 @@ impl PrototypeBackend {
             (
                 "README.md",
                 format!(
-                    "# {}\n\nDesktopと同じRust/GPUIの画面をブラウザーで動かしています。\n\n## 試せること\n\n- テキスト編集、選択、Undo/Redo\n- ファイルツリーから文書を開く、タブ切替\n- Ctrl+Shift+K: コマンドパレット\n- Ctrl+F: エディター内検索\n- Ctrl+J: 下部パネルの切替\n- Markdownプレビューとテーマ変更\n- パネルとウィンドウのリサイズ\n\n## 範囲\n\nファイルと設定はメモリー上だけにあります。ページを再読み込みすると元に戻ります。\nこのデモは Host に接続しないため、Terminal・Git・外部runnerは利用できません。\n",
+                    "# {}\n\nDesktopと同じRust/GPUIの画面をブラウザーで動かしています。\n\n## 試せること\n\n- テキスト編集、選択、Undo/Redo\n- ファイルツリーから文書を開く、タブ切替\n- Ctrl+Shift+K: コマンドパレット\n- Ctrl+F: エディター内検索\n- Ctrl+J: 下部パネルの切替\n- タブの並べ替えとテーマ変更\n- パネルとウィンドウのリサイズ\n\n## 範囲\n\nファイルと設定はメモリー上だけにあります。ページを再読み込みすると元に戻ります。\nこのデモは Host に接続しないため、Terminal・Git・外部runnerは利用できません。\n",
                     protocol_types::app_identity::WEB.display_name,
                 ),
             ),
@@ -66,7 +60,7 @@ impl PrototypeBackend {
             ),
             (
                 "notes.md",
-                "# Notes\n\nタブとMarkdownプレビューの確認用です。\n\n- [ ] キーボード入力を試す\n- [ ] パネルのリサイズを試す\n- [ ] テーマを変えてみる\n".to_string(),
+                "# Notes\n\nタブとテーマ変更の確認用です。\n\n- [ ] キーボード入力を試す\n- [ ] パネルのリサイズを試す\n- [ ] テーマを変えてみる\n".to_string(),
             ),
         ] {
             files.insert(workspace_root().join(name), content.as_bytes().to_vec());
@@ -390,35 +384,6 @@ impl ConversationRepository for PrototypeBackend {
     }
 }
 
-impl WorkspaceSearchBackend for PrototypeBackend {
-    fn search(
-        &self,
-        root: &Path,
-        query: &str,
-        cancelled: &AtomicBool,
-    ) -> Result<Vec<SearchHit>, SearchError> {
-        let query = query.to_ascii_lowercase();
-        let mut hits = Vec::new();
-        let files = lock(&self.files).map_err(SearchError::new)?;
-        for (path, bytes) in files.iter().filter(|(path, _)| path.starts_with(root)) {
-            for (line, text) in String::from_utf8_lossy(bytes).lines().enumerate() {
-                if cancelled.load(Ordering::Relaxed) {
-                    return Ok(Vec::new());
-                }
-                if let Some(column) = text.to_ascii_lowercase().find(&query) {
-                    hits.push(SearchHit {
-                        path: path.clone(),
-                        line,
-                        utf8_column: column,
-                        preview: text.into(),
-                    });
-                }
-            }
-        }
-        Ok(hits)
-    }
-}
-
 impl TerminalBackend for PrototypeBackend {
     fn start(&self, _: &Path, _: u16, _: u16) -> Result<TerminalId, TerminalError> {
         Err(TerminalError::new(UNAVAILABLE))
@@ -447,7 +412,7 @@ mod tests {
     use protocol_types::document::ExternalChange;
 
     #[test]
-    fn sample_files_are_listed_and_searchable() {
+    fn sample_files_are_listed_and_openable() {
         let backend = PrototypeBackend::new();
         let entries = backend.list_tree(&workspace_root()).unwrap();
         assert!(
@@ -456,11 +421,7 @@ mod tests {
                 .any(|entry| entry.relative_path == Path::new("src")
                     && entry.kind == FileEntryKind::Directory)
         );
-        let results = backend
-            .search(&workspace_root(), "Hello from", &AtomicBool::new(false))
-            .unwrap();
-        assert_eq!(results.len(), 1);
-        assert!(backend.open(&results[0].path).is_ok());
+        assert!(backend.open(&workspace_root().join("README.md")).is_ok());
     }
 
     #[test]

@@ -12,7 +12,6 @@ mod extension_events;
 pub(crate) mod extension_terminal;
 mod extensions;
 mod repository;
-mod search;
 mod session;
 mod switch;
 mod transport;

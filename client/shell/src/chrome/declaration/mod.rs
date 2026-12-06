@@ -131,13 +131,6 @@ pub const BUILTIN_COMMANDS: &[BuiltinCommand] = &[
         &["ctrl-f", "cmd-f"],
     ),
     command(
-        crate::ids::COMMAND_FIND_WORKSPACE,
-        "command.find-workspace",
-        "search",
-        17,
-        &["ctrl-shift-f"],
-    ),
-    command(
         crate::ids::COMMAND_FIND_NEXT,
         "command.find-next",
         "search",
@@ -158,13 +151,6 @@ pub const BUILTIN_COMMANDS: &[BuiltinCommand] = &[
         20,
         &["ctrl-q", "cmd-q"],
     ),
-    palette(command(
-        crate::ids::COMMAND_TOGGLE_PREVIEW,
-        "command.toggle-preview",
-        "preview",
-        40,
-        &["ctrl-alt-p"],
-    )),
     palette(command(
         crate::ids::COMMAND_TOGGLE_BOTTOM_ZONE,
         "command.toggle-bottom-zone",

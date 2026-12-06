@@ -235,17 +235,4 @@ impl Editor {
             cx.notify();
         }
     }
-    pub(crate) fn find_workspace(
-        &mut self,
-        _: &FindWorkspace,
-        _: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        if let Some(query) = self
-            .selected_text()
-            .or_else(|| cx.read_from_clipboard().and_then(|item| item.text()))
-        {
-            cx.emit(EditorEvent::WorkspaceSearch(query));
-        }
-    }
 }

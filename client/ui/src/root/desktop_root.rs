@@ -77,9 +77,7 @@ impl DesktopRoot {
         let files = cx.new(|_| FilesFeature::new());
         let resources =
             cx.new(|_| ResourceManagerFeature::new(process_worker, initial_workspace.clone()));
-        let search = cx.new(|cx| SearchFeature::new(services.search, cx));
         let conversation = cx.new(|_| ConversationFeature::new());
-        let preview = cx.new(|_| PreviewFeature::new());
         // 設定画面より先に供給元の置き場を用意する。Settings はここだけを購読する。
         SettingsSources::init(cx);
         let settings =
@@ -148,9 +146,7 @@ impl DesktopRoot {
         let mut views = HashMap::<ViewId, AnyView>::from([
             (id::VIEW_FILES.into(), files.clone().into()),
             (id::VIEW_RESOURCES.into(), resources.clone().into()),
-            (id::VIEW_SEARCH.into(), search.clone().into()),
             (id::VIEW_PROJECT_TASKS.into(), conversation.clone().into()),
-            (id::VIEW_PREVIEW.into(), preview.clone().into()),
             (id::VIEW_SETTINGS.into(), settings.clone().into()),
             (id::VIEW_COMMAND_SEARCH.into(), quick_search.clone().into()),
         ]);
@@ -238,7 +234,6 @@ impl DesktopRoot {
             &settings,
             &shell,
             &files,
-            &search,
             &conversation,
             &editor,
             window,
@@ -302,10 +297,7 @@ impl DesktopRoot {
             files,
             extensions,
             resources,
-            search,
             conversation,
-            preview,
-            preview_revision: None,
             line_ending_cache: None,
             settings,
             update,

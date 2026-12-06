@@ -8,13 +8,12 @@ use std::{
 
 use client_state::{
     ConversationRepository, ConversationSession, EditorSession, SettingsSession, WorkspaceDialog,
-    WorkspaceRepository, WorkspaceSearchSession, WorkspaceStateRepository,
+    WorkspaceRepository, WorkspaceStateRepository,
 };
 use client_terminal_state::TerminalSession;
 use protocol_types::document::DocumentConnection;
 use protocol_types::settings::SettingsRepository;
 use protocol_types::terminal::TerminalBackend;
-use protocol_types::workspace::WorkspaceSearchBackend;
 use wasm_bindgen::prelude::*;
 
 use client_ui::{DesktopServices, InitialView};
@@ -156,7 +155,6 @@ where
         + WorkspaceStateRepository
         + DocumentConnection
         + TerminalBackend
-        + WorkspaceSearchBackend
         + ConversationRepository
         + SettingsRepository
         + Send
@@ -179,7 +177,6 @@ where
     let settings = SettingsSession::load(backend.clone()).map_err(|error| error.to_string())?;
     let services = DesktopServices::new(
         TerminalSession::new(backend.clone()),
-        WorkspaceSearchSession::new(backend.clone()),
         conversation,
         settings,
     )
@@ -220,16 +217,11 @@ pub(crate) fn host_sessions() -> Result<(EditorSession, DesktopServices), String
     }
     let terminal: Arc<dyn TerminalBackend> =
         Arc::new(client_state::web_host::ExtensionTerminalBackend);
-    let mut services = DesktopServices::new(
-        TerminalSession::new(terminal),
-        WorkspaceSearchSession::new(backend.clone()),
-        conversation,
-        settings,
-    )
-    .with_extensions(|| vec![app_extensions::web_git()])
-    .with_extension_terminal(true)
-    // Host から確定した Workbench を UI へ live 反映する。
-    .with_workbench_watch(workbench_watch);
+    let mut services = DesktopServices::new(TerminalSession::new(terminal), conversation, settings)
+        .with_extensions(|| vec![app_extensions::web_git()])
+        .with_extension_terminal(true)
+        // Host から確定した Workbench を UI へ live 反映する。
+        .with_workbench_watch(workbench_watch);
     // 表示用の Workspace 名と切替候補は既存の ConnectionInfo をそのまま使う。
     if let Some(info) = client_state::web_host::connection_info() {
         services = services.with_connection_identity(client_ui::ConnectionIdentity {

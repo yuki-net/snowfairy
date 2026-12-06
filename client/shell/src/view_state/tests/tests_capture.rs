@@ -2,7 +2,7 @@ use super::*;
 
 #[test]
 fn compact_captures_the_same_structure_as_wide() {
-    let tab = PanelTab::tool(crate::ids::VIEW_SEARCH);
+    let tab = PanelTab::tool(crate::ids::VIEW_GIT);
     let mut compact = ShellState::default();
     compact.layout_profile.set(LayoutProfile::Compact);
     compact
@@ -40,7 +40,7 @@ fn desktop_and_web_restore_the_same_tab_composition() {
     let registry = crate::test_support::registry();
     let tab_a = PanelTab::Document(document_a.id.clone());
     let tab_b = PanelTab::Document(document_b.id.clone());
-    let search = PanelTab::tool(crate::ids::VIEW_SEARCH);
+    let git = PanelTab::tool(crate::ids::VIEW_GIT);
     let files = PanelTab::tool(crate::ids::VIEW_FILES);
 
     let mut desktop = ShellState::default();
@@ -56,7 +56,7 @@ fn desktop_and_web_restore_the_same_tab_composition() {
     assert!(desktop.layout.set_tab_pinned(&tab_a, true));
     desktop
         .layout
-        .open_tab(ZonePosition::Right, search.clone())
+        .open_tab(ZonePosition::Right, git.clone())
         .unwrap();
     let files_panel = desktop.layout.find_tab(&files).unwrap();
     assert!(desktop.layout.set_panel_open(&files_panel, false));
@@ -100,8 +100,8 @@ fn desktop_and_web_restore_the_same_tab_composition() {
 
     assert_eq!(shared_structure(&desktop), shared_structure(&web));
     assert_eq!(tab_order(&desktop, &main_panel(&desktop)), vec![tab_a]);
-    let right = desktop.layout.find_tab(&search).unwrap();
-    assert_eq!(tab_order(&desktop, &right), vec![search, tab_b]);
+    let right = desktop.layout.find_tab(&git).unwrap();
+    assert_eq!(tab_order(&desktop, &right), vec![git, tab_b]);
 }
 
 #[test]

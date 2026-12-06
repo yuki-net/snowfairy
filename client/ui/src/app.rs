@@ -1,6 +1,4 @@
-use client_state::{
-    ConversationSession, EditorSession, ProcessSession, SettingsSession, WorkspaceSearchSession,
-};
+use client_state::{ConversationSession, EditorSession, ProcessSession, SettingsSession};
 use client_terminal_state::TerminalSession;
 use gpui::{App, AppContext, Application};
 
@@ -50,7 +48,6 @@ pub struct DesktopServices {
     pub(crate) extensions: ExtensionsFactory,
     pub(crate) terminal: TerminalSession,
     pub(crate) extension_terminal: bool,
-    pub(crate) search: WorkspaceSearchSession,
     pub(crate) conversation: ConversationSession,
     pub(crate) settings: SettingsSession,
     pub(crate) process: ProcessSession,
@@ -110,7 +107,6 @@ impl UpdaterHandle {
 impl DesktopServices {
     pub fn new(
         terminal: TerminalSession,
-        search: WorkspaceSearchSession,
         conversation: ConversationSession,
         settings: SettingsSession,
     ) -> Self {
@@ -120,7 +116,6 @@ impl DesktopServices {
             extensions: std::sync::Arc::new(Vec::new),
             terminal,
             extension_terminal: false,
-            search,
             conversation,
             settings,
             process: ProcessSession::unavailable(),
@@ -324,7 +319,6 @@ pub(crate) struct WindowFactory {
     extensions: ExtensionsFactory,
     terminal: std::sync::Arc<dyn protocol_types::terminal::TerminalBackend>,
     extension_terminal: bool,
-    search: std::sync::Arc<dyn protocol_types::workspace::WorkspaceSearchBackend>,
     conversation: std::sync::Arc<dyn client_state::ConversationRepository>,
     settings: SettingsSession,
     process: ProcessSession,
@@ -353,7 +347,6 @@ impl WindowFactory {
             extensions: services.extensions.clone(),
             terminal: services.terminal.backend(),
             extension_terminal: services.extension_terminal,
-            search: services.search.backend(),
             conversation: services.conversation.repository(),
             settings: services.settings.clone(),
             process: services.process.clone(),
@@ -374,7 +367,6 @@ impl WindowFactory {
         let conversation = ConversationSession::new(self.conversation, editor.snapshot());
         let mut services = DesktopServices::new(
             TerminalSession::new(self.terminal),
-            WorkspaceSearchSession::new(self.search),
             conversation,
             self.settings,
         );
