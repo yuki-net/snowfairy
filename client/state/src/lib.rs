@@ -35,7 +35,7 @@ pub use extension_contributions::{ExtensionContributionSession, ExtensionContrib
 pub use extension_dispatch::{ExtensionDispatch, ExtensionDispatchError, ExtensionEventStream};
 pub use notifications::{SessionViewHandle, SyncEvent, SyncNotifications};
 pub use process::ProcessSession;
-pub use protocol_wire::WEB_PAGE_PORT;
+pub use protocol_wire::{INVITE_FRAGMENT_PREFIX, INVITE_SCHEME, WEB_PAGE_PORT};
 pub use session_view::{SessionViewCursor, SessionViewReplica, SessionViewWatch};
 #[cfg(not(target_arch = "wasm32"))]
 pub use session_view::{SessionViewSession, SessionViewSync};

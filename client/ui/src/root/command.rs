@@ -299,10 +299,14 @@ impl DesktopRoot {
                 let _ = workspace;
             }
             UiCommand::ConnectHost => {
+                // クリップボードに招待リンクがあれば、選択を求めずそのまま接続する。
+                let invitation = crate::app::invite_link_in(
+                    cx.read_from_clipboard().and_then(|item| item.text()),
+                );
                 let factory = self.factory.clone();
                 let admitted = self.worker.submit(
                     cx,
-                    move |_| factory.open_host(),
+                    move |_| factory.open_host(invitation),
                     |root, result, cx| {
                         if let Err(error) = result {
                             let title = root.shell.read(cx).t("notification.error.host-launch");
