@@ -1,6 +1,7 @@
 use host_remote::*;
 use protocol_wire::*;
 use sha2::Digest;
+use std::net::SocketAddr;
 
 use super::support::*;
 
@@ -10,6 +11,21 @@ async fn managed_host_persists_web_pairing_and_revocation_across_crashes() {
     let state = tempfile::tempdir().unwrap();
     let host = ManagedHost::start(root.path(), state.path());
     let mut owner = host.owner().await;
+    // 招待を発行する前は、製品起動の Host は loopback だけを案内する。
+    let ResponseBody::HostAddressList(loopback_only) = request(
+        &mut owner,
+        "addresses-before-invite",
+        RequestBody::HostAddressList(HostAddressListRequest {}),
+    )
+    .await
+    else {
+        panic!("addresses")
+    };
+    assert_eq!(
+        loopback_only.addresses,
+        vec![host.web_address().to_string()],
+        "発行前は loopback だけ"
+    );
     let ResponseBody::HostInvite(invite) = request(
         &mut owner,
         "invite",
@@ -19,7 +35,14 @@ async fn managed_host_persists_web_pairing_and_revocation_across_crashes() {
     else {
         panic!("invite")
     };
-    // 案内先の候補は実際に待ち受けたアドレスで、証明書の指紋は提示した DER と一致する。
+    let fragment = InviteFragment::parse(&invite.url).expect("invite url");
+    // 招待は招待のために開いた loopback 以外の待受を指し、証明書の指紋は提示した DER と一致する。
+    let external: SocketAddr = fragment.host().parse().expect("招待の接続先");
+    assert!(
+        !external.ip().is_loopback(),
+        "loopback を招待に載せない: {}",
+        fragment.host()
+    );
     let ResponseBody::HostAddressList(addresses) = request(
         &mut owner,
         "addresses",
@@ -29,15 +52,23 @@ async fn managed_host_persists_web_pairing_and_revocation_across_crashes() {
     else {
         panic!("addresses")
     };
-    assert_eq!(addresses.addresses.len(), 1);
     assert_eq!(
-        addresses.addresses[0]
-            .parse::<std::net::SocketAddr>()
-            .unwrap(),
-        host.web_address()
+        addresses.addresses.first().map(String::as_str),
+        Some(fragment.host()),
+        "先頭の候補を招待に使う"
     );
-    let fragment = InviteFragment::parse(&invite.url).expect("invite url");
-    assert_eq!(fragment.host(), host.web_address().to_string());
+    assert!(
+        addresses.addresses.iter().all(|address| address
+            .parse::<SocketAddr>()
+            .is_ok_and(|address| address.port() == external.port())),
+        "候補は外部待受のポートを使う: {addresses:?}"
+    );
+    assert!(
+        !addresses
+            .addresses
+            .contains(&host.web_address().to_string()),
+        "公開中は loopback を候補にしない"
+    );
     assert_eq!(
         fragment.sha256(),
         format!("{:x}", sha2::Sha256::digest(host.certificate()))

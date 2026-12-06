@@ -7,7 +7,7 @@ use std::{
     io::Write,
     net::SocketAddr,
     path::{Path, PathBuf},
-    sync::OnceLock,
+    sync::{RwLock, RwLockReadGuard, RwLockWriteGuard},
 };
 
 use host_remote::PairingToken;
@@ -19,29 +19,57 @@ const SERVER_NAME: &str = protocol_wire::INVITE_SERVER_NAME;
 
 /// 招待に載せる値。
 pub struct InvitationMaterial {
-    /// 待受開始後に確定する接続先の候補。先頭が推奨。最初の値を保持する。
-    addresses: OnceLock<Vec<SocketAddr>>,
+    addresses: RwLock<AddressState>,
     server_name: String,
     certificate_sha256: String,
+}
+
+/// 案内できる接続先。起動時の待受と、招待のあいだだけ開く外部待受を分けて持つ。
+#[derive(Default)]
+struct AddressState {
+    /// 起動時に確定する接続先。
+    base: Option<Vec<SocketAddr>>,
+    /// 招待の発行中だけ開いている外部待受の接続先。
+    invite: Option<Vec<SocketAddr>>,
+}
+
+impl AddressState {
+    /// 今案内できる候補。外部待受が閉じている間は起動時の接続先だけになる。
+    fn candidates(&self) -> Option<&[SocketAddr]> {
+        self.invite.as_deref().or(self.base.as_deref())
+    }
 }
 
 impl InvitationMaterial {
     pub fn new(certificate: &[u8]) -> Self {
         Self {
-            addresses: OnceLock::new(),
+            addresses: RwLock::new(AddressState::default()),
             server_name: SERVER_NAME.to_owned(),
             certificate_sha256: format!("{:x}", Sha256::digest(certificate)),
         }
     }
 
-    /// 待受開始後に接続先の候補を確定する。確定済みなら何もしない。
+    /// 起動時に接続先を確定する。確定済みなら何もしない。
     pub fn settle(&self, addresses: Vec<SocketAddr>) {
-        let _ = self.addresses.set(addresses);
+        let mut state = self.write();
+        if state.base.is_none() {
+            state.base = Some(addresses);
+        }
+    }
+
+    /// 招待の発行中だけ案内する外部待受の接続先を公開する。
+    pub fn publish_invite(&self, addresses: Vec<SocketAddr>) {
+        self.write().invite = Some(addresses);
+    }
+
+    /// 外部待受の接続先を取り下げ、起動時の接続先だけの表示へ戻す。
+    pub fn withdraw_invite(&self) {
+        self.write().invite = None;
     }
 
     /// 接続先の候補（先頭が推奨）。待受開始前は `None`。
-    pub fn addresses(&self) -> Option<&[SocketAddr]> {
-        self.addresses.get().map(Vec::as_slice)
+    pub fn addresses(&self) -> Option<Vec<SocketAddr>> {
+        self.read().candidates().map(<[SocketAddr]>::to_vec)
     }
 
     /// 既定の接続先。待受開始前は `None`。
@@ -82,17 +110,35 @@ impl InvitationMaterial {
     /// token を発行する前に呼べるように分けてある。組めない URL のために token を
     /// 消費すると、その token が期限まで保留枠に残る。
     pub fn resolve_address(&self, requested: Option<&str>) -> Result<SocketAddr, InviteUrlError> {
-        let Some(addresses) = self.addresses() else {
+        let state = self.read();
+        let Some(addresses) = state.candidates() else {
             return Err(InviteUrlError::NotListening);
         };
         match requested {
             Some(requested) => addresses
                 .iter()
                 .find(|address| address.to_string() == requested)
-                .copied(),
-            None => addresses.first().copied(),
+                .copied()
+                .ok_or(InviteUrlError::UnknownAddress),
+            // 候補が空なら案内できる接続先が無い。外部待受が開いていても招待は組めない。
+            None => addresses
+                .first()
+                .copied()
+                .ok_or(InviteUrlError::NotListening),
         }
-        .ok_or(InviteUrlError::UnknownAddress)
+    }
+
+    fn read(&self) -> RwLockReadGuard<'_, AddressState> {
+        // 候補の読み書きは 1 度に 1 つで、待受の状態を壊す panic を想定しない。
+        self.addresses
+            .read()
+            .unwrap_or_else(|error| error.into_inner())
+    }
+
+    fn write(&self) -> RwLockWriteGuard<'_, AddressState> {
+        self.addresses
+            .write()
+            .unwrap_or_else(|error| error.into_inner())
     }
 }
 
@@ -195,6 +241,40 @@ mod tests {
         assert_eq!(
             std::fs::read_to_string(&path).unwrap(),
             format!("{second}\n")
+        );
+    }
+
+    /// 外部待受が開いている間だけ候補を差し替え、閉じたら起動時の候補へ戻す。
+    #[test]
+    fn published_invite_addresses_win_until_they_are_withdrawn() {
+        let material = settled();
+        let base = material.addresses().unwrap();
+        material.publish_invite(vec!["192.168.1.5:4788".parse().unwrap()]);
+        assert_eq!(
+            material.addresses().unwrap(),
+            ["192.168.1.5:4788".parse::<SocketAddr>().unwrap()],
+            "公開中の候補は外部待受のもの"
+        );
+        assert_eq!(
+            material.resolve_address(None).unwrap(),
+            "192.168.1.5:4788".parse::<SocketAddr>().unwrap()
+        );
+        // 起動時の候補は残る。
+        material.withdraw_invite();
+        assert_eq!(material.addresses().unwrap(), base);
+        assert_eq!(
+            material.resolve_address(None).unwrap(),
+            "100.64.1.23:4787".parse::<SocketAddr>().unwrap()
+        );
+        // 候補が空なら招待は組めない。
+        material.publish_invite(Vec::new());
+        assert_eq!(
+            material.resolve_address(None),
+            Err(InviteUrlError::NotListening)
+        );
+        assert_eq!(
+            material.resolve_address(Some("100.64.1.23:4787")),
+            Err(InviteUrlError::UnknownAddress)
         );
     }
 

@@ -38,7 +38,7 @@
 - 切断時は認証sessionとattachmentのみを解除します。RuntimeのDocument・PTYはHostが所有し、再認証とWorkspace接続後にsnapshotから復元します。送信失敗後のstreamは再利用しません。
 - ウィンドウの生存・アクティブ判定は Client の UI が所有し、Host へ送りません。Host は接続（Session）の生存だけを見て、切断時に attachment と owner を解放します。同じ接続を共有する複数ウィンドウは同じ購読へ一斉配信を受け、再接続後の `snapshot.required` でまとめて復帰します。
 - Hostの秘密鍵と証明書は、`--state-directory` 指定時に `<state>/identity` へOSのユーザー保護で保存し、再起動後も同じ身元で待ち受けます。state directory未指定ではメモリ内に限ります。credential検証情報は state directory 指定時に保存し、再起動を跨ぐ実行資源の復元は実装していません。保存済みの同一性を読めない場合は作り直し、その場合だけ証明書が変わるため再接続にはペアリングを要します。
-- Hostは任意で、待受開始後に招待 URL を `--invite-url <file>` のファイルへ 1 行で書き出せます。書き出すのは `snowfairy://connect?host=…&token=…&sha256=…` だけで、接続先・1回限りのtoken・公開証明書の SHA-256 指紋を持ちます。tokenは1時間・1回限りで、起動のたびに作り直して上書きし、正常終了でファイルを削除します。tokenを含む機密として扱い、他の利用者が読めない場所へだけ置きます。Desktop は招待リンクを受け取り（`--open-invite`）、証明書を持たないため接続前に Host の証明書を受け取り、SHA-256 指紋が一致したときだけペアリングします。Web クライアントはブラウザーが証明書を見せないため指紋を照合できず、`sha256` は受け取るだけです（現行の Web は `ws://` で接続するため TLS の検証もありません）。招待リンクは `snowfairy://connect?host=…&token=…&sha256=…` の 1 本だけを発行します。Desktop アプリは scheme として、Web クライアントは同じ query をページの `#/connect` fragment として受け、page URL は発行側も Host も持ちません。接続先は `host.invite` の要求で指定し、省略したときは `host.addresses.list` が返す候補（先頭が推奨、bind アドレスは含めない）の先頭を使います。候補に無い接続先は拒否します。`0.0.0.0` / `::` で待ち受けた場合は `--advertise` または NIC の非 loopback アドレスを候補にし、bind アドレスを広告しません。`host.addresses.list` は接続済みの Session なら誰でも要求でき、`host.invite` は Workspace を切り替えられる（`workspace.switch` を持つ）Session だけが要求でき、`host.invite` の応答は Host が組み立てた完成 URL（`snowfairy://connect?…`）と期限だけを返します（token・server_name・指紋・`host_name`・Workspace ID は含めません）。Host 単体起動の console の `invite [<address:port>]` も同じ URL を 1 行で出力します。端末管理（`host.devices.*`）は従来どおり所有者だけが要求できます。
+- Hostは任意で、待受開始後に招待 URL を `--invite-url <file>` のファイルへ 1 行で書き出せます。書き出すのは `snowfairy://connect?host=…&token=…&sha256=…` だけで、接続先・1回限りのtoken・公開証明書の SHA-256 指紋を持ちます。tokenは1時間・1回限りで、起動のたびに作り直して上書きし、正常終了でファイルを削除します。tokenを含む機密として扱い、他の利用者が読めない場所へだけ置きます。Desktop は招待リンクを受け取り（`--open-invite`）、証明書を持たないため接続前に Host の証明書を受け取り、SHA-256 指紋が一致したときだけペアリングします。Web クライアントはブラウザーが証明書を見せないため指紋を照合できず、`sha256` は受け取るだけです（現行の Web は `ws://` で接続するため TLS の検証もありません）。招待リンクは `snowfairy://connect?host=…&token=…&sha256=…` の 1 本だけを発行します。Desktop アプリは scheme として、Web クライアントは同じ query をページの `#/connect` fragment として受け、page URL は発行側も Host も持ちません。接続先は `host.invite` の要求で指定し、省略したときは `host.addresses.list` が返す候補（先頭が推奨、bind アドレスは含めない）の先頭を使います。候補に無い接続先は拒否します。`0.0.0.0` / `::` で待ち受けた場合は `--advertise` または NIC の非 loopback アドレスを候補にし、bind アドレスを広告しません。Desktop が自動起動する Host は loopback だけで待つため、招待の発行に合わせて開く外部待受の候補へ切り替わります（「招待で開く外部待受」）。`host.addresses.list` は接続済みの Session なら誰でも要求でき、`host.invite` は Workspace を切り替えられる（`workspace.switch` を持つ）Session だけが要求でき、`host.invite` の応答は Host が組み立てた完成 URL（`snowfairy://connect?…`）と期限だけを返します（token・server_name・指紋・`host_name`・Workspace ID は含めません）。Host 単体起動の console の `invite [<address:port>]` も同じ URL を 1 行で出力します。端末管理（`host.devices.*`）は従来どおり所有者だけが要求できます。
 Desktopは招待リンクから一回限りのtokenを取り込み、接続前に受け取った証明書の SHA-256 指紋が一致したときだけペアリングしてprofileを保存し、以後は証明書とcredentialを保存したprofileで接続します。Windowsではユーザー単位DPAPI、Unixの開発・CIではprivate directory/fileで保護します。Local所有者情報は親子の匿名pipeだけで受け渡し、引数やログへ秘密を出しません。Local所有者の鍵はOSユーザーとHostの寿命に紐付き、Remote credentialとは期限を分けます。
 
 管理Local Hostは、起動した子プロセスのPIDとの一致と、Host自身が終了まで保持する`local-v1.lease`の排他ロックで起動と寿命を確認します。OSのprocess開始情報は取得できる場合のみ記録します。OSがロックを解放していれば、古いPIDの再利用先へアクセスできなくても起動し直せます。ロックが保持されている間は通信失敗だけで置換しません。ロック情報のない旧Local記録はPIDと開始情報で確認し、同一性を証明できない場合は誤置換を避けて明示的な再起動を案内します。
@@ -53,6 +53,16 @@ Web のブラウザーは Host の WebSocket（`ws://<host>:<port>/snowfairy`）
 - Host の証明書は Desktop の QUIC 用にだけ存在し、有効期間は実質無期限（10 年）です。期限に合わせた作り直しはせず、保存済みの同一性を読めない場合だけ作り直します。
 - NAT 越えは行いません。同一端末は loopback で直結し、遠隔は Tailscale 経由で直結します。P2P UDP ホールパンチングとリレーフォールバックはスコープ外です。
 - ページ配信（`snowfairy-web`）は接続先を配信せず、invite v2 の fragment（上の招待 URL）が WebSocket の接続先と token を持ちます。
+
+### 招待で開く外部待受
+
+Desktop が自動起動する Host は、常時 loopback だけで待ちます。他の端末へ渡せる招待を発行したときだけ、loopback 以外からの接続を受け付ける待受を別インスタンスで開きます（`host/app/src/listening.rs`）。
+
+- 外部待受は loopback の待受とは別インスタンスで、証明書・認証・handler は loopback と同じものを使います。ポートは loopback と揃える必要はなく、`0.0.0.0:0` で空き番号を選びます。WebSocket の TCP も同じ寿命で開閉し、loopback の待受は従来どおり維持します。
+- 招待に載せる候補は、外部待受の確定後に NIC の非 loopback アドレス（Tailscale 優先）から作ります。bind アドレス（`0.0.0.0` / `::`）は載せません。`host.addresses.list` は、外部待受が閉じている間は loopback の接続先だけを返します。
+- 外部待受は、token の期限が来たとき、または使用後（その待受経由の Session が付いたあと）に閉じます。閉じるのはその待受経由の接続が無いときだけで、接続中の Session を切ることはしません。接続が残っている間は閉じるのを遅らせ、0.5 秒ごとに接続の有無を確かめます。
+- 閉じる判断と停止の間に届いた接続は切れます。期限切れか使用済みの待受へ新しく来る接続は、招待の再発行によるものだけを想定します。
+- Host 単体起動はこの経路を使わず、`--listen` / `--advertise` で公開範囲を明示する従来の待受を維持します。
 
 ## Clientの回復
 

@@ -62,6 +62,13 @@ impl RemoteServers {
         Ok(self.quic.listening_address()?)
     }
 
+    /// この組で接続中の本数。認証前の接続も含む。
+    ///
+    /// 待受を閉じると接続中の Session が切れるため、閉じてよいかの判定に使う。
+    pub fn active_connections(&self) -> usize {
+        self.quic.active_connections() + self.websocket.active_connections()
+    }
+
     /// 待ち受けを止め、接続中の Session を切断する。
     pub async fn shutdown(self) {
         self.websocket.shutdown().await;

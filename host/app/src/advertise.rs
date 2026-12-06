@@ -12,7 +12,7 @@ pub(super) fn resolve_advertise(
     listening: SocketAddr,
     advertise: Option<SocketAddr>,
 ) -> Result<Vec<SocketAddr>, Error> {
-    resolve_advertise_with(listening, advertise, non_loopback_ipv4())
+    resolve_advertise_with(listening, advertise, host_app::local_interfaces())
 }
 
 pub(super) fn resolve_advertise_with(
@@ -36,25 +36,4 @@ pub(super) fn resolve_advertise_with(
         .into_iter()
         .map(|(_, ip)| SocketAddr::new(IpAddr::V4(ip), listening.port()))
         .collect())
-}
-
-/// 同じ PC の LAN / Tailscale アドレスを列挙する。
-fn non_loopback_ipv4() -> Vec<(String, Ipv4Addr)> {
-    let networks = sysinfo::Networks::new_with_refreshed_list();
-    networks
-        .list()
-        .iter()
-        .flat_map(|(name, network)| {
-            network
-                .ip_networks()
-                .iter()
-                .map(move |address| (name.clone(), address.addr))
-        })
-        .filter_map(|(name, address)| {
-            let IpAddr::V4(ip) = address else {
-                return None;
-            };
-            protocol_types::network::is_advertisable(ip).then_some((name, ip))
-        })
-        .collect()
 }

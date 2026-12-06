@@ -78,13 +78,23 @@ pub fn run_managed_host(root: &Path, directory: &Path) -> Result<(), Error> {
             let invitation = Arc::new(crate::InvitationMaterial::new(
                 identity.certificate.as_ref(),
             ));
+            // 常時は loopback だけで待ち、招待を発行したときだけ外部待受を開く。
+            let listener = Arc::new(crate::InviteListener::new(
+                tls.clone(),
+                auth.clone(),
+                limits,
+                invitation.clone(),
+            ));
             let handler = Arc::new(
                 crate::HostRemoteHandler::new(host.clone())
                     .with_auth(auth.clone())
-                    .with_invitation(invitation.clone()),
+                    .with_invitation(invitation.clone())
+                    .with_listener(listener.clone()),
             );
-            // Web も loopback の同じ port を TCP で待ち受ける。loopback 以外へ公開する
-            // 場合は Host を独立起動し、`--listen` で待受アドレスを指定する。
+            // 外部待受は loopback と同じ handler を使う。そのため生成後に結び付ける。
+            listener.attach(handler.clone());
+            // Web も loopback の同じ port を TCP で待ち受ける。外部へ渡せるのは招待で開く
+            // 別インスタンスだけで、loopback の待受は従来どおり維持する。
             let servers =
                 RemoteServers::bind("127.0.0.1:0".parse()?, tls, auth.clone(), handler, limits)
                     .await?;

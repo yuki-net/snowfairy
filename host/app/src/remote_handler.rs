@@ -1,4 +1,4 @@
-use crate::{BackendHost, InvitationMaterial};
+use crate::{BackendHost, InvitationMaterial, InviteListener};
 use host_remote::{
     BackendRemoteHandler, RemoteRequestHandler, RemoteResponseFuture, RemoteSubscriptionFuture,
     SessionGrant, SharedRemoteAuth,
@@ -14,6 +14,7 @@ pub struct HostRemoteHandler {
     inner: BackendRemoteHandler,
     auth: Option<SharedRemoteAuth>,
     invitation: Option<Arc<InvitationMaterial>>,
+    listener: Option<Arc<InviteListener>>,
 }
 impl HostRemoteHandler {
     pub fn new(host: BackendHost) -> Self {
@@ -24,6 +25,7 @@ impl HostRemoteHandler {
             inner,
             auth: None,
             invitation: None,
+            listener: None,
         }
     }
 
@@ -36,6 +38,12 @@ impl HostRemoteHandler {
     /// 待受開始後に確定した案内先を、招待の材料として公開する。
     pub fn with_invitation(mut self, invitation: Arc<InvitationMaterial>) -> Self {
         self.invitation = Some(invitation);
+        self
+    }
+
+    /// 招待の発行に合わせて開く、loopback 以外の待受を公開する。
+    pub fn with_listener(mut self, listener: Arc<InviteListener>) -> Self {
+        self.listener = Some(listener);
         self
     }
 }
@@ -85,6 +93,7 @@ impl RemoteRequestHandler for HostRemoteHandler {
         let host = self.host.clone();
         let auth = self.auth.clone();
         let invitation = self.invitation.clone();
+        let listener = self.listener.clone();
         Box::pin(async move {
             let id = request.request_id.clone();
             // 拡張の宣言は通常の Client が表示に使う。`host.manage` は要求せず、
@@ -147,6 +156,15 @@ impl RemoteRequestHandler for HostRemoteHandler {
                     body: error(FORBIDDEN),
                 };
             }
+            // 招待を発行するときだけ loopback 以外の待受を開く。候補は待受の確定後に作る。
+            if matches!(request.body, RequestBody::HostInvite(_))
+                && let Err(body) = invite::open(listener.as_ref()).await
+            {
+                return ResponseEnvelope {
+                    request_id: id,
+                    body,
+                };
+            }
             let body = tokio::task::spawn_blocking(move || {
                 match request.body {
                     RequestBody::HostDeviceList(_) => {
@@ -206,9 +224,13 @@ impl RemoteRequestHandler for HostRemoteHandler {
                             Err(_) => error(INTERNAL),
                         }
                     }
-                    RequestBody::HostInvite(request) => {
-                        invite::invite(auth, invitation, request.address, grant.workspace_id())
-                    }
+                    RequestBody::HostInvite(request) => invite::invite(
+                        auth,
+                        invitation,
+                        listener,
+                        request.address,
+                        grant.workspace_id(),
+                    ),
                     RequestBody::HostAddressList(_) => invite::addresses(invitation),
                     RequestBody::HostExtensions(_) => match host.extensions() {
                         Ok(list) => ResponseBody::HostExtensions(list),
