@@ -20,14 +20,14 @@ fn launcher_flags_are_not_forwarded_to_the_app() {
     let arguments = vec![
         OsString::from("--hot-reload"),
         OsString::from("--host"),
-        OsString::from("target/dev-desktop/desktop.json"),
+        OsString::from("target/dev-desktop/desktop.host"),
         OsString::from("--host-only"),
     ];
     assert_eq!(
         without_flags(&arguments, &["--hot-reload", "--host-only"]),
         vec![
             OsString::from("--host"),
-            OsString::from("target/dev-desktop/desktop.json"),
+            OsString::from("target/dev-desktop/desktop.host"),
         ]
     );
 }
@@ -36,11 +36,38 @@ fn launcher_flags_are_not_forwarded_to_the_app() {
 fn host_file_is_detected_from_the_arguments() {
     assert!(uses_host_file(&[
         OsString::from("--host"),
-        OsString::from("target/dev-desktop/desktop.json"),
+        OsString::from("target/dev-desktop/desktop.host"),
     ]));
     if env::var_os("SNOWFAIRY_HOST_FILE").is_none_or(|value| value.is_empty()) {
         assert!(!uses_host_file(&[]));
     }
+}
+
+/// 招待 URL は Desktop の `--open-invite` へ渡し、ファイル指定は転送しない。
+#[test]
+fn invite_url_file_is_replaced_by_the_open_invite_argument() {
+    let base = env::temp_dir().join("snowfairy-dev-session-invite-url-tests");
+    fs::create_dir_all(&base).unwrap();
+    let url = "snowfairy://connect?host=127.0.0.1:4787&token=aa&sha256=bb";
+    fs::write(base.join("desktop.url"), format!("{url}\r\n")).unwrap();
+    let arguments = vec![
+        OsString::from("--invite-url"),
+        OsString::from("desktop.url"),
+        OsString::from("--workspace"),
+        OsString::from("repo"),
+    ];
+    assert_eq!(
+        wait_for_invite_url(&base, &arguments).unwrap().as_deref(),
+        Some(url)
+    );
+    assert_eq!(
+        without_option(&arguments, "--invite-url"),
+        vec![OsString::from("--workspace"), OsString::from("repo")]
+    );
+    // 指定が無ければ待たずにローカル Host を使う。
+    assert_eq!(wait_for_invite_url(&base, &[]).unwrap(), None);
+    fs::remove_file(base.join("desktop.url")).unwrap();
+    fs::remove_dir(&base).unwrap();
 }
 
 #[test]

@@ -55,7 +55,7 @@ fn main() {
     if let Err(error) = run() {
         eprintln!("Host: {error}");
         eprintln!(
-            "Usage: snowfairy-host --workspace <directory> --certificate <public.der> [--replace-certificate] [--listen <ip:port>] [--advertise <ip:port>] [--state-directory <directory>] [--invitation <file>] [--development-extensions]"
+            "Usage: snowfairy-host --workspace <directory> --certificate <public.der> [--replace-certificate] [--listen <ip:port>] [--advertise <ip:port>] [--state-directory <directory>] [--invite-url <file>] [--development-extensions]"
         );
         std::process::exit(1);
     }
@@ -159,25 +159,17 @@ fn run() -> Result<(), Error> {
             return Err("案内先を決められません".into());
         };
         println!("address={address} server_name=snowfairy-host workspace={}", workspace.as_str());
-        // Desktop用の招待は1回限りのtokenを含むため、起動のたびに作り直す。
-        if let Some(path) = &options.invitation {
+        // 招待 URL は 1 回限りの token を含むため、起動のたびに作り直す。
+        if let Some(path) = &options.invite_url {
             let token = auth
                 .lock()
                 .map_err(|_| "authentication unavailable")?
                 .begin_pairing(workspace.clone())?;
-            let file = invitation.invitation(
-                address,
-                workspace.as_str(),
-                options
-                    .workspace
-                    .file_name()
-                    .unwrap_or_default()
-                    .to_string_lossy()
-                    .into_owned(),
-                token.secret_bytes().to_vec(),
-            );
-            host_app::write_invitation_replacing(path, &file)?;
-            println!("invitation={}", path.display());
+            let url = invitation
+                .invite_url(None, &token)
+                .map_err(|_| "招待 URL を組み立てられません")?;
+            host_app::write_invite_url_replacing(path, &url)?;
+            println!("invite_url={}", path.display());
         }
         println!("Commands: pair / pair-user / register <directory> / invite [<address:port>] / devices / approve <device-id> / revoke-device <device-id> / revoke <credential-id> / ext-install <file.snowfairy> [--disabled] / ext-enable <id> / ext-disable <id> / ext-remove <id> / quit");
         std::io::stdout().flush()?;
@@ -216,7 +208,7 @@ fn run() -> Result<(), Error> {
         )?;
         servers.shutdown().await;
         // 期限切れのtokenを残すと次回の接続先と誤認するため、正常終了で消す。
-        if let Some(path) = &options.invitation {
+        if let Some(path) = &options.invite_url {
             let _ = std::fs::remove_file(path);
         }
         Ok::<_, Error>(())

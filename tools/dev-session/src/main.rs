@@ -4,13 +4,15 @@ use std::{
     fs, io,
     path::{Path, PathBuf},
     process::{Command, ExitCode},
-    thread,
-    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+    time::{SystemTime, UNIX_EPOCH},
 };
 
-/// Host の起動を待てる程度にし、無いまま固まらない。
-const HOST_FILE_TIMEOUT: Duration = Duration::from_secs(15);
-const HOST_FILE_POLL: Duration = Duration::from_millis(100);
+use connect::{
+    argument_value, has_flag, uses_host_file, wait_for_host_file, wait_for_invite_url,
+    without_option,
+};
+
+mod connect;
 
 /// 起動するもの。`HotReload` は Desktop の起動方法だけを差し替える。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -71,10 +73,13 @@ fn run() -> Result<i32, Box<dyn std::error::Error>> {
         let hosts = argument_value(&arguments, "--local-host-directory")?
             .map(PathBuf::from)
             .unwrap_or_else(|| session.join("hosts"));
-        if !uses_host_file(&arguments) {
+        // Host を別の Run で起動する場合は、招待 URL が現れるまで待ってから接続する。
+        let invite_url = wait_for_invite_url(root, &arguments)?;
+        let arguments = without_option(&arguments, "--invite-url");
+        let remote = uses_host_file(&arguments) || invite_url.is_some();
+        if !remote {
             prepare_extensions(root, &session, &hosts)?;
         }
-        // Host を別の Run で起動する場合は、招待が現れるまで待ってから接続する。
         wait_for_host_file(root, &arguments)?;
         eprintln!(
             "Desktop session: {}",
@@ -87,11 +92,14 @@ fn run() -> Result<i32, Box<dyn std::error::Error>> {
             .arg("--state-directory")
             .arg(session.join("state"));
         // Host に接続するときは Host 側の Workspace を開くため、ローカルの --workspace は渡さない。
-        if !uses_host_file(&arguments) && !has_flag(&arguments, "--workspace") {
+        if !remote && !has_flag(&arguments, "--workspace") {
             command.arg("--workspace").arg(root);
         }
         if !arguments.iter().any(|arg| arg == "--local-host-directory") {
             command.arg("--local-host-directory").arg(hosts);
+        }
+        if let Some(url) = &invite_url {
+            command.arg("--open-invite").arg(url);
         }
         // 利用者が後置した指定が優先される。
         command.args(&arguments).status()?
@@ -112,35 +120,6 @@ fn mode(arguments: &[OsString]) -> Result<Mode, Box<dyn std::error::Error>> {
         (false, true) => Ok(Mode::HostOnly),
         (false, false) => Ok(Mode::Desktop),
     }
-}
-
-/// `--host` または SNOWFAIRY_HOST_FILE で Host に接続するかを返す。
-fn uses_host_file(arguments: &[OsString]) -> bool {
-    has_flag(arguments, "--host")
-        || env::var_os("SNOWFAIRY_HOST_FILE").is_some_and(|value| !value.is_empty())
-}
-
-/// 指定したフラグが引数に含まれるかを返す。
-fn has_flag(arguments: &[OsString], flag: &str) -> bool {
-    arguments
-        .iter()
-        .any(|argument| argument.as_os_str() == OsStr::new(flag))
-}
-
-fn argument_value(arguments: &[OsString], flag: &str) -> Result<Option<OsString>, String> {
-    let mut found = None;
-    let mut values = arguments.iter();
-    while let Some(argument) = values.next() {
-        if argument == flag {
-            found = Some(
-                values
-                    .next()
-                    .ok_or_else(|| format!("{flag} の値がありません"))?
-                    .clone(),
-            );
-        }
-    }
-    Ok(found)
 }
 
 /// 同梱拡張宣言の source 根。切り離し可能な拡張は `external-extensions/`、バンドル拡張は
@@ -281,18 +260,21 @@ fn hot_reload(root: &Path, arguments: &[OsString]) -> Result<i32, Box<dyn std::e
         let hosts = argument_value(arguments, "--local-host-directory")?
             .map(PathBuf::from)
             .unwrap_or_else(|| session.join("hosts"));
-        if !uses_host_file(arguments) {
+        // Desktop と同じく、Host を別の Run で起動していれば招待 URL を待ってから接続する。
+        let invite_url = wait_for_invite_url(root, arguments)?;
+        let arguments = without_option(arguments, "--invite-url");
+        let remote = uses_host_file(&arguments) || invite_url.is_some();
+        if !remote {
             prepare_extensions(root, &session, &hosts)?;
         }
-        // Desktop と同じく、Host を別の Run で起動していれば招待を待ってから接続する。
-        wait_for_host_file(root, arguments)?;
+        wait_for_host_file(root, &arguments)?;
         // dx は --args= を空白で分割するため、worktree ルートからの相対パスを使う。
         let state = relative(root, &session.join("state"))?;
         let executable = relative(root, &host)?;
         let mut app_arguments =
             format!("--state-directory {state} --local-host-executable {executable}");
         // Host に接続するときは Host 側の Workspace を開くため、ローカルの --workspace は渡さない。
-        if !uses_host_file(arguments) && !has_flag(arguments, "--workspace") {
+        if !remote && !has_flag(&arguments, "--workspace") {
             app_arguments.push_str(" --workspace .");
         }
         // Desktop と同じ既定にそろえる。利用者が後置した指定が優先される。
@@ -303,7 +285,11 @@ fn hot_reload(root: &Path, arguments: &[OsString]) -> Result<i32, Box<dyn std::e
             app_arguments.push_str(" --local-host-directory ");
             app_arguments.push_str(&relative(root, &hosts)?);
         }
-        for argument in arguments {
+        if let Some(url) = &invite_url {
+            app_arguments.push_str(" --open-invite ");
+            app_arguments.push_str(url);
+        }
+        for argument in &arguments {
             app_arguments.push(' ');
             app_arguments.push_str(&argument.to_string_lossy());
         }
@@ -367,42 +353,6 @@ fn relative(root: &Path, path: &Path) -> Result<String, Box<dyn std::error::Erro
         .strip_prefix(root)
         .map_err(|_| "path is outside the worktree")?;
     Ok(path.to_string_lossy().into_owned())
-}
-
-/// `--host` か SNOWFAIRY_HOST_FILE が指す招待・profile の出現を待つ。
-/// Host を先に起動しなくても繋げるよう、待機は launcher 側に閉じる。
-fn wait_for_host_file(
-    root: &Path,
-    arguments: &[OsString],
-) -> Result<(), Box<dyn std::error::Error>> {
-    let mut path = None;
-    let mut values = arguments.iter();
-    while let Some(argument) = values.next() {
-        if argument == "--host" {
-            path = values.next().map(PathBuf::from);
-        }
-    }
-    let path = match path.or_else(|| env::var_os("SNOWFAIRY_HOST_FILE").map(PathBuf::from)) {
-        Some(path) if !path.as_os_str().is_empty() => path,
-        _ => return Ok(()),
-    };
-    let path = if path.is_absolute() {
-        path
-    } else {
-        root.join(path)
-    };
-    if path.exists() {
-        return Ok(());
-    }
-    eprintln!("Host の接続情報を待っています: {}", path.display());
-    let deadline = Instant::now() + HOST_FILE_TIMEOUT;
-    while !path.exists() {
-        if Instant::now() >= deadline {
-            return Err(format!("Host の接続情報が現れません: {}", path.display()).into());
-        }
-        thread::sleep(HOST_FILE_POLL);
-    }
-    Ok(())
 }
 
 fn create_session(parent: &Path) -> io::Result<PathBuf> {

@@ -24,30 +24,30 @@ Windows で Desktop と Web を起動して確認する手順の正本です。�
 
 ## Host と Desktop の接続
 
-`Run Host` は待受を始めた後に、Desktop 用の招待を `target/dev-desktop/desktop.json` へ書きます。中身は待受アドレス・サーバー名・Workspace ID・公開証明書と、1時間・1回限りの token です。Host を正常終了すると自分が書いたファイルを削除します。
+`Run Host` は待受を始めた後に、Desktop 用の招待 URL を `target/dev-desktop/desktop.url` へ 1 行で書きます。中身は `snowfairy://connect?host=…&token=…&sha256=…` で、待受アドレス・公開証明書の SHA-256 指紋・1時間・1回限りの token を持ちます。起動のたびに token を作り直して上書きし、Host を正常終了すると自分が書いたファイルを削除します。
 
 ページ配信は接続情報ファイルを使いません。接続先と証明書ハッシュは Desktop が発行する invite v2 の招待リンクが持ちます（[Web](#web) を参照）。
 
-`Run Desktop` は `--host target/dev-desktop/desktop.json` で起動し、招待が無ければ最大15秒待ちます。一度ペアリングすると `<state>/hosts/` に profile が残り、同じ Host へは profile で再接続するため、2回目以降は使用済みの token を使いません。
+`Run Desktop` は `--invite-url target/dev-desktop/desktop.url` で起動し、URL が現れるまで最大15秒待ってから、読んだ URL を `--open-invite` で Desktop へ渡します。一度ペアリングすると `<state>/hosts/` に profile が残り、同じ Host へは profile で再接続するため、2回目以降は使用済みの token を使いません。
 
 `--state-directory` を指定した Host は秘密鍵と証明書を `<state>/identity` に保存して再利用するため、Host を再起動しても Desktop の profile と Web の credential は無効になりません。
 
 `Run Desktop` と `Run Desktop (Hot Reload)` は `--state-directory target/dev-desktop/state` を共有するため、profile・設定・復元状態は Run を跨いで残ります。同じ state を同時に使うと、設定とレイアウトは後から保存した側が残り、会話は保存時に競合を検出してエラーになります。
 
-Desktop の接続先は `--host`、環境変数 `SNOWFAIRY_HOST_FILE`、ローカル Host の自動起動の順に解決します。どれも無ければ従来どおり自分で Local Host を起動するため、製品の通常起動と Run で経路は分かれません。`--host` で Host に接続するときは Host 側の Workspace を開くため、`--workspace` は渡しません。
+Desktop の接続先は `--open-invite`、`--host`、環境変数 `SNOWFAIRY_HOST_FILE`、ローカル Host の自動起動の順に解決します。どれも無ければ従来どおり自分で Local Host を起動するため、製品の通常起動と Run で経路は分かれません。Host に接続するときは Host 側の Workspace を開くため、`--workspace` は渡しません。
 
 ## Desktop
 
 | 操作 | 手段 |
 | --- | --- |
 | ローカル Host を自動起動して起動 | `cargo dev` |
-| `Run Host` に繋いで起動 | `Run Desktop`、または `SNOWFAIRY_HOST_FILE` を設定して `cargo dev` |
+| `Run Host` に繋いで起動 | `Run Desktop`、または `cargo dev --invite-url target/dev-desktop/desktop.url` |
 | ファイルを開いて起動 | `cargo dev --open-file README.md` |
 | Hot Reload で起動 | `Run Desktop (Hot Reload)` または `cargo dev-hot-reload` |
 
 ```powershell
 # Run Host に繋ぎたいとき（Run Desktop と同じ動き）
-$env:SNOWFAIRY_HOST_FILE = "target/dev-desktop/desktop.json"; cargo dev
+cargo dev --invite-url target/dev-desktop/desktop.url
 ```
 
 `cargo dev` も `Run Desktop` も Desktop と Host の両方をビルドします。2段階ビルドはありません。`Run Host` だけは Desktop を起動しないため Host だけをビルドし、Desktop のビルドが壊れていても Host は起動できます。`Run Desktop (Hot Reload)` は Host を Cargo で、Desktop を修正版 `dx` でビルドします。
@@ -58,7 +58,7 @@ Run は Windows の Job Object で、その Run が起動した process をま�
 
 Hot Reload は次を守ります。
 
-- `Run Desktop (Hot Reload)` は `Run Desktop` と同じく `--host` の招待を最大15秒待ち、`target/dev-desktop/state` を共有します。違うのは Desktop を修正版 `dx` でビルドして差し替える点だけです。
+- `Run Desktop (Hot Reload)` は `Run Desktop` と同じく招待 URL を最大15秒待ち、`target/dev-desktop/state` を共有します。違うのは Desktop を修正版 `dx` でビルドして差し替える点だけです。
 - 修正版 `dx`（`target/dx-fixed0710/bin/dx.exe`）が必要です。Dioxus PR #5967 がマージされるまでの暫定です。
 - 対象は Windows x64 の Debug のみで、Release には Hot Reload の runtime を含めません。
 - 構造体のレイアウト変更、埋め込みアセットの変更、`request_layout` / `prepaint` / `paint` を自前実装した `Element` は反映されません。再起動してください。
@@ -71,12 +71,12 @@ Hot Reload は次を守ります。
 
 1. `apps/web` で `npm ci` と `npm run build` を実行します。Node.js 24、`wasm32-unknown-unknown`、`wasm-bindgen-cli` 0.2.129 が必要です。
  2. Web ページサーバーを別プロセスで起動します。`Run Web`（`snowfairy-web --listen 127.0.0.1:4747 --dist apps/web/dist`）が既定で `http://127.0.0.1:4747/` を配信します。
- 3. `cargo dev` で Desktop と Local Host を起動し、設定の「接続 → Web 接続」を開きます。ページ URL が既定の `http://localhost:4747/` と違う場合は「Web ページの URL」にその URL を入力して保存します。
- 4. 設定の「Web 接続」ページで「招待リンクをコピー」を押します。コピーされる接続 URL はページ URL に `#/connect?...` の fragment を付けたものです。
- 5. 同じ PC またはページへ到達できる端末のブラウザーで接続 URL を開きます。リンクは5分間有効で一回限りです。
+ 3. `cargo dev` で Desktop と Local Host を起動し、設定の「接続 → Web 接続」を開きます。
+ 4. 設定の「Web 接続」ページで接続先を選び「作成してコピー」を押します。コピーされるのは Host が組み立てた `snowfairy://connect?host=…&token=…&sha256=…` です。ブラウザーでは、配信ページの URL に同じ query を `#/connect?…` として付けて開きます。ページ URL は Desktop も Host も保存しません。
+ 5. 同じ PC またはページへ到達できる端末のブラウザーで、`#/connect?…` を付けた URL を開きます。リンクは5分間有効で一回限りです。
  6. 接続後は `/<host>/<workspace>` を使用し、同じブラウザーでは保存済み credential で再接続します。
 
-ページ配信は `snowfairy-web` が独立したプロセスとして行い、Host や Desktop とは寿命が分かれます。既定のページ URL は `http://localhost:4747/` です。別のポートや別端末で配信している場合は、Desktop の設定でページ URL をその URL へ変えてください。Tailscale ACL と OS ファイアウォールで到達可能な端末を制限してください。端末の失効は Desktop の Web 接続ページから行います。
+ページ配信は `snowfairy-web` が独立したプロセスとして行い、Host や Desktop とは寿命が分かれます。ページのアドレスは `snowfairy-web` の待受で決まり、Desktop は保存しません。別のポートや別端末で配信している場合は、ブラウザーでその URL に `#/connect?…` を付けて開いてください。Tailscale ACL と OS ファイアウォールで到達可能な端末を制限してください。端末の失効は Desktop の Web 接続ページから行います。
 
 Tailscale アドレスの `http://` はブラウザー上では secure context ではなく、Clipboard API や WebGPU などが利用できない場合があります。WebGPU が使えない場合は `?backend=webgl` を指定してください（例: `http://<host>/?backend=webgl#/connect?...`）。`#` より後ろに足すと接続情報が壊れるため、必ず `#` の前のクエリ部分へ追加します。通信は Tailscale の経路で保護されますが、Web サーバー自体は TLS を提供しません。localhost はブラウザー上の扱いが異なります。
 
@@ -126,7 +126,7 @@ loopback で待ち受けているときは `open` の 1 行だけです。`hostn
 
 ## Web の UI を確認する
 
-変更のたびに Web を再ビルドするときは、`Run Web` の代わりに `cargo run -p host-web -- --dev --dist apps/web/dist` で起動します（`--dev` は起動時にも `npm run build` を実行します）。Host に接続する場合は `npm run build` を実行し、`snowfairy-web` を別プロセスで起動してから、Desktop の設定でページ URL を確認して招待リンクをコピーします。
+変更のたびに Web を再ビルドするときは、`Run Web` の代わりに `cargo run -p host-web -- --dev --dist apps/web/dist` で起動します（`--dev` は起動時にも `npm run build` を実行します）。Host に接続する場合は `npm run build` を実行し、`snowfairy-web` を別プロセスで起動してから、Desktop の設定の Web 接続で招待リンクをコピーします。
 
 - 反映は再読み込みで行います。Desktop の Hot Reload のように State を保ったまま差し替えるものではありません。
 - 初回と依存 crate を変えたときは数十秒かかります。2回目以降は cargo の増分ビルドで数秒です。

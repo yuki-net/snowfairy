@@ -1,5 +1,6 @@
 use host_remote::*;
 use protocol_wire::*;
+use sha2::{Digest, Sha256};
 use std::{
     io::{BufRead, BufReader, Write},
     process::{Child, Command, Stdio},
@@ -298,12 +299,12 @@ fn independent_host_keeps_running_after_client_disconnect_and_rejects_certificat
 }
 
 #[test]
-fn host_invitation_matches_the_running_host() {
+fn host_invite_url_matches_the_running_host() {
     let directory = tempfile::tempdir().unwrap();
     let certificate = directory.path().join("host.der");
-    let invitation = directory.path().join("dev").join("desktop.json");
+    let invite_url = directory.path().join("dev").join("desktop.url");
 
-    // 指定しない起動では招待を作らない。
+    // 指定しない起動では招待 URL を書かない。
     let mut command = Command::new(env!("CARGO_BIN_EXE_snowfairy-host"));
     command
         .arg("--workspace")
@@ -327,7 +328,7 @@ fn host_invitation_matches_the_running_host() {
     output.read_line(&mut line).unwrap();
     line.clear();
     output.read_line(&mut line).unwrap();
-    assert!(!invitation.exists());
+    assert!(!invite_url.exists());
     writeln!(input, "quit").unwrap();
     input.flush().unwrap();
     wait_for_exit(&mut process.0);
@@ -341,8 +342,8 @@ fn host_invitation_matches_the_running_host() {
         .arg("--replace-certificate")
         .arg("--listen")
         .arg("127.0.0.1:0")
-        .arg("--invitation")
-        .arg(&invitation)
+        .arg("--invite-url")
+        .arg(&invite_url)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
@@ -362,28 +363,25 @@ fn host_invitation_matches_the_running_host() {
         .unwrap()
         .parse::<std::net::SocketAddr>()
         .unwrap();
-    let workspace = startup
-        .split_whitespace()
-        .find_map(|value| value.strip_prefix("workspace="))
-        .unwrap()
-        .to_owned();
     let mut commands = String::new();
     output.read_line(&mut commands).unwrap();
     let deadline = Instant::now() + Duration::from_secs(5);
-    while !invitation.is_file() {
-        assert!(Instant::now() < deadline, "招待が書かれません");
+    while !invite_url.is_file() {
+        assert!(Instant::now() < deadline, "招待 URL が書かれません");
         std::thread::sleep(Duration::from_millis(20));
     }
-    let (certificate_der, token) = read_host_invitation(&invitation, address, &workspace);
-    assert_eq!(certificate_der, std::fs::read(&certificate).unwrap());
-    assert_eq!(token.len(), 32);
+    let (fingerprint, token) = read_invite_url(&invite_url, address);
+    let mut digest = Sha256::new();
+    digest.update(std::fs::read(&certificate).unwrap());
+    assert_eq!(fingerprint, format!("{:x}", digest.finalize()));
+    assert_eq!(token.len(), 64);
 
     writeln!(input, "quit").unwrap();
     input.flush().unwrap();
     wait_for_exit(&mut process.0);
-    assert!(!invitation.exists(), "正常終了で招待を消す");
+    assert!(!invite_url.exists(), "正常終了で招待 URL を消す");
 
-    // 再起動すると前回のtokenを置き換える。
+    // 再起動すると前回の token を置き換える。
     let mut command = Command::new(env!("CARGO_BIN_EXE_snowfairy-host"));
     command
         .arg("--workspace")
@@ -393,8 +391,8 @@ fn host_invitation_matches_the_running_host() {
         .arg("--replace-certificate")
         .arg("--listen")
         .arg("127.0.0.1:0")
-        .arg("--invitation")
-        .arg(&invitation)
+        .arg("--invite-url")
+        .arg(&invite_url)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
@@ -415,36 +413,25 @@ fn host_invitation_matches_the_running_host() {
         .parse::<std::net::SocketAddr>()
         .unwrap();
     let deadline = Instant::now() + Duration::from_secs(5);
-    while !invitation.is_file() {
-        assert!(Instant::now() < deadline, "招待が書き直されません");
+    while !invite_url.is_file() {
+        assert!(Instant::now() < deadline, "招待 URL が書き直されません");
         std::thread::sleep(Duration::from_millis(20));
     }
-    let (_, replaced) = read_host_invitation(&invitation, address, &workspace);
+    let (_, replaced) = read_invite_url(&invite_url, address);
     assert_ne!(token, replaced);
     writeln!(input, "quit").unwrap();
     input.flush().unwrap();
     wait_for_exit(&mut process.0);
-    assert!(!invitation.exists());
+    assert!(!invite_url.exists());
 }
 
-/// 招待が指す接続先と、証明書・tokenの実体を返す。
-fn read_host_invitation(
-    path: &std::path::Path,
-    address: std::net::SocketAddr,
-    workspace: &str,
-) -> (Vec<u8>, Vec<u8>) {
-    let value: serde_json::Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
-    assert_eq!(value["version"], 1);
-    assert_eq!(value["address"], address.to_string());
-    assert_eq!(value["server_name"], "snowfairy-host");
-    assert_eq!(value["workspace_id"], workspace);
-    let bytes = |field: &str| -> Vec<u8> {
-        value[field]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|byte| u8::try_from(byte.as_u64().unwrap()).unwrap())
-            .collect()
-    };
-    (bytes("certificate"), bytes("token"))
+/// 招待 URL が指す接続先と、証明書の指紋・token を返す。
+fn read_invite_url(path: &std::path::Path, address: std::net::SocketAddr) -> (String, String) {
+    let body = std::fs::read_to_string(path).unwrap();
+    let link = body.trim_end_matches(['\r', '\n']);
+    assert!(!link.contains(['\r', '\n']), "招待 URL は 1 行で書く");
+    let invite = InviteFragment::parse(link).unwrap();
+    assert_eq!(invite.host(), address.to_string());
+    assert_eq!(invite.token().len(), INVITE_TOKEN_HEX_LEN);
+    (invite.sha256().to_owned(), invite.token().to_owned())
 }

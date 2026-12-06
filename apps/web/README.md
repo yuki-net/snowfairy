@@ -88,7 +88,7 @@ cd apps/web
 npm ci
 ```
 
-`npm run build` で `apps/web/dist` を作成してから、`snowfairy-web` を別プロセスで起動してページを配信します（`Run Web`）。Desktop の Web 接続設定ではページ URL を確認・編集し、招待リンクをコピーします。Host に接続しないデモの確認は `Run Web` に `?demo=1` を付けて開きます。起動手順は [開発時の起動](../../docs/dev.md) を参照してください。
+`npm run build` で `apps/web/dist` を作成してから、`snowfairy-web` を別プロセスで起動してページを配信します（`Run Web`）。Desktop の Web 接続設定では接続先を選んで招待リンクをコピーします。ページ URL は Desktop の設定値として保存しません。Host に接続しないデモの確認は `Run Web` に `?demo=1` を付けて開きます。起動手順は [開発時の起動](../../docs/dev.md) を参照してください。
 
 `npm run build` は Wasm を生成し、`dist` に HTML・JS・CSS・Wasm を揃えます。Node.js 24（`tsc` 用）と `wasm-bindgen-cli` 0.2.129 が必要です。型チェックだけを行う場合は `npm run typecheck` を使います。
 
@@ -98,7 +98,7 @@ WebGPU が使えない環境では `?backend=webgl` を付けてください。
 
 ## Tailscaleで開く
 
-`snowfairy-web --host` で `0.0.0.0:4747` に待ち受け、Tailscale のアドレス（例: `http://100.64.1.23:4747/`）をページ URL として Desktop の設定に保存します。コピーした招待リンクを別端末で開きます。Tailscale ACL で到達できる端末を制限してください。
+`snowfairy-web --host` で `0.0.0.0:4747` に待ち受け、ブラウザーで Tailscale のアドレス（例: `http://100.64.1.23:4747/`）のページを開き、コピーした招待リンクの query を `#/connect` の fragment として貼り付けます。ページ URL は Desktop の設定にも発行する URL にも持ちません。Tailscale ACL で到達できる端末を制限してください。
 
 ## 結合検証
 
