@@ -87,7 +87,7 @@ Tailscale アドレスの `http://` はブラウザー上では secure context �
 
 `?demo=1` を付けると Host なしのサンプル Workspace で UI だけを確認できます。
 
-Desktop からは設定ナビ末尾の「Web 接続」（`host.web`）で接続先の候補（`host.addresses.list` が返す推奨順）から 1 つ選び、「作成してコピー」で `snowfairy://connect?host=<host:port>&token=<token>&sha256=<指紋>` を取得します。Desktop アプリは URL スキームとして受け取ります。OS へスキームを登録していない環境では、リンクをコピーして「Host に接続…」を実行するとクリップボードの招待リンクで接続します（リンクが無ければ従来どおり接続先を選ぶ）。Web クライアントの入力欄も同じリンクを受け取り、`#/connect` の fragment として接続します。発行する URL にページ URL は含めず、Host もページ URL を知りません。接続先の解決は受け取り側が行うため、Host URL の入力は不要です。
+Desktop からは設定ナビ末尾の「Web 接続」（`host.web`）で接続先の候補（`host.addresses.list` が返す推奨順）から 1 つ選び、「作成してコピー」で `snowfairy://connect?host=<host:port>&token=<token>&sha256=<指紋>` を取得します。Desktop アプリは URL スキームとして受け取ります。起動時に `snowfairy://` を OS へ登録する（Windows は HKCU のレジストリ、Linux は `~/.local/share/applications` の `.desktop` と `xdg-mime`、macOS はアプリバンドルの `Info.plist`）ので、2 回目以降はリンクのクリックで開きます。OS へスキームを登録していない環境では、リンクをコピーして「Host に接続…」を実行するとクリップボードの招待リンクで接続します（リンクが無ければ従来どおり接続先を選ぶ）。Web クライアントの入力欄も同じリンクを受け取り、`#/connect` の fragment として接続します。発行する URL にページ URL は含めず、Host もページ URL を知りません。接続先の解決は受け取り側が行うため、Host URL の入力は不要です。
 
 ### 通信の経路
 
