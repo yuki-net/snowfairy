@@ -1,7 +1,8 @@
 use super::*;
 use crate::settings::definition::{
     FeaturePage, PAGE_FEATURE_TERMINAL, PAGE_VIEW_TERMINAL_GRID, PageAction, PageAvailability,
-    PageProvider, SettingNode, SettingNodeKind, SettingPage, SettingPageContent,
+    PageProvider, SettingDefinition, SettingKey, SettingNode, SettingNodeKind, SettingPage,
+    SettingPageContent,
 };
 use crate::settings::definition::{
     OptionSource, SettingControl, TERMINAL_CARET_SHAPE, TERMINAL_DEFAULT_PROFILE,
@@ -83,6 +84,32 @@ fn nav_path_ids(page: &str) -> Vec<&'static str> {
         .collect()
 }
 
+/// 表示形式が受け取る値を決める。数値の入力欄は整数を受け取る。
+#[test]
+fn control_kind_decides_which_values_are_accepted() {
+    let toggle = SettingDefinition {
+        key: SettingKey::new("test.toggle"),
+        page: "test.page",
+        label: "test.toggle",
+        description: None,
+        control: SettingControl::Toggle,
+        value_kind: ValueKind::Flag,
+        scopes: USER,
+        default: None,
+    };
+    assert!(toggle.accepts(&SettingValue::flag(true)));
+    assert!(!toggle.accepts(&SettingValue::text("yes")));
+
+    let input = SettingDefinition {
+        key: SettingKey::new("test.input"),
+        control: SettingControl::Input,
+        value_kind: ValueKind::Integer,
+        ..toggle.clone()
+    };
+    assert!(input.accepts(&SettingValue::integer(14)));
+    assert!(!input.accepts(&SettingValue::text(" ")));
+}
+
 #[test]
 fn terminal_options_match_saved_value_types() {
     for (key, kind) in [
@@ -144,7 +171,7 @@ fn update_settings_are_user_only_choices_with_defaults() {
         .definition(UPDATE_SOURCE_LOCATION)
         .expect("location の定義がある");
     assert!(location.default.is_none());
-    assert_eq!(location.control, SettingControl::Text);
+    assert_eq!(location.control, SettingControl::Input);
     assert_eq!(location.page, "update.channel");
 }
 

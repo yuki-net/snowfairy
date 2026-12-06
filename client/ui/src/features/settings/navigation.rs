@@ -3,7 +3,7 @@ use crate::components::{
     Icon, IconName, ScrollAxis, scroll_items_viewport, scroll_viewport, selectable_row,
 };
 use client_ui_kit::{theme, tokens};
-use gpui::{Animation, AnimationExt, AnyElement, Context, div, px};
+use gpui::{Animation, AnimationExt, AnyElement, Context, canvas, div, px};
 use protocol_types::settings::{
     OptionSource, SettingControl, SettingDefinition, SettingNode, SettingNodeKind, SettingPage,
 };
@@ -31,6 +31,8 @@ fn first_visible_page(node: &SettingNode, visible: &[&'static str]) -> Option<&'
 impl SettingsFeature {
     /// ナビの幅。行の枠と文字が収まる最小限に抑え、右ペインへ幅を回す。
     const NAV_WIDTH: f32 = 165.0;
+    /// これより狭いタブでは、左のナビを畳んでトグルで開かせる。
+    const NAV_BREAKPOINT: gpui::Pixels = px(560.0);
     /// 行の枠幅。シェブロン枠とアイコン枠を同じ幅にして、アイコンが無い行でも列を揃える。
     const NAV_SLOT: f32 = 16.0;
     /// 1段ぶんのインデント。枠幅と枠間の余白の合計にそろえる。
@@ -242,15 +244,76 @@ impl SettingsFeature {
             cx,
         );
 
+        let width = self.content_width.get();
+        // 幅が測れるまでは広い側として組む。
+        let narrow = width > px(0.0) && width < Self::NAV_BREAKPOINT;
+        let show_nav = !narrow || self.nav_open;
+        let mut header = div()
+            .w_full()
+            .max_w(px(920.0))
+            .flex()
+            .items_center()
+            .gap_2();
+        if narrow {
+            header = header.child(
+                div()
+                    .id("settings-nav-toggle")
+                    .debug_selector(|| "settings-nav-toggle".into())
+                    .size(px(28.0))
+                    .flex_shrink_0()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .rounded(tokens::radius::CONTROL)
+                    .cursor_pointer()
+                    .text_color(theme::colors(cx).text_secondary)
+                    .hover(|style| style.bg(theme::colors(cx).button_background_hover))
+                    .child(Icon::new(IconName::PanelLeft).size(px(16.0)))
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.nav_open = !this.nav_open;
+                        cx.notify();
+                    })),
+            );
+        }
+        let nav_column =
+            div()
+                .w(px(Self::NAV_WIDTH))
+                .flex_shrink_0()
+                .h_full()
+                .child(scroll_viewport(
+                    "settings-nav-scroll",
+                    ScrollAxis::Vertical,
+                    &self.nav_scroll,
+                    nav,
+                    cx,
+                ));
         div()
+            .relative()
             .size_full()
+            .min_w(px(0.0))
             .min_h(px(0.0))
             .flex()
             .flex_col()
             .items_center()
             .pt_8()
-            .px_4()
+            .when(narrow, |root| root.px_2())
+            .when(!narrow, |root| root.px_4())
             .gap_4()
+            .child(
+                // 実際の幅を覚えて、狭いタブでナビを畳む判断に使う。
+                canvas(
+                    {
+                        let slot = self.content_width.clone();
+                        move |bounds, _, _| slot.set(bounds.size.width)
+                    },
+                    |_, _, _, _| {},
+                )
+                .absolute()
+                .left_0()
+                .top_0()
+                .size_full(),
+            )
+            .child(header)
             .child(
                 div()
                     .id("settings-search")
@@ -262,20 +325,14 @@ impl SettingsFeature {
             .child(
                 div()
                     .w_full()
+                    .min_w(px(0.0))
                     .max_w(px(920.0))
                     .flex_1()
                     .min_h(px(0.0))
                     .flex()
-                    .gap_6()
-                    .child(div().w(px(Self::NAV_WIDTH)).flex_shrink_0().h_full().child(
-                        scroll_viewport(
-                            "settings-nav-scroll",
-                            ScrollAxis::Vertical,
-                            &self.nav_scroll,
-                            nav,
-                            cx,
-                        ),
-                    ))
+                    .when(narrow, |row| row.gap_4())
+                    .when(!narrow, |row| row.gap_6())
+                    .when(show_nav, |row| row.child(nav_column))
                     .child(div().flex_1().min_w(px(0.0)).h_full().child(content)),
             )
     }

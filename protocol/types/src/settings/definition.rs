@@ -44,11 +44,15 @@ pub enum OptionSource {
     Provided,
 }
 
+/// 項目の表示形式。候補の数ではなく、この宣言でコントロールが決まる。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SettingControl {
+    /// 候補から選ぶ。開いたパネルで選ばせる。
     Choice(OptionSource),
-    /// 単一行のテキスト入力。候補を持たない値（path や URL）に使う。
-    Text,
+    /// 真偽を切り替えるチェックボックス。
+    Toggle,
+    /// 値を直接入力する欄。数値は数値として保存する。
+    Input,
 }
 
 /// 1つの設定項目の定義。
@@ -79,7 +83,12 @@ impl SettingDefinition {
                 options.iter().any(|option| &option.value == value)
             }
             SettingControl::Choice(_) => true,
-            SettingControl::Text => value.as_text().is_some_and(|text| !text.trim().is_empty()),
+            SettingControl::Toggle => matches!(value, SettingValue::Flag(_)),
+            SettingControl::Input => match value {
+                SettingValue::Text(text) => !text.trim().is_empty(),
+                SettingValue::Integer(_) => true,
+                SettingValue::Flag(_) => false,
+            },
         }
     }
 

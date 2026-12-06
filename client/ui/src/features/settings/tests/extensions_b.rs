@@ -293,11 +293,14 @@ fn two_option_choice_switches_in_place_and_saves_a_value(cx: &mut gpui::TestAppC
         window.draw(cx).clear();
     });
     assert!(visual.debug_bounds("settings-search").is_some());
-    // 候補が2つだけの項目はパネルを持たず、2分割をそのまま押せる。
-    assert!(
-        visual.debug_bounds("settings-choice-ui.theme").is_none(),
-        "2択の項目は開閉する枠を持たない"
-    );
+    let choice = visual
+        .debug_bounds("settings-choice-ui.theme")
+        .expect("theme choice");
+    visual.simulate_click(choice.center(), gpui::Modifiers::none());
+    visual.update(|window, cx| {
+        window.refresh();
+        window.draw(cx).clear();
+    });
     let option = visual.debug_bounds("ui.theme-1").expect("second theme");
     visual.simulate_click(option.center(), gpui::Modifiers::none());
     feature.read_with(visual, |feature, _| assert!(feature.open_choice.is_none()));

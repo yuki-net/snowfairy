@@ -20,7 +20,16 @@ impl SettingsFeature {
         if self.editing.as_ref().is_some_and(|edit| edit.key == key) {
             return;
         }
-        let current = self.values.text(key).unwrap_or_default().to_owned();
+        // 未保存でも画面に出ている実効値をそのまま編集の出発点にする。
+        let current = protocol_types::settings::catalog()
+            .definition(key)
+            .and_then(|definition| self.effective_value(definition, cx))
+            .map(|value| match value {
+                SettingValue::Text(text) => text,
+                SettingValue::Integer(number) => number.to_string(),
+                SettingValue::Flag(flag) => flag.to_string(),
+            })
+            .unwrap_or_default();
         let placeholder = self.t("settings.value.placeholder");
         let input = cx.new(|cx| crate::components::SearchInput::plain(&placeholder, cx));
         input.update(cx, |input, cx| input.set_text(current.clone(), cx));
@@ -93,9 +102,8 @@ impl SettingsFeature {
 
     /// 1項目は定義データだけで決まる。値の保存キーも定義から取る。
     ///
+    /// コントロールは定義の [`SettingControl`] が決める。候補の数では変えない。
     /// 説明は常時出さず、見出しの印を押したときだけ浮かせる。
-    /// コントロールは値の形で決める。真偽はチェック、数値と文字列は入力欄、
-    /// 候補が2つだけなら開かずに切り替えられる2分割、それ以外はパネル。
     pub(super) fn render_field(
         &self,
         definition: &SettingDefinition,
@@ -103,6 +111,9 @@ impl SettingsFeature {
     ) -> gpui::Div {
         let key = definition.key;
         let current = self.effective_value(definition, cx);
+        if definition.control == SettingControl::Toggle {
+            return self.render_toggle_row(definition, key, current.as_ref(), cx);
+        }
         let mut label = div()
             .w(px(150.0))
             .flex_shrink_0()
@@ -115,28 +126,17 @@ impl SettingsFeature {
         if let Some(description) = definition.description {
             label = label.child(self.render_description_hint(key.as_str(), description, cx));
         }
-        let control = match definition.value_kind {
-            ValueKind::Flag => self
-                .render_flag(key, current.as_ref(), cx)
-                .into_any_element(),
-            ValueKind::Integer => self
+        let control = match &definition.control {
+            SettingControl::Choice(_) => {
+                let options = self.options(definition, cx);
+                self.render_choice(key, options, current.as_ref(), cx)
+                    .into_any_element()
+            }
+            SettingControl::Input => self
                 .render_value_field(key, current.as_ref(), cx)
                 .into_any_element(),
-            ValueKind::Text => match &definition.control {
-                SettingControl::Choice(_) => {
-                    let options = self.options(definition, cx);
-                    if options.len() == 2 {
-                        self.render_segments(key, options, current.as_ref(), cx)
-                            .into_any_element()
-                    } else {
-                        self.render_choice(key, options, current.as_ref(), cx)
-                            .into_any_element()
-                    }
-                }
-                SettingControl::Text => self
-                    .render_value_field(key, current.as_ref(), cx)
-                    .into_any_element(),
-            },
+            // チェックボックスは行ごと別に組む。
+            SettingControl::Toggle => div().into_any_element(),
         };
         div()
             .w_full()
@@ -147,108 +147,67 @@ impl SettingsFeature {
             .child(div().flex_1().min_w(px(0.0)).child(control))
     }
 
-    /// 真偽値はチェックボックス1つで出す。
-    fn render_flag(
+    /// チェックボックスは、枠の左に置かず見出しと横並びにする。
+    fn render_toggle_row(
         &self,
+        definition: &SettingDefinition,
         key: SettingKey,
         current: Option<&SettingValue>,
         cx: &mut Context<Self>,
-    ) -> impl IntoElement {
+    ) -> gpui::Div {
         let colors = theme::colors(cx);
         let checked = matches!(current, Some(SettingValue::Flag(true)));
+        let mut label = div()
+            .flex()
+            .items_center()
+            .gap_1()
+            .text_size(tokens::typography::FONT_SM)
+            .text_color(colors.text_primary)
+            .child(self.t(definition.label));
+        if let Some(description) = definition.description {
+            label = label.child(self.render_description_hint(key.as_str(), description, cx));
+        }
         let box_color = if checked {
             colors.text_accent
         } else {
             colors.border_default
         };
         div()
-            .id(gpui::SharedString::from(format!(
-                "settings-flag-{}",
-                key.as_str()
-            )))
-            .debug_selector({
-                let key = key.as_str();
-                move || format!("settings-flag-{key}")
-            })
-            .size(px(16.0))
-            .flex_shrink_0()
-            .rounded(px(4.0))
-            .border_1()
-            .border_color(box_color)
-            .when(checked, |box_| box_.bg(colors.text_accent))
+            .w_full()
             .flex()
             .items_center()
-            .justify_center()
-            .cursor_pointer()
-            .when(checked, |box_| {
-                box_.child(Icon::new(IconName::Check).size(px(11.0)))
-            })
-            .on_click(cx.listener(move |this, _, _, cx| {
-                this.choose(key, SettingValue::flag(!checked), cx);
-            }))
-    }
-
-    /// 候補が2つだけの項目は、開かずに切り替えられる2分割で出す。
-    fn render_segments(
-        &self,
-        key: SettingKey,
-        options: Vec<(SettingValue, String)>,
-        current: Option<&SettingValue>,
-        cx: &mut Context<Self>,
-    ) -> impl IntoElement {
-        let colors = theme::colors(cx);
-        let segments = options
-            .into_iter()
-            .enumerate()
-            .map(|(index, (value, label))| {
-                let selected = current == Some(&value);
+            .gap_2()
+            .child(
                 div()
                     .id(gpui::SharedString::from(format!(
-                        "{}-{index}",
+                        "settings-toggle-{}",
                         key.as_str()
                     )))
                     .debug_selector({
                         let key = key.as_str();
-                        move || format!("{key}-{index}")
+                        move || format!("settings-toggle-{key}")
                     })
-                    .flex_1()
-                    .min_w(px(0.0))
-                    .flex()
-                    .justify_center()
-                    .px_3()
-                    .py_1()
+                    .size(px(16.0))
+                    .flex_shrink_0()
                     .rounded(px(4.0))
-                    .when(selected, |segment| {
-                        segment.bg(colors.button_background_selected)
-                    })
-                    .hover(move |style| style.bg(colors.button_background_hover))
+                    .border_1()
+                    .border_color(box_color)
+                    .when(checked, |box_| box_.bg(colors.text_accent))
+                    .flex()
+                    .items_center()
+                    .justify_center()
                     .cursor_pointer()
-                    .text_size(tokens::typography::FONT_SM)
-                    .text_color(if selected {
-                        colors.text_primary
-                    } else {
-                        colors.text_secondary
+                    .when(checked, |box_| {
+                        box_.child(Icon::new(IconName::Check).size(px(11.0)))
                     })
-                    .child(label)
                     .on_click(cx.listener(move |this, _, _, cx| {
-                        this.open_choice = None;
-                        this.open_hint = None;
-                        this.choose(key, value.clone(), cx);
-                    }))
-            })
-            .collect::<Vec<_>>();
-        div()
-            .w_full()
-            .flex()
-            .items_center()
-            .gap_1()
-            .p_1()
-            .rounded(tokens::radius::CONTROL)
-            .bg(colors.floating_background)
-            .children(segments)
+                        this.choose(key, SettingValue::flag(!checked), cx);
+                    })),
+            )
+            .child(label)
     }
 
-    /// 数値と文字列は、行の中へ直接置いた入力欄で編集する。
+    /// 値を直接入力する欄。編集中だけ枠をテーマ色にする。
     fn render_value_field(
         &self,
         key: SettingKey,
@@ -257,14 +216,17 @@ impl SettingsFeature {
     ) -> impl IntoElement {
         let colors = theme::colors(cx);
         let editing = self.editing.as_ref().filter(|edit| edit.key == key);
-        let shown = current
-            .and_then(|value| match value {
-                SettingValue::Text(text) => Some(text.clone()),
-                SettingValue::Integer(number) => Some(number.to_string()),
-                SettingValue::Flag(flag) => Some(flag.to_string()),
-            })
-            .filter(|value| !value.is_empty())
-            .unwrap_or_else(|| self.t("settings.value.unset"));
+        let shown = match current {
+            Some(SettingValue::Text(text)) if !text.is_empty() => text.clone(),
+            Some(SettingValue::Integer(number)) => number.to_string(),
+            Some(SettingValue::Flag(flag)) => flag.to_string(),
+            _ => self.t("settings.value.unset"),
+        };
+        let border = if editing.is_some() {
+            colors.text_accent
+        } else {
+            colors.border_default
+        };
         let mut field = div()
             .id(gpui::SharedString::from(format!(
                 "settings-value-{}",
@@ -278,6 +240,8 @@ impl SettingsFeature {
             .min_w(px(0.0))
             .px_3()
             .rounded(tokens::radius::CONTROL)
+            .border_1()
+            .border_color(border)
             .bg(colors.floating_background)
             .text_size(tokens::typography::FONT_SM)
             .text_color(colors.text_primary)
@@ -332,6 +296,11 @@ impl SettingsFeature {
         let open = self.open_choice == Some(key);
         let keyboard_options = options.clone();
         let keyboard_current = current.cloned();
+        let border = if open {
+            colors.text_accent
+        } else {
+            colors.border_default
+        };
         let trigger = div()
             .id(gpui::SharedString::from(format!(
                 "settings-choice-{}",
@@ -341,11 +310,12 @@ impl SettingsFeature {
                 let key = key.as_str();
                 move || format!("settings-choice-{key}")
             })
-            .relative()
             .w_full()
             .px_3()
             .py_2()
             .rounded(tokens::radius::CONTROL)
+            .border_1()
+            .border_color(border)
             .bg(colors.floating_background)
             .hover(move |style| style.bg(colors.button_background_hover))
             .cursor_pointer()
@@ -356,20 +326,6 @@ impl SettingsFeature {
             .gap_2()
             .text_size(tokens::typography::FONT_SM)
             .text_color(colors.text_primary)
-            // 枠の実測幅を覚えて、候補パネルの幅を枠に合わせる。
-            .child(
-                canvas(
-                    {
-                        let slot = self.choice_width.clone();
-                        move |bounds, _, _| slot.set(bounds.size.width)
-                    },
-                    |_, _, _, _| {},
-                )
-                .absolute()
-                .left_0()
-                .top_0()
-                .size_full(),
-            )
             .child(div().min_w(px(0.0)).truncate().child(selected))
             .child(
                 Icon::new(if open {
@@ -407,7 +363,26 @@ impl SettingsFeature {
                     _ => {}
                 }
             }));
-        Popup::new(trigger, PopupPlacement::BelowStart, PopupScope::default())
+        // 枠の外側で幅を測り、候補パネルの幅を枠に合わせる。
+        let anchor = div()
+            .relative()
+            .w_full()
+            .min_w(px(0.0))
+            .child(
+                canvas(
+                    {
+                        let slot = self.choice_width.clone();
+                        move |bounds, _, _| slot.set(bounds.size.width)
+                    },
+                    |_, _, _, _| {},
+                )
+                .absolute()
+                .left_0()
+                .top_0()
+                .size_full(),
+            )
+            .child(trigger);
+        Popup::new(anchor, PopupPlacement::BelowStart, PopupScope::default())
             .on_dismiss(cx.listener(move |this, _: &(), _, cx| {
                 if this.open_choice == Some(key) {
                     this.open_choice = None;
