@@ -2,7 +2,6 @@ use crate::{BackendClient, local::Record};
 use host_platform::protect;
 use host_remote::{ClientConnectionError, QuicConnectionConfig};
 use protocol_wire::*;
-use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
     fs,
@@ -10,29 +9,8 @@ use std::{
     net::{SocketAddr, ToSocketAddrs},
     path::{Path, PathBuf},
 };
-use zeroize::{Zeroize, Zeroizing};
+use zeroize::Zeroizing;
 type Error = Box<dyn std::error::Error + Send + Sync>;
-
-/// 利用者が明示して配布する一回限りの招待。Debugや資格情報の引数渡しは行わない。
-#[derive(Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct HostInvitation {
-    pub version: u32,
-    pub address: SocketAddr,
-    pub server_name: String,
-    pub certificate: Vec<u8>,
-    pub workspace_id: String,
-    pub name: String,
-    /// 表示用の Host 名。旧形式の招待には無い。
-    #[serde(default)]
-    pub host_name: String,
-    pub token: Vec<u8>,
-}
-impl Drop for HostInvitation {
-    fn drop(&mut self) {
-        self.token.zeroize();
-    }
-}
 
 /// Desktop の接続画面へ出す Host の表示情報。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -48,42 +26,6 @@ pub fn host_profile_info(path: &Path) -> Result<HostProfileInfo, Error> {
         name: record.label.clone(),
         host_id: record.host_id.clone(),
     })
-}
-
-pub fn write_invitation(path: &Path, invitation: &HostInvitation) -> Result<(), Error> {
-    let mut options = fs::OpenOptions::new();
-    options.write(true).create_new(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.mode(0o600).custom_flags(libc::O_NOFOLLOW);
-    }
-    let mut file = options.open(path)?;
-    serde_json::to_writer(&mut file, invitation)?;
-    file.flush()?;
-    file.sync_all()?;
-    Ok(())
-}
-
-/// 同じパスへ書き直す招待。起動ごとに作り直す1回限りのtokenを置き換える。
-pub fn write_invitation_replacing(path: &Path, invitation: &HostInvitation) -> Result<(), Error> {
-    let directory = path
-        .parent()
-        .filter(|parent| !parent.as_os_str().is_empty())
-        .map_or_else(|| PathBuf::from("."), Path::to_path_buf);
-    fs::create_dir_all(&directory)?;
-    let mut file = tempfile::NamedTempFile::new_in(&directory)?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        file.as_file()
-            .set_permissions(fs::Permissions::from_mode(0o600))?;
-    }
-    serde_json::to_writer(file.as_file_mut(), invitation)?;
-    file.as_file_mut().flush()?;
-    file.as_file().sync_all()?;
-    file.persist(path)?;
-    Ok(())
 }
 
 /// 保護済みprofileを読む。パス名を鍵にしているため、別名へ複製すると読めない。
@@ -107,124 +49,27 @@ fn read_profile(path: &Path) -> Result<Record, Error> {
     Ok(record)
 }
 
-/// 招待からの初回接続、または保護済みprofileからの再接続を行う。
-/// 戻り値は接続port、Client内の仮想root、次回起動で使うprofileの保存先。
+/// 保存済みprofileから再接続する。
+/// 戻り値は接続済みのClient、Client内の仮想root、次回起動で使うprofileの保存先。
+///
+/// パス名を鍵にした保護済みprofileだけを受け付ける。初回のペアリングは招待リンクだけで行う。
 pub fn open_host_file(
     path: &Path,
     directory: &Path,
 ) -> Result<(BackendClient, PathBuf, PathBuf), Error> {
+    if path.extension().is_none_or(|extension| extension != "host") {
+        return Err("Host接続profileではありません".into());
+    }
     fs::create_dir_all(directory)?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
         fs::set_permissions(directory, fs::Permissions::from_mode(0o700))?;
     }
-    let mut bytes = Zeroizing::new(Vec::new());
-    fs::File::open(path)?
-        .take(128 * 1024 + 1)
-        .read_to_end(&mut bytes)?;
-    if bytes.len() > 128 * 1024 {
-        return Err("Host情報の上限を超えています".into());
-    }
-    let (record, profile) = if path
-        .extension()
-        .is_some_and(|extension| extension == "host")
-    {
-        (read_profile(path)?, path.to_owned())
-    } else {
-        let invitation = parse_invitation(&bytes)?;
-        let key = profile_key(
-            invitation.address,
-            &invitation.server_name,
-            &invitation.workspace_id,
-            &invitation.certificate,
-        )?;
-        let existing = directory.join(format!("{key}.host"));
-        // tokenは1回限り。同じHostへ接続済みなら保存済みprofileを再利用する。
-        if existing.is_file() {
-            // 保存済みprofileで繋げない場合は、新しい招待でのペアリングへ進む。
-            let reused = read_profile(&existing).and_then(|record| {
-                let root = remote_root(directory, &record)?;
-                let config = record.config()?;
-                verify_saved_credential(&config)?;
-                let backend = BackendClient::remote(root.clone(), config)?;
-                Ok((backend, root))
-            });
-            match reused {
-                Ok((backend, root)) => {
-                    eprintln!(
-                        "保存済みのHost接続profileを使います: {}",
-                        existing.display()
-                    );
-                    return Ok((backend, root, existing));
-                }
-                Err(error) => eprintln!("保存済みのHost接続profileを使えません: {error}"),
-            }
-        }
-        let mut random = [0u8; 16];
-        getrandom::fill(&mut random)?;
-        let client = format!(
-            "desktop-{}",
-            random
-                .iter()
-                .map(|byte| format!("{byte:02x}"))
-                .collect::<String>()
-        );
-        let hello = HelloRequest {
-            protocol: ProtocolRange::exact(CURRENT_PROTOCOL),
-            client_id: ClientId::try_new(&client)?,
-            client_name: protocol_types::app_identity::DESKTOP
-                .hello_client_name()
-                .to_owned(),
-            client_kind: ClientKind::Desktop,
-            requested_capabilities: crate::supported_capabilities(),
-        };
-        let mut token = Zeroizing::new([0; 32]);
-        token.copy_from_slice(&invitation.token);
-        let runtime = tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()?;
-        let config = runtime.block_on(QuicConnectionConfig::pair(
-            invitation.address,
-            invitation.server_name.clone(),
-            invitation.certificate.clone().into(),
-            hello,
-            workspace_request(&invitation.workspace_id)?,
-            &token,
-        ))?;
-        let key = profile_key(
-            invitation.address,
-            &invitation.server_name,
-            &invitation.workspace_id,
-            &invitation.certificate,
-        )?;
-        let credential = &config.credential;
-        let record = Record {
-            version: 1,
-            key,
-            pid: 0,
-            started_at: None,
-            managed_lease: false,
-            address: config.address,
-            server_name: config.server_name.clone(),
-            label: invitation.name.clone(),
-            host_id: config.host_id.clone(),
-            certificate: config.certificate.to_vec(),
-            workspace: config
-                .workspace_id
-                .as_ref()
-                .map(|workspace| workspace.as_str().to_owned())
-                .unwrap_or_default(),
-            client,
-            credential: Some(credential.id().as_str().to_owned()),
-            secret: Some(credential.secret_bytes().to_vec()),
-        };
-        let profile = write_profile(directory, &record)?;
-        (record, profile)
-    };
+    let record = read_profile(path)?;
     let root = remote_root(directory, &record)?;
     let backend = BackendClient::remote(root.clone(), record.config()?)?;
-    Ok((backend, root, profile))
+    Ok((backend, root, path.to_owned()))
 }
 
 /// 保存済み credential が Host に拒否された場合だけ失敗させる。
@@ -241,39 +86,6 @@ fn verify_saved_credential(config: &QuicConnectionConfig) -> Result<(), Error> {
             Err(format!("保存済みcredentialが拒否されました: {reason}").into())
         }
         Err(_) => Ok(()),
-    }
-}
-
-/// 招待ファイルを読み込み、検証する。
-pub fn read_invitation(path: &Path) -> Result<HostInvitation, Error> {
-    let mut bytes = Zeroizing::new(Vec::new());
-    fs::File::open(path)?
-        .take(128 * 1024 + 1)
-        .read_to_end(&mut bytes)?;
-    if bytes.len() > 128 * 1024 {
-        return Err("Host情報の上限を超えています".into());
-    }
-    parse_invitation(&bytes)
-}
-
-fn parse_invitation(bytes: &[u8]) -> Result<HostInvitation, Error> {
-    let invitation: HostInvitation = serde_json::from_slice(bytes)?;
-    if invitation.version != 1
-        || invitation.token.len() != 32
-        || invitation.certificate.len() > 64 * 1024
-        || invitation.server_name.len() > 253
-    {
-        return Err("Host招待が不正です".into());
-    }
-    Ok(invitation)
-}
-
-/// 招待の Workspace。空は Host の選択に任せる。
-fn workspace_request(value: &str) -> Result<Option<WorkspaceId>, Error> {
-    if value.trim().is_empty() {
-        Ok(None)
-    } else {
-        Ok(Some(WorkspaceId::try_new(value)?))
     }
 }
 

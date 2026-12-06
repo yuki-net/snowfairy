@@ -9,7 +9,8 @@ pub(super) struct Options {
     /// 外部へ案内する接続先。未指定なら待受アドレス、wildcard 待受なら NIC から選ぶ。
     pub(super) advertise: Option<std::net::SocketAddr>,
     pub(super) state_directory: Option<PathBuf>,
-    pub(super) invitation: Option<PathBuf>,
+    /// 待受開始後に招待 URL を 1 行書く先。未指定なら書かない。
+    pub(super) invite_url: Option<PathBuf>,
     pub(super) replace_certificate: bool,
     pub(super) development_extensions: bool,
 }
@@ -24,7 +25,7 @@ impl Options {
         let mut listen = "127.0.0.1:4787".parse()?;
         let mut advertise = None;
         let mut state_directory = None;
-        let mut invitation = None;
+        let mut invite_url = None;
         let mut replace_certificate = false;
         let mut development_extensions = false;
         while let Some(argument) = arguments.next() {
@@ -45,7 +46,7 @@ impl Options {
                     advertise = Some(value.to_str().ok_or("invalid address")?.parse()?)
                 }
                 Some("--state-directory") => state_directory = Some(PathBuf::from(value)),
-                Some("--invitation") => invitation = Some(PathBuf::from(value)),
+                Some("--invite-url") => invite_url = Some(PathBuf::from(value)),
                 _ => return Err("unknown option".into()),
             }
         }
@@ -55,7 +56,7 @@ impl Options {
             listen,
             advertise,
             state_directory,
-            invitation,
+            invite_url,
             replace_certificate,
             development_extensions,
         };

@@ -1,45 +1,37 @@
 use super::*;
 
-fn invitation(address: &str, certificate: Vec<u8>, token: Vec<u8>) -> HostInvitation {
-    HostInvitation {
-        version: 1,
-        address: address.parse().unwrap(),
-        server_name: "localhost".to_owned(),
-        certificate,
-        workspace_id: "workspace-1".to_owned(),
-        name: "RemoteProject".to_owned(),
-        host_name: "workstation".to_owned(),
-        token,
-    }
-}
-
-/// 招待ファイルは create_new で 1 回だけ書ける。既存ファイルへの上書きは拒否。
+/// profile は再接続に使い、初回接続は招待リンクだけが行う。
+/// 旧形式の招待ファイルと招待 URL のファイルは profile として開けない。
 #[test]
-fn write_invitation_is_exclusive_and_never_overwrites() {
+fn open_host_file_accepts_only_protected_profiles() {
     let state = tempfile::tempdir().unwrap();
-    let path = state.path().join("invite.json");
-    let first = invitation("127.0.0.1:4443", vec![1, 2, 3], vec![9; 32]);
-    write_invitation(&path, &first).unwrap();
-    let second = invitation("127.0.0.1:4443", vec![1, 2, 3], vec![8; 32]);
-    assert!(
-        write_invitation(&path, &second).is_err(),
-        "使用済みの招待ファイルを別の招待で上書きしてはいけない"
-    );
-    assert_eq!(read_invitation(&path).unwrap().token, vec![9; 32]);
-}
-
-/// 招待は pairing token だけを受け付ける。token を持たない招待は読めない。
-#[test]
-fn invitation_without_pairing_token_is_rejected() {
-    let state = tempfile::tempdir().unwrap();
-    let path = state.path().join("invite.json");
-    write_invitation(
-        &path,
-        &invitation("127.0.0.1:4443", vec![1, 2, 3], Vec::new()),
+    let profiles = state.path().join("profiles");
+    let invitation = state.path().join("desktop.json");
+    fs::write(
+        &invitation,
+        r#"{"version":1,"address":"127.0.0.1:4443","token":[0,0,0,0]}"#,
     )
     .unwrap();
-    assert!(read_invitation(&path).is_err());
-    assert!(open_host_file(&path, &state.path().join("profiles")).is_err());
+    assert!(open_host_file(&invitation, &profiles).is_err());
+    let link = state.path().join("desktop.url");
+    fs::write(
+        &link,
+        format!(
+            "snowfairy://connect?host=127.0.0.1:4443&token={}&sha256={}\n",
+            "ab".repeat(32),
+            "cd".repeat(32)
+        ),
+    )
+    .unwrap();
+    assert!(open_host_file(&link, &profiles).is_err());
+    assert!(!profiles.exists(), "拒否した接続先の保存先を作らない");
+
+    // 保存済み profile は今までどおり開く。
+    fs::create_dir_all(&profiles).unwrap();
+    let path = write_profile(&profiles, &record()).unwrap();
+    let (_, root, profile) = open_host_file(&path, &profiles).unwrap();
+    assert_eq!(profile, path);
+    assert!(root.ends_with("RemoteProject"));
 }
 
 /// profile の保存先 key は address・server name・certificate で決まる。
@@ -73,18 +65,13 @@ fn profile_key_binds_the_host_identity() {
     );
 }
 
-/// 保護済み profile は平文で書かれず、壊れた profile は読み込みを拒否する。
-#[test]
-fn protected_profile_is_encrypted_at_rest_and_corruption_is_rejected() {
-    let state = tempfile::tempdir().unwrap();
-    let profiles = state.path().join("profiles");
-    fs::create_dir_all(&profiles).unwrap();
+/// 保存済み profile の例。Workspace を固定するので接続を試みない。
+fn record() -> Record {
     let address: std::net::SocketAddr = "127.0.0.1:4443".parse().unwrap();
     let certificate = vec![1, 2, 3];
-    let key = profile_key(address, "localhost", "workspace-1", &certificate).unwrap();
-    let record = Record {
+    Record {
         version: 1,
-        key,
+        key: profile_key(address, "localhost", "workspace-1", &certificate).unwrap(),
         pid: 0,
         started_at: None,
         managed_lease: false,
@@ -92,13 +79,21 @@ fn protected_profile_is_encrypted_at_rest_and_corruption_is_rejected() {
         server_name: "localhost".to_owned(),
         label: "RemoteProject".to_owned(),
         host_id: Some("host-1".to_owned()),
-        certificate: certificate.clone(),
+        certificate,
         workspace: "workspace-1".to_owned(),
         client: "desktop-1".to_owned(),
         credential: Some("00000000000000000000000000000000".to_owned()),
         secret: Some(vec![7; 32]),
-    };
-    let path = write_profile(&profiles, &record).unwrap();
+    }
+}
+
+/// 保護済み profile は平文で書かれず、壊れた profile は読み込みを拒否する。
+#[test]
+fn protected_profile_is_encrypted_at_rest_and_corruption_is_rejected() {
+    let state = tempfile::tempdir().unwrap();
+    let profiles = state.path().join("profiles");
+    fs::create_dir_all(&profiles).unwrap();
+    let path = write_profile(&profiles, &record()).unwrap();
     let stored = fs::read(&path).unwrap();
     #[cfg(windows)]
     assert_ne!(stored.first(), Some(&b'{'));

@@ -1,15 +1,18 @@
-//! 招待に載せる Host 側の材料。
+//! 招待に載せる Host 側の材料と、招待 URL の受け渡し。
 //!
 //! 接続先の候補は待受開始後に確定するため、材料は待受後に埋める。封筒（リンク）の
 //! 組み立ては Host が行い、値の出所はここ 1 箇所に保つ。
 
-use std::{net::SocketAddr, sync::OnceLock};
+use std::{
+    io::Write,
+    net::SocketAddr,
+    path::{Path, PathBuf},
+    sync::OnceLock,
+};
 
 use host_remote::PairingToken;
 use protocol_wire::InviteFragment;
 use sha2::{Digest, Sha256};
-
-use crate::HostInvitation;
 
 /// 証明書の SAN と揃える、Client が検証する server_name。
 const SERVER_NAME: &str = protocol_wire::INVITE_SERVER_NAME;
@@ -19,9 +22,7 @@ pub struct InvitationMaterial {
     /// 待受開始後に確定する接続先の候補。先頭が推奨。最初の値を保持する。
     addresses: OnceLock<Vec<SocketAddr>>,
     server_name: String,
-    certificate: Vec<u8>,
     certificate_sha256: String,
-    host_name: String,
 }
 
 impl InvitationMaterial {
@@ -30,8 +31,6 @@ impl InvitationMaterial {
             addresses: OnceLock::new(),
             server_name: SERVER_NAME.to_owned(),
             certificate_sha256: format!("{:x}", Sha256::digest(certificate)),
-            certificate: certificate.to_vec(),
-            host_name: host_platform::host_name().to_owned(),
         }
     }
 
@@ -57,10 +56,6 @@ impl InvitationMaterial {
 
     pub fn certificate_sha256(&self) -> &str {
         &self.certificate_sha256
-    }
-
-    pub fn host_name(&self) -> &str {
-        &self.host_name
     }
 
     /// 接続先と token から招待 URL を組む。
@@ -99,26 +94,33 @@ impl InvitationMaterial {
         }
         .ok_or(InviteUrlError::UnknownAddress)
     }
+}
 
-    /// 既存の招待ファイル。接続先は呼び出し側が確定した値を渡す。
-    pub fn invitation(
-        &self,
-        address: SocketAddr,
-        workspace_id: &str,
-        name: String,
-        token: Vec<u8>,
-    ) -> HostInvitation {
-        HostInvitation {
-            version: 1,
-            address,
-            server_name: self.server_name.clone(),
-            certificate: self.certificate.clone(),
-            workspace_id: workspace_id.to_owned(),
-            name,
-            host_name: self.host_name.clone(),
-            token,
-        }
+/// 招待 URL を 1 行だけ書く。同じパスへは書き直し、起動ごとの token を置き換える。
+///
+/// token を含むため所有者だけが読める権限で作る。rename で置き換えるので、書きかけの
+/// 内容を読ませない。
+pub fn write_invite_url_replacing(
+    path: &Path,
+    url: &str,
+) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    let directory = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .map_or_else(|| PathBuf::from("."), Path::to_path_buf);
+    std::fs::create_dir_all(&directory)?;
+    let mut file = tempfile::NamedTempFile::new_in(&directory)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        file.as_file()
+            .set_permissions(std::fs::Permissions::from_mode(0o600))?;
     }
+    writeln!(file.as_file_mut(), "{url}")?;
+    file.as_file_mut().flush()?;
+    file.as_file().sync_all()?;
+    file.persist(path)?;
+    Ok(())
 }
 
 /// 招待 URL を組めない理由。
@@ -169,21 +171,31 @@ mod tests {
         );
         assert_eq!(material.certificate_sha256().len(), 64);
         assert_eq!(material.server_name(), "snowfairy-host");
-        assert!(!material.host_name().trim().is_empty());
+    }
 
-        let invitation = material.invitation(
-            material.address().unwrap(),
-            "workspace-1",
-            "project".to_owned(),
-            vec![7; 32],
+    /// 招待 URL のファイルは 1 行で、起動ごとに同じパスへ書き直す。
+    #[test]
+    fn invite_url_file_is_one_line_and_replaced() {
+        let state = tempfile::tempdir().unwrap();
+        let path = state.path().join("dev").join("desktop.url");
+        let first = "snowfairy://connect?host=127.0.0.1:4787&token=aa&sha256=bb";
+        write_invite_url_replacing(&path, first).unwrap();
+        assert_eq!(
+            std::fs::read_to_string(&path).unwrap(),
+            format!("{first}\n")
         );
-        assert_eq!(invitation.address, "100.64.1.23:4787".parse().unwrap());
-        assert_eq!(invitation.certificate, b"certificate");
-        assert_eq!(invitation.server_name, "snowfairy-host");
-        assert_eq!(invitation.host_name, material.host_name());
-        assert_eq!(invitation.workspace_id, "workspace-1");
-        assert_eq!(invitation.name, "project");
-        assert_eq!(invitation.token, vec![7; 32]);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(&path).unwrap().permissions().mode();
+            assert_eq!(mode & 0o777, 0o600, "token を含むので所有者だけが読める");
+        }
+        let second = "snowfairy://connect?host=127.0.0.1:4787&token=cc&sha256=bb";
+        write_invite_url_replacing(&path, second).unwrap();
+        assert_eq!(
+            std::fs::read_to_string(&path).unwrap(),
+            format!("{second}\n")
+        );
     }
 
     #[test]

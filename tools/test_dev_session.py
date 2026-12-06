@@ -495,7 +495,9 @@ use std::{env, fs};
 fn main() {
     let args: Vec<String> = env::args().skip(1).collect();
     let host = args.iter().position(|arg| arg == "--host").map(|index| args[index + 1].clone());
+    let invite = args.iter().position(|arg| arg == "--open-invite").map(|index| args[index + 1].clone());
     fs::write("desktop-started", host.unwrap_or_default()).unwrap();
+    fs::write("desktop-invite", invite.unwrap_or_default()).unwrap();
 }
 ''', encoding="utf-8")
         for name in ("snowfairy.exe", "snowfairy-host.exe", "lapis-extension-host.exe"):
@@ -512,6 +514,7 @@ fn main() {
         for path in self.hosts.iterdir():
             path.unlink()
         (self.root / "desktop-started").unlink(missing_ok=True)
+        (self.root / "desktop-invite").unlink(missing_ok=True)
         self.env = dict(os.environ)
         self.env.pop("SNOWFAIRY_HOST_FILE", None)
 
@@ -528,6 +531,23 @@ fn main() {
         self.assertIn("Host の接続情報を待っています", stderr)
         self.assertGreater(waited, 0.8)
         self.assertEqual((self.root / "desktop-started").read_text(), "dev/desktop.json")
+
+    def test_desktop_receives_the_invite_url_from_the_file(self):
+        url = "snowfairy://connect?host=127.0.0.1:4787&token=" + "ab" * 32 + "&sha256=" + "cd" * 32
+        threading.Timer(1.0, (self.hosts / "desktop.url").write_text, args=(url + "\n",)).start()
+        started = time.monotonic()
+        result = subprocess.run(
+            [str(self.launcher), "--invite-url", "dev/desktop.url"], cwd=self.root,
+            env=self.env, capture_output=True, timeout=30,
+        )
+        waited = time.monotonic() - started
+        stderr = result.stderr.decode("utf-8", errors="replace")
+        self.assertEqual(result.returncode, 0, stderr)
+        self.assertIn("Host の招待 URL を待っています", stderr)
+        self.assertGreater(waited, 0.8)
+        # ファイル指定は Desktop へ渡さず、読んだ URL を --open-invite で渡す。
+        self.assertEqual((self.root / "desktop-invite").read_text(), url)
+        self.assertEqual((self.root / "desktop-started").read_text(), "")
 
     def test_existing_host_file_starts_without_waiting(self):
         (self.hosts / "desktop.host").write_text("{}")

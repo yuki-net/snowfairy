@@ -54,7 +54,7 @@ WindowsのRustRoverでは `Run Host` と `Run Desktop`、`Run Desktop (Hot Reloa
 
 Web をブラウザーから使う手順は [開発時の起動](../../docs/dev.md) を参照してください。
 
-Web ページは Host とは別プロセスの `snowfairy-web` が配信します。開発ランチャーはページサーバーを Host の session には配置せず、`Run Web`（`snowfairy-web --listen 127.0.0.1:4747 --dist apps/web/dist`）で単独起動します。Desktop の設定 → 接続 → Web 接続ではページ URL（未設定なら `http://localhost:4747/`）を保存値として編集し、招待リンクのコピーと端末の失効を行います。Web の利用前に `apps/web` で `npm run build` が必要です。
+Web ページは Host とは別プロセスの `snowfairy-web` が配信します。開発ランチャーはページサーバーを Host の session には配置せず、`Run Web`（`snowfairy-web --listen 127.0.0.1:4747 --dist apps/web/dist`）で単独起動します。Desktop の設定 → 接続 → Web 接続では接続先を選んで招待リンクのコピーと端末の失効を行います。ページ URL は設定値としても発行する URL にも持たず、Host も知りません。Web の利用前に `apps/web` で `npm run build` が必要です。
 
 `cargo dev` は `target/debug/` のbinaryを使い、開発用の設定・会話・復元状態・Host接続情報を `target/dev-state/` に保存します。他のworktreeや通常起動の保存先とは共有しません。アプリとHostの処理は通常版と同じで、起動引数だけが異なります。明示的に同じファイルやRemote Hostを開いた場合、その実体の共有まで防ぐ仕組みではありません。新しい保存先に既存の個人設定を自動コピーしません。
 
@@ -74,7 +74,7 @@ Web ページは Host とは別プロセスの `snowfairy-web` が配信しま�
 
 ## Host接続
 
-通常起動は独立したLocal HostへQUICで接続します。「ファイル → Hostに接続…」は招待または保存済みprofileを選び、新しい接続画面を開きます。既存画面の未保存編集は保持します。起動時は `--host <file>`、検証用に状態を分離する場合は `--state-directory <directory>` を使用できます。`--host` は環境変数 `SNOWFAIRY_HOST_FILE` でも指定でき、`--host` を優先します。どちらも無ければ独立した Local Host を自動起動します。
+通常起動は独立したLocal HostへQUICで接続します。「ファイル → Hostに接続…」は保存済みprofileを選び、新しい接続画面を開きます。既存画面の未保存編集は保持します。起動時は招待リンクを受け取る `--open-invite <url>` と、保存済みprofileを開く `--host <file>`、検証用に状態を分離する `--state-directory <directory>` を使用できます。`--host` は環境変数 `SNOWFAIRY_HOST_FILE` でも指定でき、`--host` を優先します。どれも無ければ独立した Local Host を自動起動します。
 
 既定の保存先を変更した環境でも、旧保存先にだけdraft・会話・設定がある場合は元の場所を継続使用します。新旧両方に状態がある場合は新しい保存先を使用し、旧保存先を標準エラーへ通知します。自動で混合・上書きせず、必要な保存先は `--state-directory` で選択できます。
 

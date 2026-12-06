@@ -68,9 +68,9 @@ impl Startup {
             host_file
         } else if arguments.iter().any(|value| value == "--connect-host") {
             let chosen = rfd::FileDialog::new()
-                .set_title("Hostの招待または接続profileを開く")
+                .set_title("Hostの接続profileを開く")
                 .set_directory(directory.join("hosts"))
-                .add_filter("Host", &["json", "host"])
+                .add_filter("Host", &["host"])
                 .pick_file();
             let Some(chosen) = chosen else {
                 return Ok(None);
@@ -104,7 +104,7 @@ impl Startup {
         }
     }
 }
-/// 保存済み profile から起動する。招待ファイルと招待リンクで同じ入口を使う。
+/// 保存済み profile から起動する。招待リンクからの初回接続と同じ入口を使う。
 fn remote_startup(
     directory: &Path,
     backend: BackendClient,

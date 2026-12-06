@@ -331,7 +331,7 @@ fn connection_hint(error: &dyn std::fmt::Display) -> String {
     let error = error.to_string();
     // credential が失効・期限切れの場合は、Owner が発行した招待を開き直して再ペアリングする。
     if error.contains("認証が拒否") || error.contains("UNAUTHORIZED") {
-        format!("{error}（Host の招待ファイルを開き直して再ペアリングしてください）")
+        format!("{error}（Host の招待 URL を開き直して再ペアリングしてください）")
     } else {
         error
     }
@@ -377,7 +377,7 @@ mod tests {
     fn connection_hint_mentions_repairing_for_auth_rejection() {
         assert!(
             connection_hint(&"Hostの認証が拒否されました")
-                .contains("招待ファイルを開き直して再ペアリング")
+                .contains("招待 URL を開き直して再ペアリング")
         );
         assert_eq!(connection_hint(&"別のエラー"), "別のエラー");
     }
