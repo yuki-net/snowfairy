@@ -80,8 +80,6 @@ impl SessionGrant {
                 .expect("built-in capability must be valid");
             return self.require_capability(&manage);
         }
-        let capability = CapabilityId::try_new(request.required_capability())
-            .expect("built-in request capability must be valid");
         let owner_override = matches!(
             request,
             RequestBody::HostRegister(_)
@@ -92,8 +90,14 @@ impl SessionGrant {
             .capabilities
             .iter()
             .any(|value| value.as_str() == protocol_wire::capability::HOST_MANAGE);
-        if !owner_override {
-            self.require_capability(&capability)?;
+        // capability を要求しない要求は、接続済みの Session なら誰でも使える。
+        if let Some(capability) = request.required_capability()
+            && !owner_override
+        {
+            self.require_capability(
+                &CapabilityId::try_new(capability)
+                    .expect("built-in request capability must be valid"),
+            )?;
         }
         if matches!(request, RequestBody::WorkbenchPut(_)) {
             let read = CapabilityId::try_new(protocol_wire::capability::WORKSPACE_SYNC)
@@ -297,6 +301,8 @@ mod tests {
 
     /// host.* 管理操作と DocumentRelocate は host.manage を要求する。
     /// Workspace 限定の pairing では host.* が除かれるため、常に拒否される。
+    /// 招待は Workspace を切り替えられる Session だけが要求でき、接続先の列挙は
+    /// 接続済みなら誰でも要求できる。
     #[test]
     fn host_management_requests_require_host_manage() {
         let workspace = WorkspaceId::try_new("workspace-1").unwrap();
@@ -313,9 +319,31 @@ mod tests {
             )
         };
         let reader = make_grant(&[capability::WORKSPACES, capability::FILES_READ]);
+        // 接続先の候補は、接続済みなら誰でも要求できる。
+        assert_eq!(
+            reader.require_request(&RequestBody::HostAddressList(
+                protocol_wire::HostAddressListRequest {}
+            )),
+            Ok(())
+        );
+        // 招待は Workspace を切り替えられる Session に限る。切り替えられないゲストが
+        // 発行できると、切り替え可能な credential を配れてしまう。
+        assert!(
+            reader
+                .require_request(&RequestBody::HostInvite(
+                    protocol_wire::HostInviteRequest::default()
+                ))
+                .is_err(),
+            "workspace-limited session must not mint an invitation"
+        );
+        let switcher = make_grant(&[capability::WORKSPACES, capability::WORKSPACES_SWITCH]);
+        assert_eq!(
+            switcher.require_request(&RequestBody::HostInvite(
+                protocol_wire::HostInviteRequest::default()
+            )),
+            Ok(())
+        );
         let requests = [
-            RequestBody::HostInvite(protocol_wire::HostInviteRequest {}),
-            RequestBody::HostAddressList(protocol_wire::HostAddressListRequest {}),
             RequestBody::HostDeviceList(protocol_wire::HostDeviceListRequest {}),
             RequestBody::HostDeviceRevoke(protocol_wire::HostDeviceRevokeRequest {
                 device_id: "device-1".into(),

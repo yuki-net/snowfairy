@@ -4,7 +4,6 @@ use std::{
 };
 
 use protocol_wire::*;
-use sha2::Digest;
 
 use super::support::*;
 
@@ -28,15 +27,6 @@ async fn browser_invitation_connects_and_reloads_on_tailscale_http() {
     let page_url = page.page_url.clone();
     let mut owner = host.owner().await;
     let web_address = host.web_address();
-    let ResponseBody::HostInvite(invite) = request(
-        &mut owner,
-        "invite",
-        RequestBody::HostInvite(HostInviteRequest {}),
-    )
-    .await
-    else {
-        panic!("invitation failed")
-    };
     let page_host = page_url
         .strip_prefix("http://")
         .unwrap()
@@ -46,20 +36,30 @@ async fn browser_invitation_connects_and_reloads_on_tailscale_http() {
         .rsplit_once(':')
         .unwrap()
         .0;
-    let sha256 = format!("{:x}", sha2::Sha256::digest(host.certificate()));
-    let invite_fragment = |token: &str| {
-        protocol_wire::InviteFragment::new(
+    let ResponseBody::HostInvite(invite) = request(
+        &mut owner,
+        "invite",
+        RequestBody::HostInvite(HostInviteRequest::default()),
+    )
+    .await
+    else {
+        panic!("invitation failed")
+    };
+    // ブラウザーはページと同じ interface で Host へ WebSocket を張るため、接続先だけを
+    // 組み替え、token と指紋は Host が返した URL から取る。
+    let invite_fragment = |url: &str| {
+        let invite = InviteFragment::parse(url).expect("invite url");
+        InviteFragment::new(
             format!("{page_host}:{}", web_address.port()),
-            token,
-            &sha256,
+            invite.token(),
+            invite.sha256(),
         )
-        .unwrap()
+        .expect("page fragment")
     };
     let url = zeroize::Zeroizing::new(format!(
         "{page_url}{}",
-        invite_fragment(&invite.token).fragment()
+        invite_fragment(&invite.url).fragment()
     ));
-
     let mut command = Command::new(chrome);
     command
         .args([
@@ -273,7 +273,7 @@ async fn browser_invitation_connects_and_reloads_on_tailscale_http() {
     let ResponseBody::HostInvite(invite) = request(
         &mut owner,
         "web-reinvite",
-        RequestBody::HostInvite(HostInviteRequest {}),
+        RequestBody::HostInvite(HostInviteRequest::default()),
     )
     .await
     else {
@@ -281,7 +281,7 @@ async fn browser_invitation_connects_and_reloads_on_tailscale_http() {
     };
     let replacement = zeroize::Zeroizing::new(format!(
         "{page_url}{}",
-        invite_fragment(&invite.token).fragment()
+        invite_fragment(&invite.url).fragment()
     ));
     call(
         &mut socket,

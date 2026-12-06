@@ -142,49 +142,54 @@ impl RequestBody {
         }
     }
 
-    pub const fn required_capability(&self) -> &'static str {
+    /// 要求に必要な capability。`None` は接続済みの Session なら誰でも要求できる。
+    pub const fn required_capability(&self) -> Option<&'static str> {
         match self {
-            Self::WorkbenchGet(_) => capability::WORKSPACE_SYNC,
-            Self::WorkbenchPut(_) => capability::WORKBENCH_WRITE,
-            Self::HostRegister(_) => capability::WORKSPACES_REGISTER,
-            Self::HostWorktree(_)
-            | Self::HostInvite(_)
-            | Self::HostAddressList(_)
-            | Self::DocumentRelocate(_) => capability::HOST_MANAGE,
-            Self::HostDeviceList(_) | Self::HostDeviceRevoke(_) => capability::HOST_MANAGE,
+            Self::WorkbenchGet(_) => Some(capability::WORKSPACE_SYNC),
+            Self::WorkbenchPut(_) => Some(capability::WORKBENCH_WRITE),
+            Self::HostRegister(_) => Some(capability::WORKSPACES_REGISTER),
+            // 招待は Workspace を切り替えられる Session に限る。Workspace に閉じた
+            // ゲストが切り替え可能な招待を発行できると、自分の範囲外へ権限を広げられる。
+            Self::HostInvite(_) => Some(capability::WORKSPACES_SWITCH),
+            // 接続先の候補は、接続済みの Session なら誰でも要求できる。
+            Self::HostAddressList(_) => None,
+            Self::HostWorktree(_) | Self::DocumentRelocate(_) => Some(capability::HOST_MANAGE),
+            Self::HostDeviceList(_) | Self::HostDeviceRevoke(_) => Some(capability::HOST_MANAGE),
             Self::HostExtensionDispatch(_) | Self::HostExtensionEvent(_) => {
-                capability::EXTENSIONS_EXECUTE
+                Some(capability::EXTENSIONS_EXECUTE)
             }
-            Self::Terminal(_) => capability::WORKSPACE_TERMINAL,
+            Self::Terminal(_) => Some(capability::WORKSPACE_TERMINAL),
             Self::HostExtensionSetEnabled(_) | Self::HostExtensionSetCapability(_) => {
-                capability::EXTENSIONS_MANAGE
+                Some(capability::EXTENSIONS_MANAGE)
             }
             Self::HostExtensions(_) | Self::HostExtensionCapabilities(_) => {
-                capability::EXTENSIONS_READ
+                Some(capability::EXTENSIONS_READ)
             }
-            Self::CreateDirectory(_) => capability::FILES_WRITE,
-            Self::DocumentInspect(_) => capability::DOCUMENTS_READ,
+            Self::CreateDirectory(_) => Some(capability::FILES_WRITE),
+            Self::DocumentInspect(_) => Some(capability::DOCUMENTS_READ),
             Self::DocumentUntitled(_)
             | Self::DocumentSaveAs(_)
             | Self::DocumentReload(_)
-            | Self::DocumentDiscard(_) => capability::DOCUMENTS_WRITE,
-            Self::WorkspaceExecute(request) => request.operation.required_capability(),
-            Self::WorkspaceList(_) => capability::WORKSPACES,
-            Self::WorkspaceConnect(_) | Self::WorkspaceClose(_) => capability::WORKSPACES_CONNECT,
-            Self::WorkspaceViewSubscribe(_) | Self::WorkspaceViewUnsubscribe(_) => {
-                capability::WORKSPACE_SYNC
+            | Self::DocumentDiscard(_) => Some(capability::DOCUMENTS_WRITE),
+            Self::WorkspaceExecute(request) => Some(request.operation.required_capability()),
+            Self::WorkspaceList(_) => Some(capability::WORKSPACES),
+            Self::WorkspaceConnect(_) | Self::WorkspaceClose(_) => {
+                Some(capability::WORKSPACES_CONNECT)
             }
-            Self::WorkspaceViewUpdate(_) => capability::WORKBENCH_WRITE,
-            Self::FileTree(_) | Self::WorkspaceSearch(_) => capability::FILES_READ,
-            Self::DocumentOpen(_) | Self::DocumentClose(_) => capability::DOCUMENTS_READ,
+            Self::WorkspaceViewSubscribe(_) | Self::WorkspaceViewUnsubscribe(_) => {
+                Some(capability::WORKSPACE_SYNC)
+            }
+            Self::WorkspaceViewUpdate(_) => Some(capability::WORKBENCH_WRITE),
+            Self::FileTree(_) | Self::WorkspaceSearch(_) => Some(capability::FILES_READ),
+            Self::DocumentOpen(_) | Self::DocumentClose(_) => Some(capability::DOCUMENTS_READ),
             Self::DocumentCreate(_)
             | Self::DocumentEdit(_)
             | Self::DocumentSave(_)
             | Self::DocumentUndo(_)
             | Self::DocumentRedo(_)
             | Self::DocumentClaim(_)
-            | Self::DocumentRelease(_) => capability::DOCUMENTS_WRITE,
-            Self::SnapshotResync(_) => capability::WORKSPACE_SYNC,
+            | Self::DocumentRelease(_) => Some(capability::DOCUMENTS_WRITE),
+            Self::SnapshotResync(_) => Some(capability::WORKSPACE_SYNC),
         }
     }
 
@@ -252,8 +257,11 @@ mod tests {
             expected_revision: 0,
             view: serde_json::json!({}),
         });
-        assert_eq!(read.required_capability(), capability::WORKSPACE_SYNC);
-        assert_eq!(write.required_capability(), capability::WORKBENCH_WRITE);
+        assert_eq!(read.required_capability(), Some(capability::WORKSPACE_SYNC));
+        assert_eq!(
+            write.required_capability(),
+            Some(capability::WORKBENCH_WRITE)
+        );
         assert_eq!(write.workspace_id(), Some(&workspace_id));
     }
 
@@ -264,7 +272,10 @@ mod tests {
             base_revision: crate::Revision::new(12),
         });
         assert_eq!(request.method(), "document.discard");
-        assert_eq!(request.required_capability(), capability::DOCUMENTS_WRITE);
+        assert_eq!(
+            request.required_capability(),
+            Some(capability::DOCUMENTS_WRITE)
+        );
         assert_eq!(request.workspace_id(), None);
         let encoded = serde_json::to_string(&request).unwrap();
         assert_eq!(
@@ -290,7 +301,7 @@ mod tests {
         assert_eq!(request.method(), "terminal");
         assert_eq!(
             request.required_capability(),
-            capability::WORKSPACE_TERMINAL
+            Some(capability::WORKSPACE_TERMINAL)
         );
         assert_eq!(request.workspace_id(), Some(&workspace_id));
         let encoded = serde_json::to_string(&request).unwrap();
@@ -322,12 +333,18 @@ mod tests {
         assert_eq!(subscribe.method(), "workspace.view.subscribe");
         assert_eq!(unsubscribe.method(), "workspace.view.unsubscribe");
         assert_eq!(update.method(), "workspace.view.update");
-        assert_eq!(subscribe.required_capability(), capability::WORKSPACE_SYNC);
+        assert_eq!(
+            subscribe.required_capability(),
+            Some(capability::WORKSPACE_SYNC)
+        );
         assert_eq!(
             unsubscribe.required_capability(),
-            capability::WORKSPACE_SYNC
+            Some(capability::WORKSPACE_SYNC)
         );
-        assert_eq!(update.required_capability(), capability::WORKBENCH_WRITE);
+        assert_eq!(
+            update.required_capability(),
+            Some(capability::WORKBENCH_WRITE)
+        );
         assert_eq!(update.workspace_id(), Some(&workspace_id));
     }
 
@@ -340,7 +357,7 @@ mod tests {
         });
 
         assert_eq!(request.method(), "workspace.search");
-        assert_eq!(request.required_capability(), capability::FILES_READ);
+        assert_eq!(request.required_capability(), Some(capability::FILES_READ));
         assert_eq!(request.workspace_id(), Some(&workspace_id));
         let encoded = serde_json::to_string(&request).unwrap();
         assert!(encoded.contains(r#""type":"workspace.search""#));
@@ -358,5 +375,24 @@ mod tests {
             path: None,
         });
         assert_eq!(tree.workspace_id(), Some(&workspace_id));
+    }
+
+    #[test]
+    fn invitation_requests_need_only_the_capability_they_use() {
+        let invite = RequestBody::HostInvite(crate::HostInviteRequest::default());
+        assert_eq!(invite.method(), "host.invite");
+        // 招待は Workspace を切り替えられる Session に限る。
+        assert_eq!(invite.required_capability(), Some("workspace.switch"));
+        assert_eq!(invite.workspace_id(), None);
+        let encoded = serde_json::to_string(&invite).unwrap();
+        assert_eq!(encoded, r#"{"type":"host.invite","payload":{}}"#);
+        assert_eq!(
+            serde_json::from_str::<RequestBody>(&encoded).unwrap(),
+            invite
+        );
+        let addresses = RequestBody::HostAddressList(crate::HostAddressListRequest {});
+        assert_eq!(addresses.method(), "host.addresses.list");
+        // 接続先の候補は、接続済みの Session なら誰でも要求できる。
+        assert_eq!(addresses.required_capability(), None);
     }
 }

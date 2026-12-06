@@ -1,7 +1,7 @@
 //! Host の対話 console。`pair` / `ext-*` などのコマンドを処理する。
 
 use host_app::BackendHost;
-use host_platform::{CredentialStore, HostIdentity};
+use host_platform::CredentialStore;
 use host_remote::{CredentialId, RemoteAuth};
 use zeroize::Zeroizing;
 
@@ -10,8 +10,7 @@ use crate::Error;
 pub(super) struct Console<'a> {
     pub(super) host: &'a BackendHost,
     pub(super) workspace: &'a protocol_wire::WorkspaceId,
-    pub(super) workspace_root: &'a std::path::Path,
-    pub(super) identity: &'a HostIdentity,
+    pub(super) invitation: &'a host_app::InvitationMaterial,
     pub(super) auth: &'a std::sync::Mutex<RemoteAuth>,
 }
 
@@ -55,41 +54,20 @@ pub(super) fn handle_command(context: &Console<'_>, line: &str) -> Result<bool, 
                 Err(_) => eprintln!("Workspaceを登録できません"),
             }
         }
-    } else if let Some(input) = line.strip_prefix("invite ") {
-        let mut parts = input.splitn(2, char::is_whitespace);
-        let address = parts.next().and_then(|value| value.parse().ok());
-        let path = parts.next().map(str::trim).filter(|path| !path.is_empty());
-        if let (Some(address), Some(path)) = (address, path) {
-            let token = context
-                .auth
-                .lock()
-                .map_err(|_| "authentication unavailable")?
-                .begin_pairing(context.workspace.clone())?;
-            let invitation = host_app::HostInvitation {
-                version: 1,
-                address,
-                server_name: "snowfairy-host".to_owned(),
-                certificate: context.identity.certificate.as_ref().to_vec(),
-                workspace_id: context.workspace.as_str().to_owned(),
-                name: context
-                    .workspace_root
-                    .file_name()
-                    .unwrap_or_default()
-                    .to_string_lossy()
-                    .into_owned(),
-                host_name: host_platform::host_name().to_owned(),
-                token: token.secret_bytes().to_vec(),
-            };
-            match host_app::write_invitation(std::path::Path::new(path), &invitation) {
-                Ok(()) => println!(
-                    "招待を作成しました（1時間・一回限り）。安全な経路でClientへ渡してください。"
-                ),
-                Err(_) => {
-                    eprintln!("招待ファイルを作成できません。新規ファイルを指定してください。")
-                }
-            }
-        } else {
-            eprintln!("Usage: invite <address:port> <new-file.json>");
+    } else if line == "invite" || line.starts_with("invite ") {
+        // 接続先を省いたときは推奨順の先頭を使う。URL は 1 行で出す。
+        let address = line
+            .strip_prefix("invite ")
+            .map(str::trim)
+            .filter(|address| !address.is_empty());
+        let token = context
+            .auth
+            .lock()
+            .map_err(|_| "authentication unavailable")?
+            .begin_pairing(context.workspace.clone())?;
+        match context.invitation.invite_url(address, &token) {
+            Ok(url) => println!("{url}"),
+            Err(_) => eprintln!("案内できる接続先ではありません。"),
         }
     } else if let Some(id) = line.strip_prefix("revoke ") {
         match CredentialId::parse(id.to_owned()) {

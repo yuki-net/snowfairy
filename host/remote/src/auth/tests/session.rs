@@ -284,11 +284,19 @@ fn web_invitation_never_grants_host_capabilities() {
     );
     assert!(grant.capabilities().contains(&switch));
     assert!(grant.capabilities().contains(&files));
-    // host.* を持たないので host.invite 要求は認可されない。
+    // host.* は持たないが、workspace.switch を持つので招待は要求できる。
+    assert!(
+        auth.authorize_request(
+            &grant,
+            &RequestBody::HostInvite(protocol_wire::HostInviteRequest::default())
+        )
+        .is_ok()
+    );
+    // 端末管理は host.manage を要求し続ける。
     assert!(matches!(
         auth.authorize_request(
             &grant,
-            &RequestBody::HostInvite(protocol_wire::HostInviteRequest {})
+            &RequestBody::HostDeviceList(protocol_wire::HostDeviceListRequest {})
         ),
         Err(AccessError::Authorization(_))
     ));

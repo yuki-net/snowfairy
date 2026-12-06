@@ -13,7 +13,7 @@ async fn managed_host_persists_web_pairing_and_revocation_across_crashes() {
     let ResponseBody::HostInvite(invite) = request(
         &mut owner,
         "invite",
-        RequestBody::HostInvite(HostInviteRequest {}),
+        RequestBody::HostInvite(HostInviteRequest::default()),
     )
     .await
     else {
@@ -36,16 +36,16 @@ async fn managed_host_persists_web_pairing_and_revocation_across_crashes() {
             .unwrap(),
         host.web_address()
     );
+    let fragment = InviteFragment::parse(&invite.url).expect("invite url");
+    assert_eq!(fragment.host(), host.web_address().to_string());
     assert_eq!(
-        invite.certificate_sha256,
+        fragment.sha256(),
         format!("{:x}", sha2::Sha256::digest(host.certificate()))
     );
-    assert_eq!(invite.server_name, "snowfairy-host");
-    assert!(!invite.host_name.trim().is_empty());
     assert!(invite.expires_at > 0);
     let mut token = zeroize::Zeroizing::new([0u8; 32]);
     for (i, byte) in token.iter_mut().enumerate() {
-        *byte = u8::from_str_radix(&invite.token[i * 2..i * 2 + 2], 16).unwrap();
+        *byte = u8::from_str_radix(&fragment.token()[i * 2..i * 2 + 2], 16).unwrap();
     }
     let mut web = host.connect().await;
     web.send(&ClientMessage::Auth(AuthRequest::pairing_token(
@@ -127,15 +127,16 @@ async fn managed_host_persists_web_pairing_and_revocation_across_crashes() {
     let ResponseBody::HostInvite(invite) = request(
         &mut owner,
         "reinvite",
-        RequestBody::HostInvite(HostInviteRequest {}),
+        RequestBody::HostInvite(HostInviteRequest::default()),
     )
     .await
     else {
         panic!("reinvite")
     };
+    let fragment = InviteFragment::parse(&invite.url).expect("invite url");
     let mut token = zeroize::Zeroizing::new([0u8; 32]);
     for (i, byte) in token.iter_mut().enumerate() {
-        *byte = u8::from_str_radix(&invite.token[i * 2..i * 2 + 2], 16).unwrap();
+        *byte = u8::from_str_radix(&fragment.token()[i * 2..i * 2 + 2], 16).unwrap();
     }
     let mut replacement = host.connect().await;
     replacement

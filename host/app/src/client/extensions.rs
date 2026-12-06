@@ -7,31 +7,26 @@ use protocol_wire::{RequestBody, ResponseBody, WorkspaceId};
 
 use super::{BackendClient, EmbeddedExtensionGuard, ExtensionConnection, Source};
 
-/// Web 用の一回限りの招待。封筒（リンク）の組み立ては Client が行う。
-pub struct WebInvitation {
-    /// 64 桁 hex の一回限りのトークン。
-    pub token: zeroize::Zeroizing<String>,
-    /// 証明書の SHA-256（hex）。
-    pub certificate_sha256: String,
-}
-
 impl BackendClient {
-    /// Local Host で Web 用の一回限りの招待を発行する。呼び出しは worker で行う。
+    /// Local Host で Web 用の一回限りの招待 URL を発行する。呼び出しは worker で行う。
+    ///
+    /// URL の組み立ては Host が行う。接続先を省いたときは Host が推奨順の先頭を使う。
     pub fn issue_web_invitation(
         &self,
         workspace: WorkspaceId,
-    ) -> Result<WebInvitation, BackendServiceError> {
+        address: Option<String>,
+    ) -> Result<zeroize::Zeroizing<String>, BackendServiceError> {
         if !matches!(&self.source, Source::Local(_)) {
             return Err(BackendServiceError::Unavailable);
         }
         match self
             .connect_workspace(workspace)?
-            .request(RequestBody::HostInvite(protocol_wire::HostInviteRequest {}))?
-        {
-            ResponseBody::HostInvite(mut response) => Ok(WebInvitation {
-                token: zeroize::Zeroizing::new(std::mem::take(&mut response.token)),
-                certificate_sha256: std::mem::take(&mut response.certificate_sha256),
-            }),
+            .request(RequestBody::HostInvite(protocol_wire::HostInviteRequest {
+                address,
+            }))? {
+            ResponseBody::HostInvite(mut response) => {
+                Ok(zeroize::Zeroizing::new(std::mem::take(&mut response.url)))
+            }
             _ => Err(BackendServiceError::Unavailable),
         }
     }

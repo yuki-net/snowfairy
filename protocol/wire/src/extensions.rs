@@ -248,7 +248,7 @@ mod tests {
         assert_eq!(request.method(), "host.extensions.set_enabled");
         assert_eq!(
             request.required_capability(),
-            crate::capability::EXTENSIONS_MANAGE
+            Some(crate::capability::EXTENSIONS_MANAGE)
         );
         assert_eq!(request.workspace_id(), None);
         let encoded = serde_json::to_value(&request).unwrap();
@@ -272,11 +272,11 @@ mod tests {
         });
         assert_eq!(
             read.required_capability(),
-            crate::capability::EXTENSIONS_READ
+            Some(crate::capability::EXTENSIONS_READ)
         );
         assert_eq!(
             write.required_capability(),
-            crate::capability::EXTENSIONS_MANAGE
+            Some(crate::capability::EXTENSIONS_MANAGE)
         );
         assert_eq!(read.workspace_id(), None);
         assert_eq!(write.workspace_id(), None);
@@ -295,7 +295,7 @@ mod tests {
         });
         assert_eq!(
             request.required_capability(),
-            crate::capability::EXTENSIONS_EXECUTE
+            Some(crate::capability::EXTENSIONS_EXECUTE)
         );
         assert_eq!(request.workspace_id(), None);
         assert_eq!(
@@ -322,7 +322,7 @@ mod tests {
         assert_eq!(request.method(), "host.extensions.event");
         assert_eq!(
             request.required_capability(),
-            crate::capability::EXTENSIONS_EXECUTE
+            Some(crate::capability::EXTENSIONS_EXECUTE)
         );
         assert_eq!(request.workspace_id(), Some(&workspace_id));
 

@@ -1,12 +1,12 @@
 //! 招待に載せる Host 側の材料。
 //!
 //! 接続先の候補は待受開始後に確定するため、材料は待受後に埋める。封筒（リンク）の
-//! 組み立ては Client が行い、値の出所はここ 1 箇所に保つ。
+//! 組み立ては Host が行い、値の出所はここ 1 箇所に保つ。
 
 use std::{net::SocketAddr, sync::OnceLock};
 
 use host_remote::PairingToken;
-use protocol_wire::HostInviteResponse;
+use protocol_wire::InviteFragment;
 use sha2::{Digest, Sha256};
 
 use crate::HostInvitation;
@@ -63,21 +63,41 @@ impl InvitationMaterial {
         &self.host_name
     }
 
-    /// 認証済みの Local 接続へ返す招待。接続先は Client が候補から選ぶ。
-    pub fn response(
+    /// 接続先と token から招待 URL を組む。
+    ///
+    /// 接続先は候補から選ぶ。`None` は推奨順の先頭。候補に無い接続先は拒否する。
+    pub fn invite_url(
         &self,
+        requested: Option<&str>,
         token: &PairingToken,
-        workspace_id: &str,
-        expires_at: u64,
-    ) -> HostInviteResponse {
-        HostInviteResponse {
-            token: hex(token.secret_bytes()),
-            server_name: self.server_name.clone(),
-            certificate_sha256: self.certificate_sha256.clone(),
-            host_name: self.host_name.clone(),
-            workspace_id: workspace_id.to_owned(),
-            expires_at,
+    ) -> Result<String, InviteUrlError> {
+        let address = self.resolve_address(requested)?;
+        // 候補は SocketAddr 由来、token は 32 バイトなので、組めないのは候補外の指定だけ。
+        InviteFragment::new(
+            address.to_string(),
+            hex(token.secret_bytes()),
+            self.certificate_sha256.as_str(),
+        )
+        .map(|fragment| fragment.url())
+        .map_err(|_| InviteUrlError::UnknownAddress)
+    }
+
+    /// 招待に載せる接続先を決める。候補外と未待受を弾く。
+    ///
+    /// token を発行する前に呼べるように分けてある。組めない URL のために token を
+    /// 消費すると、その token が期限まで保留枠に残る。
+    pub fn resolve_address(&self, requested: Option<&str>) -> Result<SocketAddr, InviteUrlError> {
+        let Some(addresses) = self.addresses() else {
+            return Err(InviteUrlError::NotListening);
+        };
+        match requested {
+            Some(requested) => addresses
+                .iter()
+                .find(|address| address.to_string() == requested)
+                .copied(),
+            None => addresses.first().copied(),
         }
+        .ok_or(InviteUrlError::UnknownAddress)
     }
 
     /// 既存の招待ファイル。接続先は呼び出し側が確定した値を渡す。
@@ -99,6 +119,15 @@ impl InvitationMaterial {
             token,
         }
     }
+}
+
+/// 招待 URL を組めない理由。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum InviteUrlError {
+    /// 待受が始まっておらず、接続先の候補が無い。
+    NotListening,
+    /// 候補に無い接続先。
+    UnknownAddress,
 }
 
 fn hex(bytes: &[u8]) -> String {
@@ -158,21 +187,40 @@ mod tests {
     }
 
     #[test]
-    fn response_carries_every_value_the_envelope_needs() {
+    fn invite_url_names_the_chosen_candidate_and_the_fingerprint() {
         let material = settled();
         let mut secret = [7; 32];
         let token = PairingToken::from_secret_bytes(&mut secret);
-        let response = material.response(&token, "workspace-1", 1_700_000_000);
-        assert_eq!(response.token, "07".repeat(32));
-        assert_eq!(response.server_name, "snowfairy-host");
+        // 接続先を省いたら推奨順の先頭。
+        let url = material.invite_url(None, &token).unwrap();
         assert_eq!(
-            response.certificate_sha256,
-            format!("{:x}", Sha256::digest(b"certificate"))
+            url,
+            format!(
+                "snowfairy://connect?host=100.64.1.23:4787&token={}&sha256={}",
+                "07".repeat(32),
+                material.certificate_sha256()
+            )
         );
-        assert_eq!(response.host_name, material.host_name());
-        assert_eq!(response.workspace_id, "workspace-1");
-        assert_eq!(response.expires_at, 1_700_000_000);
-        // 接続先は候補一覧が持つ。応答には含めない。
-        assert_eq!(material.addresses().unwrap().len(), 2);
+        let parsed = InviteFragment::parse(&url).unwrap();
+        assert_eq!(parsed.host(), "100.64.1.23:4787");
+        assert_eq!(parsed.sha256(), material.certificate_sha256());
+        // 候補の 2 番目も指定できる。
+        assert!(
+            material
+                .invite_url(Some("192.168.1.5:4787"), &token)
+                .unwrap()
+                .contains("host=192.168.1.5:4787&")
+        );
+        // 候補に無い接続先は拒否する。
+        assert_eq!(
+            material.invite_url(Some("10.0.0.1:4787"), &token),
+            Err(InviteUrlError::UnknownAddress)
+        );
+        // 待受開始前は接続先が決まらない。
+        let listening = InvitationMaterial::new(b"certificate");
+        assert_eq!(
+            listening.invite_url(None, &token),
+            Err(InviteUrlError::NotListening)
+        );
     }
 }
