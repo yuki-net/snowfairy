@@ -52,4 +52,4 @@ manifest は `dispatch` で操作ごとの能力と、Host が実行前に予約
 - `cargo test -p ext-git-ui -p ext-git-state -p ext-git-native -p ext-git-adapter`
 - `cargo check -p app-web-wasm --target wasm32-unknown-unknown`
 - `python tools/check_architecture.py`
-- Host + git 拡張の end-to-end と実 git worktree の統合テストは extensions route で実行する（`host/app/tests/git_extension_e2e.rs`、`apps/desktop/tests/git_extension_worktrees.rs`。環境変数 `LAPIS_GIT_EXTENSION_DLL` / `LAPIS_DEV_EXTENSION_HOST` で fixture を渡す）
+- Host + git 拡張の end-to-end と実 git worktree の統合テストは CI の `git_extensions` route で実行する（`host/app/tests/git_extension_e2e.rs`。環境変数 `LAPIS_GIT_EXTENSION_DLL` / `LAPIS_DEV_EXTENSION_HOST` で fixture を渡す）。Worktree の UI 接続テスト（`apps/desktop/tests/git_extension_worktrees.rs`）は実拡張を起こさないため Desktop route が持つ

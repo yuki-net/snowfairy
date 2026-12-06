@@ -1,4 +1,7 @@
-"""Extensions route: Windows の拡張 native / PTY 検証。"""
+"""Extensions route: Windows の拡張実行基盤（native ABI・署名・ロック・PTY）の検証。
+
+個別拡張の検証は持たない。Git 拡張は `git_extensions` route が持つ。
+"""
 
 import sys
 
@@ -66,67 +69,6 @@ STEPS = (
             "Cargo.toml", "Cargo.lock", ".cargo/",
         ),
     ),
-    # git 拡張（#446 part 3）。native image をビルドし、Host + git 拡張の end-to-end と
-    # 実 git worktree を使う統合テストをここでだけ実行する（host / desktop route は
-    # fixture が無いため実 git を実行しない）。環境変数は {root} で絶対 path に展開する
-    # （テストバイナリの作業ディレクトリは crate ディレクトリのため）。
-    Step(
-        "Build git extension native image",
-        ["cargo", "build", "--locked", "-p", "ext-git-native",
-         "--target-dir", "target/git-extension"],
-        timeout_minutes=15,
-        # route 内で常に実行する。消費側 step の paths は route 間で独立に評価されるため、
-        # host/ だけを触る PR で e2e が選ばれても build が走らないと fixture が欠ける。
-    ),
-    Step(
-        "Test git extension native unit",
-        ["cargo", "test", "--locked", "-p", "ext-git-native"],
-        paths=("external-extensions/git-native/",),
-    ),
-    Step(
-        "Test git extension e2e (host)",
-        ["cargo", "test", "--locked", "-p", "host-app", "--test", "git_extension_e2e"],
-        timeout_minutes=20,
-        env={
-            "LAPIS_GIT_EXTENSION_DLL": "{root}/target/git-extension/debug/git_extension_native.dll",
-            "LAPIS_DEV_EXTENSION_HOST": "{root}/target/debug/lapis-extension-host.exe",
-            # fixture の欠落を skip ではなく失敗にする。route の緑 = 実 git の実行。
-            "LAPIS_REQUIRE_GIT_FIXTURE": "1",
-        },
-        paths=(
-            "host/app/tests/git_extension_e2e.rs",
-            "host/app/src/",
-            "external-extensions/git-adapter/",
-            "external-extensions/git-contract/",
-            "external-extensions/git-native/",
-            "external-extensions/git-state/",
-            "external-extensions/git-ui/",
-            "host/extension-runtime/",
-            "protocol/extension-api/",
-            "Cargo.toml", "Cargo.lock", ".cargo/",
-        ),
-    ),
-    Step(
-        "Test git extension worktree integration (desktop)",
-        ["cargo", "test", "--locked", "-p", "app-desktop", "--test", "git_extension_worktrees"],
-        timeout_minutes=40,
-        env={
-            "LAPIS_GIT_EXTENSION_DLL": "{root}/target/git-extension/debug/git_extension_native.dll",
-            "LAPIS_DEV_EXTENSION_HOST": "{root}/target/debug/lapis-extension-host.exe",
-            # fixture の欠落を skip ではなく失敗にする。route の緑 = 実 git の実行。
-            "LAPIS_REQUIRE_GIT_FIXTURE": "1",
-        },
-        paths=(
-            "apps/desktop/tests/git_extension_worktrees.rs",
-            "external-extensions/git-adapter/",
-            "external-extensions/git-contract/",
-            "external-extensions/git-native/",
-            "external-extensions/git-state/",
-            "external-extensions/git-ui/",
-            "host/",
-            "Cargo.toml", "Cargo.lock", ".cargo/",
-        ),
-    ),
 )
 
 ROUTE = Route(
@@ -134,11 +76,9 @@ ROUTE = Route(
     name="Extensions",
     # 承認済み拡張の native 実行は Windows の Host バイナリと PTY を前提にする。
     runs_on=("windows",),
-    # Host から分離した step 群（fixture のビルドと native / PTY 検証）に加え、
-    # git 拡張の e2e と実 git worktree の統合テスト（desktop crate のビルドを含む）を
-    # 持つ。job の後処理で target/ のキャッシュ保存に数分かかるため、上限は
-    # 保存分を含めて決める。
-    timeout_minutes=90,
+    # ダミー fixture のビルドと native / PTY 検証だけを持つ。job の後処理で
+    # target/ のキャッシュ保存に数分かかるため、上限は保存分を含めて決める。
+    timeout_minutes=60,
     python=PYTHON_VERSION,
     rust=True,
     rust_components="rustfmt, clippy",
