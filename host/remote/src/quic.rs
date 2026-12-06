@@ -5,7 +5,7 @@ use tokio::task::{JoinHandle, JoinSet};
 
 use crate::{
     RemoteLimits, RemoteRequestHandler, SharedRemoteAuth, Tls13ServerConfig,
-    connection::{EndpointState, MAX_CONNECTIONS, codec, handle_socket},
+    connection::{ActiveConnections, EndpointState, MAX_CONNECTIONS, codec, handle_socket},
     socket::{RemoteSocket, bulk_writer},
 };
 
@@ -19,6 +19,7 @@ const SETUP_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
 pub struct QuicServer {
     endpoint: quinn::Endpoint,
     task: Option<JoinHandle<()>>,
+    active: ActiveConnections,
 }
 
 impl QuicServer {
@@ -49,6 +50,8 @@ impl QuicServer {
         let endpoint = quinn::Endpoint::server(config, address)?;
         let listener = endpoint.clone();
         let state = EndpointState::new(auth, handler, limits);
+        let active = ActiveConnections::default();
+        let accepted = active.clone();
         let task = tokio::spawn(async move {
             let mut connections = JoinSet::new();
             loop {
@@ -61,7 +64,12 @@ impl QuicServer {
                             continue;
                         }
                         let state = state.clone();
-                        connections.spawn(accept_connection(incoming, state, peer));
+                        // 上限判定に使う JoinSet は task の外から見えないため、接続数は別に数える。
+                        let counted = accepted.acquire();
+                        connections.spawn(async move {
+                            let _counted = counted;
+                            accept_connection(incoming, state, peer).await
+                        });
                     }
                     _ = connections.join_next(), if !connections.is_empty() => {}
                 }
@@ -72,11 +80,17 @@ impl QuicServer {
         Ok(Self {
             endpoint,
             task: Some(task),
+            active,
         })
     }
 
     pub fn listening_address(&self) -> Result<SocketAddr, std::io::Error> {
         self.endpoint.local_addr()
+    }
+
+    /// 接続中の本数。認証前の接続も含む。
+    pub fn active_connections(&self) -> usize {
+        self.active.count()
     }
 
     pub async fn shutdown(mut self) {

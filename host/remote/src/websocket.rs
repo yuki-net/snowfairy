@@ -24,7 +24,7 @@ use tokio_tungstenite::{
 
 use crate::{
     RemoteLimits, RemoteRequestHandler, SharedRemoteAuth,
-    connection::{EndpointState, MAX_CONNECTIONS, codec, handle_socket},
+    connection::{ActiveConnections, EndpointState, MAX_CONNECTIONS, codec, handle_socket},
     socket::{BULK_QUEUE_CAPACITY, ControlFrame, RemoteSocket, WebSocketWriter, WireStream},
 };
 
@@ -45,6 +45,7 @@ const SETUP_TIMEOUT: Duration = Duration::from_secs(10);
 pub struct WebSocketServer {
     listening_address: SocketAddr,
     task: Option<JoinHandle<()>>,
+    active: ActiveConnections,
 }
 
 impl WebSocketServer {
@@ -68,6 +69,8 @@ impl WebSocketServer {
         let listener = TcpListener::bind(address).await?;
         let listening_address = listener.local_addr()?;
         let state = EndpointState::new(auth, handler, limits);
+        let active = ActiveConnections::default();
+        let counting = active.clone();
         let task = tokio::spawn(async move {
             let mut connections = JoinSet::new();
             loop {
@@ -86,7 +89,12 @@ impl WebSocketServer {
                             continue;
                         }
                         let state = state.clone();
-                        connections.spawn(accept_connection(stream, state, peer));
+                        // 上限判定に使う JoinSet は task の外から見えないため、接続数は別に数える。
+                        let counted = counting.acquire();
+                        connections.spawn(async move {
+                            let _counted = counted;
+                            accept_connection(stream, state, peer).await
+                        });
                     }
                     _ = connections.join_next(), if !connections.is_empty() => {}
                 }
@@ -97,11 +105,17 @@ impl WebSocketServer {
         Ok(Self {
             listening_address,
             task: Some(task),
+            active,
         })
     }
 
     pub fn listening_address(&self) -> SocketAddr {
         self.listening_address
+    }
+
+    /// 接続中の本数。認証前の接続も含む。
+    pub fn active_connections(&self) -> usize {
+        self.active.count()
     }
 
     /// 待ち受けを止め、接続中の Session を切断する。

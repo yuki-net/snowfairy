@@ -5,7 +5,10 @@
 
 use std::{
     net::SocketAddr,
-    sync::Arc,
+    sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    },
     time::{Duration, Instant as StdInstant},
 };
 
@@ -24,6 +27,34 @@ use crate::{
 
 /// 同時接続の上限。transport ごとに同じ値を使う。
 pub(crate) const MAX_CONNECTIONS: usize = 128;
+
+/// 待受ごとの接続数。
+///
+/// 認証前の接続も数える。待受を閉じてよいかは「その待受経由の接続が無いか」で決め、
+/// 認証済み Session の有無に依存させない（閉じると接続中の Session が切れる）。
+#[derive(Clone, Default)]
+pub(crate) struct ActiveConnections(Arc<AtomicUsize>);
+
+impl ActiveConnections {
+    pub(crate) fn count(&self) -> usize {
+        self.0.load(Ordering::Relaxed)
+    }
+
+    /// 接続を 1 本数え、戻り値の drop で減らす。
+    pub(crate) fn acquire(&self) -> ActiveConnection {
+        self.0.fetch_add(1, Ordering::Relaxed);
+        ActiveConnection(Arc::clone(&self.0))
+    }
+}
+
+/// 数えた接続 1 本。接続 task と一緒に drop する。
+pub(crate) struct ActiveConnection(Arc<AtomicUsize>);
+
+impl Drop for ActiveConnection {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::Relaxed);
+    }
+}
 
 /// 接続ごとの認証・認可・イベント配信の状態。
 #[derive(Clone)]
