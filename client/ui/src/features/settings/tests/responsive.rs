@@ -49,9 +49,10 @@ fn a_narrow_pane_collapses_the_nav_and_overlays_it_without_moving_the_content(
     let after = visual.debug_bounds("settings-content").expect("内容");
     assert_eq!(after.size.width, before.size.width, "内容の幅を変えない");
     let nav = visual.debug_bounds("main-settings-nav").expect("ナビ");
-    assert_eq!(
-        nav.size.width, before.size.width,
-        "ナビは内容の幅ぶん重なる"
+    assert_eq!(nav.left(), before.left(), "ナビは内容の左端から重なる");
+    assert!(
+        nav.size.width < before.size.width,
+        "ナビは内容より狭く、右に内容が覗く"
     );
     assert!(nav.right() <= pane, "ナビをペインの幅に収める");
 

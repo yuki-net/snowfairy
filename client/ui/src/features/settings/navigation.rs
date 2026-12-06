@@ -33,6 +33,8 @@ impl SettingsFeature {
     const NAV_WIDTH: f32 = 165.0;
     /// これより狭いタブでは、左のナビを畳んでトグルで開かせる。
     const NAV_BREAKPOINT: gpui::Pixels = px(560.0);
+    /// 狭いタブで重ねるナビの最大幅。右に内容が覗く幅に抑える。
+    const DRAWER_MAX_WIDTH: f32 = 320.0;
     /// 行の枠幅。シェブロン枠とアイコン枠を同じ幅にして、アイコンが無い行でも列を揃える。
     const NAV_SLOT: f32 = 16.0;
     /// 1段ぶんのインデント。枠幅と枠間の余白の合計にそろえる。
@@ -306,7 +308,9 @@ impl SettingsFeature {
             .h_full()
             .child(content);
         // 重ねたナビは行の幅ぶん左へ寄せる。位置指定は使わず、flex の並びだけで重ねる。
+        // 幅は行の 8 割までに抑え、右に内容が覗くことで上に載っていると分かるようにする。
         let body_width = self.body_width.get();
+        let drawer_width = px((f32::from(body_width) * 0.8).min(Self::DRAWER_MAX_WIDTH));
         let body = if drawer {
             div()
                 .w_full()
@@ -317,9 +321,17 @@ impl SettingsFeature {
                 .child(content_pane.w_full().flex_shrink_0())
                 .child(
                     nav_panel
-                        .w(body_width)
+                        .w(drawer_width)
                         .ml(px(-f32::from(body_width)))
-                        .bg(theme::colors(cx).background_secondary),
+                        .border_r_1()
+                        .border_color(theme::colors(cx).border_default)
+                        .bg(theme::colors(cx).background_secondary)
+                        .shadow(vec![gpui::BoxShadow {
+                            color: gpui::rgba(0x00000059).into(),
+                            offset: gpui::point(px(6.0), px(0.0)),
+                            blur_radius: px(18.0),
+                            spread_radius: px(0.0),
+                        }]),
                 )
         } else if narrow {
             div()
