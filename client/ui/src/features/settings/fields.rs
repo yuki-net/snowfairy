@@ -1,21 +1,40 @@
 use super::*;
-use crate::components::{Icon, IconName, ScrollAxis, scroll_viewport};
+use crate::components::{Icon, IconName};
 use crate::features::settings_coordinator::Change;
-use client_ui_kit::theme;
+use client_ui_kit::components::{Popup, PopupPlacement, PopupScope, SurfaceVariant, surface};
+use client_ui_kit::{theme, tokens};
 use gpui::{Context, Focusable, Window, div, px};
 use protocol_types::settings::{
-    Label, OptionSource, SettingControl, SettingDefinition, SettingKey, SettingOption, SettingValue,
+    Label, OptionSource, SettingControl, SettingDefinition, SettingKey, SettingOption,
+    SettingValue, ValueKind,
 };
 
 impl SettingsFeature {
+    /// 候補枠と入力欄の高さ。見出しと上下中央で揃える。
+    pub(super) const CONTROL_HEIGHT: f32 = 32.0;
+
     /// 候補を持たない値を編集する。確定するまで保存しない。
-    fn begin_text_edit(&mut self, key: SettingKey, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn begin_text_edit(
+        &mut self,
+        key: SettingKey,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         if self.editing.as_ref().is_some_and(|edit| edit.key == key) {
             return;
         }
-        let current = self.values.text(key).unwrap_or_default().to_owned();
+        // 未保存でも画面に出ている実効値をそのまま編集の出発点にする。
+        let current = protocol_types::settings::catalog()
+            .definition(key)
+            .and_then(|definition| self.effective_value(definition, cx))
+            .map(|value| match value {
+                SettingValue::Text(text) => text,
+                SettingValue::Integer(number) => number.to_string(),
+                SettingValue::Flag(flag) => flag.to_string(),
+            })
+            .unwrap_or_default();
         let placeholder = self.t("settings.value.placeholder");
-        let input = cx.new(|cx| crate::components::SearchInput::new(&placeholder, cx));
+        let input = cx.new(|cx| crate::components::SearchInput::plain(&placeholder, cx));
         input.update(cx, |input, cx| input.set_text(current.clone(), cx));
         crate::gpui_compat::focus(window, &input.read(cx).focus_handle(cx), cx);
         let subscription = cx.subscribe(&input, |this, _, event, cx| {
@@ -38,95 +57,30 @@ impl SettingsFeature {
         let Some(edit) = self.editing.take() else {
             return;
         };
-        if edit.draft.trim().is_empty() {
-            self.coordinator
-                .update(cx, |coordinator, cx| coordinator.clear(edit.key, cx));
-        } else {
-            self.choose(edit.key, SettingValue::text(edit.draft), cx);
+        let kind = protocol_types::settings::catalog()
+            .definition(edit.key)
+            .map(|definition| definition.value_kind);
+        let draft = edit.draft.trim().to_owned();
+        match kind {
+            // 数値として読めない入力は捨て、保存済みの値を残す。
+            Some(ValueKind::Integer) => {
+                if let Ok(number) = draft.parse::<i64>() {
+                    self.choose(edit.key, SettingValue::integer(number), cx);
+                }
+            }
+            _ if draft.is_empty() => {
+                self.coordinator
+                    .update(cx, |coordinator, cx| coordinator.clear(edit.key, cx));
+            }
+            _ => self.choose(edit.key, SettingValue::text(draft), cx),
         }
+        cx.notify();
     }
 
     pub(super) fn cancel_text_edit(&mut self, cx: &mut Context<Self>) {
         if self.editing.take().is_some() {
             cx.notify();
         }
-    }
-
-    /// 編集中のテキスト項目の入力パネル。そのページの項目を編集中のときだけ表示する。
-    pub(super) fn render_text_edit_panel(
-        &self,
-        page_id: &str,
-        cx: &mut Context<Self>,
-    ) -> Option<gpui::Div> {
-        let edit = self.editing.as_ref()?;
-        let catalog = protocol_types::settings::catalog();
-        if !catalog
-            .settings_of(page_id)
-            .any(|definition| definition.key == edit.key)
-        {
-            return None;
-        }
-        let input = edit.input.clone();
-        let key = edit.key.as_str();
-        Some(
-            div()
-                .flex()
-                .flex_col()
-                .gap_2()
-                .p_4()
-                .rounded(px(8.0))
-                .border_1()
-                .border_color(theme::colors(cx).border_default)
-                .bg(theme::colors(cx).background_tertiary)
-                .child(
-                    div()
-                        .text_size(px(12.0))
-                        .text_color(theme::colors(cx).text_tertiary)
-                        .child(self.t("settings.value.edit-description")),
-                )
-                .child(input)
-                .child(
-                    div()
-                        .flex()
-                        .gap_2()
-                        .child(
-                            div()
-                                .id(gpui::SharedString::from(format!(
-                                    "settings-text-save-{key}"
-                                )))
-                                .px_3()
-                                .py_2()
-                                .rounded(px(6.0))
-                                .bg(theme::colors(cx).button_background_selected)
-                                .text_size(px(12.0))
-                                .text_color(theme::colors(cx).text_accent)
-                                .child(self.t("settings.value.save"))
-                                .on_click(cx.listener(|this, _, _, cx| this.commit_text_edit(cx))),
-                        )
-                        .child(
-                            div()
-                                .id(gpui::SharedString::from(format!(
-                                    "settings-text-cancel-{key}"
-                                )))
-                                .px_3()
-                                .py_2()
-                                .rounded(px(6.0))
-                                .border_1()
-                                .border_color(theme::colors(cx).border_default)
-                                .text_size(px(12.0))
-                                .text_color(theme::colors(cx).text_primary)
-                                .child(self.t("settings.value.cancel"))
-                                .on_click(cx.listener(|this, _, _, cx| this.cancel_text_edit(cx))),
-                        ),
-                )
-                .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, _, cx| {
-                    if event.keystroke.key != "enter" {
-                        return;
-                    }
-                    cx.stop_propagation();
-                    this.commit_text_edit(cx);
-                })),
-        )
     }
 
     /// 保存する値は定義データの候補から来るため、UI 側で型を組み立てない。
@@ -150,6 +104,9 @@ impl SettingsFeature {
     }
 
     /// 1項目は定義データだけで決まる。値の保存キーも定義から取る。
+    ///
+    /// コントロールは定義の [`SettingControl`] が決める。候補の数では変えない。
+    /// 説明は常時出さず、見出しの印を押したときだけ浮かせる。
     pub(super) fn render_field(
         &self,
         definition: &SettingDefinition,
@@ -157,233 +114,228 @@ impl SettingsFeature {
     ) -> gpui::Div {
         let key = definition.key;
         let current = self.effective_value(definition, cx);
-        let origin = self.values.origin(key).map_or_else(
-            || self.t("settings.scope.default"),
-            |scope| self.t(scope_label(scope)),
-        );
-        let label = div()
+        let control = match &definition.control {
+            // チェックボックスは見出しと横並びにするため、行ごと別に組む。
+            SettingControl::Toggle => {
+                return self.render_toggle_row(definition, key, current.as_ref(), cx);
+            }
+            SettingControl::Choice(_) => {
+                let options = self.options(definition, cx);
+                self.render_choice(key, options, current.as_ref(), cx)
+                    .into_any_element()
+            }
+            SettingControl::Input => self
+                .render_value_field(key, current.as_ref(), cx)
+                .into_any_element(),
+        };
+        let mut label = div()
             .w(px(150.0))
             .flex_shrink_0()
             .flex()
-            .flex_col()
+            .items_center()
             .gap_1()
-            .text_size(px(13.0))
+            .text_size(tokens::typography::FONT_SM)
             .text_color(theme::colors(cx).text_primary)
-            .child(self.t(definition.label))
-            .children(definition.description.map(|description| {
-                div()
-                    .text_size(px(11.0))
-                    .text_color(theme::colors(cx).text_tertiary)
-                    .child(self.t(description))
-            }));
-        let control = match &definition.control {
-            SettingControl::Choice(_) => {
-                let options = self.options(definition, cx);
-                let selected = options
-                    .iter()
-                    .find(|(value, _)| Some(value) == current.as_ref())
-                    .map(|(_, label)| label.clone())
-                    .unwrap_or_else(|| self.t("settings.value.unset"));
-                let open = self.open_choice == Some(key);
-                let choice_height = px((options.len() as f32 * 34.0).clamp(34.0, 200.0));
-                let keyboard_options = options.clone();
-                let keyboard_current = current.clone();
-                div()
-                    .flex_1()
-                    .min_w(px(0.0))
-                    .flex()
-                    .flex_col()
-                    .gap_1()
-                    .child(
-                        div()
-                            .id(gpui::SharedString::from(format!(
-                                "settings-choice-{}",
-                                key.as_str()
-                            )))
-                            .debug_selector(move || format!("settings-choice-{}", key.as_str()))
-                            .w_full()
-                            .px_3()
-                            .py_2()
-                            .rounded(px(4.0))
-                            .border_1()
-                            .border_color(theme::colors(cx).border_default)
-                            .bg(theme::colors(cx).background_secondary)
-                            .hover(|style| style.bg(theme::colors(cx).button_background_hover))
-                            .cursor_pointer()
-                            .focusable()
-                            .flex()
-                            .items_center()
-                            .justify_between()
-                            .text_size(px(12.0))
-                            .text_color(theme::colors(cx).text_primary)
-                            .child(selected)
-                            .child(Icon::new(IconName::ChevronDown))
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.open_choice = if this.open_choice == Some(key) {
-                                    None
-                                } else {
-                                    Some(key)
-                                };
-                                this.choice_scroll
-                                    .handle()
-                                    .set_offset(gpui::point(px(0.0), px(0.0)));
-                                cx.notify();
-                            }))
-                            .on_key_down(cx.listener(
-                                move |this, event: &gpui::KeyDownEvent, _, cx| {
-                                    if event.keystroke.key == "enter"
-                                        || event.keystroke.key == "space"
-                                    {
-                                        cx.stop_propagation();
-                                        this.open_choice = if this.open_choice == Some(key) {
-                                            None
-                                        } else {
-                                            Some(key)
-                                        };
-                                        this.choice_scroll
-                                            .handle()
-                                            .set_offset(gpui::point(px(0.0), px(0.0)));
-                                        cx.notify();
-                                    } else if event.keystroke.key == "escape"
-                                        && this.open_choice == Some(key)
-                                    {
-                                        cx.stop_propagation();
-                                        this.open_choice = None;
-                                        cx.notify();
-                                    } else if matches!(event.keystroke.key.as_str(), "up" | "down")
-                                        && !keyboard_options.is_empty()
-                                    {
-                                        cx.stop_propagation();
-                                        let index = keyboard_options
-                                            .iter()
-                                            .position(|(value, _)| {
-                                                Some(value) == keyboard_current.as_ref()
-                                            })
-                                            .unwrap_or(0);
-                                        let next = if event.keystroke.key == "down" {
-                                            (index + 1).min(keyboard_options.len() - 1)
-                                        } else {
-                                            index.saturating_sub(1)
-                                        };
-                                        this.choose(key, keyboard_options[next].0.clone(), cx);
-                                    }
-                                },
-                            )),
-                    )
-                    .when(open, |control| {
-                        let choices = div().w_full().flex().flex_col().children(
-                            options
-                                .into_iter()
-                                .enumerate()
-                                .map(|(index, (value, label))| {
-                                    let selected = current.as_ref() == Some(&value);
-                                    div()
-                                        .id(gpui::SharedString::from(format!(
-                                            "{}-{index}",
-                                            key.as_str()
-                                        )))
-                                        .debug_selector(move || format!("{}-{index}", key.as_str()))
-                                        .px_3()
-                                        .py_2()
-                                        .rounded(px(4.0))
-                                        .bg(if selected {
-                                            theme::colors(cx).button_background_selected
-                                        } else {
-                                            theme::colors(cx).background_secondary
-                                        })
-                                        .hover(|style| {
-                                            style.bg(theme::colors(cx).button_background_hover)
-                                        })
-                                        .cursor_pointer()
-                                        .text_size(px(12.0))
-                                        .text_color(theme::colors(cx).text_primary)
-                                        .child(label)
-                                        .on_click(cx.listener(move |this, _, _, cx| {
-                                            this.open_choice = None;
-                                            this.choose(key, value.clone(), cx);
-                                        }))
-                                }),
-                        );
-                        control.child(div().h(choice_height).child(scroll_viewport(
-                            gpui::SharedString::from(format!("settings-choices-{}", key.as_str())),
-                            ScrollAxis::Vertical,
-                            &self.choice_scroll,
-                            choices,
-                            cx,
-                        )))
-                    })
-                    .into_any_element()
-            }
-            SettingControl::Text => {
-                let value_text = current
-                    .as_ref()
-                    .and_then(|value| value.as_text().map(ToOwned::to_owned))
-                    .filter(|value| !value.is_empty())
-                    .unwrap_or_else(|| self.t("settings.value.unset"));
-                div()
-                    .flex_1()
-                    .min_w(px(0.0))
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .child(
-                        div()
-                            .id(gpui::SharedString::from(format!(
-                                "settings-value-{}",
-                                key.as_str()
-                            )))
-                            .flex_1()
-                            .min_w(px(0.0))
-                            .px_3()
-                            .py_2()
-                            .rounded(px(4.0))
-                            .border_1()
-                            .border_color(theme::colors(cx).border_default)
-                            .bg(theme::colors(cx).background_secondary)
-                            .text_size(px(12.0))
-                            .child(value_text),
-                    )
-                    .child(
-                        div()
-                            .id(gpui::SharedString::from(format!(
-                                "settings-edit-{}",
-                                key.as_str()
-                            )))
-                            .px_3()
-                            .py_2()
-                            .rounded(px(4.0))
-                            .cursor_pointer()
-                            .text_size(px(12.0))
-                            .text_color(theme::colors(cx).text_accent)
-                            .child(self.t("settings.value.edit"))
-                            .on_click(cx.listener(move |this, _, window, cx| {
-                                this.begin_text_edit(key, window, cx)
-                            })),
-                    )
-                    .into_any_element()
-            }
-        };
+            .child(self.t(definition.label));
+        if let Some(description) = definition.description {
+            label = label.child(self.render_description_hint(key.as_str(), description, cx));
+        }
         div()
             .w_full()
             .flex()
-            .items_start()
+            .items_center()
             .gap_4()
             .child(label)
-            .child(
-                div()
-                    .flex_1()
-                    .min_w(px(0.0))
-                    .flex()
-                    .flex_col()
-                    .gap_1()
-                    .child(control)
-                    .child(
-                        div()
-                            .text_size(px(10.0))
-                            .text_color(theme::colors(cx).text_tertiary)
-                            .child(origin),
-                    ),
-            )
+            .child(div().flex_1().min_w(px(0.0)).child(control))
+    }
+
+    /// チェックボックスは、枠の左に置かず見出しと横並びにする。
+    fn render_toggle_row(
+        &self,
+        definition: &SettingDefinition,
+        key: SettingKey,
+        current: Option<&SettingValue>,
+        cx: &mut Context<Self>,
+    ) -> gpui::Div {
+        let colors = theme::colors(cx);
+        let checked = matches!(current, Some(SettingValue::Flag(true)));
+        let mut label = div()
+            .flex()
+            .items_center()
+            .gap_1()
+            .text_size(tokens::typography::FONT_SM)
+            .text_color(colors.text_primary)
+            .child(self.t(definition.label));
+        if let Some(description) = definition.description {
+            label = label.child(self.render_description_hint(key.as_str(), description, cx));
+        }
+        let id = format!("settings-toggle-{}", key.as_str());
+        let on_click = cx.listener(move |this, _, _, cx| {
+            this.choose(key, SettingValue::flag(!checked), cx);
+        });
+        div()
+            .w_full()
+            .flex()
+            .items_center()
+            .gap_2()
+            .child(self.render_checkbox(id, checked, on_click, cx))
+            .child(label)
+    }
+
+    /// 真偽値のチェックボックス。押すと切り替える。
+    pub(super) fn render_checkbox(
+        &self,
+        id: String,
+        checked: bool,
+        on_click: impl Fn(&gpui::ClickEvent, &mut gpui::Window, &mut gpui::App) + 'static,
+        cx: &mut Context<Self>,
+    ) -> gpui::Stateful<gpui::Div> {
+        let colors = theme::colors(cx);
+        let box_color = if checked {
+            colors.text_accent
+        } else {
+            colors.border_default
+        };
+        div()
+            .id(gpui::SharedString::from(id.clone()))
+            .debug_selector(move || id)
+            .size(px(16.0))
+            .flex_shrink_0()
+            .rounded(px(4.0))
+            .border_1()
+            .border_color(box_color)
+            .when(checked, |box_| box_.bg(colors.text_accent))
+            .flex()
+            .items_center()
+            .justify_center()
+            .cursor_pointer()
+            .when(checked, |box_| {
+                box_.child(Icon::new(IconName::Check).size(px(11.0)))
+            })
+            .on_click(on_click)
+    }
+
+    /// 値を直接入力する欄。編集中だけ枠をテーマ色にする。
+    fn render_value_field(
+        &self,
+        key: SettingKey,
+        current: Option<&SettingValue>,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
+        let colors = theme::colors(cx);
+        let editing = self.editing.as_ref().filter(|edit| edit.key == key);
+        let shown = match current {
+            Some(SettingValue::Text(text)) if !text.is_empty() => text.clone(),
+            Some(SettingValue::Integer(number)) => number.to_string(),
+            Some(SettingValue::Flag(flag)) => flag.to_string(),
+            _ => self.t("settings.value.unset"),
+        };
+        let border = if editing.is_some() {
+            colors.text_accent
+        } else {
+            colors.border_default
+        };
+        let mut field = div()
+            .id(gpui::SharedString::from(format!(
+                "settings-value-{}",
+                key.as_str()
+            )))
+            .h(px(Self::CONTROL_HEIGHT))
+            .debug_selector({
+                let key = key.as_str();
+                move || format!("settings-value-{key}")
+            })
+            .w_full()
+            .min_w(px(0.0))
+            .px_3()
+            .rounded(tokens::radius::CONTROL)
+            .border_1()
+            .border_color(border)
+            .bg(colors.floating_background)
+            .text_size(tokens::typography::FONT_SM)
+            .text_color(colors.text_primary)
+            .flex()
+            .items_center();
+        match editing {
+            Some(edit) => {
+                field = field.child(edit.input.clone()).on_key_down(cx.listener(
+                    |this, event: &gpui::KeyDownEvent, _, cx| match event.keystroke.key.as_str() {
+                        "enter" => {
+                            cx.stop_propagation();
+                            this.commit_text_edit(cx);
+                        }
+                        "escape" => {
+                            cx.stop_propagation();
+                            this.cancel_text_edit(cx);
+                        }
+                        _ => {}
+                    },
+                ));
+            }
+            None => {
+                field = field
+                    .cursor_pointer()
+                    .child(div().min_w(px(0.0)).truncate().child(shown))
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.begin_text_edit(key, window, cx)
+                    }));
+            }
+        }
+        field
+    }
+
+    /// 説明の印。押したときだけ説明を浮かべ、常時は出さない。
+    pub(super) fn render_description_hint(
+        &self,
+        id: &'static str,
+        description: &'static str,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
+        let colors = theme::colors(cx);
+        let open = self.open_hint == Some(id);
+        let trigger = div()
+            .id(gpui::SharedString::from(format!("settings-hint-{id}")))
+            .debug_selector(move || format!("settings-hint-{id}"))
+            .size(px(14.0))
+            .flex_shrink_0()
+            .flex()
+            .items_center()
+            .justify_center()
+            .rounded_full()
+            .cursor_pointer()
+            .text_color(if open {
+                colors.text_primary
+            } else {
+                colors.text_tertiary
+            })
+            .hover(move |style| style.text_color(colors.text_primary))
+            .child(Icon::new(IconName::Info).size(px(12.0)))
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.open_choice = None;
+                this.open_hint = if this.open_hint == Some(id) {
+                    None
+                } else {
+                    Some(id)
+                };
+                cx.notify();
+            }));
+        Popup::new(trigger, PopupPlacement::BelowStart, PopupScope::default())
+            .on_dismiss(cx.listener(move |this, _: &(), _, cx| {
+                if this.open_hint == Some(id) {
+                    this.open_hint = None;
+                    cx.notify();
+                }
+            }))
+            .when(open, |popup| {
+                popup.content(
+                    surface(SurfaceVariant::Popover, cx)
+                        .max_w(px(260.0))
+                        .p_3()
+                        .text_size(tokens::typography::FONT_SM)
+                        .text_color(colors.text_secondary)
+                        .child(self.t(description)),
+                )
+            })
     }
 
     /// 未保存の項目は、供給元が示す実行時の既定値を選択状態として見せる。

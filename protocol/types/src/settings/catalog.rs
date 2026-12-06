@@ -10,7 +10,7 @@ mod pages;
 mod tests;
 
 use options::{caret_options, syntax_options, update_mode_options, update_source_options};
-use pages::{categories, pages};
+use pages::{nav, pages};
 
 const USER: &[ScopeKind] = &[ScopeKind::User];
 const USER_HOST_PROJECT_SHARED: &[ScopeKind] =
@@ -30,7 +30,7 @@ pub fn catalog() -> &'static DefinitionCatalog {
 }
 
 fn build() -> DefinitionCatalog {
-    let catalog = DefinitionCatalog::new(categories(), pages(), definitions::settings());
+    let catalog = DefinitionCatalog::new(nav(), pages(), definitions::settings());
     catalog
         .validate()
         .expect("設定定義データの整合性が保たれていません");

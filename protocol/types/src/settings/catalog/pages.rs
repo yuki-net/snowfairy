@@ -1,47 +1,64 @@
 use crate::settings::definition::{
     FeaturePage, PAGE_FEATURE_TERMINAL, PAGE_VIEW_TERMINAL_GRID, PageAction, PageAvailability,
-    PageProvider, SettingCategory, SettingGroup, SettingPage, SettingPageContent,
+    PageProvider, SettingNode, SettingNodeKind, SettingPage, SettingPageContent,
 };
 
-pub(super) fn categories() -> Vec<SettingCategory> {
+const GENERAL_PAGES: &[SettingNode] = &[
+    SettingNode::leaf("appearance.theme"),
+    SettingNode::leaf("appearance.syntax"),
+    SettingNode::leaf("language.locale"),
+    SettingNode::leaf("update.channel"),
+];
+
+const EDITOR_PAGES: &[SettingNode] = &[
+    SettingNode::leaf("terminal.font"),
+    SettingNode::leaf("terminal.startup"),
+];
+
+const CONNECTION_PAGES: &[SettingNode] = &[SettingNode::leaf("host.web")];
+
+const EXTENSION_PAGES: &[SettingNode] = &[SettingNode::leaf("extensions.settings")];
+
+/// 設定ナビのツリー。
+///
+/// 見出し行の子も同じ型なので何段でも入れ子にできるが、今は2段までしか使わない。
+pub(super) fn nav() -> Vec<SettingNode> {
     vec![
-        SettingCategory {
-            id: "appearance",
-            label: "settings.category.appearance",
-            groups: &[SettingGroup {
-                id: "appearance.colors",
-                pages: &["appearance.theme", "appearance.syntax"],
-            }],
+        SettingNode {
+            separator_before: false,
+            kind: SettingNodeKind::Branch {
+                id: "general",
+                label: "settings.category.general",
+                icon: "general",
+                children: GENERAL_PAGES,
+            },
         },
-        SettingCategory {
-            id: "terminal",
-            label: "settings.category.terminal",
-            groups: &[
-                SettingGroup {
-                    id: "terminal.presentation",
-                    pages: &["terminal.font"],
-                },
-                SettingGroup {
-                    id: "terminal.launch",
-                    pages: &["terminal.startup"],
-                },
-            ],
+        SettingNode {
+            separator_before: true,
+            kind: SettingNodeKind::Branch {
+                id: "editor",
+                label: "settings.category.editor",
+                icon: "appearance",
+                children: EDITOR_PAGES,
+            },
         },
-        SettingCategory {
-            id: "language",
-            label: "settings.category.language",
-            groups: &[SettingGroup {
-                id: "language.display",
-                pages: &["language.locale"],
-            }],
+        SettingNode {
+            separator_before: false,
+            kind: SettingNodeKind::Branch {
+                id: "connection",
+                label: "settings.category.connection",
+                icon: "connection",
+                children: CONNECTION_PAGES,
+            },
         },
-        SettingCategory {
-            id: "update",
-            label: "settings.category.update",
-            groups: &[SettingGroup {
-                id: "update.install",
-                pages: &["update.channel"],
-            }],
+        SettingNode {
+            separator_before: true,
+            kind: SettingNodeKind::Branch {
+                id: "extensions",
+                label: "settings.category.extensions",
+                icon: "extensions",
+                children: EXTENSION_PAGES,
+            },
         },
     ]
 }
@@ -50,30 +67,21 @@ pub(super) fn pages() -> Vec<SettingPage> {
     vec![
         SettingPage {
             id: "appearance.theme",
-            category: Some("appearance"),
-            group: Some("appearance.colors"),
             label: "settings.page.appearance.theme",
-            description: Some("settings.page.appearance.theme.description"),
             content: SettingPageContent::Settings,
             availability: PageAvailability::Always,
             on_open: None,
         },
         SettingPage {
             id: "appearance.syntax",
-            category: Some("appearance"),
-            group: Some("appearance.colors"),
             label: "settings.page.appearance.syntax",
-            description: Some("settings.page.appearance.syntax.description"),
             content: SettingPageContent::Settings,
             availability: PageAvailability::Always,
             on_open: None,
         },
         SettingPage {
             id: "terminal.font",
-            category: Some("terminal"),
-            group: Some("terminal.presentation"),
             label: "settings.page.terminal.font",
-            description: None,
             content: SettingPageContent::Settings,
             availability: PageAvailability::UnlessFeatureViewActive {
                 owner: PAGE_FEATURE_TERMINAL,
@@ -83,10 +91,7 @@ pub(super) fn pages() -> Vec<SettingPage> {
         },
         SettingPage {
             id: "terminal.startup",
-            category: Some("terminal"),
-            group: Some("terminal.launch"),
             label: "settings.page.terminal.startup",
-            description: Some("settings.page.terminal.startup.description"),
             content: SettingPageContent::Settings,
             availability: PageAvailability::UnlessFeatureViewActive {
                 owner: PAGE_FEATURE_TERMINAL,
@@ -96,31 +101,21 @@ pub(super) fn pages() -> Vec<SettingPage> {
         },
         SettingPage {
             id: "language.locale",
-            category: Some("language"),
-            group: Some("language.display"),
             label: "settings.page.language.locale",
-            description: None,
             content: SettingPageContent::Settings,
             availability: PageAvailability::Always,
             on_open: None,
         },
         SettingPage {
             id: "update.channel",
-            category: Some("update"),
-            group: Some("update.install"),
             label: "settings.page.update.channel",
-            description: Some("settings.page.update.channel.description"),
             content: SettingPageContent::Settings,
             availability: PageAvailability::Always,
             on_open: None,
         },
-        // 分類ツリーを持たない機能ページは、宣言順でナビ末尾へ並べる。
         SettingPage {
             id: "host.web",
-            category: None,
-            group: None,
             label: "settings.web.title",
-            description: Some("settings.web.description"),
             content: SettingPageContent::Feature(FeaturePage::WebDevices),
             availability: PageAvailability::Provided {
                 provider: PageProvider::WebControl,
@@ -129,10 +124,7 @@ pub(super) fn pages() -> Vec<SettingPage> {
         },
         SettingPage {
             id: "extensions.settings",
-            category: None,
-            group: None,
             label: "settings.extensions.title",
-            description: None,
             content: SettingPageContent::Feature(FeaturePage::Extensions),
             availability: PageAvailability::Provided {
                 provider: PageProvider::ExtensionSettings,

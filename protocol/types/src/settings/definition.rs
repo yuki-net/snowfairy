@@ -1,7 +1,7 @@
 //! 設定の定義データ。UI はこのデータだけを入力に画面を組み立てる。
 
 use crate::settings::scope::{ScopeKind, SettingsScope};
-use crate::settings::value::{Label, SettingOption, SettingValue, ValueKind};
+use crate::settings::value::{SettingOption, SettingValue, ValueKind};
 
 /// 設定キー。定義カタログに存在するキーだけが保存できる。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -44,11 +44,15 @@ pub enum OptionSource {
     Provided,
 }
 
+/// 項目の表示形式。候補の数ではなく、この宣言でコントロールが決まる。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SettingControl {
+    /// 候補から選ぶ。開いたパネルで選ばせる。
     Choice(OptionSource),
-    /// 単一行のテキスト入力。候補を持たない値（path や URL）に使う。
-    Text,
+    /// 真偽を切り替えるチェックボックス。
+    Toggle,
+    /// 値を直接入力する欄。数値は数値として保存する。
+    Input,
 }
 
 /// 1つの設定項目の定義。
@@ -79,7 +83,12 @@ impl SettingDefinition {
                 options.iter().any(|option| &option.value == value)
             }
             SettingControl::Choice(_) => true,
-            SettingControl::Text => value.as_text().is_some_and(|text| !text.trim().is_empty()),
+            SettingControl::Toggle => matches!(value, SettingValue::Flag(_)),
+            SettingControl::Input => match value {
+                SettingValue::Text(text) => !text.trim().is_empty(),
+                SettingValue::Integer(_) => true,
+                SettingValue::Flag(_) => false,
+            },
         }
     }
 
@@ -88,19 +97,56 @@ impl SettingDefinition {
     }
 }
 
-/// ナビゲーション最上位の分類。子を持つだけで、自分自身は設定を持たない。
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct SettingCategory {
-    pub id: &'static str,
-    pub label: &'static str,
-    pub groups: &'static [SettingGroup],
+/// 設定ナビの1行。子を持てば折りたためる見出し、持たなければページを開く葉になる。
+///
+/// 子も同じ型を取るため入れ子の深さに制限はない。アイコンを持てるのは見出し行だけで、
+/// 葉はページを指すだけなのでアイコンを持てない。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SettingNode {
+    /// この行の直前に区切り線を引く。
+    pub separator_before: bool,
+    pub kind: SettingNodeKind,
 }
 
-/// 分類の下に置く中間層。ページの並び順をまとめるだけで、表示名も設定も持たない。
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct SettingGroup {
-    pub id: &'static str,
-    pub pages: &'static [&'static str],
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SettingNodeKind {
+    /// 子を持つ見出し行。選ぶと子の先頭ページを開く。
+    Branch {
+        id: &'static str,
+        /// 表示名の翻訳キー。
+        label: &'static str,
+        /// 設定ナビのアイコン名。UI が自前のアイコンカタログで解決する。
+        icon: &'static str,
+        children: &'static [SettingNode],
+    },
+    /// 設定ページを開く葉行。表示名はページの定義から取る。
+    Page { page: &'static str },
+}
+
+impl SettingNode {
+    /// ページを開く葉行。見出し行と同じ形で宣言できるようにする。
+    pub const fn leaf(page: &'static str) -> Self {
+        Self {
+            separator_before: false,
+            kind: SettingNodeKind::Page { page },
+        }
+    }
+
+    /// 見出し行のID。葉行は開閉しないため持たない。
+    pub fn branch_id(&self) -> Option<&'static str> {
+        match self.kind {
+            SettingNodeKind::Branch { id, .. } => Some(id),
+            SettingNodeKind::Page { .. } => None,
+        }
+    }
+
+    /// 見出し行の表示名の翻訳キー。
+    pub fn label(&self) -> Option<&'static str> {
+        match self.kind {
+            SettingNodeKind::Branch { label, .. } => Some(label),
+            SettingNodeKind::Page { .. } => None,
+        }
+    }
 }
 
 /// ページを表示できる条件。UI はこの宣言だけを評価する。
@@ -139,7 +185,6 @@ pub enum PageAction {
 /// 機能が所有するページ本文の種類。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FeaturePage {
-    /// 現在の Web 接続情報。
     /// Web の招待と端末管理。
     WebDevices,
     /// 拡張が提供する設定。
@@ -161,11 +206,7 @@ const KNOWN_PAGE_VIEWS: &[&str] = &[PAGE_VIEW_TERMINAL_GRID];
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SettingPage {
     pub id: &'static str,
-    /// 分類ツリーに属するページだけ分類と中間層を持つ。持たないページはナビ末尾へ宣言順で並ぶ。
-    pub category: Option<&'static str>,
-    pub group: Option<&'static str>,
     pub label: &'static str,
-    pub description: Option<&'static str>,
     pub content: SettingPageContent,
     pub availability: PageAvailability,
     pub on_open: Option<PageAction>,
@@ -183,35 +224,58 @@ pub enum SettingPageContent {
 /// 定義データ一式。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DefinitionCatalog {
-    categories: Vec<SettingCategory>,
+    nav: Vec<SettingNode>,
     pages: Vec<SettingPage>,
     settings: Vec<SettingDefinition>,
 }
 
 impl DefinitionCatalog {
     pub fn new(
-        categories: Vec<SettingCategory>,
+        nav: Vec<SettingNode>,
         pages: Vec<SettingPage>,
         settings: Vec<SettingDefinition>,
     ) -> Self {
         Self {
-            categories,
+            nav,
             pages,
             settings,
         }
     }
 
-    pub fn categories(&self) -> &[SettingCategory] {
-        &self.categories
+    pub fn nav(&self) -> &[SettingNode] {
+        &self.nav
     }
 
     pub fn pages(&self) -> &[SettingPage] {
         &self.pages
     }
 
-    /// 分類ツリーを持たず、ナビ末尾へ宣言順で並ぶページ。
+    /// ナビに並ぶ葉を表示順に返す。
+    pub fn nav_pages(&self) -> Vec<&SettingPage> {
+        let mut ids = Vec::new();
+        collect_nav_pages(&self.nav, &mut ids);
+        ids.into_iter().filter_map(|id| self.page(id)).collect()
+    }
+
+    /// ナビの根から数えた、指定ページを葉に持つ行の祖先。
+    ///
+    /// 返るのは見出し行だけで、葉そのものは含まない。ナビに無ければ空。
+    pub fn nav_path(&self, page: &str) -> Vec<&SettingNode> {
+        let mut path = Vec::new();
+        if find_nav_path(&self.nav, page, &mut path) {
+            path
+        } else {
+            Vec::new()
+        }
+    }
+
+    /// ナビツリーを持たず、ナビ末尾へ宣言順で並ぶページ。
     pub fn appended_pages(&self) -> impl Iterator<Item = &SettingPage> {
-        self.pages.iter().filter(|page| page.category.is_none())
+        let mut ids = Vec::new();
+        collect_nav_pages(&self.nav, &mut ids);
+        self.pages
+            .iter()
+            .filter(move |page| !ids.contains(&page.id))
     }
 
     pub fn settings(&self) -> &[SettingDefinition] {
@@ -235,68 +299,22 @@ impl DefinitionCatalog {
             .filter(move |definition| definition.page == page)
     }
 
+    /// ナビ先頭の葉。ナビが空なら宣言順の先頭ページ。
     pub fn first_page(&self) -> Option<&SettingPage> {
-        self.categories
-            .iter()
-            .flat_map(|category| category.groups.iter())
-            .find_map(|group| group.pages.first())
-            .and_then(|page| self.page(page))
+        self.nav_pages()
+            .into_iter()
+            .next()
+            .or_else(|| self.pages.first())
     }
 
     /// ナビゲーションが壊れていないかを検証する。
     pub fn validate(&self) -> Result<(), String> {
-        for category in &self.categories {
-            if self
-                .categories
-                .iter()
-                .filter(|other| other.id == category.id)
-                .count()
-                > 1
-            {
-                return Err(format!("分類IDが重複しています: {}", category.id));
-            }
-            if category.groups.is_empty() {
-                return Err(format!("分類にページがありません: {}", category.id));
-            }
-        }
-        for group in self.categories.iter().flat_map(|c| c.groups.iter()) {
-            if group.pages.is_empty() {
-                return Err(format!("中間層にページがありません: {}", group.id));
-            }
-        }
+        let mut branch_ids: Vec<&'static str> = Vec::new();
+        let mut leaf_pages: Vec<&'static str> = Vec::new();
+        self.validate_nav(&self.nav, &mut branch_ids, &mut leaf_pages)?;
         for page in &self.pages {
             if self.pages.iter().filter(|p| p.id == page.id).count() > 1 {
                 return Err(format!("ページIDが重複しています: {}", page.id));
-            }
-            match (page.category, page.group) {
-                (Some(category_id), Some(group_id)) => {
-                    let owned = self.categories.iter().any(|category| {
-                        category.id == category_id
-                            && category
-                                .groups
-                                .iter()
-                                .any(|group| group.id == group_id && group.pages.contains(&page.id))
-                    });
-                    if !owned {
-                        return Err(format!("ページが分類ツリーに属していません: {}", page.id));
-                    }
-                }
-                (None, None) => {
-                    if self.categories.iter().any(|category| {
-                        category
-                            .groups
-                            .iter()
-                            .any(|group| group.pages.contains(&page.id))
-                    }) {
-                        return Err(format!(
-                            "分類を持たないページが分類ツリーに含まれています: {}",
-                            page.id
-                        ));
-                    }
-                }
-                _ => {
-                    return Err(format!("ページの分類と中間層が揃っていません: {}", page.id));
-                }
             }
             match page.availability {
                 PageAvailability::Always => {}
@@ -363,12 +381,88 @@ impl DefinitionCatalog {
         }
         Ok(())
     }
+
+    fn validate_nav(
+        &self,
+        nodes: &[SettingNode],
+        branch_ids: &mut Vec<&'static str>,
+        leaf_pages: &mut Vec<&'static str>,
+    ) -> Result<(), String> {
+        for node in nodes {
+            match node.kind {
+                SettingNodeKind::Branch {
+                    id,
+                    label,
+                    icon,
+                    children,
+                } => {
+                    if branch_ids.contains(&id) {
+                        return Err(format!("見出しのIDが重複しています: {}", id));
+                    }
+                    if self.page(id).is_some() {
+                        return Err(format!("見出しのIDがページIDと衝突しています: {}", id));
+                    }
+                    if label.is_empty() {
+                        return Err(format!("見出しに表示名がありません: {}", id));
+                    }
+                    if icon.is_empty() {
+                        return Err(format!("見出しにアイコンがありません: {}", id));
+                    }
+                    if children.is_empty() {
+                        return Err(format!("見出しに子がありません: {}", id));
+                    }
+                    branch_ids.push(id);
+                    self.validate_nav(children, branch_ids, leaf_pages)?;
+                }
+                SettingNodeKind::Page { page } => {
+                    if self.page(page).is_none() {
+                        return Err(format!(
+                            "ナビの行が存在しないページを指しています: {}",
+                            page
+                        ));
+                    }
+                    if leaf_pages.contains(&page) {
+                        return Err(format!("ナビに同じページが複数あります: {}", page));
+                    }
+                    leaf_pages.push(page);
+                }
+            }
+        }
+        Ok(())
+    }
 }
 
-/// 表示ラベルの翻訳キーを取り出す。
-pub fn label_key(label: Label) -> Option<&'static str> {
-    match label {
-        Label::Key(key) => Some(key),
-        Label::Literal(_) => None,
+/// ナビの葉が指すページIDを表示順に集める。
+fn collect_nav_pages(nodes: &[SettingNode], out: &mut Vec<&'static str>) {
+    for node in nodes {
+        match node.kind {
+            SettingNodeKind::Branch { children, .. } => collect_nav_pages(children, out),
+            SettingNodeKind::Page { page } => out.push(page),
+        }
     }
+}
+
+/// 指定ページを葉に持つ行までの経路を引く。見つからなければ false。
+fn find_nav_path<'a>(
+    nodes: &'a [SettingNode],
+    page: &str,
+    path: &mut Vec<&'a SettingNode>,
+) -> bool {
+    for node in nodes {
+        match node.kind {
+            SettingNodeKind::Branch { children, .. } => {
+                path.push(node);
+                if find_nav_path(children, page, path) {
+                    return true;
+                }
+                path.pop();
+            }
+            SettingNodeKind::Page { page: id } => {
+                if id == page {
+                    return true;
+                }
+            }
+        }
+    }
+    false
 }

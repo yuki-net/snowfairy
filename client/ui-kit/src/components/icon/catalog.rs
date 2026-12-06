@@ -49,6 +49,9 @@ define_icons! {
     SunMoon => ("icons/sun-moon.svg", include_bytes!("../../../assets/icons/sun-moon.svg")),
     ChevronRight => ("icons/chevron-right.svg", include_bytes!("../../../assets/icons/chevron-right.svg")),
     ChevronDown => ("icons/chevron-down.svg", include_bytes!("../../../assets/icons/chevron-down.svg")),
+    ChevronUp => ("icons/chevron-up.svg", include_bytes!("../../../assets/icons/chevron-up.svg")),
+    Info => ("icons/info.svg", include_bytes!("../../../assets/icons/info.svg")),
+    Check => ("icons/check.svg", include_bytes!("../../../assets/icons/check.svg")),
     Pencil => ("icons/pencil.svg", include_bytes!("../../../assets/icons/pencil.svg")),
     HelpCircle => ("icons/help-circle.svg", include_bytes!("../../../assets/icons/help-circle.svg")),
     Save => ("icons/save.svg", include_bytes!("../../../assets/icons/save.svg")),
@@ -60,6 +63,9 @@ define_icons! {
     Cut => ("icons/cut.svg", include_bytes!("../../../assets/icons/cut.svg")),
     Paste => ("icons/paste.svg", include_bytes!("../../../assets/icons/paste.svg")),
     Plug => ("icons/plug.svg", include_bytes!("../../../assets/icons/plug.svg")),
+    Settings2 => ("icons/settings-2.svg", include_bytes!("../../../assets/icons/settings-2.svg")),
+    Palette => ("icons/palette.svg", include_bytes!("../../../assets/icons/palette.svg")),
+    Puzzle => ("icons/puzzle.svg", include_bytes!("../../../assets/icons/puzzle.svg")),
 }
 
 impl IconName {
@@ -93,6 +99,19 @@ impl IconName {
             "help" => Self::HelpCircle,
             "square" | "new-window" => Self::Square,
             _ => Self::Square,
+        }
+    }
+
+    /// 設定カタログが持つアイコン名を固定アイコンへ解決する。未知の名前は描かない。
+    ///
+    /// 名前は `protocol_types::settings::catalog` の見出しが宣言しているものだけを受ける。
+    pub fn for_settings(icon: &str) -> Option<Self> {
+        match icon {
+            "general" => Some(Self::Settings2),
+            "appearance" => Some(Self::Palette),
+            "connection" => Some(Self::Plug),
+            "extensions" => Some(Self::Puzzle),
+            _ => None,
         }
     }
 }

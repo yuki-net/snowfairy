@@ -1,7 +1,8 @@
 use super::*;
 use crate::settings::definition::{
     FeaturePage, PAGE_FEATURE_TERMINAL, PAGE_VIEW_TERMINAL_GRID, PageAction, PageAvailability,
-    PageProvider, SettingPage, SettingPageContent,
+    PageProvider, SettingDefinition, SettingKey, SettingNode, SettingNodeKind, SettingPage,
+    SettingPageContent,
 };
 use crate::settings::definition::{
     OptionSource, SettingControl, TERMINAL_CARET_SHAPE, TERMINAL_DEFAULT_PROFILE,
@@ -21,11 +22,9 @@ fn catalog_is_consistent() {
 fn every_page_is_reachable_from_the_navigation_or_declared_as_appended() {
     let catalog = catalog();
     let mut reachable = catalog
-        .categories()
-        .iter()
-        .flat_map(|category| category.groups.iter())
-        .flat_map(|group| group.pages.iter())
-        .copied()
+        .nav_pages()
+        .into_iter()
+        .map(|page| page.id)
         .chain(catalog.appended_pages().map(|page| page.id))
         .collect::<Vec<_>>();
     reachable.sort_unstable();
@@ -54,22 +53,61 @@ fn every_parent_row_is_classification_only() {
             definition.page
         );
     }
-    for category in catalog.categories() {
-        assert!(!page_ids.contains(&category.id));
-        for group in category.groups {
-            assert!(!page_ids.contains(&group.id));
-            for page in group.pages {
-                assert!(
-                    catalog
-                        .page(page)
-                        .is_some_and(|entry| entry.group == Some(group.id)),
-                    "中間層 {} のページ {} が一致しない",
-                    group.id,
-                    page
-                );
-            }
+    for branch in branch_ids(catalog.nav()) {
+        assert!(
+            !page_ids.contains(&branch),
+            "見出し {} はページではない",
+            branch
+        );
+    }
+    assert_eq!(catalog.nav_pages().len(), page_ids.len());
+}
+
+/// ツリーの見出しIDを深さ優先で集める。
+fn branch_ids(nodes: &[SettingNode]) -> Vec<&'static str> {
+    let mut ids = Vec::new();
+    for node in nodes {
+        if let SettingNodeKind::Branch { id, children, .. } = node.kind {
+            ids.push(id);
+            ids.extend(branch_ids(children));
         }
     }
+    ids
+}
+
+/// ページがナビのどの見出しの下にあるかを根から順に返す。
+fn nav_path_ids(page: &str) -> Vec<&'static str> {
+    crate::settings::catalog::catalog()
+        .nav_path(page)
+        .iter()
+        .filter_map(|node| node.branch_id())
+        .collect()
+}
+
+/// 表示形式が受け取る値を決める。数値の入力欄は整数を受け取る。
+#[test]
+fn control_kind_decides_which_values_are_accepted() {
+    let toggle = SettingDefinition {
+        key: SettingKey::new("test.toggle"),
+        page: "test.page",
+        label: "test.toggle",
+        description: None,
+        control: SettingControl::Toggle,
+        value_kind: ValueKind::Flag,
+        scopes: USER,
+        default: None,
+    };
+    assert!(toggle.accepts(&SettingValue::flag(true)));
+    assert!(!toggle.accepts(&SettingValue::text("yes")));
+
+    let input = SettingDefinition {
+        key: SettingKey::new("test.input"),
+        control: SettingControl::Input,
+        value_kind: ValueKind::Integer,
+        ..toggle.clone()
+    };
+    assert!(input.accepts(&SettingValue::integer(14)));
+    assert!(!input.accepts(&SettingValue::text(" ")));
 }
 
 #[test]
@@ -111,10 +149,7 @@ fn default_terminal_profile_is_a_project_overridable_choice() {
         "候補は Host が公開する profile から供給する"
     );
     assert_eq!(definition.page, "terminal.startup");
-    assert_eq!(
-        catalog().page("terminal.startup").map(|page| page.category),
-        Some(Some("terminal"))
-    );
+    assert_eq!(nav_path_ids("terminal.startup"), ["editor"]);
 }
 
 #[test]
@@ -136,7 +171,7 @@ fn update_settings_are_user_only_choices_with_defaults() {
         .definition(UPDATE_SOURCE_LOCATION)
         .expect("location の定義がある");
     assert!(location.default.is_none());
-    assert_eq!(location.control, SettingControl::Text);
+    assert_eq!(location.control, SettingControl::Input);
     assert_eq!(location.page, "update.channel");
 }
 
@@ -183,8 +218,7 @@ fn feature_pages_declare_their_availability_and_open_action() {
         }
     );
     assert_eq!(web.on_open, Some(PageAction::RefreshWeb));
-    assert_eq!(web.category, None);
-    assert_eq!(web.group, None);
+    assert_eq!(nav_path_ids("host.web"), ["connection"]);
 }
 
 #[test]
@@ -220,10 +254,7 @@ fn validate_rejects_unknown_availability_references() {
 fn catalog_appended_page() -> SettingPage {
     SettingPage {
         id: "test.page",
-        category: None,
-        group: None,
         label: "test.page",
-        description: None,
         content: SettingPageContent::Feature(FeaturePage::Extensions),
         availability: PageAvailability::Always,
         on_open: None,

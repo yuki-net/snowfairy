@@ -187,117 +187,63 @@ fn search_filters_settings_and_restores_them_when_cleared(cx: &mut gpui::TestApp
     cx.update(|cx| assert!(feature.read(cx).visible_pages().len() > 1));
 }
 
+/// 拡張の真偽値は、候補の数ではなくチェックボックス1つで出す。
 #[cfg(debug_assertions)]
 #[gpui::test]
-fn custom_choice_opens_and_saves_a_value(cx: &mut gpui::TestAppContext) {
-    cx.update(|cx| {
+fn a_boolean_extension_setting_is_a_checkbox(cx: &mut gpui::TestAppContext) {
+    let session = cx.update(|cx| {
         theme::init(&ThemeId::new("snowfairy.dark"), None, cx);
         let settings = client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
+        let session = settings.extension_contributions();
+        let generation = session.begin_reload();
+        session
+            .apply(
+                generation,
+                serde_json::from_value(serde_json::json!({"extensions":[], "contributions":[{
+                    "extension_id":"dev.example.ligatures",
+                    "declaration":{"schema":1,"settings":[{"definition":{"name":"enabled","value_kind":"flag","scopes":["user"],"default":false},"label":"ligatures.enabled"}],"translations":[{"target":"dev.example.ligatures","locale":"en-US","messages":{"ligatures.enabled":"Enable ligatures"}}]}
+                }]}))
+                .unwrap(),
+            )
+            .unwrap();
         SettingsCoordinator::init(settings, cx);
+        session
     });
     let (feature, visual) = cx.add_window_view(|_, cx| SettingsFeature::new(cx));
-    let expected = visual.update(|_, cx| {
+    visual.update(|_, cx| {
         feature.update(cx, |feature, cx| {
-            let definition = protocol_types::settings::catalog()
-                .settings_of("appearance.theme")
-                .next()
-                .unwrap();
-            feature.options(definition, cx)[1].0.clone()
-        })
+            feature.set_extension_contributions(Some(session.clone()), cx);
+            feature.select_page("extensions.settings", cx);
+        });
     });
-    visual.update(|window, cx| {
-        window.refresh();
-        window.draw(cx).clear();
+    let draw = |visual: &mut gpui::VisualTestContext| {
+        visual.update(|window, cx| {
+            window.refresh();
+            window.draw(cx).clear();
+        });
+    };
+    draw(&mut *visual);
+    let checkbox = visual
+        .debug_bounds("extension-toggle-extensions/dev.example.ligatures/enabled")
+        .expect("真偽値はチェックボックスで出す");
+    visual.simulate_click(checkbox.center(), gpui::Modifiers::none());
+    draw(&mut *visual);
+    let saved = cx.update(|cx| {
+        feature
+            .read(cx)
+            .extension
+            .as_ref()
+            .and_then(|session| session.resolved())
+            .and_then(|values| {
+                values
+                    .extension_setting("extensions/dev.example.ligatures/enabled")
+                    .and_then(|value| value.value())
+                    .cloned()
+            })
     });
-    assert!(visual.debug_bounds("settings-search").is_some());
-    let choice = visual
-        .debug_bounds("settings-choice-ui.theme")
-        .expect("theme choice");
-    visual.simulate_click(choice.center(), gpui::Modifiers::none());
-    visual.update(|window, cx| {
-        window.refresh();
-        window.draw(cx).clear();
-    });
-    let option = visual.debug_bounds("ui.theme-1").expect("second theme");
-    visual.simulate_click(option.center(), gpui::Modifiers::none());
-    feature.read_with(visual, |feature, _| assert!(feature.open_choice.is_none()));
-    wait_for_settings(cx);
-    cx.update(|cx| {
-        assert_eq!(
-            feature
-                .read(cx)
-                .values
-                .value(protocol_types::settings::UI_THEME),
-            Some(&expected)
-        )
-    });
-}
-
-#[cfg(debug_assertions)]
-#[gpui::test]
-fn navigation_scrolls_to_sections_without_moving_navigation(cx: &mut gpui::TestAppContext) {
-    cx.update(|cx| {
-        theme::init(&ThemeId::new("snowfairy.dark"), None, cx);
-        let settings = client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
-        SettingsCoordinator::init(settings, cx);
-    });
-    let (feature, visual) = cx.add_window_view(|_, cx| SettingsFeature::new(cx));
-    visual.update(|window, cx| {
-        window.refresh();
-        window.draw(cx).clear();
-    });
-    let nav = visual
-        .debug_bounds("main-settings-nav")
-        .expect("navigation");
-    let target = feature.read_with(visual, |feature, _| {
-        *feature.visible_pages().last().unwrap()
-    });
-    visual.update(|_, cx| feature.update(cx, |feature, cx| feature.select_page(target, cx)));
-    visual.update(|window, cx| {
-        window.refresh();
-        window.draw(cx).clear();
-    });
-    feature.read_with(visual, |feature, _| {
-        assert!(feature.content_scroll.handle().offset().y < px(0.0));
-        assert_eq!(feature.page, target);
-    });
-    visual.update(|window, cx| {
-        window.refresh();
-        window.draw(cx).clear();
-    });
-    feature.read_with(visual, |feature, _| assert_eq!(feature.page, target));
-    assert_eq!(visual.debug_bounds("main-settings-nav"), Some(nav));
-    let position = feature.read_with(visual, |feature, _| {
-        feature.content_scroll.handle().bounds().center()
-    });
-    visual.simulate_event(gpui::ScrollWheelEvent {
-        position,
-        delta: gpui::ScrollDelta::Pixels(gpui::point(px(0.0), px(10000.0))),
-        modifiers: gpui::Modifiers::none(),
-        touch_phase: gpui::TouchPhase::Moved,
-    });
-    visual.update(|window, cx| {
-        window.refresh();
-        window.draw(cx).clear();
-    });
-    feature.read_with(visual, |feature, _| {
-        assert_eq!(feature.page, feature.visible_pages()[0]);
-    });
-    // スクロールバーのドラッグは wheel event を発行しない。
-    visual.update(|window, cx| {
-        let handle = feature.read(cx).content_scroll.handle();
-        let max = crate::gpui_compat::max_offset(&handle).height;
-        handle.set_offset(gpui::point(px(0.0), -max / 2.0));
-        window.refresh();
-        window.draw(cx).clear();
-    });
-    feature.read_with(visual, |feature, _| {
-        let pages = feature.visible_pages();
-        let index = feature
-            .content_scroll
-            .handle()
-            .top_item()
-            .min(pages.len() - 1);
-        assert_eq!(feature.page, pages[index]);
-    });
+    assert_eq!(
+        saved,
+        Some(SettingValue::flag(true)),
+        "押すと真偽値を保存する"
+    );
 }

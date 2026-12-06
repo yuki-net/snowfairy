@@ -3,11 +3,14 @@ use web::{WebOperation, WebState};
 
 mod availability;
 pub(crate) use availability::active_extension_views;
+mod choice;
+mod content;
 #[cfg(test)]
 mod coordinator_tests;
 mod extensions;
 mod fields;
 mod navigation;
+mod search;
 #[cfg(test)]
 mod tests;
 mod web;
@@ -20,11 +23,21 @@ use client_ui_kit::localization::Localizer;
 use client_ui_kit::theme;
 use gpui::{Context, Render, Window, div, px};
 use protocol_types::settings::{SettingKey, SettingValue, SettingsScope};
-use std::collections::BTreeSet;
+use std::cell::{Cell, RefCell};
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
+use std::rc::Rc;
 use std::sync::Arc;
 
-/// 左ナビ3層（分類 → 中間層 → ページ）と、定義データから組み立てる設定ページ。
+/// 開閉中の枝の動き。`from` から `to` へ高さを動かす。
+#[derive(Clone, Copy, Debug)]
+pub(super) struct NavMotion {
+    nonce: u64,
+    from: f32,
+    to: f32,
+}
+
+/// 左ナビのツリーと、定義データから組み立てる設定ページ。
 pub(crate) struct SettingsFeature {
     coordinator: gpui::Entity<SettingsCoordinator>,
     _subscription: gpui::Subscription,
@@ -39,8 +52,26 @@ pub(crate) struct SettingsFeature {
     search: gpui::Entity<crate::components::SearchInput>,
     _search_subscription: gpui::Subscription,
     query: String,
+    /// 折りたたんでいるナビ項目。既定はすべて開く。
+    collapsed: BTreeSet<&'static str>,
     open_choice: Option<SettingKey>,
-    choice_scroll: ScrollState,
+    /// 選択枠の実測幅。候補パネルの幅を枠に合わせるために使う。
+    choice_width: Rc<Cell<gpui::Pixels>>,
+    /// 本文の行の実測幅。狭いタブの判定に使う。
+    body_width: Rc<Cell<gpui::Pixels>>,
+    /// 狭いタブでナビを開いているか。
+    nav_open: bool,
+    /// 選択中の親（枝）。葉を選んでいるときは `None`。
+    ///
+    /// ページが変わったら葉の選択に戻す（`activate_page` と `follow_page`）。
+    nav_selected: Option<&'static str>,
+    /// ナビの枝ごとの子の高さ。開閉のアニメーションで 0 と実測の間を動かす。
+    nav_heights: Rc<RefCell<BTreeMap<&'static str, gpui::Pixels>>>,
+    /// 開閉中の枝と、その動き。開閉した瞬間だけ入る。
+    nav_motion: Rc<RefCell<BTreeMap<&'static str, NavMotion>>>,
+    nav_motion_nonce: Rc<Cell<u64>>,
+    /// 説明を開いている項目。フィールドのキーかページIDを持つ。
+    open_hint: Option<&'static str>,
     content_scroll: ScrollState,
     nav_scroll: ScrollState,
     pending_scroll: bool,
@@ -50,7 +81,6 @@ pub(crate) struct SettingsFeature {
     editing: Option<TextEdit>,
     /// Desktop からの Web 招待発行と端末管理。リモート接続や Web 構成では `None`。
     web: Option<WebState>,
-    /// ローカル Web の接続情報を都度集める供給元。無い構成では接続ページを出さない。
     /// 接続中の Workspace ID。Web の初回接続で入力する値として表示する。
     workspace_id: Option<String>,
     extension: Option<client_state::ExtensionContributionSession>,
@@ -81,14 +111,6 @@ type ExtensionRow = (
     String,
     protocol_types::settings::ExtensionSettingDefinition,
 );
-
-fn extension_value_text(value: &SettingValue) -> String {
-    match value {
-        SettingValue::Text(value) => value.clone(),
-        SettingValue::Integer(value) => value.to_string(),
-        SettingValue::Flag(value) => value.to_string(),
-    }
-}
 
 /// 単一行の値編集。IME 対応は共通の入力部品に任せる。
 struct TextEdit {
@@ -172,8 +194,16 @@ impl SettingsFeature {
             search,
             _search_subscription: search_subscription,
             query: String::new(),
+            collapsed: BTreeSet::new(),
             open_choice: None,
-            choice_scroll: ScrollState::new(),
+            choice_width: Rc::new(Cell::new(px(0.0))),
+            body_width: Rc::new(Cell::new(px(0.0))),
+            nav_open: false,
+            nav_selected: None,
+            nav_heights: Rc::new(RefCell::new(BTreeMap::new())),
+            nav_motion: Rc::new(RefCell::new(BTreeMap::new())),
+            nav_motion_nonce: Rc::new(Cell::new(0)),
+            open_hint: None,
             content_scroll,
             nav_scroll: ScrollState::new(),
             pending_scroll: false,
@@ -239,10 +269,13 @@ impl SettingsFeature {
         self.locale
             .resolve(&protocol_types::localization::MessageId::new(key))
     }
-}
 
-impl SettingsFeature {
-    fn render_workspace_info(&self, cx: &mut Context<Self>, workspace_info: String) -> gpui::Div {
+    fn render_workspace_info(&self, cx: &mut Context<Self>) -> gpui::Div {
+        let workspace_info = self
+            .root
+            .as_deref()
+            .map(|path| path.display().to_string())
+            .unwrap_or_else(|| self.t("settings.no-workspace"));
         div()
             .w(px(600.0))
             .max_w_full()
@@ -276,20 +309,9 @@ impl SettingsFeature {
 }
 
 fn default_page() -> &'static str {
-    let catalog = protocol_types::settings::catalog();
-    catalog
+    protocol_types::settings::catalog()
         .first_page()
-        .or_else(|| catalog.appended_pages().next())
         .map_or("", |page| page.id)
-}
-
-fn scope_label(scope: &SettingsScope) -> &'static str {
-    match scope {
-        SettingsScope::User => "settings.scope.user",
-        SettingsScope::Host { .. } => "settings.scope.host",
-        SettingsScope::ProjectShared { .. } => "settings.scope.project-shared",
-        SettingsScope::ProjectLocal { .. } => "settings.scope.project-local",
-    }
 }
 
 fn value_text(value: &SettingValue) -> String {
@@ -298,12 +320,6 @@ fn value_text(value: &SettingValue) -> String {
         SettingValue::Integer(number) => number.to_string(),
         SettingValue::Flag(flag) => flag.to_string(),
     }
-}
-
-/// 設定ページの描画に使う定義データ。テストからも同じものを参照する。
-#[cfg(test)]
-pub(super) fn catalog_for_tests() -> &'static protocol_types::settings::DefinitionCatalog {
-    protocol_types::settings::catalog()
 }
 
 impl Render for SettingsFeature {
@@ -322,8 +338,10 @@ impl Render for SettingsFeature {
             } else {
                 handle.top_item().min(pages.len().saturating_sub(1))
             };
-            if let Some(page) = pages.get(index) {
-                self.page = page;
+            if let Some(page) = pages.get(index)
+                && self.page != *page
+            {
+                self.follow_page(page);
             }
             self.sync_page_on_scroll = false;
         }
