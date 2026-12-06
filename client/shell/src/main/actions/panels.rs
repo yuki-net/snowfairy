@@ -29,13 +29,6 @@ impl Shell {
             })
             .collect()
     }
-    pub fn toggle_preview(&mut self, _: &TogglePreview, _: &mut Window, cx: &mut Context<Self>) {
-        self.open_view_in_zone(ZonePosition::Right, ViewId::new(id::VIEW_PREVIEW), cx);
-        self.shell.command_palette_open = false;
-        self.refresh_feature_activation(cx);
-        cx.notify();
-    }
-
     pub fn toggle_bottom_zone(
         &mut self,
         _: &ToggleBottomZone,

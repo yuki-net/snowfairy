@@ -23,7 +23,7 @@ R1〜R10 を、外部拡張を足すときに守る規則とする。
 - R3 `client` の共通 crate（`client-core` / `client-state` / `client-runtime` / `client-shell` / `client-ui-kit`）は外部拡張の crate へ依存しない。
 - R4 `client-ui` は機能の組み立て（Feature の登録、content renderer の登録、拡張 ID の解決）を持たない。組み立ては `apps/desktop` / `apps/web-wasm` の Composition Root が行う。
 - R5 外部拡張の実装は `protocol/*` と自分の contract crate にだけ依存する。`client/*` の型を直接使わず、公開描画器の API と宣言型だけを使う。
-- R6 Host は切り離し可能な拡張の操作名・DTO 形状・拡張 ID を持たない。知るのは capability の割り当てまでとする。
+- R6 Host は切り離し可能な拡張の操作名・DTO 形状・拡張 ID を持たない。知るのは capability の割り当てまでとする。割り当ては package の manifest `dispatch` 宣言（`operations` / `payload_capabilities` / `resource_fields` / `default`）から読み、path の解決は `snowfairy.extension.paths` 契約だけを使う。
 - R7 PKCE・credential・接続世代のような Host と Client の両方が使う値は、`client-` を冠さない共有 crate に置く。
 - R8 パネル外の宣言語彙は内部機能と外部拡張で同一型にする。`StaticChrome` を提供元ごとに割らない。
 - R9 `client-state` は機能固有 crate へ依存しない。機能固有の保存値は `PersistedResource`（`kind` + `payload`）で受け、意味は所有機能が決める。
@@ -34,6 +34,26 @@ R1〜R10 を、外部拡張を足すときに守る規則とする。
 `tools/check_architecture.py` の `ALLOWED` 行列が強制するのは R1 と R2 の一部だけである。`external-extensions/git-ui` は `ui` 層、`git-state` は `client_state` 層として扱われるため、R3〜R5（`ui` ↔ `ui`、`client_state` ↔ `client_state` の相互依存）は検査を通ってしまう。`host-app`（`host` 層）は `extension_contract` を参照できないため、R6 の違反は検査ではなく「Host が DTO を複製する」形で現れる。逆に `ALLOWED["host"]` は `infrastructure` を含むため、`host-*` から `ext-*-adapter` / `ext-*-native`（infrastructure 層）への依存は検査を通る（現在の 105 本に該当なし）。`tools/architecture-exceptions.json` の登録は `app-launcher -> protocol-types::app_identity` の 1 件だけである。
 
 したがって、逆流の有無は「検査が通ったか」ではなく次の一覧で判断する。
+
+## 解消状況（#576 で実施した分）
+
+| # | 状態 | 内容 |
+| --- | --- | --- |
+| 1 | 解消 | `client-ui` は `ext-git-ui` を参照しない。拡張の Feature 組み立ては `apps/extensions`（crate `app-extensions`）が行い、`client-ui` は `composition::ClientExtension` の継ぎ目だけを持つ |
+| 2 | 一部解消 | Terminal の契約は `protocol/types::terminal` へ一本化し、`client/terminal-ui` は `client-ui` から `features::terminal` として登録する本体機能のまま残る。擬似 bundled 宣言（`host/bundled/terminal/`）の廃止と設定キーの本体化は未実施 |
+| 3 | 未解消 | `ext-git-ui` は `client-shell` / `client-runtime` / `client-state` / `client-ui-kit` を引き続き参照する |
+| 4 | 未解消 | `ext-git-state` は `client-state` を参照する（dispatch port を `client-state` に置いたため） |
+| 5 | 解消 | entry は `ext-git-*` を参照しない。同期 port の能力差（Web は変更操作を `Unavailable`）は `ExtensionDispatchError::Unavailable` として port に載る |
+| 6 | 解消 | 操作 → capability の対応は package の manifest `dispatch` 宣言から読む。Host は操作名を持たない |
+| 7 | 解消 | path の解決は `snowfairy.extension.paths` 契約（`host.path.v1.resolve`）だけを使い、Host は git の応答型を写さない。絶対 path を返す操作は package の `dispatch.manage_operations` 宣言で `host.manage` を要求する |
+| 8・9 | 未着手 | `host-remote` / `host-web` → `client-core` は未変更。PKCE・credential・接続世代の移動は #586 の検査整備後にまとめる |
+| 10・11 | 未解消 | `client-state` / `client-runtime` の Terminal 型は `PersistedResource` 化していない |
+| 12 | 未解消 | Terminal の content type と Feature ID は宣言から引いていない |
+| 13 | 解消 | `terminal.v1.*` の操作名と未使用 DTO を削除し、描画器の入力型を `protocol/types::terminal` に置いた |
+| 14 | 未解消 | `extension_ui` のモジュール分離は未実施 |
+| 15 | 解消 | 個別拡張の重い統合テストは `apps/desktop` から外した。会話状態の不変条件は `client-state`、拡張の port は `ext-git-state` の単体テストが持ち、`apps/desktop` には実 repository へつなぐ薄い接続テストだけを残す。本体＋拡張の実プロセス結合スモークは `host/app/tests/git_extension_e2e.rs` の 2 件。CI は #578 で拡張実行基盤（`extensions` route）と Git 拡張（`git_extensions` route）に分け、Worktree の接続テストは Desktop route が持つ。キャッシュキーの付け替えは次の子 Issue |
+
+`client-state` に置いた `ExtensionDispatch` は、拡張の操作名と payload を決めるのは拡張側、接続だけを本体が持つ形にしたものである。`host-*` は `client-*` を参照しないという R2 の例外（R7）とは別で、Client 側の port なので #8・#9 とは独立している。
 
 ## 逆流ポイント一覧
 
@@ -53,9 +73,9 @@ R1〜R10 を、外部拡張を足すときに守る規則とする。
 | 12 | 本体コードが特定の拡張 ID / content type を直書きする | `client/ui/src/root/background.rs` と `desktop_root.rs` の `snowfairy.terminal` / `snowfairy.content.terminal-grid.v1`、`protocol/types/src/settings/definition.rs` の `PAGE_VIEW_TERMINAL_GRID` | コード上の結合 | R4。content type と Feature ID は宣言（`StaticViews` / `FeatureDescriptor`）から引き、設定ページの表示条件も定数ではなく宣言を参照する |
 | 13 | Terminal の契約が 3 系統に分裂している | `protocol/wire/src/terminal_wire.rs`、`protocol/types/src/terminal_session_api.rs`、`protocol/types/src/process/pty.rs` と `protocol/extension-api/wit/pty-v1` | 契約の重複 | 次章の役割分担に従う。使われていない `terminal.v1.*` を wire へ一本化する |
 | 14 | `extension_ui` で宣言語彙・Client 状態・パネル内契約が同居する | `protocol/types/src/extension_ui/chrome.rs` に `CommandDeclaration` と `ChromeLayout` / `TabDisplay` / `SidebarColumns` / `CustomShortcut` が同居 | モジュール混在 | パネル UI の章の分離案に従う |
-| 15 | 拡張の検証が本体 crate に居候し、本体アプリのビルドを伴う | `apps/desktop/tests/git_extension_worktrees.rs` と `host/app/tests/git_extension_e2e.rs` を `tools/ci/routes/extensions.py` が実行する。step の timeout は 40 分と 20 分、route は 90 分 | テスト配置 | #577。拡張 crate の単体テストと薄い UI ラッパー接続テストへ分け、本体は代表スモークだけにする |
+| 15 | 拡張の検証が本体 crate に居候し、本体アプリのビルドを伴う | `apps/desktop/tests/git_extension_worktrees.rs` と `host/app/tests/git_extension_e2e.rs` を `tools/ci/routes/extensions.py` が実行していた。step の timeout は 40 分と 20 分、route は 90 分 | テスト配置 | #577 で解消。拡張 crate の単体テストと薄い UI 接続テストへ分け、実プロセス結合は `host/app` のスモーク 2 件だけにした。#578 で route も分離し、Git 拡張は `git_extensions` route（Windows、app-desktop をビルドしない）、UI 接続テストは Desktop route が持つ |
 
-とくに影響が大きいのは #1・#3・#6・#7・#8・#13・#14 である。#1 と #2 は組み立て位置の問題で、依存の向きを変えずに移せる。#3〜#5 は「外部拡張が本体の内部 API で書かれている」ことを意味し、外部拡張を別リポジトリへ出すときにそのままでは動かない。#6 と #7 は Host が切り離し可能な拡張の内部契約を知っている状態で、外部拡張に徹する判断（後述）と両立しない。#15 は CI 時間の原因そのもので、#577 で本体 crate から外す。
+とくに影響が大きいのは #1・#3・#6・#7・#8・#13・#14 である。#1 と #2 は組み立て位置の問題で、依存の向きを変えずに移せる。#3〜#5 は「外部拡張が本体の内部 API で書かれている」ことを意味し、外部拡張を別リポジトリへ出すときにそのままでは動かない。#6 と #7 は Host が切り離し可能な拡張の内部契約を知っている状態で、外部拡張に徹する判断（後述）と両立しない。#15 は CI 時間の原因そのもので、#577 で本体 crate から外した。
 
 ### 親仕様（#574）の不変条件との対応
 

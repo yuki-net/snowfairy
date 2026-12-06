@@ -1,7 +1,7 @@
 mod connection;
 mod desktop;
+mod extension_dispatch;
 mod extension_poll;
-mod git_host;
 mod install;
 mod update_fetch;
 mod updater;
@@ -20,10 +20,8 @@ use app_persistence::{
 };
 use client_state::{
     ConversationRepository, ConversationSession, EditorSession, ProcessSession, SettingsSession,
-    WorkspaceSearchSession,
 };
 use client_terminal_state::TerminalSession;
-use host_platform::{ConnectionGate, LocalWorkspaceSearchBackend, LoopbackBackend};
 
 /// Starts the Desktop Client. Host関連のモード (--managed-host / --task-worker) は
 /// `snowfairy-host.exe` が担当するため、このbinaryでは処理しない。
@@ -48,12 +46,6 @@ fn main() {
     };
     let mut host_profile = startup.connection.clone();
     let is_remote = startup.root.is_some();
-    let use_loopback = is_remote || arguments.iter().any(|value| value == "--loopback");
-    let connection = if is_remote {
-        ConnectionGate::default()
-    } else {
-        ConnectionGate::connected()
-    };
     let host = startup.backend;
     let state = Arc::new(LocalWorkspaceStateRepository::new(
         startup.directory.join("session-v1.txt"),
@@ -202,21 +194,16 @@ fn main() {
         std::sync::Arc::new(app_persistence::LocalDeclarationCacheRepository::user_default()),
         cache_scope,
     );
-    let git_host: std::sync::Arc<dyn ext_git_state::GitHost> =
-        std::sync::Arc::new(git_host::DesktopGitHost::new(host.clone(), !is_remote));
+    let extension_dispatch: std::sync::Arc<dyn client_state::ExtensionDispatch> =
+        std::sync::Arc::new(extension_dispatch::DesktopExtensionDispatch::new(
+            host.clone(),
+            !is_remote,
+        ));
     let local_processes = host_local_process::LocalProcessRegistry::new(
         protocol_types::process::ProcessOrigin::Desktop,
     );
     let terminal_backend: Arc<dyn protocol_types::terminal::TerminalBackend> = host.terminals();
     let terminal_session = TerminalSession::new(terminal_backend);
-    let search_session = if use_loopback {
-        WorkspaceSearchSession::new(Arc::new(LoopbackBackend::new(
-            Arc::new(LocalWorkspaceSearchBackend),
-            connection,
-        )))
-    } else {
-        WorkspaceSearchSession::new(Arc::new(LocalWorkspaceSearchBackend))
-    };
 
     let show_terminal = arguments.iter().any(|value| value == "--show-terminal");
     let initial_view = client_ui::InitialView {
@@ -238,12 +225,14 @@ fn main() {
         });
     let poll_cache = declaration_cache.clone();
     let mut desktop_services = client_ui::DesktopServices::new(
-        git_host,
         terminal_session,
-        search_session,
         conversation_session,
         settings_session.clone(),
     )
+    .with_extensions({
+        let dispatch = extension_dispatch.clone();
+        move || vec![app_extensions::git(dispatch.clone())]
+    })
     .with_declaration_cache(declaration_cache)
     .with_extension_terminal(true)
     .with_workbench_watch(workbench_watch)
@@ -300,9 +289,8 @@ fn main() {
         Some(local)
     }))
     .with_host_connector(move || connection::open_picker(startup.connector_directory.clone()))
-    // 設定の接続ページは Web ページの URL だけを表示する。ページ自体は別プロセスの
-    // `snowfairy-web` が配信し、その URL は設定値（未設定なら既定ポートの loopback）を使う。
-    .with_web_access(|| Some(web_access::local_web_access()));
+    // クリップボードの招待リンクは、選択を求めずそのまま接続へ渡す。
+    .with_invite_connector(|link| connection::open_invite(&link));
     if !is_remote {
         desktop_services = desktop_services
             .with_web_access_control(Arc::new(web_access::LocalWebAccess(host.clone())));

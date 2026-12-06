@@ -1,10 +1,7 @@
-use client_state::{
-    ConversationSession, EditorSession, ProcessSession, SettingsSession, WorkspaceSearchSession,
-};
+use client_state::{ConversationSession, EditorSession, ProcessSession, SettingsSession};
 use client_terminal_state::TerminalSession;
 use gpui::{App, AppContext, Application};
 
-use crate::features::git::GitHost;
 use crate::root::DesktopRoot;
 
 /// Workspace の view state 共有のハンドル。Desktop は購読 session、Web は watch。
@@ -21,9 +18,6 @@ pub(crate) fn shortcut_label(
         .map(|registry| registry.shortcut_label(command))
         .unwrap_or_default()
 }
-
-pub type WebAccessSource =
-    std::sync::Arc<dyn Fn() -> Option<client_state::WebAccess> + Send + Sync>;
 
 #[cfg(not(target_family = "wasm"))]
 pub type ExtensionManager = std::sync::Arc<
@@ -43,18 +37,70 @@ pub type ExtensionCapabilityManager = std::sync::Arc<
         + Sync,
 >;
 
+/// 外部拡張の Client 実装を作る。Window ごとに 1 度だけ呼ぶ。
+pub type ExtensionsFactory =
+    std::sync::Arc<dyn Fn() -> Vec<Box<dyn crate::composition::ClientExtension>> + Send + Sync>;
+
+/// 招待リンクを受け取って接続を開く経路。
+pub(crate) type InviteConnector =
+    std::sync::Arc<dyn Fn(String) -> Result<(), String> + Send + Sync>;
+
+/// クリップボードの文字列が招待リンクなら、その文字列を返す。
+///
+/// ページ URL や通常のコピーを接続先として扱わないよう、接頭辞だけを見る。
+pub(crate) fn invite_link_in(text: Option<String>) -> Option<String> {
+    let text = text?.trim().to_owned();
+    if text.starts_with(client_state::INVITE_SCHEME)
+        || text.starts_with(client_state::INVITE_FRAGMENT_PREFIX)
+    {
+        Some(text)
+    } else {
+        None
+    }
+}
+
+#[cfg(test)]
+mod invite_link_tests {
+    use super::invite_link_in;
+
+    #[test]
+    fn only_invite_links_are_taken_from_the_clipboard() {
+        let token = "ab".repeat(32);
+        let sha256 = "cd".repeat(32);
+        let scheme =
+            format!("snowfairy://connect?host=127.0.0.1:4787&token={token}&sha256={sha256}");
+        assert_eq!(
+            invite_link_in(Some(format!("  {scheme}  "))).as_deref(),
+            Some(scheme.as_str())
+        );
+        assert!(
+            invite_link_in(Some(format!("#/connect?host=127.0.0.1:4787&token={token}"))).is_some()
+        );
+        // ページ URL や無関係なコピーは接続に使わない。
+        assert_eq!(
+            invite_link_in(Some(format!(
+                "http://127.0.0.1:4747/#/connect?token={token}"
+            ))),
+            None
+        );
+        assert_eq!(invite_link_in(Some("const value = 1;".to_owned())), None);
+        assert_eq!(invite_link_in(Some("  ".to_owned())), None);
+        assert_eq!(invite_link_in(None), None);
+    }
+}
+
 pub struct DesktopServices {
     pub(crate) connect_host: Option<std::sync::Arc<dyn Fn() -> Result<(), String> + Send + Sync>>,
+    /// 招待リンクを渡して接続を開く経路。リンクの検証と起動は受け取る側が行う。
+    pub(crate) connect_invite: Option<InviteConnector>,
     pub(crate) connection: Option<ConnectionIdentity>,
-    pub(crate) git: std::sync::Arc<dyn GitHost>,
+    /// 外部拡張の Client 実装。Window ごとに個体を作り直す。
+    pub(crate) extensions: ExtensionsFactory,
     pub(crate) terminal: TerminalSession,
     pub(crate) extension_terminal: bool,
-    pub(crate) search: WorkspaceSearchSession,
     pub(crate) conversation: ConversationSession,
     pub(crate) settings: SettingsSession,
     pub(crate) process: ProcessSession,
-    /// ローカル Web の接続情報を集める経路。Web を使わない構成では `None`。
-    pub(crate) web_access: Option<WebAccessSource>,
     /// Desktop からの Web 招待発行と端末管理。リモート接続では `None`。
     pub(crate) web_access_control: Option<std::sync::Arc<dyn client_state::WebAccessControl>>,
     pub(crate) workbench_watch: Option<client_state::WorkbenchWatch>,
@@ -110,23 +156,20 @@ impl UpdaterHandle {
 
 impl DesktopServices {
     pub fn new(
-        git: std::sync::Arc<dyn GitHost>,
         terminal: TerminalSession,
-        search: WorkspaceSearchSession,
         conversation: ConversationSession,
         settings: SettingsSession,
     ) -> Self {
         Self {
             connect_host: None,
+            connect_invite: None,
             connection: None,
-            git,
+            extensions: std::sync::Arc::new(Vec::new),
             terminal,
             extension_terminal: false,
-            search,
             conversation,
             settings,
             process: ProcessSession::unavailable(),
-            web_access: None,
             web_access_control: None,
             workbench_watch: None,
             updater: None,
@@ -152,6 +195,14 @@ impl DesktopServices {
         self.declaration_cache = Some(cache);
         self
     }
+    /// Composition Root が組み立てる外部拡張の Client 実装を設定する。
+    pub fn with_extensions(
+        mut self,
+        build: impl Fn() -> Vec<Box<dyn crate::composition::ClientExtension>> + Send + Sync + 'static,
+    ) -> Self {
+        self.extensions = std::sync::Arc::new(build);
+        self
+    }
     /// 拡張版 Terminal を使用する構成では Host の宣言で利用可否を決める。
     pub fn with_extension_terminal(mut self, enabled: bool) -> Self {
         self.extension_terminal = enabled;
@@ -161,13 +212,12 @@ impl DesktopServices {
         self.connection = Some(connection);
         self
     }
-    /// ローカル Web の接続情報を、表示のたびに集め直す供給元を設定する。
-    /// 起動構成によっては表示できないため、供給元自体が `None` を返してよい。
-    pub fn with_web_access(
+    /// 招待リンクを受け取って接続を開く経路を設定する。
+    pub fn with_invite_connector(
         mut self,
-        access: impl Fn() -> Option<client_state::WebAccess> + Send + Sync + 'static,
+        connector: impl Fn(String) -> Result<(), String> + Send + Sync + 'static,
     ) -> Self {
-        self.web_access = Some(std::sync::Arc::new(access));
+        self.connect_invite = Some(std::sync::Arc::new(connector));
         self
     }
     pub fn with_host_connector(
@@ -320,20 +370,19 @@ pub(crate) fn init_release_tracing() {
 #[derive(Clone)]
 pub(crate) struct WindowFactory {
     connect_host: Option<std::sync::Arc<dyn Fn() -> Result<(), String> + Send + Sync>>,
+    connect_invite: Option<InviteConnector>,
     connection: Option<ConnectionIdentity>,
     repository: std::sync::Arc<dyn protocol_types::workspace::WorkspaceRepository>,
     dialog: std::sync::Arc<dyn client_state::WorkspaceDialog>,
     state: std::sync::Arc<dyn client_state::WorkspaceStateRepository>,
     documents: std::sync::Arc<dyn protocol_types::document::DocumentConnection>,
-    git: std::sync::Arc<dyn GitHost>,
+    extensions: ExtensionsFactory,
     terminal: std::sync::Arc<dyn protocol_types::terminal::TerminalBackend>,
     extension_terminal: bool,
-    search: std::sync::Arc<dyn protocol_types::workspace::WorkspaceSearchBackend>,
     conversation: std::sync::Arc<dyn client_state::ConversationRepository>,
     settings: SettingsSession,
     process: ProcessSession,
     updater: Option<UpdaterHandle>,
-    web_access: Option<WebAccessSource>,
     web_access_control: Option<std::sync::Arc<dyn client_state::WebAccessControl>>,
     session_view: Option<SessionViewHandle>,
     #[cfg(not(target_family = "wasm"))]
@@ -350,20 +399,19 @@ impl WindowFactory {
     pub(crate) fn new(editor: &EditorSession, services: &DesktopServices) -> Self {
         Self {
             connect_host: services.connect_host.clone(),
+            connect_invite: services.connect_invite.clone(),
             connection: services.connection.clone(),
             repository: editor.repository(),
             dialog: editor.file_dialog(),
             state: editor.state_repository(),
             documents: editor.document_connection(),
-            git: services.git.clone(),
+            extensions: services.extensions.clone(),
             terminal: services.terminal.backend(),
             extension_terminal: services.extension_terminal,
-            search: services.search.backend(),
             conversation: services.conversation.repository(),
             settings: services.settings.clone(),
             process: services.process.clone(),
             updater: services.updater.clone(),
-            web_access: services.web_access.clone(),
             web_access_control: services.web_access_control.clone(),
             session_view: services.session_view.clone(),
             #[cfg(not(target_family = "wasm"))]
@@ -379,18 +427,17 @@ impl WindowFactory {
             EditorSession::new_empty(self.repository, self.dialog, self.state, self.documents);
         let conversation = ConversationSession::new(self.conversation, editor.snapshot());
         let mut services = DesktopServices::new(
-            self.git,
             TerminalSession::new(self.terminal),
-            WorkspaceSearchSession::new(self.search),
             conversation,
             self.settings,
         );
+        services.extensions = self.extensions;
         services.connect_host = self.connect_host;
+        services.connect_invite = self.connect_invite;
         services.extension_terminal = self.extension_terminal;
         services.connection = self.connection;
         services.process = self.process;
         services.updater = self.updater;
-        services.web_access = self.web_access;
         services.web_access_control = self.web_access_control;
         services.session_view = self.session_view;
         #[cfg(not(target_family = "wasm"))]
@@ -401,7 +448,13 @@ impl WindowFactory {
         }
         (editor, services)
     }
-    pub(crate) fn open_host(self) -> Result<(), String> {
+    /// クリップボードに招待リンクがあればそのまま接続し、無ければ接続先を選ぶ。
+    pub(crate) fn open_host(self, invitation: Option<String>) -> Result<(), String> {
+        if let Some(link) = invitation
+            && let Some(connect) = self.connect_invite.clone()
+        {
+            return connect(link);
+        }
         self.connect_host
             .ok_or_else(|| "この起動構成ではHost接続を開けません".to_owned())?()
     }

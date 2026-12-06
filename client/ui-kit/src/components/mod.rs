@@ -8,6 +8,7 @@ mod popup;
 mod row;
 mod scroll;
 mod search_input;
+mod selectable_text;
 mod separator;
 mod surface;
 
@@ -28,5 +29,6 @@ pub use row::{hover_row, selectable_row};
 pub use scroll::scroll_surface;
 pub use scroll::{ScrollState, scroll_items_viewport, scroll_viewport};
 pub use search_input::{SearchInput, SearchInputEvent};
+pub use selectable_text::{SelectableText, SelectableTextEvent};
 pub use separator::separator;
 pub use surface::{SurfaceVariant, panel_content, panel_header, panel_surface, surface};

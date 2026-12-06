@@ -1,3 +1,5 @@
+// この module の中身は Win32 のメッセージ送信だけで、他の OS では何も持たない。
+#[cfg(target_os = "windows")]
 use super::*;
 
 #[cfg(target_os = "windows")]
@@ -111,7 +113,7 @@ pub(super) async fn verify_panel_drag_resize(
                 .layout
                 .open_tab(
                     ZonePosition::Left,
-                    PanelTab::tool(crate::features::id::VIEW_PREVIEW),
+                    PanelTab::tool(crate::features::id::VIEW_PROJECT_TASKS),
                 )
                 .unwrap();
             cx.notify();

@@ -92,6 +92,104 @@ pub struct QuicClient {
     request_timeout: Duration,
 }
 
+/// 指紋だけで接続するための 1 回目の握手。相手の証明書を受け取って返す。
+///
+/// 招待リンクは証明書そのものではなく SHA-256 指紋だけを運ぶため、接続前に
+/// 証明書を取りに行き、呼び出し側が指紋を照合してから改めて接続する。
+pub async fn fetch_certificate(
+    address: SocketAddr,
+    server_name: &str,
+    limits: ClientLimits,
+) -> Result<CertificateDer<'static>, Error> {
+    let captured: Arc<std::sync::Mutex<Option<CertificateDer<'static>>>> =
+        Arc::new(std::sync::Mutex::new(None));
+    let mut tls = rustls::ClientConfig::builder_with_provider(Arc::new(
+        rustls::crypto::aws_lc_rs::default_provider(),
+    ))
+    .with_protocol_versions(&[&rustls::version::TLS13])?
+    .dangerous()
+    .with_custom_certificate_verifier(Arc::new(RecordingVerifier {
+        captured: captured.clone(),
+    }))
+    .with_no_client_auth();
+    tls.alpn_protocols = vec![protocol_wire::REMOTE_QUIC_PROTOCOL.to_vec()];
+    tls.enable_early_data = false;
+    let mut config = quinn::ClientConfig::new(Arc::new(QuicClientConfig::try_from(tls)?));
+    config.transport_config(Arc::new(client_transport_config(limits)?));
+    let bind = if address.is_ipv4() {
+        "0.0.0.0:0"
+    } else {
+        "[::]:0"
+    };
+    let mut endpoint = quinn::Endpoint::client(bind.parse()?)?;
+    endpoint.set_default_client_config(config);
+    let connection = timeout(
+        limits.authentication_timeout,
+        endpoint.connect(address, server_name)?,
+    )
+    .await??;
+    let certificate = captured.lock().ok().and_then(|slot| slot.clone());
+    connection.close(0u32.into(), b"");
+    endpoint.wait_idle().await;
+    certificate.ok_or_else(|| "Host の証明書を取得できませんでした".into())
+}
+
+/// 受け取った証明書をそのまま記録する検証器。照合は呼び出し側が指紋で行う。
+#[derive(Debug)]
+struct RecordingVerifier {
+    captured: Arc<std::sync::Mutex<Option<CertificateDer<'static>>>>,
+}
+
+impl rustls::client::danger::ServerCertVerifier for RecordingVerifier {
+    fn verify_server_cert(
+        &self,
+        end_entity: &CertificateDer<'_>,
+        _intermediates: &[CertificateDer<'_>],
+        _server_name: &rustls::pki_types::ServerName<'_>,
+        _ocsp_response: &[u8],
+        _now: rustls::pki_types::UnixTime,
+    ) -> Result<rustls::client::danger::ServerCertVerified, rustls::Error> {
+        if let Ok(mut slot) = self.captured.lock() {
+            *slot = Some(CertificateDer::from(end_entity.to_vec()));
+        }
+        Ok(rustls::client::danger::ServerCertVerified::assertion())
+    }
+
+    fn verify_tls12_signature(
+        &self,
+        message: &[u8],
+        cert: &CertificateDer<'_>,
+        dss: &rustls::DigitallySignedStruct,
+    ) -> Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
+        rustls::crypto::verify_tls12_signature(
+            message,
+            cert,
+            dss,
+            &rustls::crypto::aws_lc_rs::default_provider().signature_verification_algorithms,
+        )
+    }
+
+    fn verify_tls13_signature(
+        &self,
+        message: &[u8],
+        cert: &CertificateDer<'_>,
+        dss: &rustls::DigitallySignedStruct,
+    ) -> Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
+        rustls::crypto::verify_tls13_signature(
+            message,
+            cert,
+            dss,
+            &rustls::crypto::aws_lc_rs::default_provider().signature_verification_algorithms,
+        )
+    }
+
+    fn supported_verify_schemes(&self) -> Vec<rustls::SignatureScheme> {
+        rustls::crypto::aws_lc_rs::default_provider()
+            .signature_verification_algorithms
+            .supported_schemes()
+    }
+}
+
 impl QuicClient {
     pub async fn connect(
         address: SocketAddr,

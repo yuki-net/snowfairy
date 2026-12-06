@@ -163,20 +163,16 @@ checksum = "2a4385e2e34eb35d6b3efe798b9eb88096925d87726c0798709bf56d9ed84af3"
 name = "app-desktop"
 version = "0.1.0"
 dependencies = [
+ "app-extensions",
  "app-launcher",
  "app-persistence",
- "base64",
  "client-shell",
  "client-state",
  "client-terminal-state",
  "client-ui",
- "ed25519-dalek",
- "ext-git-contract",
- "ext-git-state",
  "futures-channel",
  "gpui",
  "host-app",
- "host-extension-runtime",
  "host-local-process",
  "host-platform",
  "host-remote",
@@ -186,14 +182,31 @@ dependencies = [
  "raw-window-handle",
  "reqwest",
  "rfd",
- "serde_json",
- "sha2 0.10.9",
  "sysinfo",
  "tempfile",
  "windows 0.61.3",
  "winresource",
  "zeroize",
- "zip",
+]
+
+[[package]]
+name = "app-extensions"
+version = "0.1.0"
+dependencies = [
+ "client-shell",
+ "client-state",
+ "client-ui",
+ "ext-git-contract",
+ "ext-git-state",
+ "ext-git-ui",
+ "futures-channel",
+ "futures-util",
+ "gpui",
+ "gpui-pre",
+ "protocol-types",
+ "protocol-wire",
+ "serde_json",
+ "wasm-bindgen-futures",
 ]
 
 [[package]]
@@ -228,13 +241,12 @@ dependencies = [
 name = "app-web-wasm"
 version = "0.1.0"
 dependencies = [
+ "app-extensions",
  "client-core",
  "client-state",
  "client-terminal-state",
  "client-ui",
  "console_error_panic_hook",
- "ext-git-contract",
- "ext-git-state",
  "futures-channel",
  "futures-util",
  "gloo-timers",
@@ -1373,7 +1385,6 @@ dependencies = [
  "client-ui-kit",
  "console_error_panic_hook",
  "dioxus-devtools",
- "ext-git-ui",
  "futures-util",
  "getrandom 0.3.4",
  "gloo-timers",

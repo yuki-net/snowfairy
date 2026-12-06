@@ -213,15 +213,6 @@ impl Shell {
             .map(|(tab, _)| tab)
     }
 
-    pub fn preview_visible(&self) -> bool {
-        self.shell.layout.visible_panels().any(|panel| {
-            matches!(
-                panel.active.as_ref(),
-                Some(PanelTab::Tool { view, .. }) if view.as_str() == id::VIEW_PREVIEW
-            )
-        })
-    }
-
     pub fn view_state(&self) -> client_state::ConversationViewState {
         crate::view_state::capture_view_state(&self.shell)
     }

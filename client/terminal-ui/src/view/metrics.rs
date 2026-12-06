@@ -49,6 +49,34 @@ impl TerminalFeature {
         }
     }
 
+    /// 直近の描画で使った寸法。マウス位置をセルへ変換するときに使う。
+    pub(crate) fn display_metrics(&self) -> Option<TerminalMetrics> {
+        let base = self.last_metrics.clone()?;
+        let screen = self.active_screen()?;
+        let scale = if self.foreign_priority().is_none() {
+            1.0
+        } else {
+            fit_scale(&base, self.scroll.handle().bounds().size, screen, self.zoom)
+        };
+        Some(base.scaled(scale))
+    }
+
+    /// カーソルセルの矩形。IME の変換候補ウィンドウを出す位置に使う。
+    pub(crate) fn cursor_cell_bounds(
+        &self,
+        origin: gpui::Point<Pixels>,
+    ) -> Option<gpui::Bounds<Pixels>> {
+        let metrics = self.display_metrics()?;
+        let cursor = self.display_cursor()?;
+        Some(caret_bounds(
+            origin,
+            cursor,
+            metrics.cell_width,
+            metrics.row_height,
+            self.caret_shape,
+        ))
+    }
+
     /// 表示領域の大きさから列数・行数を求める。0 のときは未確定。
     pub(super) fn desired_size(&self, size: gpui::Size<Pixels>) -> Option<(u16, u16)> {
         let metrics = self.last_metrics.as_ref()?;

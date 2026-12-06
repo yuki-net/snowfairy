@@ -9,6 +9,7 @@ pub use protocol_wire::{
 mod connection_display;
 mod declaration_cache;
 mod extension_contributions;
+mod extension_dispatch;
 #[cfg(any(target_arch = "wasm32", test))]
 mod extension_management;
 mod notifications;
@@ -31,9 +32,10 @@ pub use declaration_cache::{
     DeclarationCacheRecord, DeclarationCacheRepository, RestoredDeclarations,
 };
 pub use extension_contributions::{ExtensionContributionSession, ExtensionContributionSnapshot};
+pub use extension_dispatch::{ExtensionDispatch, ExtensionDispatchError, ExtensionEventStream};
 pub use notifications::{SessionViewHandle, SyncEvent, SyncNotifications};
 pub use process::ProcessSession;
-pub use protocol_wire::WEB_PAGE_PORT;
+pub use protocol_wire::{INVITE_FRAGMENT_PREFIX, INVITE_SCHEME, WEB_PAGE_PORT};
 pub use session_view::{SessionViewCursor, SessionViewReplica, SessionViewWatch};
 #[cfg(not(target_arch = "wasm32"))]
 pub use session_view::{SessionViewSession, SessionViewSync};
@@ -62,13 +64,11 @@ mod web_switch;
 mod web_tree;
 
 mod editor_session;
-mod search_session;
 mod settings_session;
 
 pub use editor_session::{
     DocumentCloseFailure, DocumentCloseProgress, DocumentCloseStage, DocumentTab, EditorSession,
 };
-pub use search_session::WorkspaceSearchSession;
 pub use settings_session::SettingsSession;
 
 #[cfg(test)]

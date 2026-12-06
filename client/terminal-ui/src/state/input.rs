@@ -6,6 +6,8 @@ impl TerminalFeature {
     }
 
     pub(crate) fn send_input(&mut self, input: TerminalInput, cx: &mut gpui::Context<Self>) {
+        // 新しく入力したら範囲選択は解除する。確定済みの文字列を編集し続けるため。
+        self.clear_selection(cx);
         let Some(id) = self.active_id() else { return };
         match input {
             TerminalInput::Text(text) => {

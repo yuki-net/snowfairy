@@ -69,6 +69,30 @@ impl TerminalFeature {
         cx.notify();
     }
 
+    /// 表示する行数。優先権のないウィンドウは受け取った画面だけを表示する。
+    pub(crate) fn display_row_count(&self) -> usize {
+        let Some(screen) = self.active_screen() else {
+            return 0;
+        };
+        if self.foreign_priority().is_none() {
+            screen.scrollback.len() + screen.rows.len()
+        } else {
+            screen.rows.len()
+        }
+    }
+
+    /// 描画に使うカーソル位置。スクロールバックを含む表示行で返す。
+    pub(crate) fn display_cursor(&self) -> Option<protocol_types::terminal::TerminalCursor> {
+        let screen = self.active_screen()?;
+        let mut cursor = screen.cursor;
+        if self.foreign_priority().is_none() {
+            cursor.row = cursor
+                .row
+                .saturating_add(u16::try_from(screen.scrollback.len()).unwrap_or(u16::MAX));
+        }
+        Some(cursor)
+    }
+
     /// アクティブな Terminal があるか。
     /// パネル内メニューの有効条件に使う。
     pub(super) fn has_active_terminal(&self) -> bool {

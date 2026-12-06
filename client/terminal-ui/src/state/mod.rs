@@ -54,6 +54,10 @@ pub struct TerminalFeature {
     bound_resource: Option<protocol_types::terminal::TerminalId>,
     pub(super) focus: gpui::FocusHandle,
     pub(super) marked: String,
+    /// 左ドラッグで指定したセル範囲。
+    pub(super) selection: Option<super::selection::TerminalSelection>,
+    /// 左ボタンを押したままこの Terminal 上でドラッグしているか。
+    pub(super) selecting: bool,
     /// 端末ごとの送信待ち入力。Text のバッチ化と入力順序を担う。
     pub(super) inputs: Vec<(
         protocol_types::terminal::TerminalId,
@@ -210,6 +214,9 @@ impl TerminalFeature {
             return;
         }
         self.bound_resource = Some(resource.clone());
+        // 選択範囲は画面のセル位置を指す。別の Terminal を表示したら解除する。
+        self.selection = None;
+        self.selecting = false;
         // 起動直後の `Started` は同じ Terminal を参照する。既に手元にあるなら
         // 再アタッチせず、そのまま表示対象へ切り替える。
         if self
@@ -298,6 +305,8 @@ impl TerminalFeature {
             bound_resource: None,
             focus: cx.focus_handle(),
             marked: String::new(),
+            selection: None,
+            selecting: false,
             inputs: Vec::new(),
             input_sequence: 0,
             input_flush_scheduled: false,

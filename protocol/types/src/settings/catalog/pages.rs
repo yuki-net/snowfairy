@@ -15,10 +15,7 @@ const EDITOR_PAGES: &[SettingNode] = &[
     SettingNode::leaf("terminal.startup"),
 ];
 
-const CONNECTION_PAGES: &[SettingNode] = &[
-    SettingNode::leaf("connection.web"),
-    SettingNode::leaf("host.web"),
-];
+const CONNECTION_PAGES: &[SettingNode] = &[SettingNode::leaf("host.web")];
 
 const EXTENSION_PAGES: &[SettingNode] = &[SettingNode::leaf("extensions.settings")];
 
@@ -112,16 +109,6 @@ pub(super) fn pages() -> Vec<SettingPage> {
             description: None,
             content: SettingPageContent::Settings,
             availability: PageAvailability::Always,
-            on_open: None,
-        },
-        SettingPage {
-            id: "connection.web",
-            label: "settings.page.connection.web",
-            description: Some("settings.page.connection.web.description"),
-            content: SettingPageContent::Feature(FeaturePage::WebConnection),
-            availability: PageAvailability::Provided {
-                provider: PageProvider::WebAccess,
-            },
             on_open: None,
         },
         SettingPage {

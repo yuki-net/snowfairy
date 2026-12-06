@@ -1,16 +1,11 @@
-//! ローカル Web へ接続するための表示情報と、Host の招待・端末管理。
+//! ローカル Host の Web 招待と端末管理。
 //!
 //! Web ページ自体は別プロセスの `snowfairy-web` が配信するため、ページの開始/停止は
-//! ここには持たない。ページ URL は設定値（未設定なら既定ポートの loopback）を使う。
+//! ここには持たない。招待リンクの接続先は Host が返す候補から選ぶ。
 
 use std::path::Path;
 
-use client_state::{HostDevice, WebAccess, WebAccessControl, split_host_port};
-
-/// 接続ページに表示する Web の情報。候補アドレスは保存せず、既定の loopback だけを出す。
-pub(super) fn local_web_access() -> WebAccess {
-    WebAccess::new(protocol_wire::WEB_PAGE_PORT, Vec::new(), None).with_loopback_fallback()
-}
+use client_state::{HostDevice, WebAccessControl};
 
 /// Desktop から Local Host の招待発行と端末管理を行う操作の実装。
 pub(super) struct LocalWebAccess(pub host_app::BackendClient);
@@ -24,21 +19,20 @@ impl LocalWebAccess {
 }
 
 impl WebAccessControl for LocalWebAccess {
-    fn invite(&self, root: &Path, page_url: &str) -> Result<zeroize::Zeroizing<String>, String> {
+    fn addresses(&self, root: &Path) -> Result<Vec<String>, String> {
+        self.0
+            .web_addresses(self.workspace(root)?)
+            .map_err(|error| error.to_string())
+    }
+
+    fn invite(&self, root: &Path, address: &str) -> Result<zeroize::Zeroizing<String>, String> {
         let workspace = self.workspace(root)?;
-        let page_url = page_url.trim();
-        // ブラウザーが見るホストはページ URL のホスト。WebSocket の port は Host の
-        // 接続先から取る。QUIC（UDP）と WebSocket（TCP）は同じ port 番号を使う。
-        let (page_host, _) = split_host_port(page_url).ok_or("Web のページ URL が不正です")?;
-        let Some(connection) = self.0.local_connection(root) else {
-            return Err("Local Host の接続情報がありません".into());
-        };
         let invitation = self
             .0
             .issue_web_invitation(workspace)
             .map_err(|error| error.to_string())?;
         let invite = protocol_wire::InviteFragment::new(
-            format!("{page_host}:{}", connection.address.port()),
+            address.trim(),
             invitation.token.as_str(),
             &invitation.certificate_sha256,
         )?;
@@ -60,22 +54,5 @@ impl WebAccessControl for LocalWebAccess {
             Ok(false) => Err("端末が見つかりません".into()),
             Err(error) => Err(error.to_string()),
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn loopback_is_always_available_for_display() {
-        let access = local_web_access();
-        assert!(
-            access
-                .addresses()
-                .iter()
-                .any(|address| address.host == "127.0.0.1")
-        );
-        assert_eq!(access.page_port, 4747);
     }
 }

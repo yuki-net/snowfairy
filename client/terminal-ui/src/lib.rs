@@ -17,6 +17,7 @@ use std::rc::Rc;
 mod canvas;
 mod input;
 mod lifecycle;
+mod selection;
 mod state;
 mod view;
 

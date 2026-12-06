@@ -28,3 +28,4 @@ mod document_tests;
 mod editor;
 mod settings;
 mod terminal;
+mod worktree;

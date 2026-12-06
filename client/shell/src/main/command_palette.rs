@@ -95,7 +95,6 @@ impl Shell {
             id::COMMAND_REDO => cx.emit(UiCommand::Redo),
             id::COMMAND_FIND => cx.emit(UiCommand::Find),
             id::COMMAND_FIND_NEXT => cx.emit(UiCommand::FindNext),
-            id::COMMAND_FIND_WORKSPACE => cx.emit(UiCommand::FindWorkspace),
             id::COMMAND_SHOW_COMMANDS => cx.emit(UiCommand::QuickSearch),
             id::COMMAND_QUIT => cx.emit(UiCommand::Quit),
             id::COMMAND_OPEN_WORKSPACE => {
@@ -106,7 +105,6 @@ impl Shell {
                 self.shell.command_palette_open = false;
                 self.save_file(window, cx);
             }
-            id::COMMAND_TOGGLE_PREVIEW => self.toggle_preview(&TogglePreview, window, cx),
             id::COMMAND_TOGGLE_BOTTOM_ZONE => {
                 self.execute_toggle_zone(ZonePosition::Bottom, window, cx);
             }

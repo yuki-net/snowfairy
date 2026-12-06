@@ -100,7 +100,6 @@ impl Render for Editor {
             .on_action(cx.listener(Self::redo))
             .on_action(cx.listener(Self::find))
             .on_action(cx.listener(Self::find_next))
-            .on_action(cx.listener(Self::find_workspace))
             .child(
                 scroll_viewport(
                     "source-scroll",

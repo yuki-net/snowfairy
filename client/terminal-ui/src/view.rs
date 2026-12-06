@@ -38,25 +38,8 @@ impl Render for TerminalFeature {
         });
         let metrics = base_metrics.scaled(scale);
         // visible_outputの更新に必要な値だけを先に取得
-        let screen_for_cursor = self.active_screen().map(|s| {
-            let mut cursor = s.cursor;
-            if priority {
-                cursor.row = cursor
-                    .row
-                    .saturating_add(u16::try_from(s.scrollback.len()).unwrap_or(u16::MAX));
-            }
-            cursor
-        });
-        let total_rows = self
-            .active_screen()
-            .map(|s| {
-                if priority {
-                    s.scrollback.len() + s.rows.len()
-                } else {
-                    s.rows.len()
-                }
-            })
-            .unwrap_or(0);
+        let screen_for_cursor = self.display_cursor();
+        let total_rows = self.display_row_count();
 
         let output = self
             .terminals
@@ -121,6 +104,7 @@ impl Render for TerminalFeature {
             colors: TerminalColors {
                 foreground: colors.text_primary,
                 background: colors.background_primary,
+                selection: colors.editor_selection,
             },
         };
         let focus = self.focus.clone();
@@ -146,6 +130,19 @@ impl Render for TerminalFeature {
         }
         let cell_width = metrics.cell_width;
         let row_height = metrics.row_height;
+        // 変換中の文字列はターミナル内のカーソルセルへ重ねる。下部へ要素を足すと高さが変わる。
+        let marked_overlay = (!self.marked.is_empty())
+            .then(|| self.display_cursor())
+            .flatten()
+            .map(|cursor| {
+                (
+                    self.marked.clone(),
+                    point(
+                        px(f32::from(cursor.column) * f32::from(cell_width)),
+                        px(f32::from(cursor.row) * f32::from(row_height)),
+                    ),
+                )
+            });
         // 平常時は何も出さない。Host 切断やプロセス終了のときだけ最小限の案内を出す。
         let notice = self.notice();
         let discovered = self.discovered.clone();
@@ -160,6 +157,17 @@ impl Render for TerminalFeature {
             .track_focus(&self.focus)
             .key_context("Terminal")
             .on_key_down(cx.listener(Self::key_down))
+            .on_mouse_move(cx.listener(|this, event: &gpui::MouseMoveEvent, _, cx| {
+                if event.pressed_button == Some(gpui::MouseButton::Left) {
+                    this.extend_selection(event.position, cx);
+                }
+            }))
+            .on_mouse_up(
+                gpui::MouseButton::Left,
+                cx.listener(|this, _: &gpui::MouseUpEvent, _, cx| {
+                    this.finish_selection(cx);
+                }),
+            )
             .when_some(notice, |view, notice| {
                 view.child(
                     div()
@@ -189,7 +197,8 @@ impl Render for TerminalFeature {
                         .text_color(theme::colors(cx).text_primary)
                         .on_mouse_down(
                             gpui::MouseButton::Left,
-                            cx.listener(|this, _, window, cx| {
+                            cx.listener(|this, event: &gpui::MouseDownEvent, window, cx| {
+                                this.begin_selection(event.position, cx);
                                 client_ui_kit::gpui_compat::focus(window, &this.focus, cx);
                                 // 最後にフォーカスしたウィンドウへ幅の優先権を移す。
                                 this.take_over(cx);
@@ -238,15 +247,25 @@ impl Render for TerminalFeature {
                             .top_0()
                             .left_0()
                             .size_full(),
-                        ),
+                        )
+                        .when_some(marked_overlay, |el, (text, origin)| {
+                            el.child(
+                                div()
+                                    .absolute()
+                                    .left(origin.x)
+                                    .top(origin.y)
+                                    .line_height(row_height)
+                                    .bg(theme::colors(cx).background_primary)
+                                    .text_color(theme::colors(cx).text_primary)
+                                    .debug_selector(|| "terminal-ime-overlay".into())
+                                    .child(text),
+                            )
+                        }),
                     cx,
                 )
                 .debug_selector(|| "terminal-output".into())
                 .flex_1(),
             )
-            .when(!self.marked.is_empty(), |view| {
-                view.child(self.marked.clone())
-            })
             .when_some(
                 context_open.filter(|_| context_anchor.is_some()),
                 |view, _| {

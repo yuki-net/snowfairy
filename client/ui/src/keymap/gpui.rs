@@ -173,12 +173,6 @@ fn resolved_bindings(registry: &crate::keymap::KeymapRegistry) -> Result<Vec<Key
         crate::features::id::COMMAND_FIND
     );
     command_binding!(
-        true,
-        FindWorkspace,
-        Some("!Terminal"),
-        crate::features::id::COMMAND_FIND_WORKSPACE
-    );
-    command_binding!(
         false,
         FindNext,
         Some("Editor"),
@@ -233,12 +227,6 @@ fn resolved_bindings(registry: &crate::keymap::KeymapRegistry) -> Result<Vec<Key
     ));
     let quick_search_end = bindings.len();
     bindings.push(KeyBinding::new("escape", Dismiss, Some("!Terminal")));
-    command_binding!(
-        true,
-        TogglePreview,
-        Some("!Terminal"),
-        crate::features::id::COMMAND_TOGGLE_PREVIEW
-    );
     command_binding!(
         true,
         ToggleBottomZone,

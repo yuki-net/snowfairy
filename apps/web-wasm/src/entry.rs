@@ -8,33 +8,19 @@ use std::{
 
 use client_state::{
     ConversationRepository, ConversationSession, EditorSession, SettingsSession, WorkspaceDialog,
-    WorkspaceRepository, WorkspaceSearchSession, WorkspaceStateRepository,
+    WorkspaceRepository, WorkspaceStateRepository,
 };
 use client_terminal_state::TerminalSession;
 use protocol_types::document::DocumentConnection;
 use protocol_types::settings::SettingsRepository;
 use protocol_types::terminal::TerminalBackend;
-use protocol_types::workspace::WorkspaceSearchBackend;
 use wasm_bindgen::prelude::*;
 
 use client_ui::{DesktopServices, InitialView};
 
-use crate::git_host::WebGitHost;
-
 thread_local! {
     /// このページが接続した Host URL。設定の接続ページが読み取る。
     static CONNECTED_HOST_URL: RefCell<Option<String>> = const { RefCell::new(None) };
-}
-
-/// ブラウザーで開いているページから表示情報を作る。
-/// 接続先はページが WebSocket で直接取得するため、Host URL の表示は持たない。
-fn web_access() -> Option<client_state::WebAccess> {
-    let page = web_sys::window()?.location().href().ok();
-    let workspace = client_state::web_host::connection_info().map(|info| info.workspace_id);
-    Some(client_state::WebAccess::from_urls(
-        page.as_deref(),
-        workspace,
-    ))
 }
 
 thread_local! {
@@ -169,7 +155,6 @@ where
         + WorkspaceStateRepository
         + DocumentConnection
         + TerminalBackend
-        + WorkspaceSearchBackend
         + ConversationRepository
         + SettingsRepository
         + Send
@@ -191,12 +176,11 @@ where
     }
     let settings = SettingsSession::load(backend.clone()).map_err(|error| error.to_string())?;
     let services = DesktopServices::new(
-        Arc::new(WebGitHost),
         TerminalSession::new(backend.clone()),
-        WorkspaceSearchSession::new(backend.clone()),
         conversation,
         settings,
-    );
+    )
+    .with_extensions(|| vec![app_extensions::web_git()]);
     run(session, services, backend_preference);
     Ok(())
 }
@@ -233,16 +217,11 @@ pub(crate) fn host_sessions() -> Result<(EditorSession, DesktopServices), String
     }
     let terminal: Arc<dyn TerminalBackend> =
         Arc::new(client_state::web_host::ExtensionTerminalBackend);
-    let mut services = DesktopServices::new(
-        Arc::new(WebGitHost),
-        TerminalSession::new(terminal),
-        WorkspaceSearchSession::new(backend.clone()),
-        conversation,
-        settings,
-    )
-    .with_extension_terminal(true)
-    // Host から確定した Workbench を UI へ live 反映する。
-    .with_workbench_watch(workbench_watch);
+    let mut services = DesktopServices::new(TerminalSession::new(terminal), conversation, settings)
+        .with_extensions(|| vec![app_extensions::web_git()])
+        .with_extension_terminal(true)
+        // Host から確定した Workbench を UI へ live 反映する。
+        .with_workbench_watch(workbench_watch);
     // 表示用の Workspace 名と切替候補は既存の ConnectionInfo をそのまま使う。
     if let Some(info) = client_state::web_host::connection_info() {
         services = services.with_connection_identity(client_ui::ConnectionIdentity {
@@ -265,9 +244,6 @@ pub(crate) fn host_sessions() -> Result<(EditorSession, DesktopServices), String
     services = services.with_session_view(client_state::SessionViewHandle::new(
         client_state::web_host::session_view_watch(),
     ));
-    // 設定の接続ページは、このページ自身と接続した Host URL から作る。
-    // Workspace 切替で Root を作り直す経路も同じ入口を通るため、ここで設定する。
-    let services = services.with_web_access(web_access);
     Ok((session, services))
 }
 

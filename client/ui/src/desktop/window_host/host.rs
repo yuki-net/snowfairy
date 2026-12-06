@@ -87,7 +87,6 @@ impl WindowHost {
                 EditorEvent::Status(message) => this
                     .shell
                     .update(cx, |shell, cx| shell.set_status(message.clone(), cx)),
-                _ => {}
             }),
             cx.observe(&group, |this, _, cx| this.synchronize(cx)),
             cx.observe(&editor, |this, _, cx| this.update_presentation(cx)),

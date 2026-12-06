@@ -6,28 +6,6 @@ use crate::workbench::ViewInstanceKey;
 use gpui::Context;
 
 impl DesktopRoot {
-    pub(super) fn sync_preview(&mut self, cx: &mut Context<Self>) {
-        if !self.shell.read(cx).preview_visible() {
-            return;
-        }
-        let editor = self.editor.read(cx);
-        let Some(document_id) = editor.document_id() else {
-            if self.preview_revision.take().is_some() {
-                self.preview
-                    .update(cx, |preview, cx| preview.update(String::new(), cx));
-            }
-            return;
-        };
-        let version = (document_id, editor.document().revision());
-        if self.preview_revision.as_ref() == Some(&version) {
-            return;
-        }
-        let text = editor.document().content_for_save();
-        self.preview_revision = Some(version);
-        self.preview
-            .update(cx, |preview, cx| preview.update(text, cx));
-    }
-
     /// Updates root feature contexts and shell presentation from a snapshot filtered for this host.
     /// Restores the saved shell layout when the active conversation changes.
     pub(crate) fn apply_snapshot(&mut self, snapshot: &ClientSnapshot, cx: &mut Context<Self>) {
@@ -47,24 +25,21 @@ impl DesktopRoot {
         self.resources.update(cx, |resources, cx| {
             resources.set_workspace(snapshot.workspace.clone(), cx)
         });
-        self.git.update(cx, |git, cx| {
-            git.set_workspace(snapshot.workspace.clone(), cx);
-            let role = record
+        // 拡張は Workspace と表示文脈だけを受け取り、意味は自分で決める。
+        let context_label = format!(
+            "{} · {}",
+            record
                 .map(|record| format!("{:?}", record.source_role))
-                .unwrap_or_default();
-            git.set_context_label(format!(
-                "{} · {}",
-                role,
-                snapshot
-                    .root
-                    .as_ref()
-                    .map(|root| root.display().to_string())
-                    .unwrap_or_default()
-            ));
-        });
-        self.search.update(cx, |search, cx| {
-            search.set_workspace(snapshot.root.clone(), cx)
-        });
+                .unwrap_or_default(),
+            snapshot
+                .root
+                .as_ref()
+                .map(|root| root.display().to_string())
+                .unwrap_or_default()
+        );
+        for extension in self.extensions.iter_mut() {
+            extension.set_workspace(snapshot.workspace.clone(), context_label.clone(), cx);
+        }
         self.settings.update(cx, |settings, cx| {
             settings.set_workspace(
                 snapshot.root.clone(),
@@ -165,7 +140,6 @@ impl DesktopRoot {
             .update(cx, |shell, cx| shell.update_presentation(presentation, cx));
         self.sync_resource_tabs(cx);
         self.sync_resource_manager_visibility(cx);
-        self.sync_preview(cx);
     }
 
     /// HostのWorkbench変更を、未確定の入力を待ってからUIへ反映する。

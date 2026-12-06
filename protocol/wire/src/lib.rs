@@ -84,8 +84,8 @@ pub use host::{
 };
 pub use ids::{ClientId, DocumentId, InvalidResourceId, RequestId, SessionId, WorkspaceId};
 pub use invite::{
-    INVITE_FRAGMENT_PREFIX, INVITE_SCHEME, INVITE_SHA256_HEX_LEN, INVITE_TOKEN_HEX_LEN,
-    InviteFragment,
+    INVITE_FRAGMENT_PREFIX, INVITE_SCHEME, INVITE_SERVER_NAME, INVITE_SHA256_HEX_LEN,
+    INVITE_TOKEN_HEX_LEN, InviteFragment,
 };
 pub use operations::{WorkspaceOperation, WorkspaceOperationRequest, WorkspaceOperationResponse};
 pub use protocol_types::terminal::{
