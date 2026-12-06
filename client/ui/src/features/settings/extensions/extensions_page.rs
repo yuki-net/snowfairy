@@ -19,13 +19,21 @@ impl SettingsFeature {
                     .and_then(|values| values.extension_setting(&key))
                     .and_then(|value| value.value())
                     .cloned();
-                let mut options = definition.allowed_values.clone();
-                if options.is_none()
-                    && definition.value_kind == protocol_types::settings::ValueKind::Flag
-                {
-                    options = Some(vec![SettingValue::flag(false), SettingValue::flag(true)]);
-                }
-                let control = if let Some(options) = options {
+                // 真偽値はチェックボックス1つで表す。候補の数では決めない。
+                let is_flag = definition.value_kind == protocol_types::settings::ValueKind::Flag;
+                let control = if is_flag && definition.allowed_values.is_none() {
+                    let checked = matches!(current, Some(SettingValue::Flag(true)));
+                    let key_for_save = key.clone();
+                    let on_click = cx.listener(move |this, _, _, cx| {
+                        this.save_extension(
+                            key_for_save.clone(),
+                            Some(SettingValue::flag(!checked)),
+                            cx,
+                        )
+                    });
+                    self.render_checkbox(format!("extension-toggle-{key}"), checked, on_click, cx)
+                        .into_any_element()
+                } else if let Some(options) = definition.allowed_values.clone() {
                     div()
                         .flex()
                         .flex_wrap()

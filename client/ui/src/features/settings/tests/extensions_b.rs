@@ -225,6 +225,107 @@ fn integer_field_commits_the_typed_number(cx: &mut gpui::TestAppContext) {
     });
 }
 
+/// 拡張の真偽値は、候補の数ではなくチェックボックス1つで出す。
+#[cfg(debug_assertions)]
+#[gpui::test]
+fn a_boolean_extension_setting_is_a_checkbox(cx: &mut gpui::TestAppContext) {
+    let session = cx.update(|cx| {
+        theme::init(&ThemeId::new("snowfairy.dark"), None, cx);
+        let settings = client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
+        let session = settings.extension_contributions();
+        let generation = session.begin_reload();
+        session
+            .apply(
+                generation,
+                serde_json::from_value(serde_json::json!({"extensions":[], "contributions":[{
+                    "extension_id":"dev.example.ligatures",
+                    "declaration":{"schema":1,"settings":[{"definition":{"name":"enabled","value_kind":"flag","scopes":["user"],"default":false},"label":"ligatures.enabled"}],"translations":[{"target":"dev.example.ligatures","locale":"en-US","messages":{"ligatures.enabled":"Enable ligatures"}}]}
+                }]}))
+                .unwrap(),
+            )
+            .unwrap();
+        SettingsCoordinator::init(settings, cx);
+        session
+    });
+    let (feature, visual) = cx.add_window_view(|_, cx| SettingsFeature::new(cx));
+    visual.update(|_, cx| {
+        feature.update(cx, |feature, cx| {
+            feature.set_extension_contributions(Some(session.clone()), cx);
+            feature.select_page("extensions.settings", cx);
+        });
+    });
+    let draw = |visual: &mut gpui::VisualTestContext| {
+        visual.update(|window, cx| {
+            window.refresh();
+            window.draw(cx).clear();
+        });
+    };
+    draw(&mut *visual);
+    let checkbox = visual
+        .debug_bounds("extension-toggle-extensions/dev.example.ligatures/enabled")
+        .expect("真偽値はチェックボックスで出す");
+    visual.simulate_click(checkbox.center(), gpui::Modifiers::none());
+    draw(&mut *visual);
+    let saved = cx.update(|cx| {
+        feature
+            .read(cx)
+            .extension
+            .as_ref()
+            .and_then(|session| session.resolved())
+            .and_then(|values| {
+                values
+                    .extension_setting("extensions/dev.example.ligatures/enabled")
+                    .and_then(|value| value.value())
+                    .cloned()
+            })
+    });
+    assert_eq!(
+        saved,
+        Some(SettingValue::flag(true)),
+        "押すと真偽値を保存する"
+    );
+}
+
+/// 入力欄は編集中も同じ高さで、押した瞬間に潰れたり伸びたりしない。
+#[cfg(debug_assertions)]
+#[gpui::test]
+fn editing_a_value_field_keeps_its_height(cx: &mut gpui::TestAppContext) {
+    cx.update(|cx| {
+        theme::init(&ThemeId::new("snowfairy.dark"), None, cx);
+        let settings = client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
+        SettingsCoordinator::init(settings, cx);
+    });
+    let (feature, visual) = cx.add_window_view(|_, cx| SettingsFeature::new(cx));
+    visual.update(|_, cx| {
+        feature.update(cx, |feature, cx| {
+            feature.select_page("terminal.font", cx);
+        });
+    });
+    visual.update(|window, cx| {
+        window.refresh();
+        window.draw(cx).clear();
+    });
+    let before = visual
+        .debug_bounds("settings-value-terminal.font-size")
+        .expect("入力欄");
+    visual.update(|window, cx| {
+        feature.update(cx, |feature, cx| {
+            feature.begin_text_edit(protocol_types::settings::TERMINAL_FONT_SIZE, window, cx)
+        });
+    });
+    visual.update(|window, cx| {
+        window.refresh();
+        window.draw(cx).clear();
+    });
+    let after = visual
+        .debug_bounds("settings-value-terminal.font-size")
+        .expect("入力欄");
+    assert_eq!(
+        after.size.height, before.size.height,
+        "編集中も高さを変えない"
+    );
+}
+
 /// 候補のパネルは選択枠の幅に合わせ、高さは中身の行数で決まる。
 #[cfg(debug_assertions)]
 #[gpui::test]

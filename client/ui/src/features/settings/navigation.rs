@@ -182,6 +182,30 @@ impl SettingsFeature {
         self.matches_search(&fields)
     }
 
+    /// 切り替わりで現れる側を軽くフェードさせる。
+    fn fade_in(element: gpui::Div, id: &str) -> impl IntoElement {
+        element.with_animation(
+            gpui::ElementId::Name(id.to_owned().into()),
+            Animation::new(std::time::Duration::from_millis(120)),
+            |element, delta| element.opacity(delta),
+        )
+    }
+
+    /// アイコンを角度 `from` から `to` へ回す。開閉の変わり目に一度だけ動く。
+    fn rotated_icon(
+        name: IconName,
+        size: gpui::Pixels,
+        id: &str,
+        from: f32,
+        to: f32,
+    ) -> impl IntoElement {
+        Icon::new(name).size(size).with_animation(
+            gpui::ElementId::Name(id.to_owned().into()),
+            Animation::new(std::time::Duration::from_millis(140)),
+            move |icon, delta| icon.with_rotation(from + (to - from) * delta),
+        )
+    }
+
     /// 幅が測れるまでは広い側として組む。狭いタブではナビを畳む。
     fn is_narrow(width: gpui::Pixels) -> bool {
         width > px(0.0) && width < Self::NAV_BREAKPOINT
@@ -257,7 +281,7 @@ impl SettingsFeature {
         // トグルは検索欄の左隣に置く。
         let mut search_row = div()
             .w_full()
-            .max_w(px(920.0))
+            .max_w(px(880.0))
             .flex()
             .items_center()
             .gap_2();
@@ -275,7 +299,23 @@ impl SettingsFeature {
                     .cursor_pointer()
                     .text_color(theme::colors(cx).text_secondary)
                     .hover(|style| style.bg(theme::colors(cx).button_background_hover))
-                    .child(Icon::new(IconName::PanelLeft).size(px(16.0)))
+                    .child(if self.nav_open {
+                        Self::rotated_icon(
+                            IconName::PanelLeft,
+                            px(16.0),
+                            "nav-toggle-open",
+                            0.0,
+                            180.0,
+                        )
+                    } else {
+                        Self::rotated_icon(
+                            IconName::PanelLeft,
+                            px(16.0),
+                            "nav-toggle-close",
+                            180.0,
+                            0.0,
+                        )
+                    })
                     .on_click(cx.listener(|this, _, _, cx| {
                         this.nav_open = !this.nav_open;
                         cx.notify();
@@ -310,7 +350,7 @@ impl SettingsFeature {
                 .flex()
                 .min_w(px(0.0))
                 .min_h(px(0.0))
-                .child(nav_panel.w_full())
+                .child(Self::fade_in(nav_panel.w_full(), "settings-nav-panel"))
         } else if narrow {
             div()
                 .w_full()
@@ -318,7 +358,10 @@ impl SettingsFeature {
                 .flex()
                 .min_w(px(0.0))
                 .min_h(px(0.0))
-                .child(content_pane.flex_1().min_w(px(0.0)))
+                .child(Self::fade_in(
+                    content_pane.flex_1().min_w(px(0.0)),
+                    "settings-content-panel",
+                ))
         } else {
             div()
                 .w_full()
@@ -327,8 +370,14 @@ impl SettingsFeature {
                 .gap_6()
                 .min_w(px(0.0))
                 .min_h(px(0.0))
-                .child(nav_panel.w(px(Self::NAV_WIDTH)))
-                .child(content_pane.flex_1().min_w(px(0.0)))
+                .child(Self::fade_in(
+                    nav_panel.w(px(Self::NAV_WIDTH)),
+                    "settings-nav-panel",
+                ))
+                .child(Self::fade_in(
+                    content_pane.flex_1().min_w(px(0.0)),
+                    "settings-content-panel",
+                ))
         };
         div()
             .size_full()
@@ -345,7 +394,7 @@ impl SettingsFeature {
             .child(
                 div()
                     .w_full()
-                    .max_w(px(920.0))
+                    .max_w(px(880.0))
                     .flex_1()
                     .min_w(px(0.0))
                     .min_h(px(0.0))
@@ -527,6 +576,8 @@ impl SettingsFeature {
     ) -> gpui::Stateful<gpui::Div> {
         let colors = theme::colors(cx);
         let slot = px(Self::NAV_SLOT);
+        let chevron_open = format!("{id}-chevron-open");
+        let chevron_close = format!("{id}-chevron-close");
         self.nav_row(id, depth, false, cx)
             .child(
                 div()
@@ -539,14 +590,23 @@ impl SettingsFeature {
                     .justify_center()
                     .rounded(tokens::radius::CONTROL)
                     .hover(move |style| style.bg(colors.button_background_hover))
-                    .child(
-                        Icon::new(if expanded {
-                            IconName::ChevronDown
-                        } else {
-                            IconName::ChevronRight
-                        })
-                        .size(px(12.0)),
-                    )
+                    .child(if expanded {
+                        Self::rotated_icon(
+                            IconName::ChevronRight,
+                            px(12.0),
+                            &chevron_open,
+                            0.0,
+                            90.0,
+                        )
+                    } else {
+                        Self::rotated_icon(
+                            IconName::ChevronRight,
+                            px(12.0),
+                            &chevron_close,
+                            90.0,
+                            0.0,
+                        )
+                    })
                     .on_click(cx.listener(move |this, _, _, cx| this.toggle_nav(id, cx))),
             )
             .child(

@@ -10,6 +10,9 @@ use protocol_types::settings::{
 };
 
 impl SettingsFeature {
+    /// 候補枠と入力欄の高さ。見出しと上下中央で揃える。
+    const CONTROL_HEIGHT: f32 = 32.0;
+
     /// 候補を持たない値を編集する。確定するまで保存しない。
     pub(super) fn begin_text_edit(
         &mut self,
@@ -141,7 +144,7 @@ impl SettingsFeature {
         div()
             .w_full()
             .flex()
-            .items_start()
+            .items_center()
             .gap_4()
             .child(label)
             .child(div().flex_1().min_w(px(0.0)).child(control))
@@ -167,44 +170,50 @@ impl SettingsFeature {
         if let Some(description) = definition.description {
             label = label.child(self.render_description_hint(key.as_str(), description, cx));
         }
+        let id = format!("settings-toggle-{}", key.as_str());
+        let on_click = cx.listener(move |this, _, _, cx| {
+            this.choose(key, SettingValue::flag(!checked), cx);
+        });
+        div()
+            .w_full()
+            .flex()
+            .items_center()
+            .gap_2()
+            .child(self.render_checkbox(id, checked, on_click, cx))
+            .child(label)
+    }
+
+    /// 真偽値のチェックボックス。押すと切り替える。
+    pub(super) fn render_checkbox(
+        &self,
+        id: String,
+        checked: bool,
+        on_click: impl Fn(&gpui::ClickEvent, &mut gpui::Window, &mut gpui::App) + 'static,
+        cx: &mut Context<Self>,
+    ) -> gpui::Stateful<gpui::Div> {
+        let colors = theme::colors(cx);
         let box_color = if checked {
             colors.text_accent
         } else {
             colors.border_default
         };
         div()
-            .w_full()
+            .id(gpui::SharedString::from(id.clone()))
+            .debug_selector(move || id)
+            .size(px(16.0))
+            .flex_shrink_0()
+            .rounded(px(4.0))
+            .border_1()
+            .border_color(box_color)
+            .when(checked, |box_| box_.bg(colors.text_accent))
             .flex()
             .items_center()
-            .gap_2()
-            .child(
-                div()
-                    .id(gpui::SharedString::from(format!(
-                        "settings-toggle-{}",
-                        key.as_str()
-                    )))
-                    .debug_selector({
-                        let key = key.as_str();
-                        move || format!("settings-toggle-{key}")
-                    })
-                    .size(px(16.0))
-                    .flex_shrink_0()
-                    .rounded(px(4.0))
-                    .border_1()
-                    .border_color(box_color)
-                    .when(checked, |box_| box_.bg(colors.text_accent))
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .cursor_pointer()
-                    .when(checked, |box_| {
-                        box_.child(Icon::new(IconName::Check).size(px(11.0)))
-                    })
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.choose(key, SettingValue::flag(!checked), cx);
-                    })),
-            )
-            .child(label)
+            .justify_center()
+            .cursor_pointer()
+            .when(checked, |box_| {
+                box_.child(Icon::new(IconName::Check).size(px(11.0)))
+            })
+            .on_click(on_click)
     }
 
     /// 値を直接入力する欄。編集中だけ枠をテーマ色にする。
@@ -232,6 +241,7 @@ impl SettingsFeature {
                 "settings-value-{}",
                 key.as_str()
             )))
+            .h(px(Self::CONTROL_HEIGHT))
             .debug_selector({
                 let key = key.as_str();
                 move || format!("settings-value-{key}")
@@ -249,26 +259,22 @@ impl SettingsFeature {
             .items_center();
         match editing {
             Some(edit) => {
-                field = field
-                    .py_1()
-                    .child(edit.input.clone())
-                    .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, _, cx| {
-                        match event.keystroke.key.as_str() {
-                            "enter" => {
-                                cx.stop_propagation();
-                                this.commit_text_edit(cx);
-                            }
-                            "escape" => {
-                                cx.stop_propagation();
-                                this.cancel_text_edit(cx);
-                            }
-                            _ => {}
+                field = field.child(edit.input.clone()).on_key_down(cx.listener(
+                    |this, event: &gpui::KeyDownEvent, _, cx| match event.keystroke.key.as_str() {
+                        "enter" => {
+                            cx.stop_propagation();
+                            this.commit_text_edit(cx);
                         }
-                    }));
+                        "escape" => {
+                            cx.stop_propagation();
+                            this.cancel_text_edit(cx);
+                        }
+                        _ => {}
+                    },
+                ));
             }
             None => {
                 field = field
-                    .py_2()
                     .cursor_pointer()
                     .child(div().min_w(px(0.0)).truncate().child(shown))
                     .on_click(cx.listener(move |this, _, window, cx| {
@@ -311,8 +317,8 @@ impl SettingsFeature {
                 move || format!("settings-choice-{key}")
             })
             .w_full()
+            .h(px(Self::CONTROL_HEIGHT))
             .px_3()
-            .py_2()
             .rounded(tokens::radius::CONTROL)
             .border_1()
             .border_color(border)
