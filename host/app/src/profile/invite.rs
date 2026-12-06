@@ -125,10 +125,7 @@ fn reuse_saved_profile(
     };
     for entry in entries.flatten() {
         let path = entry.path();
-        if !path
-            .extension()
-            .is_some_and(|extension| extension == "host")
-        {
+        if path.extension().is_none_or(|extension| extension != "host") {
             continue;
         }
         let Ok(record) = read_profile(&path) else {
