@@ -7,7 +7,7 @@ use sha2::{Digest, Sha256};
 use std::{
     fs,
     io::{Read, Write},
-    net::SocketAddr,
+    net::{SocketAddr, ToSocketAddrs},
     path::{Path, PathBuf},
 };
 use zeroize::{Zeroize, Zeroizing};
@@ -345,6 +345,9 @@ fn remote_root(directory: &Path, record: &Record) -> Result<PathBuf, Error> {
         Ok(std::env::current_dir()?.join(root))
     }
 }
+
+mod invite;
+pub use invite::open_invite_link;
 
 #[cfg(test)]
 mod tests;

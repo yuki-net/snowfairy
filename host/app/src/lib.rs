@@ -8,8 +8,8 @@ pub use host_platform::HostIdentity;
 pub use invitation::InvitationMaterial;
 pub use local::run_managed_host;
 pub use profile::{
-    HostInvitation, HostProfileInfo, host_profile_info, open_host_file, read_invitation,
-    write_invitation, write_invitation_replacing,
+    HostInvitation, HostProfileInfo, host_profile_info, open_host_file, open_invite_link,
+    read_invitation, write_invitation, write_invitation_replacing,
 };
 pub use remote_handler::HostRemoteHandler;
 mod document;

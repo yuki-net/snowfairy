@@ -116,3 +116,31 @@ fn protected_profile_is_encrypted_at_rest_and_corruption_is_rejected() {
     assert!(read_profile(&path).is_err());
     assert!(host_profile_info(&path).is_err());
 }
+
+#[test]
+fn invite_link_token_is_32_bytes_of_hex() {
+    let mut out = [0u8; 32];
+    super::invite::decode_invite_token(&"ab".repeat(32), &mut out).expect("64 桁 hex は通る");
+    assert_eq!(out, [0xab; 32]);
+    // 長さと文字種の違う値は弾く。
+    assert!(super::invite::decode_invite_token(&"ab".repeat(31), &mut out).is_err());
+    assert!(super::invite::decode_invite_token(&"zz".repeat(32), &mut out).is_err());
+}
+
+#[test]
+fn invite_link_requires_the_scheme_and_every_field() {
+    let token = "ab".repeat(32);
+    let sha256 = "cd".repeat(32);
+    let directory = tempfile::tempdir().unwrap();
+    // 形式の不正はネットワークへ出る前に弾く。
+    for link in [
+        format!("connect?host=127.0.0.1:4787&token={token}&sha256={sha256}"),
+        format!("snowfairy://connect?host=127.0.0.1:4787&token={token}"),
+        "#/connect?host=127.0.0.1:4787&token=short&sha256=cd".to_owned(),
+    ] {
+        assert!(
+            super::open_invite_link(&link, directory.path()).is_err(),
+            "{link}"
+        );
+    }
+}

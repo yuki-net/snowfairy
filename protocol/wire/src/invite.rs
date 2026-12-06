@@ -12,6 +12,8 @@ use zeroize::Zeroize;
 pub const INVITE_SCHEME: &str = "snowfairy://connect";
 /// ページの fragment。query は scheme のものと同一。
 pub const INVITE_FRAGMENT_PREFIX: &str = "#/connect";
+/// 証明書の SAN と揃える server name。Host と Client が同じ値を使う。
+pub const INVITE_SERVER_NAME: &str = "snowfairy-host";
 pub const INVITE_TOKEN_HEX_LEN: usize = 64;
 pub const INVITE_SHA256_HEX_LEN: usize = 64;
 
