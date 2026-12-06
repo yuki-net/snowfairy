@@ -3,7 +3,7 @@ use crate::components::{
     Icon, IconName, ScrollAxis, scroll_items_viewport, scroll_viewport, selectable_row,
 };
 use client_ui_kit::{theme, tokens};
-use gpui::{AnyElement, Context, div, px};
+use gpui::{Animation, AnimationExt, AnyElement, Context, div, px};
 use protocol_types::settings::{OptionSource, SettingControl, SettingDefinition};
 
 impl SettingsFeature {
@@ -260,7 +260,7 @@ impl SettingsFeature {
             )
     }
 
-    /// 行はすべて同じ高さで並べ、親だけがアイコンを持つ。区切り線は子ではなく次の項目が持つ。
+    /// 行は固定幅の枠（シェブロン・アイコン）に分け、アイコンが無い行でもラベルの開始位置を揃える。
     fn render_nav(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let catalog = protocol_types::settings::catalog();
         let visible = self.visible_pages();
@@ -291,46 +291,58 @@ impl SettingsFeature {
                         .into_any_element(),
                 );
             }
+            let expanded = !self.collapsed.contains(category.id);
             let first = direct.first().copied().or_else(|| {
                 groups
                     .first()
                     .and_then(|group| group.pages.iter().find(|id| visible.contains(id)).copied())
             });
             rows.push(
-                self.render_nav_parent(
+                self.nav_row(
                     category.id,
-                    &self.t(category.label),
-                    IconName::for_settings(category.icon),
                     0.0,
-                    first,
+                    false,
+                    Some(expanded),
+                    IconName::for_settings(category.icon),
+                    self.t(category.label),
                     cx,
                 )
+                .when_some(first, |row, page| {
+                    row.on_click(cx.listener(move |this, _, _, cx| this.select_page(page, cx)))
+                })
                 .into_any_element(),
             );
-            if self.collapsed.contains(category.id) {
+            if !expanded {
                 continue;
             }
+            let mut children: Vec<AnyElement> = Vec::new();
             for id in direct {
                 if let Some(page) = catalog.page(id) {
-                    rows.push(self.render_nav_page(page, 1.0, cx).into_any_element());
+                    children.push(self.render_nav_page(page, 1.0, cx).into_any_element());
                 }
             }
             for group in groups {
+                let expanded = !self.collapsed.contains(group.id);
                 let first = group.pages.iter().find(|id| visible.contains(id)).copied();
-                rows.push(
-                    self.render_nav_parent(
+                children.push(
+                    self.nav_row(
                         group.id,
-                        &self.t(group.label),
-                        IconName::for_settings(group.icon),
                         1.0,
-                        first,
+                        false,
+                        Some(expanded),
+                        IconName::for_settings(group.icon),
+                        self.t(group.label),
                         cx,
                     )
+                    .when_some(first, |row, page| {
+                        row.on_click(cx.listener(move |this, _, _, cx| this.select_page(page, cx)))
+                    })
                     .into_any_element(),
                 );
-                if self.collapsed.contains(group.id) {
+                if !expanded {
                     continue;
                 }
+                let mut nested: Vec<AnyElement> = Vec::new();
                 for id in group
                     .pages
                     .iter()
@@ -338,10 +350,12 @@ impl SettingsFeature {
                     .filter(|id| visible.contains(id))
                 {
                     if let Some(page) = catalog.page(id) {
-                        rows.push(self.render_nav_page(page, 2.0, cx).into_any_element());
+                        nested.push(self.render_nav_page(page, 2.0, cx).into_any_element());
                     }
                 }
+                children.push(self.nav_children(group.id, nested));
             }
+            rows.push(self.nav_children(category.id, children));
         }
         div()
             .id("main-settings-nav")
@@ -353,19 +367,33 @@ impl SettingsFeature {
             .children(rows)
     }
 
-    /// 親行はシェブロン・アイコン・ラベルを並べる。シェブロンだけが開閉し、行の残りは対象ページへ移る。
-    fn render_nav_parent(
+    /// 折りたたみ中の子は描かない。開いたときは少し遅れて現れる。
+    fn nav_children(&self, id: &'static str, rows: Vec<AnyElement>) -> AnyElement {
+        div()
+            .flex()
+            .flex_col()
+            .children(rows)
+            .with_animation(
+                gpui::ElementId::Name(format!("{id}-children").into()),
+                Animation::new(std::time::Duration::from_millis(140)),
+                |el, delta| el.opacity(delta).relative().top(px(-3.0 * (1.0 - delta))),
+            )
+            .into_any_element()
+    }
+
+    /// シェブロン枠・アイコン枠・ラベルの3列。シェブロンが無い行は枠ごと省き、深さで位置を揃える。
+    fn nav_row(
         &self,
         id: &'static str,
-        label: &str,
-        icon: Option<IconName>,
         depth: f32,
-        first_page: Option<&'static str>,
+        selected: bool,
+        chevron: Option<bool>,
+        icon: Option<IconName>,
+        label: String,
         cx: &mut Context<Self>,
     ) -> gpui::Stateful<gpui::Div> {
-        let expanded = !self.collapsed.contains(&id);
         let colors = theme::colors(cx);
-        let row = selectable_row(gpui::ElementId::Name(id.into()), false, cx)
+        let mut row = selectable_row(gpui::ElementId::Name(id.into()), selected, cx)
             .h(px(27.0))
             .flex_shrink_0()
             .pl(px(6.0 + depth * 16.0))
@@ -374,8 +402,9 @@ impl SettingsFeature {
             .items_center()
             .gap(tokens::spacing::XS)
             .text_size(tokens::typography::FONT_SM)
-            .text_color(colors.text_primary)
-            .child(
+            .text_color(colors.text_primary);
+        if let Some(expanded) = chevron {
+            row = row.child(
                 div()
                     .id(gpui::ElementId::Name(format!("{id}-toggle").into()))
                     .size(px(16.0))
@@ -391,31 +420,26 @@ impl SettingsFeature {
                         } else {
                             IconName::ChevronRight
                         })
-                        .size(px(14.0)),
+                        .size(px(12.0)),
                     )
                     .on_click(cx.listener(move |this, _, _, cx| this.toggle_nav(id, cx))),
-            )
-            .when_some(icon, |row, icon| {
-                row.child(
-                    div()
-                        .size(px(16.0))
-                        .flex_shrink_0()
-                        .flex()
-                        .items_center()
-                        .justify_center()
-                        .child(Icon::new(icon).size(px(16.0))),
-                )
-            })
-            .child(div().whitespace_nowrap().child(label.to_owned()));
-        match first_page {
-            Some(page) => {
-                row.on_click(cx.listener(move |this, _, _, cx| this.select_page(page, cx)))
-            }
-            None => row,
+            );
         }
+        row.child(
+            div()
+                .size(px(16.0))
+                .flex_shrink_0()
+                .flex()
+                .items_center()
+                .justify_center()
+                .when_some(icon, |slot, icon| {
+                    slot.child(Icon::new(icon).size(px(16.0)))
+                }),
+        )
+        .child(div().whitespace_nowrap().child(label))
     }
 
-    /// 子行はアイコンを持たず、インデントだけを深くする。
+    /// 子行はアイコンもシェブロンも持たない。深さだけを深くする。
     fn render_nav_page(
         &self,
         page: &'static protocol_types::settings::SettingPage,
@@ -433,19 +457,9 @@ impl SettingsFeature {
             ) => Some("settings-extensions"),
             _ => None,
         };
-        selectable_row(gpui::ElementId::Name(id.into()), selected, cx)
+        self.nav_row(id, depth, selected, None, None, self.t(page.label), cx)
             .when_some(debug, |row, debug| row.debug_selector(move || debug.into()))
-            .h(px(27.0))
-            .flex_shrink_0()
-            .pl(px(6.0 + depth * 16.0 + 16.0))
-            .pr(tokens::spacing::XS)
-            .flex()
-            .items_center()
-            .gap(tokens::spacing::XS)
-            .text_size(tokens::typography::FONT_SM)
-            .text_color(theme::colors(cx).text_primary)
             .when(page.on_open.is_some(), |row| row.focusable())
-            .child(div().whitespace_nowrap().child(self.t(page.label)))
             .on_click(cx.listener(move |this, _, _, cx| this.select_page(id, cx)))
     }
 
@@ -454,6 +468,19 @@ impl SettingsFeature {
             self.collapsed.insert(id);
         }
         cx.notify();
+    }
+
+    /// 右の現在ページが変わったとき、左の該当する親を開く。
+    pub(super) fn reveal_page(&mut self, page: &'static str) {
+        let Some(page) = protocol_types::settings::catalog().page(page) else {
+            return;
+        };
+        if let Some(category) = page.category {
+            self.collapsed.remove(category);
+        }
+        if let Some(group) = page.group {
+            self.collapsed.remove(group);
+        }
     }
 
     fn render_page(&self, page_id: &'static str, cx: &mut Context<Self>) -> gpui::Div {

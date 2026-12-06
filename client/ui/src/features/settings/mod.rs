@@ -329,7 +329,10 @@ impl Render for SettingsFeature {
                 handle.top_item().min(pages.len().saturating_sub(1))
             };
             if let Some(page) = pages.get(index) {
-                self.page = page;
+                if self.page != *page {
+                    self.page = page;
+                    self.reveal_page(page);
+                }
             }
             self.sync_page_on_scroll = false;
         }
