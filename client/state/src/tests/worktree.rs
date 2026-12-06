@@ -85,6 +85,8 @@ struct Fixture {
     store: Arc<SwitchableStore>,
     worktrees: Arc<StubWorktrees>,
     root: PathBuf,
+    /// 元ソース自身を指す Worktree ID。拡張は作業ディレクトリとして元ソースの root も返す。
+    source: TaskId,
     tree: TaskId,
     tree_root: PathBuf,
 }
@@ -93,6 +95,7 @@ struct Fixture {
 fn fixture() -> Fixture {
     let repository = Arc::new(MemoryRepository::default());
     let root = PathBuf::from("repo");
+    let source = TaskId::new("source-1");
     let tree = TaskId::new("task-1");
     let tree_root = root.join("topic");
     insert_file(&repository, root.join("note.md"), "base");
@@ -101,13 +104,17 @@ fn fixture() -> Fixture {
     editor.open_workspace(root.clone()).unwrap();
     let store = Arc::new(SwitchableStore::default());
     let conversations = ConversationSession::new(store.clone(), editor.snapshot());
-    let worktrees = Arc::new(StubWorktrees::new(vec![(tree.clone(), tree_root.clone())]));
+    let worktrees = Arc::new(StubWorktrees::new(vec![
+        (source.clone(), root.clone()),
+        (tree.clone(), tree_root.clone()),
+    ]));
     Fixture {
         editor,
         conversations,
         store,
         worktrees,
         root,
+        source,
         tree,
         tree_root,
     }
@@ -169,6 +176,30 @@ fn worktree_switch_keeps_source_drafts_and_terminals() {
     assert!(reloaded.load_error().is_none());
     reloaded.restore_active(&mut fixture.editor).unwrap();
     assert_eq!(fixture.editor.active_text().unwrap(), "tree draft");
+}
+
+#[test]
+fn worktree_switch_back_by_source_id_restores_the_source() {
+    let mut fixture = fixture();
+    let port: Arc<dyn WorktreeEnvironments> = fixture.worktrees.clone();
+    let editor = &mut fixture.editor;
+    let conversations = &mut fixture.conversations;
+    editor.open_path(fixture.root.join("note.md")).unwrap();
+    editor.replace_range(0..4, "primary draft").unwrap();
+    conversations
+        .capture(editor, Default::default(), &[])
+        .unwrap();
+    conversations
+        .set_worktree(editor, Some(port.as_ref()), Some(&fixture.tree))
+        .unwrap();
+    assert_eq!(editor.workspace_root(), Some(fixture.tree_root.as_path()));
+
+    // 元ソースの ID を選ぶ経路でも、退避した draft ごと元ソースへ戻る。
+    conversations
+        .set_worktree(editor, Some(port.as_ref()), Some(&fixture.source))
+        .unwrap();
+    assert_eq!(editor.workspace_root(), Some(fixture.root.as_path()));
+    assert_eq!(editor.active_text().unwrap(), "primary draft");
 }
 
 #[test]
@@ -274,6 +305,37 @@ fn discard_worktree_is_refused_while_a_conversation_keeps_the_worktree() {
         "{error}"
     );
     assert!(fixture.worktrees.discarded().is_empty());
+}
+
+#[test]
+fn discard_worktree_protects_a_parked_source_draft() {
+    let mut fixture = fixture();
+    let port: Arc<dyn WorktreeEnvironments> = fixture.worktrees.clone();
+    let editor = &mut fixture.editor;
+    let conversations = &mut fixture.conversations;
+    conversations
+        .set_worktree(editor, Some(port.as_ref()), Some(&fixture.tree))
+        .unwrap();
+    editor.open_path(fixture.tree_root.join("note.md")).unwrap();
+    editor.replace_range(0..4, "tree draft").unwrap();
+    conversations
+        .capture(editor, Default::default(), &[])
+        .unwrap();
+    conversations
+        .set_worktree(editor, Some(port.as_ref()), None)
+        .unwrap();
+    let saved = conversations.active_record().unwrap().clone();
+
+    // Worktree を退避したままでも、退避側の draft は破棄で失わせない。
+    let error = conversations
+        .discard_worktree(editor, Some(port.as_ref()), &fixture.tree)
+        .unwrap_err();
+    assert!(
+        error.to_string().contains("作業状態を保持しています"),
+        "{error}"
+    );
+    assert!(fixture.worktrees.discarded().is_empty());
+    assert_eq!(conversations.active_record(), Some(&saved));
 }
 
 #[test]
