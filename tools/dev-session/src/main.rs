@@ -379,7 +379,7 @@ fn copy_binary(root: &Path, destination: &Path, name: &str) -> io::Result<PathBu
     let filename = format!("{name}{}", env::consts::EXE_SUFFIX);
     let destination = destination.join(&filename);
     fs::copy(
-        root.join("target/dev-build/debug").join(filename),
+        root.join("target").join("debug").join(filename),
         &destination,
     )?;
     Ok(destination)

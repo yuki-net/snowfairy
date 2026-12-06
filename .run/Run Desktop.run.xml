@@ -1,7 +1,7 @@
 <component name="ProjectRunConfigurationManager">
   <configuration default="false" name="Run Desktop" type="CargoCommandRunConfiguration" factoryName="Cargo Command">
     <option name="buildProfileId" value="dev" />
-    <option name="command" value="run --locked --manifest-path tools/dev-session/Cargo.toml --target-dir target/dev-launcher -- --invite-url target/dev-desktop/desktop.url --state-directory target/dev-desktop/state" />
+    <option name="command" value="run --locked --manifest-path tools/dev-session/Cargo.toml --target-dir target -- --invite-url target/dev-desktop/desktop.url --state-directory target/dev-desktop/state" />
     <option name="workingDirectory" value="file://$PROJECT_DIR$" />
     <envs />
     <option name="emulateTerminal" value="true" />
@@ -13,8 +13,6 @@
     <option name="backtrace" value="SHORT" />
     <option name="isRedirectInput" value="false" />
     <option name="redirectInputPath" value="" />
-    <method v="2">
-
-    </method>
+    <method v="2" />
   </configuration>
 </component>
