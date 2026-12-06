@@ -20,11 +20,19 @@ use client_ui_kit::localization::Localizer;
 use client_ui_kit::theme;
 use gpui::{Context, Render, Window, div, px};
 use protocol_types::settings::{SettingKey, SettingValue, SettingsScope};
-use std::cell::Cell;
-use std::collections::BTreeSet;
+use std::cell::{Cell, RefCell};
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
+
+/// 開閉中の枝の動き。`from` から `to` へ高さを動かす。
+#[derive(Clone, Copy, Debug)]
+pub(super) struct NavMotion {
+    nonce: u64,
+    from: f32,
+    to: f32,
+}
 
 /// 左ナビのツリーと、定義データから組み立てる設定ページ。
 pub(crate) struct SettingsFeature {
@@ -50,6 +58,11 @@ pub(crate) struct SettingsFeature {
     body_width: Rc<Cell<gpui::Pixels>>,
     /// 狭いタブでナビを開いているか。
     nav_open: bool,
+    /// ナビの枝ごとの子の高さ。開閉のアニメーションで 0 と実測の間を動かす。
+    nav_heights: Rc<RefCell<BTreeMap<&'static str, gpui::Pixels>>>,
+    /// 開閉中の枝と、その動き。開閉した瞬間だけ入る。
+    nav_motion: Rc<RefCell<BTreeMap<&'static str, NavMotion>>>,
+    nav_motion_nonce: Rc<Cell<u64>>,
     /// 説明を開いている項目。フィールドのキーかページIDを持つ。
     open_hint: Option<&'static str>,
     content_scroll: ScrollState,
@@ -188,6 +201,9 @@ impl SettingsFeature {
             choice_width: Rc::new(Cell::new(px(0.0))),
             body_width: Rc::new(Cell::new(px(0.0))),
             nav_open: false,
+            nav_heights: Rc::new(RefCell::new(BTreeMap::new())),
+            nav_motion: Rc::new(RefCell::new(BTreeMap::new())),
+            nav_motion_nonce: Rc::new(Cell::new(0)),
             open_hint: None,
             content_scroll,
             nav_scroll: ScrollState::new(),

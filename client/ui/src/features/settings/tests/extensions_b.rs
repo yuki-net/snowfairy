@@ -225,6 +225,51 @@ fn integer_field_commits_the_typed_number(cx: &mut gpui::TestAppContext) {
     });
 }
 
+/// 見出しを閉じると、その子の行の高さが 0 になって下が詰まる。
+#[cfg(debug_assertions)]
+#[gpui::test]
+fn closing_a_branch_hides_its_children(cx: &mut gpui::TestAppContext) {
+    cx.update(|cx| {
+        theme::init(&ThemeId::new("snowfairy.dark"), None, cx);
+        let settings = client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
+        SettingsCoordinator::init(settings, cx);
+    });
+    let (feature, visual) = cx.add_window_view(|_, cx| SettingsFeature::new(cx));
+    let draw = |visual: &mut gpui::VisualTestContext| {
+        visual.update(|window, cx| {
+            window.refresh();
+            window.draw(cx).clear();
+        });
+    };
+    // ナビが切れない高さにして、ナビ全体の高さで比べる。
+    visual.simulate_resize(gpui::size(px(1200.0), px(2000.0)));
+    draw(&mut *visual);
+    draw(&mut *visual);
+    let open = visual
+        .debug_bounds("main-settings-nav")
+        .expect("ナビ")
+        .size
+        .height;
+    visual.update(|_, cx| {
+        feature.update(cx, |feature, cx| {
+            feature.collapsed.insert("general");
+            feature.nav_motion.borrow_mut().remove("general");
+            cx.notify();
+        });
+    });
+    draw(&mut *visual);
+    draw(&mut *visual);
+    let closed = visual
+        .debug_bounds("main-settings-nav")
+        .expect("ナビ")
+        .size
+        .height;
+    assert!(
+        closed < open,
+        "閉じた枝の子のぶんだけ低くなる: open={open:?} closed={closed:?}"
+    );
+}
+
 /// 拡張の真偽値は、候補の数ではなくチェックボックス1つで出す。
 #[cfg(debug_assertions)]
 #[gpui::test]

@@ -201,7 +201,7 @@ impl SettingsFeature {
     ) -> impl IntoElement {
         Icon::new(name).size(size).with_animation(
             gpui::ElementId::Name(id.to_owned().into()),
-            Animation::new(std::time::Duration::from_millis(140)),
+            Animation::new(std::time::Duration::from_millis(160)),
             move |icon, delta| icon.with_rotation(from + (to - from) * delta),
         )
     }
@@ -299,23 +299,7 @@ impl SettingsFeature {
                     .cursor_pointer()
                     .text_color(theme::colors(cx).text_secondary)
                     .hover(|style| style.bg(theme::colors(cx).button_background_hover))
-                    .child(if self.nav_open {
-                        Self::rotated_icon(
-                            IconName::PanelLeft,
-                            px(16.0),
-                            "nav-toggle-open",
-                            0.0,
-                            180.0,
-                        )
-                    } else {
-                        Self::rotated_icon(
-                            IconName::PanelLeft,
-                            px(16.0),
-                            "nav-toggle-close",
-                            180.0,
-                            0.0,
-                        )
-                    })
+                    .child(Icon::new(IconName::PanelLeft).size(px(16.0)))
                     .on_click(cx.listener(|this, _, _, cx| {
                         this.nav_open = !this.nav_open;
                         cx.notify();
@@ -475,9 +459,6 @@ impl SettingsFeature {
                             })
                             .into_any_element(),
                     );
-                    if !expanded {
-                        continue;
-                    }
                     let mut nested: Vec<AnyElement> = Vec::new();
                     self.render_nav_nodes(children, depth + 1.0, visible, &mut nested, cx);
                     if !nested.is_empty() {
@@ -532,17 +513,65 @@ impl SettingsFeature {
     }
 
     /// 折りたたみ中の子は描かない。開いたときは少し遅れて現れる。
+    /// 開閉する子。開閉した瞬間だけ高さを 0 と実測の間で動かす。
     fn nav_children(&self, id: &'static str, rows: Vec<AnyElement>) -> AnyElement {
-        div()
-            .flex()
-            .flex_col()
-            .children(rows)
+        let expanded = !self.collapsed.contains(id);
+        let height = self.nav_heights.borrow().get(id).copied();
+        let motion = self.nav_motion.borrow().get(id).copied();
+        let heights = self.nav_heights.clone();
+        let rows = div().flex().flex_col().flex_shrink_0().children(rows);
+        let container = div()
+            .items_start()
+            // 中身の高さが下限になって縮まないので、0 まで縮められるようにする。
+            .min_h(px(0.0))
+            .flex_shrink_0()
+            .overflow_hidden()
+            .on_children_prepainted(move |bounds, _, _| {
+                if let Some(inner) = bounds.first()
+                    && inner.size.height > px(0.0)
+                {
+                    heights.borrow_mut().insert(id, inner.size.height);
+                }
+            })
+            .child(rows);
+        let height = match (height, expanded) {
+            (Some(height), true) => f32::from(height),
+            (Some(_), false) => 0.0,
+            // まだ測れていなければ隠さず、そのまま出す。
+            (None, _) => return container.into_any_element(),
+        };
+        let Some(motion) = motion else {
+            return container.h(px(height)).into_any_element();
+        };
+        container
             .with_animation(
-                gpui::ElementId::Name(format!("{id}-children").into()),
-                Animation::new(std::time::Duration::from_millis(140)),
-                |el, delta| el.opacity(delta).relative().top(px(-3.0 * (1.0 - delta))),
+                gpui::ElementId::Name(format!("{id}-children-{}", motion.nonce).into()),
+                Animation::new(std::time::Duration::from_millis(160)),
+                move |element, delta| {
+                    element.h(px(motion.from + (motion.to - motion.from) * delta))
+                },
             )
             .into_any_element()
+    }
+
+    /// 開閉を始めたことを覚えておく。高さは実測値を使う。
+    fn start_nav_motion(&mut self, id: &'static str, opening: bool) {
+        let height = self.nav_heights.borrow().get(id).copied();
+        let Some(height) = height else {
+            self.nav_motion.borrow_mut().remove(id);
+            return;
+        };
+        let height = f32::from(height);
+        let (from, to) = if opening {
+            (0.0, height)
+        } else {
+            (height, 0.0)
+        };
+        let nonce = self.nav_motion_nonce.get() + 1;
+        self.nav_motion_nonce.set(nonce);
+        self.nav_motion
+            .borrow_mut()
+            .insert(id, NavMotion { nonce, from, to });
     }
 
     /// 行の共通部分。深さぶんだけ左を空けて段を揃える。
@@ -656,9 +685,11 @@ impl SettingsFeature {
     }
 
     fn toggle_nav(&mut self, id: &'static str, cx: &mut Context<Self>) {
-        if !self.collapsed.remove(id) {
+        let opening = self.collapsed.remove(id);
+        if !opening {
             self.collapsed.insert(id);
         }
+        self.start_nav_motion(id, opening);
         cx.notify();
     }
 
@@ -667,6 +698,7 @@ impl SettingsFeature {
         for node in protocol_types::settings::catalog().nav_path(page) {
             if let Some(id) = node.branch_id() {
                 self.collapsed.remove(id);
+                self.nav_motion.borrow_mut().remove(id);
             }
         }
     }
