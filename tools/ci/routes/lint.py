@@ -39,6 +39,7 @@ ROUTE = Route(
     # fingerprint と噛み合わず、他 route は 1 つも再利用できない。復元は
     # cargo レジストリ（依存 crate の取得）に効くので残し、保存だけを譲る。
     cache=True,
+    cache_key="-build",
     steps=(
         Step(
             "Lint backend",

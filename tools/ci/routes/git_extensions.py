@@ -80,5 +80,6 @@ ROUTE = Route(
     checkout_depth=0,
     # Host と同じキーを復元し、保存はしない（`cache_save_os` は既定の空）。
     cache=True,
+    cache_key="-build",
     steps=STEPS,
 )

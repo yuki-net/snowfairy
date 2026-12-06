@@ -90,7 +90,8 @@ class Route:
     cache: bool = False
     # rust-cache の shared-key に付ける接尾辞（キーは `rust-<os><cache_key>`）。
     # 同じ接尾辞の route は同じキャッシュを共有する。成果物が他 route と
-    # 噛み合わない route だけ独立させる。
+    # 噛み合わない route だけ独立させる。キャッシュはキー単位で不変で、
+    # 既にあるキーへの保存は失敗する。保存者を変えるときは接尾辞も変えること。
     cache_key: str = ""
     # そのキーを保存する OS。1 つのキーにつき 1 route だけが保存する。
     # 2 route が同じキーへ同時に保存すると、GitHub は後から来た方を

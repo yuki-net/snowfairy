@@ -28,6 +28,7 @@ ROUTE = Route(
     # Windows の build 成果物は Host が保存する。extensions / git_extensions /
     # rust_core は同じキーを読むだけで、保存はしない（保存者が 1 本でないと
     # 先に終わった route が枠を取り、Host の保存が捨てられる）。
+    cache_key="-build",
     cache_save_os=("windows",),
     # Step.paths の判定で base との merge-base まで見るため全履歴を取る。
     checkout_depth=0,

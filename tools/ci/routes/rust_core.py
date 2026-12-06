@@ -73,6 +73,7 @@ ROUTE = Route(
     # Linux の build 成果物はこの route が保存する（Linux で Rust をビルドする
     # のは rust_core と lint だけ。lint は clippy 専用なので保存しない）。
     # Windows は Host が保存する。
+    cache_key="-build",
     cache_save_os=("linux",),
     steps=(
         Step("Check architecture", py("tools/check.py", "rust_core", "architecture")),
