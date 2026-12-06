@@ -238,11 +238,11 @@ pub fn open_invite_link(
     directory: &Path,
 ) -> Result<(BackendClient, PathBuf, PathBuf), Error> {
     let invite = InviteFragment::parse(link)?;
-    let address = invite
-        .host()
-        .to_socket_addrs()?
-        .next()
-        .ok_or("招待の接続先を解決できません")?;
+    // 名前解決の候補はすべて試す。IPv6 が先に返っても到達できる方へ繋ぐ。
+    let addresses = invite.host().to_socket_addrs()?.collect::<Vec<_>>();
+    if addresses.is_empty() {
+        return Err("招待の接続先を解決できません".into());
+    }
     let mut token = Zeroizing::new([0u8; 32]);
     decode_invite_token(invite.token(), &mut token)?;
     fs::create_dir_all(directory)?;
@@ -273,14 +273,35 @@ pub fn open_invite_link(
         .enable_all()
         .build()?;
     // 指紋が一致しなければここで失敗する。profile は保存しない。
-    let config = runtime.block_on(QuicConnectionConfig::pair_with_fingerprint(
-        address,
-        INVITE_SERVER_NAME.to_owned(),
-        invite.sha256(),
-        hello,
-        None,
-        &token,
-    ))?;
+    let mut connected = None;
+    let mut last_error = None;
+    for address in addresses {
+        // token は 1 回限り。同じ Host へ接続済みなら保存済み profile を再利用する。
+        if let Some(reused) = reuse_saved_profile(directory, address, INVITE_SERVER_NAME)? {
+            return Ok(reused);
+        }
+        match runtime.block_on(QuicConnectionConfig::pair_with_fingerprint(
+            address,
+            INVITE_SERVER_NAME.to_owned(),
+            invite.sha256(),
+            hello.clone(),
+            None,
+            &token,
+        )) {
+            Ok(config) => {
+                connected = Some(config);
+                break;
+            }
+            Err(error) => last_error = Some(error),
+        }
+    }
+    let Some(config) = connected else {
+        let message = last_error.map_or_else(
+            || "招待の接続先へ接続できません".to_owned(),
+            |error| format!("Host接続に失敗しました: {error}"),
+        );
+        return Err(message.into());
+    };
     let workspace = config
         .workspace_id
         .as_ref()
@@ -313,6 +334,42 @@ pub fn open_invite_link(
     let root = remote_root(directory, &record)?;
     let backend = BackendClient::remote(root.clone(), record.config()?)?;
     Ok((backend, root, profile))
+}
+
+/// 同じ接続先の保存済み profile を再利用する。
+///
+/// 招待の token は Host が 1 回だけ消費するため、同じリンクを開き直したときは
+/// 再ペアリングせず、保存済み credential で繋ぐ。
+fn reuse_saved_profile(
+    directory: &Path,
+    address: SocketAddr,
+    server_name: &str,
+) -> Result<Option<(BackendClient, PathBuf, PathBuf)>, Error> {
+    let Ok(entries) = fs::read_dir(directory) else {
+        return Ok(None);
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if !path
+            .extension()
+            .is_some_and(|extension| extension == "host")
+        {
+            continue;
+        }
+        let Ok(record) = read_profile(&path) else {
+            continue;
+        };
+        if record.address != address || record.server_name != server_name {
+            continue;
+        }
+        let root = remote_root(directory, &record)?;
+        let config = record.config()?;
+        verify_saved_credential(&config)?;
+        let backend = BackendClient::remote(root.clone(), config)?;
+        eprintln!("保存済みのHost接続profileを使います: {}", path.display());
+        return Ok(Some((backend, root, path)));
+    }
+    Ok(None)
 }
 
 /// 64 桁 hex の token を復号する。

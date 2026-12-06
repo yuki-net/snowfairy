@@ -40,13 +40,19 @@ impl Startup {
         } else {
             std::env::current_dir()?.join(directory)
         };
+        // 招待リンクは指紋だけを運ぶので、接続先の証明書を確かめてから繋ぐ。
+        // 選択を求めずに接続を決めるため、picker より先に判定する。
+        let invite_link =
+            option(arguments, "--open-invite")?.map(|value| value.to_string_lossy().into_owned());
         // 接続先は CLI、環境変数の順に解決する。どちらも無ければローカルHostを起動する。
         let host_file = option(arguments, "--host")?.map(PathBuf::from).or_else(|| {
             std::env::var_os("SNOWFAIRY_HOST_FILE")
                 .filter(|value| !value.is_empty())
                 .map(PathBuf::from)
         });
-        let host_file = if arguments.iter().any(|value| value == "--connect-host") {
+        let host_file = if invite_link.is_some() {
+            host_file
+        } else if arguments.iter().any(|value| value == "--connect-host") {
             let chosen = rfd::FileDialog::new()
                 .set_title("Hostの招待または接続profileを開く")
                 .set_directory(directory.join("hosts"))
@@ -59,9 +65,6 @@ impl Startup {
         } else {
             host_file
         };
-        // 招待リンクは指紋だけを運ぶので、接続先の証明書を確かめてから繋ぐ。
-        let invite_link =
-            option(arguments, "--open-invite")?.map(|value| value.to_string_lossy().into_owned());
         let remote = if let Some(link) = invite_link {
             Some(host_app::open_invite_link(&link, &directory.join("hosts"))?)
         } else if let Some(path) = host_file {
