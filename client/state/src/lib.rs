@@ -18,7 +18,6 @@ mod settings_resolve;
 mod settings_store;
 mod update;
 mod view_state;
-mod web_access;
 mod web_control;
 mod workbench_sync;
 // Session 共有の適用判定は platform 共通。Desktop だけが背景 thread で受信する。
@@ -35,7 +34,7 @@ pub use extension_contributions::{ExtensionContributionSession, ExtensionContrib
 pub use extension_dispatch::{ExtensionDispatch, ExtensionDispatchError, ExtensionEventStream};
 pub use notifications::{SessionViewHandle, SyncEvent, SyncNotifications};
 pub use process::ProcessSession;
-pub use protocol_wire::{INVITE_FRAGMENT_PREFIX, INVITE_SCHEME, WEB_PAGE_PORT};
+pub use protocol_wire::{INVITE_FRAGMENT_PREFIX, INVITE_SCHEME};
 pub use session_view::{SessionViewCursor, SessionViewReplica, SessionViewWatch};
 #[cfg(not(target_arch = "wasm32"))]
 pub use session_view::{SessionViewSession, SessionViewSync};
@@ -43,10 +42,6 @@ pub use settings_resolve::{ResolvedSetting, ResolvedSettings};
 pub use settings_store::{SettingsModel, SettingsWatch};
 pub use update::{UpdateController, UpdateStatus, UpdateWatch};
 pub use view_state::{DocumentViewState, WorkspaceStateRepository, WorkspaceViewState};
-pub use web_access::{
-    PageScheme, WebAccess, WebAddress, WebAddressKind, address_kind_for, is_tailscale_interface,
-    split_host_port, split_url,
-};
 pub use web_control::{HostDevice, WebAccessControl};
 pub use workbench_sync::{WorkbenchSync, WorkbenchSyncResult, WorkbenchWatch};
 
