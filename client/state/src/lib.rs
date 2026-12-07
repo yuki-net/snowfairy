@@ -114,8 +114,9 @@ pub enum DocumentCloseDisposition {
 }
 
 pub use protocol_types::workbench::{
-    ConversationViewState, PanelLayoutViewState, SharedDocumentView, SharedWorkspaceView, TabRef,
-    ViewBindingState, ViewScopeState, WorkbenchViewState, WorkspaceView, ZONE_LAYOUT_VERSION,
+    ConversationViewState, ExplicitResolution, MAX_EXPLICIT_RESENDS, PanelLayoutViewState,
+    SharedDocumentView, SharedWorkspaceView, TabRef, ViewBindingState, ViewScopeState,
+    WorkbenchSaveIntent, WorkbenchViewState, WorkspaceView, ZONE_LAYOUT_VERSION,
     ZoneLayoutViewState, ZonePanelViewState, ZoneViewState,
 };
 

@@ -2,8 +2,9 @@ use std::sync::Arc;
 
 use protocol_types::editor_core::WorkspaceId;
 use protocol_types::workbench::{
-    ConversationViewState, SharedWorkspaceView, VersionedViewState, WorkbenchConnection,
-    WorkbenchReplica, WorkbenchUpdate, WorkbenchWritePlan,
+    ConversationViewState, ExplicitResolution, SharedWorkspaceView, VersionedViewState,
+    WorkbenchConnection, WorkbenchReplica, WorkbenchSaveIntent, WorkbenchUpdate,
+    WorkbenchWritePlan,
 };
 
 #[cfg(test)]
@@ -23,6 +24,9 @@ pub struct WorkbenchSync {
 ///
 /// 競合や同一 revision で適用できなかった場合は公開しない。Web の event pump は
 /// `workbench.changed` のたびにこれを呼び、確定値だけを UI へ渡す。
+///
+/// 競合後もライブ同期を止めないため、未確定値があってもリモートの最新値は
+/// watch へ公開する。公開しても複製の未確定値と競合状態は保持する。
 #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
 pub(crate) fn apply_remote_snapshot(
     replica: &mut WorkbenchReplica,
@@ -34,6 +38,13 @@ pub(crate) fn apply_remote_snapshot(
         && let Some(view) = state.view.clone()
     {
         watch.publish(state.revision, view);
+        return Ok(applied);
+    }
+    // 競合で適用できなくても、リモートの最新値は UI へ公開してライブ同期を継続する。
+    if let Some(conflict) = replica.conflict().cloned()
+        && let Some(view) = conflict.view.clone()
+    {
+        watch.publish(conflict.revision, view);
     }
     Ok(applied)
 }
@@ -73,6 +84,14 @@ pub(crate) fn is_confirmed(
     view: &ConversationViewState,
 ) -> bool {
     confirmed.and_then(|state| state.view.as_ref()) == Some(view)
+}
+
+/// 送る値が送信待ちの未確定値と同一か。同一なら非同期キューの不要な連続送信を抑止する。
+pub(crate) fn is_pending(
+    pending: Option<&ConversationViewState>,
+    view: &ConversationViewState,
+) -> bool {
+    pending == Some(view)
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -135,6 +154,11 @@ impl WorkbenchSync {
         is_confirmed(self.confirmed(), view)
     }
 
+    /// 送る値が送信待ちの未確定値と同一か。非同期キューの重複送信抑止に使う。
+    pub fn is_pending(&self, view: &ConversationViewState) -> bool {
+        is_pending(self.pending(), view)
+    }
+
     /// 新しい接続で正本を確認し、未確定値を保持してから接続を交換する。
     pub fn reconnect(
         &mut self,
@@ -151,20 +175,99 @@ impl WorkbenchSync {
     }
 
     pub fn save(&mut self, view: ConversationViewState) -> Result<WorkbenchSyncResult, String> {
-        let plan = self.replica.stage(view)?;
-        let workspace = self.workspace.as_ref().ok_or("Workspace??????????")?;
-        let result = match plan {
-            WorkbenchWritePlan::Conflict(snapshot) => {
-                return Ok(WorkbenchSyncResult::Conflict(snapshot));
+        self.save_with_intent(view, WorkbenchSaveIntent::Explicit)
+    }
+
+    /// 送信意図に応じて競合を自動収束させる保存。競合を `Conflict` として
+    /// 呼び出し側へ返さず、即座に再送またはリモート採用で収束させる。
+    /// 解除不能な競合ロック状態を持たない。実エラー（通信・検証失敗）だけを `Err` で返す。
+    pub fn save_with_intent(
+        &mut self,
+        view: ConversationViewState,
+        intent: WorkbenchSaveIntent,
+    ) -> Result<WorkbenchSyncResult, String> {
+        let workspace = self
+            .workspace
+            .as_ref()
+            .ok_or("Workspaceが接続されていません")?
+            .clone();
+        let mut plan = self.replica.stage(view)?;
+        // 既に競合状態での stage は、意図に応じた自動解決から始める。
+        if let WorkbenchWritePlan::Conflict(_) = plan {
+            match intent {
+                WorkbenchSaveIntent::Explicit => match self.replica.resolve_explicit_conflict()? {
+                    ExplicitResolution::Resend(next) => plan = next,
+                    ExplicitResolution::Adopted(remote) => {
+                        return Ok(WorkbenchSyncResult::Updated(remote));
+                    }
+                },
+                WorkbenchSaveIntent::Autosave => match self.replica.resolve_autosave_conflict()? {
+                    Some(next) => plan = next,
+                    None => {
+                        let remote = self
+                            .replica
+                            .confirmed()
+                            .cloned()
+                            .ok_or("Workbenchが初期化されていません")?;
+                        return Ok(WorkbenchSyncResult::Updated(remote));
+                    }
+                },
             }
-            WorkbenchWritePlan::Update { revision, view } => {
-                self.connection.update(workspace, revision, view)?
-            }
+        }
+        let WorkbenchWritePlan::Update { revision, view } = plan else {
+            return Err("Workbenchの書き込み計画が不正です".into());
         };
-        Ok(match self.replica.finish(result)? {
-            WorkbenchUpdate::Updated(snapshot) => WorkbenchSyncResult::Updated(snapshot),
-            WorkbenchUpdate::Conflict(snapshot) => WorkbenchSyncResult::Conflict(snapshot),
-        })
+        let mut result = self.connection.update(&workspace, revision, view)?;
+        loop {
+            match self.replica.finish(result)? {
+                WorkbenchUpdate::Updated(snapshot) => {
+                    return Ok(WorkbenchSyncResult::Updated(snapshot));
+                }
+                WorkbenchUpdate::Conflict(_) => match intent {
+                    WorkbenchSaveIntent::Explicit => {
+                        match self.replica.resolve_explicit_conflict()? {
+                            ExplicitResolution::Resend(next) => {
+                                let WorkbenchWritePlan::Update { revision, view } = next else {
+                                    return Err("Workbenchの書き込み計画が不正です".into());
+                                };
+                                result = self.connection.update(&workspace, revision, view)?;
+                            }
+                            ExplicitResolution::Adopted(remote) => {
+                                return Ok(WorkbenchSyncResult::Updated(remote));
+                            }
+                        }
+                    }
+                    WorkbenchSaveIntent::Autosave => {
+                        match self.replica.resolve_autosave_conflict()? {
+                            Some(next) => {
+                                let WorkbenchWritePlan::Update { revision, view } = next else {
+                                    return Err("Workbenchの書き込み計画が不正です".into());
+                                };
+                                result = self.connection.update(&workspace, revision, view)?;
+                            }
+                            None => {
+                                let remote = self
+                                    .replica
+                                    .confirmed()
+                                    .cloned()
+                                    .ok_or("Workbenchが初期化されていません")?;
+                                return Ok(WorkbenchSyncResult::Updated(remote));
+                            }
+                        }
+                        // 自動保存は載せ直しの一送で収束させる。二度目の競合はリモート採用で止める。
+                        match self.replica.finish(result)? {
+                            WorkbenchUpdate::Updated(snapshot) => {
+                                return Ok(WorkbenchSyncResult::Updated(snapshot));
+                            }
+                            WorkbenchUpdate::Conflict(_) => {
+                                let remote = self.replica.accept_remote()?;
+                                return Ok(WorkbenchSyncResult::Updated(remote));
+                            }
+                        }
+                    }
+                },
+            }
+        }
     }
 
     /// ????Host??????????????????????
