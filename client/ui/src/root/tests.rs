@@ -254,3 +254,19 @@ fn workbench_state_round_trips_resource_bindings() {
         Some(&ViewScope::Resource("terminal-a".to_owned()))
     );
 }
+
+/// リモート適用が保留されている間だけ即時通知を止め、古いレイアウトを送り返さない。
+#[test]
+fn remote_pending_suppresses_the_immediate_workbench_echo() {
+    use super::workbench::should_suppress_workbench_publish;
+    // 共有が無い場合は抑止しない。
+    assert!(!should_suppress_workbench_publish(None, 0));
+    let watch = client_state::WorkbenchWatch::new();
+    // まだ何も受信していない間は抑止しない。
+    assert!(!should_suppress_workbench_publish(Some(&watch), 0));
+    // リモートの最新値を受信し、まだ適用していない間は抑止する。
+    watch.publish(3, ConversationViewState::default());
+    assert!(should_suppress_workbench_publish(Some(&watch), 2));
+    // 適用が追いついたら抑止しない。
+    assert!(!should_suppress_workbench_publish(Some(&watch), 3));
+}

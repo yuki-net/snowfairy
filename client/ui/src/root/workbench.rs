@@ -28,6 +28,21 @@ pub(super) fn terminal_summaries(
     Ok(summaries)
 }
 
+/// リモートからのレイアウト適用が保留されている間だけ `true`。
+/// 未確定の入力などで `apply_remote_workbench` が見送った間、古いレイアウトの
+/// 即時通知を止めてエコー送信による無用な競合を防ぐ。共有が無い場合や
+/// まだ何も受信していない場合は抑止しない。
+pub(crate) fn should_suppress_workbench_publish(
+    watch: Option<&client_state::WorkbenchWatch>,
+    applied_revision: u64,
+) -> bool {
+    let Some(watch) = watch else {
+        return false;
+    };
+    let revision = watch.revision();
+    revision != u64::MAX && revision != applied_revision
+}
+
 impl DesktopRoot {
     /// 外部 Resource を参照するタブを開く。Resource の意味は View の宣言が決める。
     pub(super) fn activate_view_resource(
@@ -207,8 +222,13 @@ impl DesktopRoot {
         let mut layout = self.shell.read(cx).view_state();
         self.workbench.persisted_view(&mut layout);
         // 表示の反映は500msの保存debounceから分離し、変更があれば同じフレームで通知する。
+        // リモートからのレイアウト適用が保留されている間は、古いレイアウトを
+        // 即時通知で送り返さない（保留中エコーによる無用な競合を防ぐ）。
         let workbench = workbench_publish_view(&layout);
-        if self.workbench_publish_signature.as_ref() != Some(&workbench)
+        if !should_suppress_workbench_publish(
+            self.workbench_watch.as_ref(),
+            self.workbench_revision,
+        ) && self.workbench_publish_signature.as_ref() != Some(&workbench)
             && !self.group.read(cx).closing
             && !self.group.read(cx).synchronization_required
         {
