@@ -1,0 +1,36 @@
+"""Web route の Windows 追加 step: Playwright ブラウザーの導入と E2E。
+
+E2E（`npm run test:e2e`）は実 Host と実ブラウザーで Workbench の同時操作を
+検証する。ブラウザーが無い環境では実行できないため、ここで導入してから
+テストする。対象 path は Workbench 同期経路と E2E 自体に絞る。
+"""
+
+from tools.ci.model import Step
+
+E2E_PATHS = (
+    "apps/web/e2e/",
+    "apps/web/package.json",
+    "apps/web/package-lock.json",
+    "protocol/types/src/workbench/",
+    "client/state/src/workbench_sync.rs",
+    "client/state/src/workbench_sync/",
+    "client/state/src/web_host/",
+    "client/core/src/workbench.rs",
+    "apps/web-wasm/",
+    "apps/persistence/src/host.rs",
+)
+
+STEPS = (
+    Step(
+        "Install Playwright browsers",
+        ["npx", "-y", "playwright@1.65.2", "install", "chromium"],
+        paths=E2E_PATHS,
+        timeout_minutes=10,
+    ),
+    Step(
+        "Test Web E2E workbench concurrency",
+        ["{npm}", "run", "test:e2e"],
+        paths=E2E_PATHS,
+        timeout_minutes=15,
+    ),
+)
