@@ -87,7 +87,7 @@ mod windows {
             let mut unicast = current.FirstUnicastAddress;
             while let Some(entry) = unsafe { unicast.as_ref() } {
                 if let Some(socket) = unsafe { entry.Address.lpSockaddr.as_ref() }
-                    && socket.sa_family == AF_INET as u16
+                    && socket.sa_family == AF_INET
                 {
                     let v4 = unsafe { &*(socket as *const _ as *const SOCKADDR_IN) };
                     // S_addr は network byte order。バイト列として読めばそのまま IPv4 になる。
