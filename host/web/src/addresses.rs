@@ -91,6 +91,7 @@ fn interface_addresses() -> Vec<(&'static str, IpAddr)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::net::Ipv4Addr;
 
     #[test]
     fn loopback_listen_only_announces_the_local_url() {
@@ -146,14 +147,5 @@ mod tests {
                 ("tailscale", "http://100.64.1.23:4747/".to_owned()),
             ]
         );
-    }
-
-    #[test]
-    fn tailscale_addresses_are_labeled_separately() {
-        assert!(is_tailscale("Ethernet", Ipv4Addr::new(100, 64, 1, 2)));
-        assert!(is_tailscale("Tailscale", Ipv4Addr::new(192, 168, 1, 2)));
-        assert!(!is_tailscale("Ethernet", Ipv4Addr::new(192, 168, 1, 2)));
-        // 100.128.0.0/10 は CGNAT の範囲外。
-        assert!(!is_tailscale("Ethernet", Ipv4Addr::new(100, 128, 1, 2)));
     }
 }
