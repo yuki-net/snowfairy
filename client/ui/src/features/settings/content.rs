@@ -196,7 +196,7 @@ impl SettingsFeature {
 
     /// カテゴリのカードに載る1セクション。カードは先頭と末尾だけ角を丸める。
     ///
-    /// 機能が独自に組み立てるページは自前の見た目を持つため、カードに載せない。
+    /// 機能が独自に組み立てるページも、見出しと余白を揃えるため同じカードに載せる。
     fn render_page_section(
         &self,
         page: &'static str,
@@ -204,14 +204,6 @@ impl SettingsFeature {
         last: bool,
         cx: &mut Context<Self>,
     ) -> gpui::Div {
-        let is_settings = protocol_types::settings::catalog()
-            .page(page)
-            .is_some_and(|page| {
-                page.content == protocol_types::settings::SettingPageContent::Settings
-            });
-        if !is_settings {
-            return self.render_page(page, cx);
-        }
         div()
             .w_full()
             .min_w(px(0.0))
