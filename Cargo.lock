@@ -6731,6 +6731,7 @@ dependencies = [
  "ropey",
  "serde",
  "serde_json",
+ "windows-sys 0.61.2",
  "wit-parser 0.243.0",
 ]
 

@@ -137,39 +137,14 @@ pub(super) fn start_background(
                                             tracing::warn!("拡張 View ID が既存の View と競合しています");
                                         }
                                     }
-                                    // 旧 View ID の付け替えが終わるまで新しい宣言を登録しない。
-                                    // 先に登録すると、遷移先 ID が既存宣言と競合して付け替えを拒否する。
-                                    if let Some(snapshot) = snapshot.as_ref() {
-                                        let declarations = snapshot
-                                            .active_views()
-                                            .filter_map(|(owner, view)| {
-                                                if view.content_type != "snowfairy.content.terminal-grid.v1" {
-                                                    return None;
-                                                }
-                                                let contribution = protocol_types::extension_ui::UiContribution::view(
-                                                    view.id.clone(),
-                                                    protocol_types::extension_ui::UiSlot::BottomDock,
-                                                    view.title.clone(),
-                                                    owner,
-                                                    100,
-                                                )
-                                                .multiple_instances()
-                                                .references_external_resource()
-                                                .feature_owned_scroll();
-                                                Some((owner.to_owned(), (view.clone(), contribution)))
-                                            })
-                                            .fold(std::collections::BTreeMap::<String, Vec<_>>::new(), |mut grouped, (owner, view)| {
-                                                grouped.entry(owner).or_default().push(view);
-                                                grouped
-                                            })
-                                            .into_iter()
-                                            .collect::<Vec<_>>();
-                                        for shell in &shells {
-                                            if let Err(error) = shell.update(cx, |shell, cx| {
-                                                shell.sync_extension_declarations(declarations.clone(), cx)
-                                            }) {
-                                                tracing::warn!(target: "snowfairy::extensions", "拡張宣言を登録できませんでした: {error:?}");
-                                            }
+                                    // Terminal の View は本体の宣言を付け替えて使う。拡張の宣言も
+                                    // 登録すると同じ ID の View が 2 つ並び、片方が動かない。
+                                    // 拡張を外したときの片付けだけを任せる。
+                                    for shell in &shells {
+                                        if let Err(error) = shell.update(cx, |shell, cx| {
+                                            shell.sync_extension_declarations([], cx)
+                                        }) {
+                                            tracing::warn!(target: "snowfairy::extensions", "拡張宣言を解除できませんでした: {error:?}");
                                         }
                                     }
                                     let terminal_view = root.terminal_view.clone();

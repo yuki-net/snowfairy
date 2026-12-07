@@ -1,6 +1,6 @@
 //! 起動時に案内する接続候補の組み立て。
 
-use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+use std::net::{IpAddr, SocketAddr};
 
 /// 起動時に案内する接続候補を表示する。
 pub(super) fn print(address: SocketAddr) {
@@ -43,36 +43,49 @@ fn candidates(
 }
 
 /// ループバック以外の IPv4 アドレスを、表示用ラベルと一緒に返す。
+///
+/// Windows の `sysinfo` は MAC アドレスを持たない仮想 NIC を除くため、Tailscale の
+/// アダプターが落ちる。OS の一覧が取れたらそちらを使い、取れない環境だけ `sysinfo` に任せる。
 fn interface_addresses() -> Vec<(&'static str, IpAddr)> {
-    let networks = sysinfo::Networks::new_with_refreshed_list();
+    let mut found = protocol_types::network::enumerable_interfaces();
+    if found.is_empty() {
+        found = sysinfo::Networks::new_with_refreshed_list()
+            .list()
+            .iter()
+            .flat_map(|(name, network)| {
+                network
+                    .ip_networks()
+                    .iter()
+                    .map(move |address| (name.clone(), address.addr))
+            })
+            .filter_map(|(name, address)| {
+                let IpAddr::V4(ip) = address else {
+                    return None;
+                };
+                Some((name, ip))
+            })
+            .collect();
+    }
     let mut hosts: Vec<(&'static str, IpAddr)> = Vec::new();
-    for (name, network) in networks.list() {
-        for network in network.ip_networks() {
-            let IpAddr::V4(ip) = network.addr else {
-                continue;
-            };
-            if ip.is_loopback() || ip.is_link_local() || ip.is_unspecified() {
-                continue;
-            }
-            let label = if is_tailscale(name, ip) {
-                "tailscale"
-            } else {
-                "network"
-            };
-            if !hosts.iter().any(|(_, existing)| *existing == network.addr) {
-                hosts.push((label, network.addr));
-            }
+    for (name, ip) in found {
+        if !protocol_types::network::is_advertisable(ip) {
+            continue;
+        }
+        let label = if protocol_types::network::is_tailscale_interface(&name, ip) {
+            "tailscale"
+        } else {
+            "network"
+        };
+        if !hosts
+            .iter()
+            .any(|(_, existing)| *existing == IpAddr::V4(ip))
+        {
+            hosts.push((label, IpAddr::V4(ip)));
         }
     }
     // LAN を先に、Tailscale を後に並べる。
     hosts.sort_by_key(|(label, ip)| (u8::from(*label == "tailscale"), *ip));
     hosts
-}
-
-/// Tailscale の CGNAT 範囲（100.64.0.0/10）か、名前が Tailscale の NIC か。
-fn is_tailscale(interface: &str, ip: Ipv4Addr) -> bool {
-    interface.to_ascii_lowercase().contains("tailscale")
-        || (ip.octets()[0] == 100 && (64..128).contains(&ip.octets()[1]))
 }
 
 #[cfg(test)]
