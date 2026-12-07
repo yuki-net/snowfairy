@@ -311,7 +311,7 @@ impl Shell {
         }
 
         let mut columns = div().flex().items_center().gap_1();
-        for sidebar in [SidebarColumns::One, SidebarColumns::Two] {
+        for sidebar in SidebarColumns::ALL {
             let active = self.shell.chrome.sidebar_columns() == sidebar;
             columns = columns.child(
                 button(

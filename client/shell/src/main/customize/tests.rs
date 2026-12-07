@@ -114,7 +114,7 @@ fn custom_shortcut_picker_adds_an_item(cx: &mut gpui::TestAppContext) {
 }
 
 #[gpui::test]
-fn two_column_sidebar_uses_the_documented_height(cx: &mut gpui::TestAppContext) {
+fn sidebar_rail_sits_outside_the_panel_and_follows_the_column_count(cx: &mut gpui::TestAppContext) {
     let (shell, visual) = fixture(cx);
     visual.simulate_resize(gpui::size(px(900.0), px(700.0)));
     visual.update(|_, cx| {
@@ -125,6 +125,17 @@ fn two_column_sidebar_uses_the_documented_height(cx: &mut gpui::TestAppContext) 
                     .layout
                     .open_tab(ZonePosition::Left, PanelTab::tool(view));
             }
+            cx.notify();
+        });
+    });
+    draw(visual);
+    assert!(
+        visual.debug_bounds("sidebar-rail-Left").is_none(),
+        "レールなしでは外側の列を出さない"
+    );
+
+    visual.update(|_, cx| {
+        shell.update(cx, |shell, cx| {
             shell
                 .shell
                 .chrome
@@ -133,11 +144,18 @@ fn two_column_sidebar_uses_the_documented_height(cx: &mut gpui::TestAppContext) 
         });
     });
     draw(visual);
-    let header = visual
+    let rail = visual
+        .debug_bounds("sidebar-rail-Left")
+        .expect("left sidebar rail");
+    // 24px セル 2 列 + 2px の列間 + 左右 2px の余白。
+    assert_eq!(f32::from(rail.size.width), 24.0 * 2.0 + 2.0 + 4.0);
+    let panel = visual
         .debug_bounds("panel-header-left")
         .expect("left panel header");
-    // files + a + b + c + add = 5 セル → 3 行。
-    assert_eq!(f32::from(header.size.height), 3.0 * 22.0 + 2.0 * 2.0 + 6.0);
+    assert!(
+        f32::from(rail.origin.x) + f32::from(rail.size.width) <= f32::from(panel.origin.x),
+        "レールはパネルの外側に置く"
+    );
 }
 
 #[gpui::test]

@@ -63,10 +63,7 @@ impl ChromeState {
     }
 
     pub fn toggle_sidebar_columns(&mut self) -> SidebarColumns {
-        let next = match self.layout.sidebar_columns {
-            SidebarColumns::One => SidebarColumns::Two,
-            SidebarColumns::Two => SidebarColumns::One,
-        };
+        let next = self.layout.sidebar_columns.next();
         self.layout.sidebar_columns = next;
         next
     }
@@ -476,15 +473,16 @@ mod tests {
     }
 
     #[test]
-    fn tab_display_cycles_and_sidebar_columns_toggle() {
+    fn tab_display_cycles_and_sidebar_rails_toggle() {
         let mut chrome = ChromeState::default();
         assert_eq!(chrome.tab_display(), TabDisplay::Default);
         assert_eq!(chrome.cycle_tab_display(), TabDisplay::Text);
         assert_eq!(chrome.cycle_tab_display(), TabDisplay::Icon);
         assert_eq!(chrome.cycle_tab_display(), TabDisplay::Both);
         assert_eq!(chrome.cycle_tab_display(), TabDisplay::Default);
-        assert_eq!(chrome.sidebar_columns(), SidebarColumns::One);
-        assert_eq!(chrome.toggle_sidebar_columns(), SidebarColumns::Two);
+        assert_eq!(chrome.sidebar_columns(), SidebarColumns::None);
         assert_eq!(chrome.toggle_sidebar_columns(), SidebarColumns::One);
+        assert_eq!(chrome.toggle_sidebar_columns(), SidebarColumns::Two);
+        assert_eq!(chrome.toggle_sidebar_columns(), SidebarColumns::None);
     }
 }

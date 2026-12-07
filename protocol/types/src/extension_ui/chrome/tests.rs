@@ -25,7 +25,7 @@ fn layout_defaults_keep_icons_and_clamps_bottom_height() {
     assert!(layout.top_bar);
     assert!(layout.bottom_bar);
     assert_eq!(layout.tab_display, TabDisplay::Default);
-    assert_eq!(layout.sidebar_columns, SidebarColumns::One);
+    assert_eq!(layout.sidebar_columns, SidebarColumns::None);
     assert!(layout.slots.is_empty());
     let mut layout = ChromeLayout {
         bottom_bar_height: 10_000.0,

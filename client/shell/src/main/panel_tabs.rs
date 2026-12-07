@@ -1,8 +1,8 @@
 use super::*;
 
 /// アイコンのみ表示でもタブ名を確認できるようにするホバー表示。
-struct TabLabelTooltip {
-    label: String,
+pub(super) struct TabLabelTooltip {
+    pub(super) label: String,
 }
 
 impl Render for TabLabelTooltip {
@@ -51,17 +51,8 @@ impl Shell {
         };
         // 2 列表示は左右サイドバーだけ。固定幅 24px のアイコンを 2 列に並べる。
         // 高さが際限なく伸びないよう、上限行数を超えるときは 1 列の横スクロールへ戻す。
-        let visible_tabs = panel
-            .tabs
-            .iter()
-            .filter(|tab| self.shell.view_visible(tab))
-            .count();
-        let grid_items = visible_tabs + usize::from(!self.detached);
-        let two_columns = sidebar_surface.is_some()
-            && self.shell.chrome.sidebar_columns()
-                == protocol_types::extension_ui::SidebarColumns::Two
-            && visible_tabs > 0
-            && grid_items.div_ceil(2) <= MAX_SIDEBAR_GRID_ROWS;
+        // 外側レールへタブを出している面は、ヘッダーにタブを並べない。
+        let rail = sidebar_surface.is_some() && self.shell.chrome.sidebar_columns().count() > 0;
         // 同じ Zone の分割パネルでバー項目を重複して描画しない。
         let show_sidebar_chrome = sidebar_surface.is_some()
             && self.shell.layout.first_panel_in_zone(position).as_ref() == Some(panel_id);
@@ -108,16 +99,8 @@ impl Shell {
                 });
                 let tab_display = self.shell.chrome.tab_display();
                 let has_icon = file_icon.is_some() || tool_icon.is_some();
-                let show_icon = if two_columns {
-                    true
-                } else {
-                    tab_display.shows_icon()
-                };
-                let show_label = if two_columns {
-                    !has_icon
-                } else {
-                    tab_display.shows_label(sidebar_surface.is_some()) || !has_icon
-                };
+                let show_icon = tab_display.shows_icon();
+                let show_label = tab_display.shows_label(sidebar_surface.is_some()) || !has_icon;
                 let file_icon = show_icon.then_some(file_icon).flatten();
                 let tool_icon = show_icon.then_some(tool_icon).flatten();
                 let tooltip_label = label.clone();
@@ -167,8 +150,7 @@ impl Shell {
                         format!("panel-tab-{}-{index}", panel_id.as_str()).into(),
                     ))
                     .debug_selector(move || debug_id.clone())
-                    .h(px(if two_columns { 22.0 } else { 26.0 }))
-                    .when(two_columns, |tab_el| tab_el.w(px(24.0)).justify_center())
+                    .h(px(26.0))
                     .relative()
                     .child(
                         gpui::canvas(
@@ -286,7 +268,7 @@ impl Shell {
                         })
                     })
                     .when(show_label, |tab_el| tab_el.child(label))
-                    .when(!pinned && !two_columns, |element| {
+                    .when(!pinned, |element| {
                         element.child(
                             div()
                                 .id(ElementId::Name(
@@ -322,46 +304,12 @@ impl Shell {
             })
             .collect();
 
-        if !has_overflow && !self.detached && !two_columns {
+        if !has_overflow && !self.detached && !rail {
             tab_items.push(add_tool_button(panel_id, "inline", cx).into_any_element());
         }
 
-        let mut grid_rows = 0;
-        let tab_container = if two_columns {
-            if !self.detached {
-                tab_items.push(
-                    add_tool_button(panel_id, "grid", cx)
-                        .h(px(22.0))
-                        .into_any_element(),
-                );
-            }
-            // 1 列目へ上から詰め、あふれた分を 2 列目へ置く（列優先）。
-            let rows = tab_items.len().div_ceil(2);
-            grid_rows = rows;
-            let mut columns = [Vec::new(), Vec::new()];
-            for (index, item) in tab_items.into_iter().enumerate() {
-                let column = usize::from(index >= rows);
-                columns[column].push(item);
-            }
-            let mut grid = div()
-                .w(px(50.0))
-                .flex_shrink_0()
-                .flex()
-                .flex_row()
-                .items_start()
-                .gap(px(2.0));
-            for column in columns {
-                grid = grid.child(
-                    div()
-                        .w(px(24.0))
-                        .flex()
-                        .flex_col()
-                        .items_center()
-                        .gap(px(2.0))
-                        .children(column),
-                );
-            }
-            div().flex_shrink_0().child(grid)
+        let tab_container = if rail {
+            div()
         } else {
             let mut container = div()
                 .relative()
@@ -423,10 +371,6 @@ impl Shell {
         };
         let mut header =
             client_ui_kit::components::panel_header().debug_selector(move || header_debug.into());
-        if two_columns {
-            let rows = grid_rows.max(1) as f32;
-            header = header.h(px(rows * 22.0 + (rows - 1.0) * 2.0 + 6.0));
-        }
         if show_sidebar_chrome && let Some(surface) = sidebar_surface {
             header = header.child(self.render_chrome_region(
                 surface,
@@ -455,17 +399,14 @@ impl Shell {
                 }),
             );
         }
-        header.when(has_overflow && !self.detached && !two_columns, |bar| {
+        header.when(has_overflow && !self.detached && !rail, |bar| {
             bar.child(add_tool_button(panel_id, "fixed", cx))
         })
     }
 }
 
-/// 左右サイドバーの 2 列グリッドで許す最大行数。超えるときは 1 列へ戻す。
-const MAX_SIDEBAR_GRID_ROWS: usize = 4;
-
 /// タブ列へ足す「ツールを開く」ボタン。`cx` の借用を保持しないよう関数へ切り出す。
-fn add_tool_button(
+pub(super) fn add_tool_button(
     panel_id: &PanelId,
     id_suffix: &'static str,
     cx: &mut Context<Shell>,

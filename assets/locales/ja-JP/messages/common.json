@@ -255,6 +255,7 @@
   "chrome.tab-display.text": "テキストのみ",
   "chrome.tab-display.icon": "アイコンのみ",
   "chrome.tab-display.both": "テキスト＋アイコン",
+  "chrome.sidebar.none": "なし",
   "chrome.sidebar.one-column": "1 列",
   "chrome.sidebar.two-columns": "横 2 列",
   "chrome.widget.breadcrumb": "パンくず",

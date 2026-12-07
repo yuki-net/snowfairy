@@ -113,6 +113,13 @@ impl Shell {
             .min_w(px(0.0))
             .min_h(px(0.0))
             .overflow_hidden();
+        // 外側レールのぶんだけパネルを内側へ寄せる。レールは Zone の外側の辺に置く。
+        let rail_width = self.sidebar_rail_width(position);
+        let rail_offset = if rail_width > 0.0 && position == ZonePosition::Left {
+            rail_width
+        } else {
+            0.0
+        };
         for (id, rect) in &geometry.panels {
             if let Some(panel) = self
                 .shell
@@ -123,13 +130,28 @@ impl Shell {
                 root = root.child(
                     self.render_panel_window(position, panel, id, cx)
                         .absolute()
-                        .left(px(rect.x - zone_rect.x))
+                        .left(px(rect.x - zone_rect.x + rail_offset))
                         .top(px(rect.y - zone_rect.y))
-                        .w(px(rect.width))
+                        .w(px((rect.width - rail_width).max(0.0)))
                         .h(px(rect.height))
                         .opacity(zone.panel_visual_factor(id, now)),
                 );
             }
+        }
+        if rail_width > 0.0
+            && let Some(panel_id) = self.shell.layout.first_panel_in_zone(position)
+            && let Some(panel) = self.shell.layout.panel(&panel_id)
+        {
+            let rail = self
+                .render_sidebar_rail(position, &panel_id, panel, cx)
+                .absolute()
+                .top(px(0.0))
+                .w(px(rail_width))
+                .h(px(zone_rect.height));
+            root = root.child(match position {
+                ZonePosition::Left => rail.left(px(0.0)),
+                _ => rail.right(px(0.0)),
+            });
         }
         for boundary in geometry
             .panel_boundaries

@@ -41,6 +41,7 @@ mod panel_frame;
 mod panel_tabs;
 mod render;
 mod resize;
+mod sidebar_rail;
 mod tab_context;
 mod tab_drag;
 mod tool_picker;

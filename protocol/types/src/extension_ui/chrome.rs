@@ -170,20 +170,44 @@ impl TabDisplay {
     }
 }
 
-/// 左右サイドバーのタブ列数。2 列は固定幅のアイコングリッドにする。
+/// 左右パネルの外側に置くタブ列（レール）の列数。パネル内のタブ列とは別に持つ。
+///
+/// `None` は Fleet 型で、タブはパネル内のヘッダーに並ぶ。`One` / `Two` はタブを
+/// パネルの外側のレールへ移し、アイコンだけを縦（2 列時は列優先）に並べる。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum SidebarColumns {
     #[default]
+    None,
     One,
     Two,
 }
 
 impl SidebarColumns {
+    pub const ALL: [Self; 3] = [Self::None, Self::One, Self::Two];
+
     pub const fn label_key(self) -> &'static str {
         match self {
+            Self::None => "chrome.sidebar.none",
             Self::One => "chrome.sidebar.one-column",
             Self::Two => "chrome.sidebar.two-columns",
+        }
+    }
+
+    /// レールの列数。0 のときはレールを出さない。
+    pub const fn count(self) -> usize {
+        match self {
+            Self::None => 0,
+            Self::One => 1,
+            Self::Two => 2,
+        }
+    }
+
+    pub const fn next(self) -> Self {
+        match self {
+            Self::None => Self::One,
+            Self::One => Self::Two,
+            Self::Two => Self::None,
         }
     }
 }
@@ -398,7 +422,7 @@ pub struct ChromeLayout {
     pub bottom_bar_height: f32,
     /// 全バーのタブ表示形式。`Default` は Fleet 型の面ごとの既定を使う。
     pub tab_display: TabDisplay,
-    /// 左右サイドバーのタブ列数。
+    /// 左右パネルの外側へ出すタブ列（レール）の列数。
     pub sidebar_columns: SidebarColumns,
     /// 配置の実体。空の間は宣言の推奨位置をそのまま使う。
     /// 一度でも編集すると全項目を実体化し、並び順をここで所有する。
@@ -418,7 +442,7 @@ impl Default for ChromeLayout {
             bottom_bar_height: 31.0,
             // 既存のファイルアイコンを維持し、ツールタブにもアイコンを出す。
             tab_display: TabDisplay::Default,
-            sidebar_columns: SidebarColumns::One,
+            sidebar_columns: SidebarColumns::None,
             slots: Vec::new(),
             custom_shortcuts: Vec::new(),
             legacy_top_items: Vec::new(),

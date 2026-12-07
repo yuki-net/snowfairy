@@ -255,6 +255,7 @@
   "chrome.tab-display.text": "Text only",
   "chrome.tab-display.icon": "Icon only",
   "chrome.tab-display.both": "Text + icon",
+  "chrome.sidebar.none": "None",
   "chrome.sidebar.one-column": "1 column",
   "chrome.sidebar.two-columns": "2 columns",
   "chrome.widget.breadcrumb": "Breadcrumb",
