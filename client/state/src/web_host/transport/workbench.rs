@@ -3,7 +3,9 @@ use std::rc::Rc;
 
 use client_core::browser::BrowserConnection;
 use protocol_types::editor_core::DocumentId;
-use protocol_types::workbench::{WorkbenchUpdate, WorkbenchWritePlan};
+use protocol_types::workbench::{
+    ExplicitResolution, WorkbenchSaveIntent, WorkbenchUpdate, WorkbenchWritePlan,
+};
 use protocol_wire::{
     DocumentInspectRequest, RequestBody, ResponseBody, WorkbenchPutRequest, WorkbenchPutResponse,
 };
@@ -12,45 +14,115 @@ use super::super::api_workspace;
 use super::super::transport::request;
 use crate::web_replica::{Replica, versioned_workbench};
 
-/// 確定済みrevisionを基準にWorkbenchを書き込み、応答で競合状態を更新する。
+/// 確定済みrevisionを基準にWorkbenchを書き込み、競合は送信意図に応じて自動収束させる。
+/// 競合を呼び出し側へ `Err` で返さない。ネットワーク断やディスク障害などの
+/// 実エラーだけを `Err` で返し、右下通知の対象にする。
+/// ワークスペース切替・切断時は再送ループを回さず、そのまま中断する。
 pub(super) async fn write_workbench(
     connection: &BrowserConnection,
     replica: &Rc<RefCell<Replica>>,
     plan: WorkbenchWritePlan,
+    intent: WorkbenchSaveIntent,
 ) -> Result<(), String> {
-    let (workspace, revision, view) = {
-        let replica = replica.borrow();
-        let workspace = api_workspace(&replica.workspace);
-        match plan {
-            WorkbenchWritePlan::Update { revision, view } => (workspace, revision, view),
-            WorkbenchWritePlan::Conflict(_) => return Err("Workbenchが競合しています".into()),
-        }
+    let origin = api_workspace(&replica.borrow().workspace);
+    let mut plan = match plan {
+        WorkbenchWritePlan::Update { .. } => plan,
+        // stage 時点で既に競合している場合は、意図に応じた解決から始める。
+        WorkbenchWritePlan::Conflict(_) => match resolve_staged_conflict(replica, intent)? {
+            Some(next) => next,
+            None => return Ok(()),
+        },
     };
-    let encoded = protocol_wire::encode_workbench_view(&view).map_err(|error| error.to_string())?;
-    let body = request(
-        connection,
-        RequestBody::WorkbenchPut(WorkbenchPutRequest {
-            workspace_id: workspace,
-            expected_revision: revision,
-            view: encoded,
-        }),
-    )
-    .await?;
-    let update = match body {
-        ResponseBody::WorkbenchPut(WorkbenchPutResponse::Updated(snapshot)) => {
-            WorkbenchUpdate::Updated(
-                versioned_workbench(snapshot).ok_or("WorkbenchPut応答が不正です")?,
-            )
+    // 自動保存は載せ直しの一送まで。二度目の競合はリモート採用で止め、無限ループを防ぐ。
+    let mut autosave_resends: u32 = 0;
+    loop {
+        // ワークスペース切替・切断で複製が差し替わったら、古い送信の再送は止める。
+        if api_workspace(&replica.borrow().workspace) != origin {
+            return Ok(());
         }
-        ResponseBody::WorkbenchPut(WorkbenchPutResponse::Conflict(snapshot)) => {
-            WorkbenchUpdate::Conflict(
-                versioned_workbench(snapshot).ok_or("WorkbenchPut応答が不正です")?,
-            )
+        let (workspace, revision, view) = match plan {
+            WorkbenchWritePlan::Update { revision, view } => (origin.clone(), revision, view),
+            WorkbenchWritePlan::Conflict(_) => match resolve_staged_conflict(replica, intent)? {
+                Some(next) => {
+                    plan = next;
+                    continue;
+                }
+                None => return Ok(()),
+            },
+        };
+        let encoded =
+            protocol_wire::encode_workbench_view(&view).map_err(|error| error.to_string())?;
+        let body = request(
+            connection,
+            RequestBody::WorkbenchPut(WorkbenchPutRequest {
+                workspace_id: workspace,
+                expected_revision: revision,
+                view: encoded,
+            }),
+        )
+        .await?;
+        // 応答待ちの間に Workspace が変わっていたら、古い応答を複製へ適用しない。
+        if api_workspace(&replica.borrow().workspace) != origin {
+            return Ok(());
         }
-        _ => return Err("WorkbenchPut応答が不正です".into()),
-    };
-    replica.borrow_mut().workbench.finish(update)?;
-    Ok(())
+        let update = match body {
+            ResponseBody::WorkbenchPut(WorkbenchPutResponse::Updated(snapshot)) => {
+                WorkbenchUpdate::Updated(
+                    versioned_workbench(snapshot).ok_or("WorkbenchPut応答が不正です")?,
+                )
+            }
+            ResponseBody::WorkbenchPut(WorkbenchPutResponse::Conflict(snapshot)) => {
+                WorkbenchUpdate::Conflict(
+                    versioned_workbench(snapshot).ok_or("WorkbenchPut応答が不正です")?,
+                )
+            }
+            _ => return Err("WorkbenchPut応答が不正です".into()),
+        };
+        match replica.borrow_mut().workbench.finish(update)? {
+            WorkbenchUpdate::Updated(_) => return Ok(()),
+            WorkbenchUpdate::Conflict(_) => match intent {
+                WorkbenchSaveIntent::Explicit => {
+                    match replica.borrow_mut().workbench.resolve_explicit_conflict()? {
+                        ExplicitResolution::Resend(next) => {
+                            plan = next;
+                        }
+                        // 上限超過時はリモート採用で収束し、再送しない。
+                        ExplicitResolution::Adopted(_) => return Ok(()),
+                    }
+                }
+                WorkbenchSaveIntent::Autosave => {
+                    if autosave_resends >= 1 {
+                        // 載せ直し後も競合する場合はリモート採用で収束させる。
+                        replica.borrow_mut().workbench.accept_remote()?;
+                        return Ok(());
+                    }
+                    match replica.borrow_mut().workbench.resolve_autosave_conflict()? {
+                        Some(next) => {
+                            autosave_resends += 1;
+                            plan = next;
+                        }
+                        None => return Ok(()),
+                    }
+                }
+            },
+        }
+    }
+}
+
+/// stage 時点で競合していた場合の解決。送信不要なら `None`。
+fn resolve_staged_conflict(
+    replica: &Rc<RefCell<Replica>>,
+    intent: WorkbenchSaveIntent,
+) -> Result<Option<WorkbenchWritePlan>, String> {
+    let mut replica = replica.borrow_mut();
+    let workbench = &mut replica.workbench;
+    match intent {
+        WorkbenchSaveIntent::Explicit => match workbench.resolve_explicit_conflict()? {
+            ExplicitResolution::Resend(next) => Ok(Some(next)),
+            ExplicitResolution::Adopted(_) => Ok(None),
+        },
+        WorkbenchSaveIntent::Autosave => workbench.resolve_autosave_conflict(),
+    }
 }
 
 pub(super) async fn refresh_document(

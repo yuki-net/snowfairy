@@ -126,22 +126,57 @@ impl WebSession {
         .map_err(|_| JsValue::from_str("状態をJSONにできません"))
     }
 
-    /// 変更をHostへ送る。競合時は未確定値を保持したまま競合状態を返す。
+    /// 変更をHostへ送る。明示的操作として競合時は最新revisionで自動再送し、
+    /// 上限超過時はリモート採用で収束させる。競合を `Err` で返さない。
     #[wasm_bindgen(js_name = saveJson)]
     pub async fn save_json(&mut self, view_json: String) -> Result<String, JsValue> {
         let view: ConversationViewState = serde_json::from_str(&view_json)
             .map_err(|_| JsValue::from_str("Workbenchの形式が不正です"))?;
-        let plan = self
+        let mut plan = self
             .replica
             .stage(view)
             .map_err(|error| JsValue::from_str(&error))?;
-        if let WorkbenchWritePlan::Update { revision, view } = plan {
-            let result = update(&*self.connection, &self.workspace, revision, &view)
-                .await
-                .map_err(|error| JsValue::from_str(&error))?;
-            self.replica
+        if let WorkbenchWritePlan::Conflict(_) = plan {
+            match self
+                .replica
+                .resolve_explicit_conflict()
+                .map_err(|error| JsValue::from_str(&error))?
+            {
+                protocol_types::workbench::ExplicitResolution::Resend(next) => plan = next,
+                protocol_types::workbench::ExplicitResolution::Adopted(_) => {
+                    return self.state_json();
+                }
+            }
+        }
+        let WorkbenchWritePlan::Update { revision, view } = plan else {
+            return self.state_json();
+        };
+        let mut result = update(&*self.connection, &self.workspace, revision, &view)
+            .await
+            .map_err(|error| JsValue::from_str(&error))?;
+        loop {
+            match self
+                .replica
                 .finish(result)
-                .map_err(|error| JsValue::from_str(&error))?;
+                .map_err(|error| JsValue::from_str(&error))?
+            {
+                protocol_types::workbench::WorkbenchUpdate::Updated(_) => break,
+                protocol_types::workbench::WorkbenchUpdate::Conflict(_) => match self
+                    .replica
+                    .resolve_explicit_conflict()
+                    .map_err(|error| JsValue::from_str(&error))?
+                {
+                    protocol_types::workbench::ExplicitResolution::Resend(next) => {
+                        let WorkbenchWritePlan::Update { revision, view } = next else {
+                            return self.state_json();
+                        };
+                        result = update(&*self.connection, &self.workspace, revision, &view)
+                            .await
+                            .map_err(|error| JsValue::from_str(&error))?;
+                    }
+                    protocol_types::workbench::ExplicitResolution::Adopted(_) => break,
+                },
+            }
         }
         self.state_json()
     }
@@ -156,6 +191,10 @@ impl WebSession {
 
     #[wasm_bindgen(js_name = retryLocalJson)]
     pub async fn retry_local_json(&mut self) -> Result<String, JsValue> {
+        // 自動収束後は競合が残らないため、手動再送は互換のための no-op とする。
+        if self.replica.conflict().is_none() {
+            return self.state_json();
+        }
         let pending = self
             .replica
             .prepare_retry()
