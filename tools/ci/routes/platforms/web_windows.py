@@ -23,7 +23,7 @@ E2E_PATHS = (
 STEPS = (
     Step(
         "Install Playwright browsers",
-        ["npx", "-y", "playwright@1.65.2", "install", "chromium"],
+        ["{npx}", "-y", "playwright@1.65.2", "install", "chromium"],
         paths=E2E_PATHS,
         timeout_minutes=10,
     ),

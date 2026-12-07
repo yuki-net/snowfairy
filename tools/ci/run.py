@@ -68,17 +68,19 @@ def substitute(value: str, os_name: str | None = None, temp: Path | None = None)
     cargo が crate ディレクトリにするため、リポジトリ相対で解決させたい値は
     絶対パスに展開しておく。
 
-    `{npm}` は対象 OS のコマンド名に展開する。OS で名前が変わるものだけを
+    `{npm}` / `{npx}` は対象 OS のコマンド名に展開する。OS で名前が変わるものだけを
     ここに集め、route 側は 1 つの step 列で済ませる。
     """
     os_name = os_name or local_os()
     exe = ".exe" if os.name == "nt" else ""
     npm = "npm.cmd" if os_name == "windows" else "npm"
+    npx = "npx.cmd" if os_name == "windows" else "npx"
     return (
         value.replace("{root}", str(ROOT))
         .replace("{runner_temp}", str(runner_temp(temp)))
         .replace("{exe}", exe)
         .replace("{npm}", npm)
+        .replace("{npx}", npx)
     )
 
 
