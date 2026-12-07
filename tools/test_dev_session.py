@@ -27,7 +27,7 @@ class DevSessionProcessTests(unittest.TestCase):
                 shutil.copyfile(ROOT / "tools" / "dev-session" / name, launcher / name)
             (root / ".cargo").mkdir()
             (root / ".cargo" / "config.toml").write_text('[alias]\nide-build = "version"\nhost-build = "version"\n', encoding="utf-8")
-            build_dir = root / "target" / "dev-build" / "debug"
+            build_dir = root / "target" / "debug"
             build_dir.mkdir(parents=True)
             source = root / "fixture.rs"
             source.write_text('fn main() {}', encoding="utf-8")
@@ -68,7 +68,7 @@ class DevSessionProcessTests(unittest.TestCase):
                 shutil.copyfile(ROOT / "tools" / "dev-session" / filename, launcher / filename)
             (root / ".cargo").mkdir()
             (root / ".cargo" / "config.toml").write_text('[alias]\nide-build = "version"\nhost-build = "version"\n', encoding="utf-8")
-            binary_dir = root / "target" / "dev-build" / "debug"
+            binary_dir = root / "target" / "debug"
             binary_dir.mkdir(parents=True)
             source = root / "fixture.rs"
             source.write_text(r'''
@@ -487,7 +487,7 @@ class HostFileWaitTests(unittest.TestCase):
             shutil.copyfile(ROOT / "tools" / "dev-session" / name, launcher / name)
         (cls.root / ".cargo").mkdir()
         (cls.root / ".cargo" / "config.toml").write_text('[alias]\nide-build = "version"\n', encoding="utf-8")
-        binary_dir = cls.root / "target" / "dev-build" / "debug"
+        binary_dir = cls.root / "target" / "debug"
         binary_dir.mkdir(parents=True)
         source = cls.root / "fixture.rs"
         source.write_text(r'''
@@ -581,7 +581,7 @@ class HostOnlyBuildTests(unittest.TestCase):
             '[alias]\nide-build = "no-such-command-for-ide-build"\nhost-build = "version"\n',
             encoding="utf-8",
         )
-        binary_dir = cls.root / "target" / "dev-build" / "debug"
+        binary_dir = cls.root / "target" / "debug"
         binary_dir.mkdir(parents=True)
         source = cls.root / "fixture.rs"
         source.write_text("fn main() {}\n", encoding="utf-8")
