@@ -11,8 +11,8 @@ async fn managed_host_persists_web_pairing_and_revocation_across_crashes() {
     let state = tempfile::tempdir().unwrap();
     let host = ManagedHost::start(root.path(), state.path());
     let mut owner = host.owner().await;
-    // 招待を発行する前は、製品起動の Host は loopback だけを案内する。
-    let ResponseBody::HostAddressList(loopback_only) = request(
+    // 候補を求めた時点で外部待受が開き、loopback 以外の接続先を案内する。
+    let ResponseBody::HostAddressList(listed) = request(
         &mut owner,
         "addresses-before-invite",
         RequestBody::HostAddressList(HostAddressListRequest {}),
@@ -21,11 +21,24 @@ async fn managed_host_persists_web_pairing_and_revocation_across_crashes() {
     else {
         panic!("addresses")
     };
-    assert_eq!(
-        loopback_only.addresses,
-        vec![host.web_address().to_string()],
-        "発行前は loopback だけ"
-    );
+    if host_app::local_interfaces().is_empty() {
+        assert!(listed.addresses.is_empty(), "案内できる接続先が無い");
+    } else {
+        assert!(
+            !listed.addresses.contains(&host.web_address().to_string()),
+            "公開中は loopback を候補にしない: {:?}",
+            listed.addresses
+        );
+        assert!(
+            listed.addresses.iter().all(|address| !address
+                .parse::<SocketAddr>()
+                .unwrap()
+                .ip()
+                .is_loopback()),
+            "loopback 以外の接続先を返す: {:?}",
+            listed.addresses
+        );
+    }
     let ResponseBody::HostInvite(invite) = request(
         &mut owner,
         "invite",

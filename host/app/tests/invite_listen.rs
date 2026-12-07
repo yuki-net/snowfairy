@@ -1,7 +1,7 @@
 //! 招待で開く loopback 以外の待受のライフサイクル。
 //!
-//! 発行前は loopback だけを案内し、発行すると外部待受が開いて NIC の候補が増える。
-//! 待受は token の期限または使用後に閉じるが、接続中の Session は切らない。
+//! 候補の一覧を求めると外部待受が開き、NIC の候補が返る。発行した token の期限または
+//! 使用後に閉じるが、接続中の Session は切らない。
 
 use host_app::{BackendHost, HostRemoteHandler, InvitationMaterial, InviteListener};
 use host_remote::*;
@@ -23,8 +23,8 @@ struct Fixture {
     invitation: Arc<InvitationMaterial>,
     listener: Arc<InviteListener>,
     handler: Arc<HostRemoteHandler>,
+    // 製品起動と同じく、loopback の待受は開いたまま維持する。
     loopback: RemoteServers,
-    loopback_address: SocketAddr,
 }
 
 impl Fixture {
@@ -88,7 +88,6 @@ impl Fixture {
             listener,
             handler,
             loopback,
-            loopback_address,
         }
     }
 
@@ -211,47 +210,46 @@ async fn wait_until_closed(listener: &InviteListener) -> bool {
     false
 }
 
-/// 発行前は loopback だけを案内し、発行すると外部待受の候補が増えて URL がそこを指す。
+/// 候補の一覧を求めると外部待受が開き、発行した URL がその候補を指す。
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn invite_opens_an_external_listener_and_the_url_names_it() {
     let fixture = Fixture::new().await;
-    assert_eq!(
-        fixture.addresses().await,
-        vec![fixture.loopback_address.to_string()],
-        "発行前は loopback だけを案内する"
-    );
+    // 一覧は待受の port を載せるため、求めた時点で開く。
+    let listed = fixture.addresses().await;
     if host_app::local_interfaces().is_empty() {
         // NIC を持たない環境では案内できる接続先が無い。ここだけ環境に依存する。
+        assert!(listed.is_empty(), "案内できる接続先が無い: {listed:?}");
         return;
     }
-    let ResponseBody::HostInvite(invite) = fixture.invite().await else {
-        panic!("招待を発行できない");
-    };
     let external = fixture
         .listener
         .listening_address()
-        .expect("外部待受が開く");
+        .expect("一覧を求めた時点で外部待受が開く");
     assert!(
         external.ip().is_unspecified(),
-        "bind アドレスは招待に載せない"
+        "bind アドレスは候補に載せない"
     );
+    let expected = protocol_types::network::ordered_addresses(host_app::local_interfaces())
+        .into_iter()
+        .map(|(_, ip)| SocketAddr::new(IpAddr::V4(ip), external.port()).to_string())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        listed, expected,
+        "候補は外部待受の port を持つ NIC のアドレス"
+    );
+    let ResponseBody::HostInvite(invite) = fixture.invite().await else {
+        panic!("招待を発行できない");
+    };
     let parsed = InviteFragment::parse(&invite.url).unwrap();
     let named: SocketAddr = parsed.host().parse().unwrap();
     assert_eq!(named.port(), external.port(), "外部待受を指す");
     assert!(!named.ip().is_loopback(), "loopback を招待に載せない");
     assert_eq!(parsed.sha256(), fixture.invitation.certificate_sha256());
     assert!(invite.expires_at > unix_now(), "token の期限を持つ");
-    // 公開中の候補は、外部待受のポートを持つ NIC の非 loopback アドレスだけになる。
-    let addresses = fixture.addresses().await;
-    let expected = protocol_types::network::ordered_addresses(host_app::local_interfaces())
-        .into_iter()
-        .map(|(_, ip)| SocketAddr::new(IpAddr::V4(ip), external.port()).to_string())
-        .collect::<Vec<_>>();
-    assert_eq!(addresses, expected, "公開中の候補は外部待受のもの");
-    assert_eq!(addresses[0], parsed.host(), "先頭の候補を招待に使う");
+    assert_eq!(listed[0], parsed.host(), "先頭の候補を招待に使う");
 }
 
-/// 期限を過ぎたら待受を閉じ、案内も loopback だけへ戻す。次の招待で開き直せる。
+/// 期限を過ぎたら待受を閉じる。次の一覧で開き直せる。
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_external_listener_closes_after_the_token_expires() {
     let fixture = Fixture::new().await;
@@ -276,16 +274,22 @@ async fn the_external_listener_closes_after_the_token_expires() {
             .is_err(),
         "Web 配信の TCP も閉じる"
     );
-    assert_eq!(
-        fixture.addresses().await,
-        vec![fixture.loopback_address.to_string()],
-        "閉じている間は loopback だけを返す"
-    );
-    fixture.listener.open().await.unwrap();
+    // 一覧は開き直すため、閉じたことを直接確かめてから次を求める。
     assert!(
-        fixture.listener.listening_address().is_some(),
-        "次の招待で開き直せる"
+        fixture.listener.listening_address().is_none(),
+        "閉じたあとは待ち受けない"
     );
+    let reopened = fixture.addresses().await;
+    let external = fixture.listener.listening_address();
+    assert!(external.is_some(), "次の一覧で開き直せる");
+    if host_app::local_interfaces().is_empty() {
+        assert!(reopened.is_empty(), "案内できる接続先が無い");
+    } else {
+        assert!(
+            reopened.iter().all(|address| !address.starts_with("127.")),
+            "開き直した候補は loopback ではない: {reopened:?}"
+        );
+    }
 }
 
 /// 期限が来ても、接続中の Session を切らずにその接続が終わるまで待つ。
@@ -341,10 +345,9 @@ async fn a_connected_session_survives_until_it_ends() {
         wait_until_closed(&fixture.listener).await,
         "接続が無くなったら閉じる"
     );
-    assert_eq!(
-        fixture.addresses().await,
-        vec![fixture.loopback_address.to_string()],
-        "閉じたあとは loopback だけを返す"
+    assert!(
+        fixture.listener.listening_address().is_none(),
+        "閉じたあとは待ち受けない"
     );
     assert_eq!(
         fixture.loopback.active_connections(),

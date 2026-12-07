@@ -11,7 +11,7 @@ use host_remote::{
     AuthConfig, AuthPolicy, CredentialLifetime, PairingLifetime, RemoteAuth, RemoteLimits,
     RemoteServers, tls13_server_config,
 };
-use protocol_wire::{CapabilityId, CapabilitySet, ClientId, capability};
+use protocol_wire::ClientId;
 
 use super::process::process_started_at;
 use super::{Error, LOCAL_KEY, ManagedAuthPersistence, Record, hello};
@@ -32,10 +32,7 @@ pub fn run_managed_host(root: &Path, directory: &Path) -> Result<(), Error> {
     let host_id = host.host_id();
     let identity = host_platform::HostIdentity::load_or_create(Some(directory))?;
     let tls = tls13_server_config(vec![identity.certificate.clone()], identity.key.clone_key())?;
-    let owner_capabilities =
-        CapabilitySet::try_new(crate::supported_capabilities().iter().cloned().chain(
-            std::iter::once(CapabilityId::try_new(capability::HOST_MANAGE)?),
-        ))?;
+    let owner_capabilities = crate::owner_capabilities();
     let mut auth = RemoteAuth::system(
         AuthConfig::new(
             PairingLifetime::new(300)?,

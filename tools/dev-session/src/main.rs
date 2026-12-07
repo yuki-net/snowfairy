@@ -54,6 +54,11 @@ fn run() -> Result<i32, Box<dyn std::error::Error>> {
     copy_binary(root, &bin, "snowfairy-host")?;
     copy_binary(root, &bin, "lapis-extension-host")?;
     let status = if host_only {
+        // 単体起動の Host も同梱拡張（ターミナルなど）を使う。package は実行ファイルの
+        // 隣から読み、信頼済み鍵は Host の状態フォルダに置く。
+        if let Some(state) = state_directory(root, &arguments)? {
+            prepare_extensions(root, &session, &state)?;
+        }
         let mut host = Command::new(bin.join(format!("snowfairy-host{}", env::consts::EXE_SUFFIX)));
         host.current_dir(root)
             .arg("--workspace")
@@ -125,6 +130,23 @@ fn mode(arguments: &[OsString]) -> Result<Mode, Box<dyn std::error::Error>> {
 /// 同梱拡張宣言の source 根。切り離し可能な拡張は `external-extensions/`、バンドル拡張は
 /// Host 側の `host/bundled/` に置く（#462）。
 const BUNDLED_SOURCES: [&str; 2] = ["external-extensions", "host/bundled"];
+
+/// `--state-directory` の値。相対は Host と同じく worktree ルート基準で返す。
+fn state_directory(
+    root: &Path,
+    arguments: &[OsString],
+) -> Result<Option<PathBuf>, Box<dyn std::error::Error>> {
+    Ok(
+        argument_value(arguments, "--state-directory")?.map(|value| {
+            let path = PathBuf::from(value);
+            if path.is_absolute() {
+                path
+            } else {
+                root.join(path)
+            }
+        }),
+    )
+}
 
 fn prepare_extensions(
     root: &Path,
@@ -379,7 +401,7 @@ fn copy_binary(root: &Path, destination: &Path, name: &str) -> io::Result<PathBu
     let filename = format!("{name}{}", env::consts::EXE_SUFFIX);
     let destination = destination.join(&filename);
     fs::copy(
-        root.join("target/dev-build/debug").join(filename),
+        root.join("target").join("debug").join(filename),
         &destination,
     )?;
     Ok(destination)

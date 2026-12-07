@@ -238,6 +238,8 @@
   "chrome.region.center": "Center",
   "chrome.region.end": "End",
   "chrome.customize.title": "Customize Bars",
+  "chrome.customize.surface": "Bar",
+  "chrome.customize.appearance": "Display",
   "chrome.customize.hint": "Drag items onto a bar or into the palette.",
   "chrome.customize.placed": "Placed",
   "chrome.customize.palette": "Palette (unplaced)",

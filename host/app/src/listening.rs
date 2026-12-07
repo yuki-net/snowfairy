@@ -29,6 +29,11 @@ type Error = Box<dyn std::error::Error + Send + Sync>;
 /// 閉じるのを遅らせてよい側に倒し、接続中の Session を切らないことを優先する。
 const WATCH_INTERVAL: Duration = Duration::from_millis(500);
 
+/// 候補の一覧だけを求められて開いた待受を、閉じるまでの猶予。
+///
+/// 招待を発行すれば token の期限で延びる。一覧を見ただけで外部待受を開いたままにしない。
+const OPEN_LIFETIME: Duration = Duration::from_secs(300);
+
 /// 招待の発行中だけ開く待受。
 pub struct InviteListener {
     shared: Arc<Shared>,
@@ -111,7 +116,8 @@ impl InviteListener {
         let port = servers.listening_address()?.port();
         let mut state = self.shared.lock();
         state.generation = state.generation.wrapping_add(1);
-        state.deadline = None;
+        // 招待を発行しなくても、猶予を過ぎれば閉じる。
+        state.deadline = Some(Instant::now() + OPEN_LIFETIME);
         state.watch = Some(watch);
         state.servers = Some(servers);
         // 候補は待受の確定後に作る。bind アドレスは載せず、NIC の非 loopback を推奨順に並べる。
@@ -222,23 +228,34 @@ fn invite_addresses(port: u16, interfaces: Vec<(String, Ipv4Addr)>) -> Vec<Socke
 }
 
 /// 同じ PC の LAN / Tailscale アドレスを列挙する。
+///
+/// Windows の `sysinfo` は MAC アドレスを持たない仮想 NIC を除くため、Tailscale の
+/// アダプターが落ちる。OS の一覧が取れたらそちらを使い、取れない環境だけ `sysinfo` に任せる。
 pub fn local_interfaces() -> Vec<(String, Ipv4Addr)> {
-    let networks = sysinfo::Networks::new_with_refreshed_list();
-    networks
-        .list()
-        .iter()
-        .flat_map(|(name, network)| {
-            network
-                .ip_networks()
-                .iter()
-                .map(move |address| (name.clone(), address.addr))
-        })
-        .filter_map(|(name, address)| {
-            let IpAddr::V4(ip) = address else {
-                return None;
-            };
-            protocol_types::network::is_advertisable(ip).then_some((name, ip))
-        })
+    let interfaces = protocol_types::network::enumerable_interfaces();
+    let interfaces = if interfaces.is_empty() {
+        sysinfo::Networks::new_with_refreshed_list()
+            .list()
+            .iter()
+            .flat_map(|(name, network)| {
+                network
+                    .ip_networks()
+                    .iter()
+                    .map(move |address| (name.clone(), address.addr))
+            })
+            .filter_map(|(name, address)| {
+                let IpAddr::V4(ip) = address else {
+                    return None;
+                };
+                Some((name, ip))
+            })
+            .collect()
+    } else {
+        interfaces
+    };
+    interfaces
+        .into_iter()
+        .filter(|(_, ip)| protocol_types::network::is_advertisable(*ip))
         .collect()
 }
 

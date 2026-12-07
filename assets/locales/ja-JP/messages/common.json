@@ -238,6 +238,8 @@
   "chrome.region.center": "中央",
   "chrome.region.end": "末尾",
   "chrome.customize.title": "バーのカスタマイズ",
+  "chrome.customize.surface": "面",
+  "chrome.customize.appearance": "表示",
   "chrome.customize.hint": "項目をドラッグしてバーやパレットへ移動できます。",
   "chrome.customize.placed": "配置済み",
   "chrome.customize.palette": "パレット（未配置）",

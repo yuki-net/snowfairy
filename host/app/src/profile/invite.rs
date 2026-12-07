@@ -42,7 +42,9 @@ pub fn open_invite_link(
             .hello_client_name()
             .to_owned(),
         client_kind: ClientKind::Desktop,
-        requested_capabilities: crate::supported_capabilities(),
+        // 所有者として繋ぐ Desktop は、接続中の Host の設定ページから招待の発行と端末の
+        // 失効を行う。可否は接続先の `AuthPolicy` が決める。
+        requested_capabilities: crate::owner_capabilities(),
     };
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()

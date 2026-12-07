@@ -81,7 +81,7 @@ fn run() -> Result<(), Error> {
             PairingLifetime::new(3600)?,
             CredentialLifetime::new(CREDENTIAL_LIFETIME_SECONDS)?,
         ),
-        AuthPolicy::new(host_app::supported_capabilities()),
+        AuthPolicy::new(host_app::owner_capabilities()),
     );
     auth.set_workspace_resolver(Arc::new(host.clone()));
     let auth = Arc::new(Mutex::new(auth));
@@ -142,11 +142,22 @@ fn run() -> Result<(), Error> {
         let invitation = Arc::new(host_app::InvitationMaterial::new(
             identity.certificate.as_ref(),
         ));
+        // 常時は loopback だけで待ち、招待を発行したときだけ外部待受を開く。
+        // 単体起動の Host もこの Page の設定を使えるよう、同じ構成にする。
+        let listener = Arc::new(host_app::InviteListener::new(
+            tls.clone(),
+            auth.clone(),
+            limits,
+            invitation.clone(),
+        ));
         let handler = Arc::new(
             host_app::HostRemoteHandler::new(host.clone())
                 .with_auth(auth.clone())
-                .with_invitation(invitation.clone()),
+                .with_invitation(invitation.clone())
+                .with_listener(listener.clone()),
         );
+        // 外部待受は loopback と同じ handler を使う。そのため生成後に結び付ける。
+        listener.attach(handler.clone());
         // Desktop は QUIC、ブラウザーは同じアドレスの TCP へ WebSocket で直結する。
         // port 0 のときは両方が空くまで選び直す。
         let servers = RemoteServers::bind(options.listen, tls, auth.clone(), handler, limits).await?;
@@ -160,11 +171,12 @@ fn run() -> Result<(), Error> {
         };
         println!("address={address} server_name=snowfairy-host workspace={}", workspace.as_str());
         // 招待 URL は 1 回限りの token を含むため、起動のたびに作り直す。
+        // この file は所有者だけが読めるため、所有者としてペアリングさせる。
         if let Some(path) = &options.invite_url {
             let token = auth
                 .lock()
                 .map_err(|_| "authentication unavailable")?
-                .begin_pairing(workspace.clone())?;
+                .begin_owner_pairing(workspace.clone())?;
             let url = invitation
                 .invite_url(None, &token)
                 .map_err(|_| "招待 URL を組み立てられません")?;

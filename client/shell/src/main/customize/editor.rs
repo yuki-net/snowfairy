@@ -1,22 +1,79 @@
 use super::*;
 
+/// 設定ページと同じカード。ページ見出しの下へ同じ幅・同じ余白で置く。
+fn customize_card(cx: &gpui::App) -> gpui::Div {
+    div()
+        .w_full()
+        .flex()
+        .flex_col()
+        .gap_3()
+        .px_4()
+        .py_3()
+        .rounded(px(8.0))
+        .bg(theme::colors(cx).background_tertiary)
+}
+
+/// 設定ページと同じグループ見出し。
+fn customize_heading(label: String, cx: &gpui::App) -> gpui::Div {
+    div()
+        .w_full()
+        .text_size(px(15.0))
+        .font_weight(gpui::FontWeight::SEMIBOLD)
+        .text_color(theme::colors(cx).text_primary)
+        .child(label)
+}
+
+/// 設定ページと同じ「ラベル列＋操作列」の行。操作は右側の残り幅いっぱいに置く。
+fn customize_row(label: String, control: impl IntoElement, cx: &gpui::App) -> gpui::Div {
+    div()
+        .w_full()
+        .flex()
+        .items_center()
+        .gap_4()
+        .child(
+            div()
+                .w(px(150.0))
+                .flex_shrink_0()
+                .flex()
+                .items_center()
+                .text_size(tokens::typography::FONT_SM)
+                .text_color(theme::colors(cx).text_primary)
+                .child(label),
+        )
+        .child(
+            div()
+                .flex_1()
+                .min_w(px(0.0))
+                .flex()
+                .items_center()
+                .child(control),
+        )
+}
+
 impl Shell {
     pub(in crate::main) fn render_chrome_customizer(
         &self,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let selected = self.customize_surface;
-        let mut surface_row = div().flex().items_center().gap_1();
+
+        // 面の切替ボタンは、そのまま全バーのドロップ先を兼ねる。左右パネルを閉じて
+        // いても項目を移せるよう、面ごとの常設の受け皿を別行にせず同じ行に置く。
+        let mut surfaces = div().flex().items_center().gap_1();
         for surface in ChromeSurface::ALL {
             let active = surface == selected;
             let label = self.t(surface.label_key());
-            surface_row = surface_row.child(
+            surfaces = surfaces.child(
                 button(
                     ElementId::Name(format!("chrome-customize-surface-{}", surface.id()).into()),
                     label,
                     ButtonSize::Xs,
                     cx,
                 )
+                .debug_selector({
+                    let id = surface.id();
+                    move || format!("chrome-destination-{id}")
+                })
                 .px_2()
                 .when(active, |button| {
                     button.bg(theme::colors(cx).button_background_selected)
@@ -24,42 +81,16 @@ impl Shell {
                 .on_click(cx.listener(move |this, _, _, cx| {
                     this.customize_surface = surface;
                     cx.notify();
-                })),
+                }))
+                .on_drop(cx.listener(
+                    move |this, dragged: &DraggedChromeItem, _, cx| {
+                        this.drop_chrome_item(dragged, surface, ChromeRegion::End, None, cx);
+                    },
+                )),
             );
         }
 
-        // 左右パネルを閉じていても面へ移せるよう、全バーのドロップ先を常設する。
-        let mut destinations = div().flex().items_center().gap_1();
-        for surface in ChromeSurface::ALL {
-            let label = self.t(surface.label_key());
-            destinations = destinations.child(
-                div()
-                    .id(ElementId::Name(
-                        format!("chrome-destination-{}", surface.id()).into(),
-                    ))
-                    .debug_selector({
-                        let id = surface.id();
-                        move || format!("chrome-destination-{id}")
-                    })
-                    .h(px(22.0))
-                    .px_2()
-                    .rounded(tokens::radius::CONTROL)
-                    .border_1()
-                    .border_color(theme::colors(cx).border_default)
-                    .flex()
-                    .items_center()
-                    .text_size(tokens::typography::FONT_XS)
-                    .text_color(theme::colors(cx).text_secondary)
-                    .child(label)
-                    .on_drop(
-                        cx.listener(move |this, dragged: &DraggedChromeItem, _, cx| {
-                            this.drop_chrome_item(dragged, surface, ChromeRegion::End, None, cx);
-                        }),
-                    ),
-            );
-        }
-
-        let mut placed = div().flex().flex_col().gap_1();
+        let mut placed = div().flex().flex_col().w_full();
         let mut placed_empty = true;
         for slot in self.shell.chrome.placed_slots(selected) {
             placed_empty = false;
@@ -100,12 +131,12 @@ impl Shell {
                         let id = slot.id.clone();
                         move || format!("chrome-placed-{id}")
                     })
-                    .h(px(24.0))
-                    .px_1()
+                    .h(px(26.0))
+                    .px_2()
                     .rounded(tokens::radius::CONTROL)
                     .flex()
                     .items_center()
-                    .gap_1()
+                    .gap_2()
                     .cursor(CursorStyle::OpenHand)
                     .hover(|style| style.bg(theme::colors(cx).button_background_hover))
                     .on_drag(drag, move |_, _, _, cx| {
@@ -125,9 +156,18 @@ impl Shell {
                         }),
                     )
                     .child(Icon::new(icon).size(px(12.0)))
-                    .child(div().flex_1().truncate().child(label))
                     .child(
                         div()
+                            .flex_1()
+                            .min_w(px(0.0))
+                            .truncate()
+                            .text_size(tokens::typography::FONT_SM)
+                            .text_color(theme::colors(cx).text_primary)
+                            .child(label),
+                    )
+                    .child(
+                        div()
+                            .flex_shrink_0()
                             .text_size(tokens::typography::FONT_XS)
                             .text_color(theme::colors(cx).text_tertiary)
                             .child(region),
@@ -135,6 +175,7 @@ impl Shell {
                     .child(
                         div()
                             .id(ElementId::Name(format!("chrome-hide-{}", slot.id).into()))
+                            .flex_shrink_0()
                             .cursor(CursorStyle::PointingHand)
                             .text_color(theme::colors(cx).text_secondary)
                             .hover(|style| style.text_color(theme::colors(cx).text_primary))
@@ -158,14 +199,10 @@ impl Shell {
         let mut palette = div()
             .id("chrome-palette")
             .debug_selector(|| "chrome-palette".into())
-            .min_h(px(36.0))
-            .p_1()
-            .rounded(tokens::radius::CONTROL)
-            .border_1()
-            .border_color(theme::colors(cx).border_default)
+            .w_full()
+            .min_h(px(26.0))
             .flex()
             .flex_col()
-            .gap_1()
             .on_drop(cx.listener(|this, dragged: &DraggedChromeItem, _, cx| {
                 this.hide_chrome_item(&dragged.id, cx);
             }));
@@ -205,12 +242,12 @@ impl Shell {
                         let id = slot.id.clone();
                         move || format!("chrome-palette-{id}")
                     })
-                    .h(px(24.0))
-                    .px_1()
+                    .h(px(26.0))
+                    .px_2()
                     .rounded(tokens::radius::CONTROL)
                     .flex()
                     .items_center()
-                    .gap_1()
+                    .gap_2()
                     .cursor(CursorStyle::OpenHand)
                     .hover(|style| style.bg(theme::colors(cx).button_background_hover))
                     .on_drag(drag, move |_, _, _, cx| {
@@ -219,10 +256,19 @@ impl Shell {
                         })
                     })
                     .child(Icon::new(icon).size(px(12.0)))
-                    .child(div().flex_1().truncate().child(label))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w(px(0.0))
+                            .truncate()
+                            .text_size(tokens::typography::FONT_SM)
+                            .text_color(theme::colors(cx).text_primary)
+                            .child(label),
+                    )
                     .child(
                         div()
                             .id(ElementId::Name(format!("chrome-show-{}", slot.id).into()))
+                            .flex_shrink_0()
                             .cursor(CursorStyle::PointingHand)
                             .text_color(theme::colors(cx).text_secondary)
                             .hover(|style| style.text_color(theme::colors(cx).text_primary))
@@ -291,13 +337,13 @@ impl Shell {
             .absolute()
             .top(px(49.0))
             .left(relative(0.5))
-            .ml(px(-180.0))
-            .w(px(360.0))
-            .max_h(px(480.0))
+            .ml(px(-240.0))
+            .w(px(480.0))
+            .max_h(px(660.0))
             .p(tokens::spacing::SM)
             .flex()
             .flex_col()
-            .gap_1()
+            .gap_3()
             .text_size(tokens::typography::FONT_SM)
             .child(
                 div()
@@ -307,7 +353,9 @@ impl Shell {
                     .child(
                         div()
                             .flex_1()
-                            .text_size(tokens::typography::FONT_MD)
+                            .text_size(px(15.0))
+                            .font_weight(gpui::FontWeight::SEMIBOLD)
+                            .text_color(theme::colors(cx).text_primary)
                             .child(self.t("chrome.customize.title")),
                     )
                     .child(
@@ -322,64 +370,60 @@ impl Shell {
                             .child(Icon::new(IconName::X).size(px(12.0))),
                     ),
             )
-            .child(surface_row)
-            .child(destinations)
+            .child(customize_heading(self.t("chrome.customize.placed"), cx))
             .child(
-                div()
-                    .text_size(tokens::typography::FONT_XS)
-                    .text_color(theme::colors(cx).text_tertiary)
-                    .child(self.t("chrome.customize.hint")),
+                customize_card(cx)
+                    .child(customize_row(
+                        self.t("chrome.customize.surface"),
+                        surfaces,
+                        cx,
+                    ))
+                    .child(
+                        div()
+                            .text_size(tokens::typography::FONT_XS)
+                            .text_color(theme::colors(cx).text_tertiary)
+                            .child(self.t("chrome.customize.hint")),
+                    )
+                    .child(
+                        scroll_viewport(
+                            "chrome-customizer-placed",
+                            ScrollAxis::Vertical,
+                            &self.scroll_states.chrome_customizer(),
+                            placed,
+                            cx,
+                        )
+                        .max_h(px(260.0)),
+                    ),
+            )
+            .child(customize_heading(self.t("chrome.customize.palette"), cx))
+            .child(
+                customize_card(cx).child(
+                    scroll_viewport(
+                        "chrome-customizer-palette",
+                        ScrollAxis::Vertical,
+                        &self.scroll_states.chrome_palette(),
+                        palette,
+                        cx,
+                    )
+                    .max_h(px(140.0)),
+                ),
+            )
+            .child(customize_heading(self.t("chrome.customize.appearance"), cx))
+            .child(
+                customize_card(cx)
+                    .child(customize_row(
+                        self.t("chrome.customize.tab-display"),
+                        tab_display,
+                        cx,
+                    ))
+                    .child(customize_row(
+                        self.t("chrome.customize.sidebar-columns"),
+                        columns,
+                        cx,
+                    )),
             )
             .child(
                 div()
-                    .text_size(tokens::typography::FONT_XS)
-                    .text_color(theme::colors(cx).text_secondary)
-                    .child(self.t("chrome.customize.placed")),
-            )
-            .child(
-                scroll_viewport(
-                    "chrome-customizer-placed",
-                    ScrollAxis::Vertical,
-                    &self.scroll_states.chrome_customizer(),
-                    placed,
-                    cx,
-                )
-                .max_h(px(220.0)),
-            )
-            .child(
-                div()
-                    .text_size(tokens::typography::FONT_XS)
-                    .text_color(theme::colors(cx).text_secondary)
-                    .child(self.t("chrome.customize.palette")),
-            )
-            .child(
-                scroll_viewport(
-                    "chrome-customizer-palette",
-                    ScrollAxis::Vertical,
-                    &self.scroll_states.chrome_palette(),
-                    palette,
-                    cx,
-                )
-                .max_h(px(150.0)),
-            )
-            .child(
-                div()
-                    .mt_1()
-                    .text_size(tokens::typography::FONT_XS)
-                    .text_color(theme::colors(cx).text_secondary)
-                    .child(self.t("chrome.customize.tab-display")),
-            )
-            .child(tab_display)
-            .child(
-                div()
-                    .text_size(tokens::typography::FONT_XS)
-                    .text_color(theme::colors(cx).text_secondary)
-                    .child(self.t("chrome.customize.sidebar-columns")),
-            )
-            .child(columns)
-            .child(
-                div()
-                    .mt_1()
                     .flex()
                     .items_center()
                     .gap_1()

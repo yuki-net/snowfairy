@@ -87,7 +87,7 @@ fn search_driven_page_change_runs_the_open_action_once(cx: &mut gpui::TestAppCon
     let search = cx.update(|cx| feature.read(cx).search.clone());
     let before = control.0.load(std::sync::atomic::Ordering::SeqCst);
     cx.update(|cx| {
-        search.update(cx, |search, cx| search.set_text("web devices".into(), cx));
+        search.update(cx, |search, cx| search.set_text("host devices".into(), cx));
     });
     cx.run_until_parked();
     wait(cx);
@@ -98,7 +98,7 @@ fn search_driven_page_change_runs_the_open_action_once(cx: &mut gpui::TestAppCon
     });
 
     cx.update(|cx| {
-        search.update(cx, |search, cx| search.set_text("web devices ".into(), cx));
+        search.update(cx, |search, cx| search.set_text("host devices ".into(), cx));
     });
     cx.run_until_parked();
     wait(cx);

@@ -1,11 +1,15 @@
 [alias]
+# ビルド先は通常の target/ に統一する（tools/dev-session は自前 workspace なので明示する）。
+# IDE のビルド出力・Go to Binary と同じ場所に出る。
 # worktreeルートで実行する。製品起動と同じ実装に保存先だけを渡す。
-dev = "run --locked --manifest-path tools/dev-session/Cargo.toml --target-dir target/dev-launcher -- --state-directory target/dev-state --local-host-directory target/dev-state/hosts"
-ide-build = "build --locked --target-dir target/dev-build -p app-desktop -p host-app -p host-web -p host-extension-runtime --bins"
+dev = "run --locked --manifest-path tools/dev-session/Cargo.toml --target-dir target -- --state-directory target/dev-state --local-host-directory target/dev-state/hosts"
+# Desktop の起動に要るものだけ。Web は Run Web が自分でビルドする
+# （起動中の snowfairy-web.exe を巻き込んで作り直さないため）。
+ide-build = "build --locked -p app-desktop -p host-app -p host-extension-runtime --bins"
 # Web 用 Host のみ。Desktop のビルド失敗に巻き込まれないようにする。
-host-build = "build --locked --target-dir target/dev-build -p host-app -p host-extension-runtime --bins"
+host-build = "build --locked -p host-app -p host-extension-runtime --bins"
 # Hot Reload 付き開発起動。Windows x64 で Subsecond devserver を使用する。
-dev-hot-reload = "run --locked --manifest-path tools/dev-session/Cargo.toml --target-dir target/dev-launcher -- --hot-reload --state-directory target/dev-state --local-host-directory target/dev-state/hosts"
+dev-hot-reload = "run --locked --manifest-path tools/dev-session/Cargo.toml --target-dir target -- --hot-reload --state-directory target/dev-state --local-host-directory target/dev-state/hosts"
 
 # web-sys の unstable API はブラウザー向けの wasm ビルドでだけ有効にする。
 # native ビルドへは影響させない。

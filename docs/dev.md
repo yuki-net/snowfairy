@@ -24,7 +24,9 @@ Windows で Desktop と Web を起動して確認する手順の正本です。�
 
 ## Host と Desktop の接続
 
-`Run Host` は待受を始めた後に、Desktop 用の招待 URL を `target/dev-desktop/desktop.url` へ 1 行で書きます。中身は `snowfairy://connect?host=…&token=…&sha256=…` で、待受アドレス・公開証明書の SHA-256 指紋・1時間・1回限りの token を持ちます。起動のたびに token を作り直して上書きし、Host を正常終了すると自分が書いたファイルを削除します。
+`Run Host` は待受を始めた後に、Desktop 用の招待 URL を `target/dev-desktop/desktop.url` へ 1 行で書きます。中身は `snowfairy://connect?host=…&token=…&sha256=…` で、待受アドレス・公開証明書の SHA-256 指紋・1時間・1回限りの token を持ちます。起動のたびに token を作り直して上書きし、Host を正常終了すると自分が書いたファイルを削除します。この file は所有者だけが読めるため、Desktop は所有者としてペアリングし、設定の「この Host 接続」から招待の発行と端末の失効ができます。
+
+`Run Host` も同梱拡張（ターミナルなど）を自分の状態フォルダへ導入するため、`Run Host` だけを起動した Desktop でも端末タブを使えます。導入する package は `target/dev-sessions/<session>/bin/bundled-extensions`、信頼済み鍵は `--state-directory` の `extensions/trusted-keys.json` に置きます。
 
 ページ配信は接続情報ファイルを使いません。接続先と証明書ハッシュは Desktop が発行する invite v2 の招待リンクが持ちます（[Web](#web) を参照）。
 
@@ -72,7 +74,7 @@ Hot Reload は次を守ります。
 1. `apps/web` で `npm ci` と `npm run build` を実行します。Node.js 24、`wasm32-unknown-unknown`、`wasm-bindgen-cli` 0.2.129 が必要です。
  2. Web ページサーバーを別プロセスで起動します。`Run Web`（`snowfairy-web --listen 127.0.0.1:4747 --dist apps/web/dist`）が既定で `http://127.0.0.1:4747/` を配信します。
  3. `cargo dev` で Desktop と Local Host を起動し、設定の「この Host 接続」を開きます。
- 4. 「この Host 接続」ページで接続先を選び「作成してコピー」を押します。コピーされるのは Host が組み立てた `snowfairy://connect?host=…&token=…&sha256=…` です。ブラウザーでは、配信ページの URL に同じ query を `#/connect?…` として付けて開きます。ページ URL は Desktop も Host も保存しません。
+ 4. 「この Host 接続」ページで接続先を選び「作成してコピー」を押します。接続先の候補はページを開いた時点で Host が外部待受を開いて返すため、loopback 以外の IP も選べます（招待を発行しなければ5分で閉じます）。コピーされるのは Host が組み立てた `snowfairy://connect?host=…&token=…&sha256=…` です。ブラウザーでは、配信ページの URL に同じ query を `#/connect?…` として付けて開きます。ページ URL は Desktop も Host も保存しません。
  5. 同じ PC またはページへ到達できる端末のブラウザーで、`#/connect?…` を付けた URL を開きます。リンクは5分間有効で一回限りです。
  6. 接続後は `/<host>/<workspace>` を使用し、同じブラウザーでは保存済み credential で再接続します。
 

@@ -55,6 +55,24 @@ pub fn supported_capabilities() -> protocol_wire::CapabilitySet {
     .expect("bounded capabilities")
 }
 
+/// 所有者としてペアリングした Desktop に与える capability。
+///
+/// 招待の発行と端末の失効は接続中の Host の設定ページで行うため、Host の管理操作を
+/// 既定の提供一覧へ足す。`AuthPolicy` はこの一覧を上限にするので、所有者以外の
+/// 端末へ `host.manage` が渡ることはない。
+pub fn owner_capabilities() -> protocol_wire::CapabilitySet {
+    use protocol_wire::{CapabilityId, CapabilitySet, capability};
+    CapabilitySet::try_new(
+        supported_capabilities()
+            .iter()
+            .cloned()
+            .chain(std::iter::once(
+                CapabilityId::try_new(capability::HOST_MANAGE).expect("built-in capability"),
+            )),
+    )
+    .expect("bounded capabilities")
+}
+
 use host_platform::LocalWorkspaceRepository;
 use host_runtime::{
     BackendService, BackendServiceError, BackendState, EmbeddedClient, WorkspaceRegistration,
