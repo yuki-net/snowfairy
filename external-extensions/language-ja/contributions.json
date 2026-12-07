@@ -268,7 +268,10 @@
         "chrome.widget.encoding": "文字コード",
         "terminal.notice.disconnected": "Host から切断されました。再接続を待っています",
         "terminal.notice.exited": "プロセスは終了しました",
-        "terminal.notice.failed": "ターミナルでエラーが発生しました"
+        "terminal.notice.failed": "ターミナルでエラーが発生しました",
+        "chrome.customize.surface": "面",
+        "chrome.customize.appearance": "表示",
+        "chrome.sidebar.none": "なし"
       }
     }
   ]
