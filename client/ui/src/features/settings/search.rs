@@ -25,10 +25,13 @@ impl SettingsFeature {
                 protocol_types::settings::FeaturePage::WebDevices
             )
         ) {
+            // #612 で改名したため title だけでは「web」等で見つからない。
+            // 説明文も同じ haystack で照合し、招待・端末管理の語で探せるようにする。
             return self.matches_search(&[
                 self.t("settings.web.title"),
                 self.t("settings.web.devices"),
                 self.t("settings.web.invite"),
+                self.t("settings.web.description"),
             ]);
         }
         if self.page_heading_matches_search(page)

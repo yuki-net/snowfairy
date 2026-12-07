@@ -131,7 +131,7 @@ fn every_page_provider_resolves_through_the_evaluator(cx: &mut gpui::TestAppCont
     });
 }
 
-/// host.web の検索語は title と操作ラベルを同じ haystack で照合する。
+/// host.web の検索語は title・操作ラベル・説明文を同じ haystack で照合する。
 #[gpui::test]
 fn host_web_search_spans_title_and_actions(cx: &mut gpui::TestAppContext) {
     let control: Arc<dyn WebAccessControl> = Arc::new(TestWeb::default());
@@ -143,7 +143,9 @@ fn host_web_search_spans_title_and_actions(cx: &mut gpui::TestAppContext) {
         );
         cx.new(|cx| SettingsFeature::with_web_access(cx, Some(control)))
     });
-    for query in ["web access", "devices"] {
+    // #612 の改名で title から「Web access」が消えたため、新しい表記に追随する。
+    // 2語の AND 照合（title と説明文にまたがる語）は変えない。
+    for query in ["web connection", "devices"] {
         feature.update(cx, |feature, _| feature.query = query.to_owned());
         cx.update(|cx| {
             assert!(
