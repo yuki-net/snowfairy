@@ -1,11 +1,14 @@
 use super::*;
+use client_ui_kit::components::{ButtonSize, button};
 use protocol_types::extension_ui::ChromeSurface;
 
-/// 外側レールの 1 セルの幅と高さ、列間・セル間の余白。
-const RAIL_CELL_WIDTH: f32 = 24.0;
-const RAIL_CELL_HEIGHT: f32 = 22.0;
+/// レールのセルはヘッダーのアイコンボタンと同じ正方形。列間と周囲の余白だけ足す。
 const RAIL_GAP: f32 = 2.0;
 const RAIL_PADDING: f32 = 2.0;
+
+fn rail_cell_size() -> f32 {
+    f32::from(tokens::size::HEADER_BUTTON)
+}
 
 impl Shell {
     /// パネルの外側に出すタブ列の幅。`None` のときは 0 で、レールを描かない。
@@ -17,7 +20,7 @@ impl Shell {
             0 => 0.0,
             columns => {
                 let columns = columns as f32;
-                columns * RAIL_CELL_WIDTH + (columns - 1.0) * RAIL_GAP + RAIL_PADDING * 2.0
+                columns * rail_cell_size() + (columns - 1.0) * RAIL_GAP + RAIL_PADDING * 2.0
             }
         }
     }
@@ -76,70 +79,70 @@ impl Shell {
                 let select_tab = tab.clone();
                 let context_panel = panel_id.clone();
                 let context_tab = tab.clone();
-                let mut cell = div()
-                    .id(ElementId::Name(
-                        format!("rail-tab-{}-{index}", panel_id.as_str()).into(),
-                    ))
-                    .debug_selector({
-                        let id = format!("rail-tab-{}-{index}", panel_id.as_str());
-                        move || id.clone()
-                    })
-                    .w(px(RAIL_CELL_WIDTH))
-                    .h(px(RAIL_CELL_HEIGHT))
-                    .rounded(tokens::radius::CONTROL)
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .cursor(CursorStyle::PointingHand)
-                    .when(active, |cell| {
-                        cell.bg(theme::colors(cx).button_background_selected)
-                    })
-                    .hover(|style| style.bg(theme::colors(cx).button_background_hover))
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.select_tab_in_panel(
-                            select_panel.clone(),
-                            position,
-                            select_tab.clone(),
-                            cx,
-                        );
-                        match select_tab.clone() {
-                            PanelTab::Tool { view, .. } => {
-                                if let Some(resource) = select_tab.resource() {
-                                    cx.emit(UiCommand::ActivateViewResource {
-                                        view,
-                                        resource: resource.to_owned(),
-                                    });
-                                }
-                            }
-                            PanelTab::Document(document_id) => {
-                                cx.emit(UiCommand::ActivateDocument(document_id));
-                            }
-                        }
-                    }))
-                    .on_mouse_down(
-                        MouseButton::Right,
-                        cx.listener(move |this, event: &MouseDownEvent, window, cx| {
-                            cx.stop_propagation();
-                            if this.tab_mutations_blocked {
-                                return;
-                            }
-                            this.tab_context =
-                                Some((context_panel.clone(), context_tab.clone(), event.position));
-                            client_ui_kit::gpui_compat::focus(window, &this.focus_handle, cx);
-                            cx.notify();
-                        }),
-                    );
-                if let Some(icon) = file_icon {
-                    cell =
-                        cell.child(client_ui_kit::components::FileIcon::new(icon).size(px(12.0)));
+                let content: gpui::AnyElement = if let Some(icon) = file_icon {
+                    client_ui_kit::components::FileIcon::new(icon)
+                        .size(px(14.0))
+                        .into_any_element()
                 } else if let Some(icon) = tool_icon {
-                    cell = cell.child(client_ui_kit::components::Icon::new(icon).size(px(14.0)));
+                    client_ui_kit::components::Icon::new(icon)
+                        .size(px(16.0))
+                        .into_any_element()
                 } else {
-                    cell = cell
+                    div()
                         .text_size(tokens::typography::FONT_XS)
                         .text_color(theme::colors(cx).text_secondary)
-                        .child(label.chars().next().unwrap_or('•').to_string());
-                }
+                        .child(label.chars().next().unwrap_or('•').to_string())
+                        .into_any_element()
+                };
+                // ヘッダーのアイコンボタンと同じコントロール面・同じ正方形に揃える。
+                let cell = button(
+                    ElementId::Name(format!("rail-tab-{}-{index}", panel_id.as_str()).into()),
+                    content,
+                    ButtonSize::Md,
+                    cx,
+                )
+                .debug_selector({
+                    let id = format!("rail-tab-{}-{index}", panel_id.as_str());
+                    move || id.clone()
+                })
+                .w(tokens::size::HEADER_BUTTON)
+                .when(active, |cell| {
+                    cell.bg(theme::colors(cx).button_background_selected)
+                })
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.select_tab_in_panel(
+                        select_panel.clone(),
+                        position,
+                        select_tab.clone(),
+                        cx,
+                    );
+                    match select_tab.clone() {
+                        PanelTab::Tool { view, .. } => {
+                            if let Some(resource) = select_tab.resource() {
+                                cx.emit(UiCommand::ActivateViewResource {
+                                    view,
+                                    resource: resource.to_owned(),
+                                });
+                            }
+                        }
+                        PanelTab::Document(document_id) => {
+                            cx.emit(UiCommand::ActivateDocument(document_id));
+                        }
+                    }
+                }))
+                .on_mouse_down(
+                    MouseButton::Right,
+                    cx.listener(move |this, event: &MouseDownEvent, window, cx| {
+                        cx.stop_propagation();
+                        if this.tab_mutations_blocked {
+                            return;
+                        }
+                        this.tab_context =
+                            Some((context_panel.clone(), context_tab.clone(), event.position));
+                        client_ui_kit::gpui_compat::focus(window, &this.focus_handle, cx);
+                        cx.notify();
+                    }),
+                );
                 cell.tooltip(move |_, cx| {
                     cx.new(|_| super::panel_tabs::TabLabelTooltip {
                         label: tooltip_label.clone(),
@@ -162,7 +165,7 @@ impl Shell {
         for column in grid_columns {
             grid = grid.child(
                 div()
-                    .w(px(RAIL_CELL_WIDTH))
+                    .w(tokens::size::HEADER_BUTTON)
                     .flex()
                     .flex_col()
                     .items_center()
