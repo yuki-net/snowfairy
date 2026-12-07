@@ -13,7 +13,10 @@ pub use layout::{
     PanelLayoutViewState, ZONE_LAYOUT_VERSION, ZoneLayoutViewState, ZonePanelViewState,
     ZoneViewState,
 };
-pub use replica::{WorkbenchReplica, WorkbenchWritePlan};
+pub use replica::{
+    ExplicitResolution, MAX_EXPLICIT_RESENDS, WorkbenchReplica, WorkbenchSaveIntent,
+    WorkbenchWritePlan,
+};
 pub use session::{
     SessionViewConnection, SessionViewEvent, SessionViewEvents, SessionViewSnapshot,
 };

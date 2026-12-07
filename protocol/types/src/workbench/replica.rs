@@ -7,6 +7,26 @@ pub struct WorkbenchReplica {
     confirmed: Option<VersionedViewState>,
     pending: Option<ConversationViewState>,
     conflict: Option<VersionedViewState>,
+    explicit_resends: u32,
+}
+
+/// 送信意図。「明示的な表示変更」はローカルの最新変更を最新revisionで再送し、
+/// 「バックグラウンドの自動保存」はリモートのレイアウトを採用して共有文書状態だけを載せ直す。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WorkbenchSaveIntent {
+    Explicit,
+    Autosave,
+}
+
+/// 明示的操作の競合時に自動再送する上限回数。無限ループを防ぎ、
+/// 上限超過時はリモート採用で収束させる。
+pub const MAX_EXPLICIT_RESENDS: u32 = 3;
+
+/// 明示的競合の解決結果。再送できる場合は次の書き込み計画を返し、
+/// 上限超過時はリモート採用済みとして再送しない。
+pub enum ExplicitResolution {
+    Resend(WorkbenchWritePlan),
+    Adopted(VersionedViewState),
 }
 
 pub enum WorkbenchWritePlan {
@@ -43,6 +63,7 @@ impl WorkbenchReplica {
         }
         self.confirmed = Some(snapshot);
         self.conflict = None;
+        self.explicit_resends = 0;
         Ok(())
     }
 
@@ -141,6 +162,7 @@ impl WorkbenchReplica {
                 self.confirmed = Some(snapshot.clone());
                 self.pending = None;
                 self.conflict = None;
+                self.explicit_resends = 0;
                 WorkbenchUpdate::Updated(snapshot)
             }
             WorkbenchUpdate::Conflict(snapshot) => {
@@ -154,6 +176,7 @@ impl WorkbenchReplica {
         let current = self.conflict.take().ok_or("解決する競合がありません")?;
         self.confirmed = Some(current.clone());
         self.pending = None;
+        self.explicit_resends = 0;
         Ok(current)
     }
 
@@ -166,6 +189,54 @@ impl WorkbenchReplica {
         self.conflict = None;
         self.confirmed = Some(current);
         Ok(pending)
+    }
+
+    /// 明示的な表示変更の競合を自動収束させる。上限回数まではローカルの
+    /// 最新変更を最新revision基準で再送し、上限超過時はリモート採用で収束させる。
+    pub fn resolve_explicit_conflict(&mut self) -> Result<ExplicitResolution, String> {
+        if self.conflict.is_none() {
+            return Err("解決する競合がありません".into());
+        }
+        if self.explicit_resends >= MAX_EXPLICIT_RESENDS {
+            let adopted = self.accept_remote()?;
+            return Ok(ExplicitResolution::Adopted(adopted));
+        }
+        let pending = self.prepare_retry()?;
+        self.explicit_resends = self.explicit_resends.saturating_add(1);
+        let plan = self.stage(pending)?;
+        Ok(ExplicitResolution::Resend(plan))
+    }
+
+    /// バックグラウンド自動保存の競合を自動収束させる。リモートのレイアウトを
+    /// 採用し、自クライアントの共有文書状態だけを載せ直す（#418 の巻き戻し防止を維持）。
+    /// 再送が不要な場合は `None` の計画を返し、送信せず収束したことにする。
+    pub fn resolve_autosave_conflict(&mut self) -> Result<Option<WorkbenchWritePlan>, String> {
+        let remote = self.conflict.clone().ok_or("解決する競合がありません")?;
+        let pending = self
+            .pending
+            .clone()
+            .ok_or("未確定のWorkbench変更がありません")?;
+        let workspace = pending.workspace.clone();
+        let adopted = self.accept_remote()?;
+        let Some(remote_view) = adopted.view.as_ref() else {
+            return Ok(None);
+        };
+        let Some(workspace) = workspace else {
+            return Ok(None);
+        };
+        let _ = remote;
+        let recomposed = ConversationViewState {
+            layout: remote_view.layout.clone(),
+            show_panel_controls: remote_view.show_panel_controls,
+            workbench: remote_view.workbench.clone(),
+            workspace: Some(workspace),
+        };
+        // 載せ直しても確定値と同一なら revision を進めない。
+        if Some(&recomposed) == adopted.view.as_ref() {
+            return Ok(None);
+        }
+        let plan = self.stage(recomposed)?;
+        Ok(Some(plan))
     }
 }
 
@@ -310,5 +381,91 @@ mod tests {
         assert!(replica.pending().is_none());
         assert!(replica.conflict().is_none());
         assert_eq!(replica.confirmed(), Some(&remote));
+    }
+
+    #[test]
+    fn explicit_resolution_resends_until_the_limit_then_adopts_remote() {
+        let mut replica = WorkbenchReplica::default();
+        replica.open(VersionedViewState::default()).unwrap();
+        replica
+            .stage(ConversationViewState {
+                show_panel_controls: false,
+                ..Default::default()
+            })
+            .unwrap();
+        replica
+            .finish(WorkbenchUpdate::Conflict(VersionedViewState {
+                revision: 1,
+                view: Some(ConversationViewState::default()),
+            }))
+            .unwrap();
+        for _ in 0..MAX_EXPLICIT_RESENDS {
+            match replica.resolve_explicit_conflict().unwrap() {
+                ExplicitResolution::Resend(WorkbenchWritePlan::Update { .. }) => {}
+                _ => panic!("上限前は再送計画を返す"),
+            }
+            let revision = replica.confirmed().unwrap().revision + 1;
+            replica
+                .finish(WorkbenchUpdate::Conflict(VersionedViewState {
+                    revision,
+                    view: Some(ConversationViewState::default()),
+                }))
+                .unwrap();
+        }
+        match replica.resolve_explicit_conflict().unwrap() {
+            ExplicitResolution::Adopted(_) => {}
+            ExplicitResolution::Resend(_) => panic!("上限超過時は再送しない"),
+        }
+        assert!(replica.pending().is_none());
+        assert!(replica.conflict().is_none());
+    }
+
+    #[test]
+    fn autosave_resolution_adopts_remote_layout_and_reattaches_documents() {
+        use crate::editor_core::WorkspaceId;
+        use crate::workbench::workspace_view::SharedWorkspaceView;
+        let workspace = WorkspaceId::new("workspace");
+        let mut replica = WorkbenchReplica::default();
+        replica.open(VersionedViewState::default()).unwrap();
+        let local_documents = SharedWorkspaceView {
+            workspace_id: workspace.clone(),
+            open_documents: vec![],
+            active_path: None,
+            active_document_id: None,
+        };
+        let stale = ConversationViewState {
+            layout: None,
+            show_panel_controls: true,
+            workbench: Default::default(),
+            workspace: Some(local_documents.clone()),
+        };
+        replica.stage(stale).unwrap();
+        let remote_layout = ConversationViewState {
+            layout: None,
+            show_panel_controls: false,
+            workbench: Default::default(),
+            workspace: Some(SharedWorkspaceView {
+                workspace_id: workspace.clone(),
+                open_documents: vec![],
+                active_path: None,
+                active_document_id: Some(crate::editor_core::DocumentId::new("remote")),
+            }),
+        };
+        replica
+            .finish(WorkbenchUpdate::Conflict(VersionedViewState {
+                revision: 1,
+                view: Some(remote_layout.clone()),
+            }))
+            .unwrap();
+        let plan = replica
+            .resolve_autosave_conflict()
+            .unwrap()
+            .expect("載せ直し計画を返す");
+        let WorkbenchWritePlan::Update { revision, view } = plan else {
+            panic!("更新計画を返す");
+        };
+        assert_eq!(revision, 1);
+        assert!(!view.show_panel_controls);
+        assert_eq!(view.workspace, Some(local_documents));
     }
 }

@@ -6,6 +6,8 @@ use protocol_types::workbench::{
 use std::sync::Mutex;
 use std::time::Duration;
 
+mod auto_convergence;
+
 fn tabs_view(tabs: &[&str]) -> ConversationViewState {
     let tabs = tabs
         .iter()
@@ -146,56 +148,6 @@ fn watchers_are_notified_of_new_revisions_without_polling() {
         second.recv_timeout(Duration::from_secs(1)).unwrap(),
         5,
         "切断した購読者が残りの通知を妨げています"
-    );
-}
-
-/// `workbench.changed` の正本取得後に、適用できた値だけが watch へ届く。
-#[test]
-fn applied_remote_snapshot_notifies_the_watch_but_a_conflict_does_not() {
-    let snapshot = VersionedViewState {
-        revision: 2,
-        view: Some(tabs_view(&["doc-remote"])),
-    };
-    let watch = WorkbenchWatch::new();
-    let notified = watch.subscribe();
-    let mut replica = WorkbenchReplica::default();
-    replica
-        .open(VersionedViewState {
-            revision: 0,
-            view: None,
-        })
-        .unwrap();
-
-    let applied = apply_remote_snapshot(&mut replica, &watch, snapshot.clone())
-        .unwrap()
-        .expect("revision が進んだ値が適用されません");
-    assert_eq!(applied.revision, 2);
-    assert_eq!(
-        notified.recv_timeout(Duration::from_secs(1)).unwrap(),
-        2,
-        "適用した値が watch の購読者へ通知されません"
-    );
-    let (revision, view) = watch.take_if_changed(0).unwrap();
-    assert_eq!(revision, 2);
-    assert_eq!(tab_ids(&view), ["doc-remote"]);
-
-    // 未確定のローカル変更がある間は競合として保持し、watch へは公開しない。
-    replica
-        .stage(tabs_view(&["doc-local"]))
-        .expect("未確定値を保持できません");
-    let newer = VersionedViewState {
-        revision: 3,
-        view: Some(tabs_view(&["doc-other"])),
-    };
-    assert!(
-        apply_remote_snapshot(&mut replica, &watch, newer)
-            .unwrap()
-            .is_none(),
-        "競合中の値を適用してしまいました"
-    );
-    assert!(
-        watch.take_if_changed(2).is_none(),
-        "競合した値を watch へ公開しました"
     );
 }
 
@@ -374,38 +326,6 @@ impl WorkbenchConnection for Store {
 }
 
 #[test]
-fn conflict_preserves_local_view_until_explicit_resolution() {
-    let store = Arc::new(Store::default());
-    let workspace = WorkspaceId::new("workspace");
-    let mut first = WorkbenchSync::new(store.clone());
-    let mut second = WorkbenchSync::new(store);
-    first.open(workspace.clone()).unwrap();
-    second.open(workspace).unwrap();
-    let view = ConversationViewState {
-        show_panel_controls: false,
-        ..Default::default()
-    };
-    assert!(matches!(
-        first.save(view.clone()).unwrap(),
-        WorkbenchSyncResult::Updated(_)
-    ));
-    let pending = ConversationViewState::default();
-    assert!(matches!(
-        second.save(pending.clone()).unwrap(),
-        WorkbenchSyncResult::Conflict(_)
-    ));
-    assert_eq!(second.pending(), Some(&pending));
-    assert_eq!(second.confirmed().unwrap().revision, 0);
-    assert_eq!(second.conflict().unwrap().view, Some(view));
-    assert!(second.open(WorkspaceId::new("other")).is_err());
-    assert!(matches!(
-        second.retry_local().unwrap(),
-        WorkbenchSyncResult::Updated(_)
-    ));
-    assert!(second.pending().is_none());
-}
-
-#[test]
 fn failed_send_preserves_pending_changes_and_detects_new_remote_state() {
     let store = Arc::new(Store::default());
     let workspace = WorkspaceId::new("workspace");
@@ -450,33 +370,4 @@ fn reconnect_retains_pending_and_retries_with_the_new_connection() {
     ));
     assert_eq!(replacement.state.lock().unwrap().view, Some(pending));
     assert!(sync.pending().is_none());
-}
-
-#[test]
-fn conflict_refresh_does_not_replace_a_newer_observed_state() {
-    let store = Arc::new(Store::default());
-    let workspace = WorkspaceId::new("workspace");
-    let mut sync = WorkbenchSync::new(store.clone());
-    sync.open(workspace.clone()).unwrap();
-    store
-        .update(&workspace, 0, ConversationViewState::default())
-        .unwrap();
-    store
-        .update(&workspace, 1, ConversationViewState::default())
-        .unwrap();
-    let pending = ConversationViewState {
-        show_panel_controls: false,
-        ..Default::default()
-    };
-    assert!(matches!(
-        sync.save(pending.clone()).unwrap(),
-        WorkbenchSyncResult::Conflict(_)
-    ));
-    *store.state.lock().unwrap() = VersionedViewState {
-        revision: 1,
-        view: Some(ConversationViewState::default()),
-    };
-    assert!(sync.refresh().is_err());
-    assert_eq!(sync.conflict().unwrap().revision, 2);
-    assert_eq!(sync.pending(), Some(&pending));
 }

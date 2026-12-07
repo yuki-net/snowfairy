@@ -1,8 +1,8 @@
 //! DesktopとWebで共有するWorkbenchの非同期操作。
 
 use protocol_types::workbench::{
-    ConversationViewState, VersionedViewState, WorkbenchReplica, WorkbenchUpdate,
-    WorkbenchWritePlan,
+    ConversationViewState, ExplicitResolution, VersionedViewState, WorkbenchReplica,
+    WorkbenchSaveIntent, WorkbenchUpdate, WorkbenchWritePlan,
 };
 use protocol_wire::{
     RequestBody, ResponseBody, WorkbenchGetRequest, WorkbenchPutRequest, WorkbenchPutResponse,
@@ -70,20 +70,100 @@ impl<'a, C: AsyncHostConnection> AsyncWorkbenchSync<'a, C> {
     }
 
     pub async fn save(&mut self, view: ConversationViewState) -> Result<WorkbenchUpdate, String> {
-        let plan = self.replica.stage(view)?;
+        self.save_with_intent(view, WorkbenchSaveIntent::Explicit)
+            .await
+    }
+
+    /// 送信意図に応じて競合を自動収束させる保存。`Conflict` を返さず、
+    /// 再送またはリモート採用で収束させる。実エラーだけを `Err` で返す。
+    pub async fn save_with_intent(
+        &mut self,
+        view: ConversationViewState,
+        intent: WorkbenchSaveIntent,
+    ) -> Result<WorkbenchUpdate, String> {
         let workspace = self
             .workspace
             .as_ref()
-            .ok_or("Workspaceが接続されていません")?;
-        let result = match plan {
-            WorkbenchWritePlan::Conflict(snapshot) => {
-                return Ok(WorkbenchUpdate::Conflict(snapshot));
+            .ok_or("Workspaceが接続されていません")?
+            .clone();
+        let mut plan = self.replica.stage(view)?;
+        if let WorkbenchWritePlan::Conflict(_) = plan {
+            match intent {
+                WorkbenchSaveIntent::Explicit => match self.replica.resolve_explicit_conflict()? {
+                    ExplicitResolution::Resend(next) => plan = next,
+                    ExplicitResolution::Adopted(remote) => {
+                        return Ok(WorkbenchUpdate::Updated(remote));
+                    }
+                },
+                WorkbenchSaveIntent::Autosave => match self.replica.resolve_autosave_conflict()? {
+                    Some(next) => plan = next,
+                    None => {
+                        let remote = self
+                            .replica
+                            .confirmed()
+                            .cloned()
+                            .ok_or("Workbenchが初期化されていません")?;
+                        return Ok(WorkbenchUpdate::Updated(remote));
+                    }
+                },
             }
-            WorkbenchWritePlan::Update { revision, view } => {
-                update(self.connection, workspace, revision, &view).await?
-            }
+        }
+        let WorkbenchWritePlan::Update { revision, view } = plan else {
+            return Err("Workbenchの書き込み計画が不正です".into());
         };
-        self.replica.finish(result)
+        let mut result = update(self.connection, &workspace, revision, &view).await?;
+        loop {
+            match self.replica.finish(result)? {
+                WorkbenchUpdate::Updated(snapshot) => {
+                    return Ok(WorkbenchUpdate::Updated(snapshot));
+                }
+                WorkbenchUpdate::Conflict(_) => match intent {
+                    WorkbenchSaveIntent::Explicit => {
+                        match self.replica.resolve_explicit_conflict()? {
+                            ExplicitResolution::Resend(next) => {
+                                let WorkbenchWritePlan::Update { revision, view } = next else {
+                                    return Err("Workbenchの書き込み計画が不正です".into());
+                                };
+                                result =
+                                    update(self.connection, &workspace, revision, &view).await?;
+                            }
+                            ExplicitResolution::Adopted(remote) => {
+                                return Ok(WorkbenchUpdate::Updated(remote));
+                            }
+                        }
+                    }
+                    WorkbenchSaveIntent::Autosave => {
+                        let next = self.replica.resolve_autosave_conflict()?;
+                        match next {
+                            Some(next) => {
+                                let WorkbenchWritePlan::Update { revision, view } = next else {
+                                    return Err("Workbenchの書き込み計画が不正です".into());
+                                };
+                                let follow =
+                                    update(self.connection, &workspace, revision, &view).await?;
+                                match self.replica.finish(follow)? {
+                                    WorkbenchUpdate::Updated(snapshot) => {
+                                        return Ok(WorkbenchUpdate::Updated(snapshot));
+                                    }
+                                    WorkbenchUpdate::Conflict(_) => {
+                                        let remote = self.replica.accept_remote()?;
+                                        return Ok(WorkbenchUpdate::Updated(remote));
+                                    }
+                                }
+                            }
+                            None => {
+                                let remote = self
+                                    .replica
+                                    .confirmed()
+                                    .cloned()
+                                    .ok_or("Workbenchが初期化されていません")?;
+                                return Ok(WorkbenchUpdate::Updated(remote));
+                            }
+                        }
+                    }
+                },
+            }
+        }
     }
 
     pub fn accept_remote(&mut self) -> Result<VersionedViewState, String> {
@@ -244,21 +324,15 @@ mod tests {
         assert_eq!(sync.pending(), Some(&local));
         assert_eq!(sync.conflict().unwrap().view, Some(remote));
         {
+            // 中断値の再送も自動収束し、最新revisionでローカル変更が残る。
             let mut retry = std::pin::pin!(sync.retry_pending());
-            assert!(matches!(
-                retry.as_mut().poll(&mut context),
-                Poll::Ready(Ok(WorkbenchUpdate::Conflict(_)))
-            ));
-        }
-        assert_eq!(sync.pending(), Some(&local));
-        {
-            let mut retry = std::pin::pin!(sync.retry_local());
             assert!(matches!(
                 retry.as_mut().poll(&mut context),
                 Poll::Ready(Ok(WorkbenchUpdate::Updated(_)))
             ));
         }
         assert!(sync.pending().is_none());
+        assert!(sync.conflict().is_none());
         assert_eq!(sync.confirmed().unwrap().view, Some(local));
     }
 
