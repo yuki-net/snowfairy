@@ -45,6 +45,7 @@ pub(crate) enum Command {
     },
     SaveWorkbench {
         view: ConversationViewState,
+        intent: protocol_types::workbench::WorkbenchSaveIntent,
     },
     RetryWorkbenchLocal,
     /// 自分のタブ構成とアクティブ文書を Workspace の view state として共有する。

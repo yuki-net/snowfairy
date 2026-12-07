@@ -241,14 +241,26 @@ pub(super) async fn handle(
                 replica.by_path.remove(&path);
             }
         }
-        Command::SaveWorkbench { view } => {
+        Command::SaveWorkbench { view, intent } => {
             let plan = replica.borrow_mut().workbench.stage(view)?;
-            write_workbench(connection, replica, plan).await?;
+            write_workbench(connection, replica, plan, intent).await?;
         }
         Command::RetryWorkbenchLocal => {
+            // 自動収束後は競合が残らないため、手動再送は互換のための no-op とする。
+            // 競合が残っている場合だけ、明示的操作として再送する。
+            let has_conflict = replica.borrow().workbench.conflict().is_some();
+            if !has_conflict {
+                return Ok(());
+            }
             let pending = replica.borrow_mut().workbench.prepare_retry()?;
             let plan = replica.borrow_mut().workbench.stage(pending)?;
-            write_workbench(connection, replica, plan).await?;
+            write_workbench(
+                connection,
+                replica,
+                plan,
+                protocol_types::workbench::WorkbenchSaveIntent::Explicit,
+            )
+            .await?;
         }
         Command::PublishView { view } => {
             let workspace = replica.borrow().workspace.clone();

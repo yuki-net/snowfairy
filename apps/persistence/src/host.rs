@@ -120,7 +120,27 @@ impl HostConversationRepository {
     }
 
     /// 同じ内容の再送でrevisionを進めず、Hostの購読者を不要に起床させない。
+    /// 確定済みだけでなく送信待ちとも比較し、重複送信を抑止する。
     fn publish(&self, view: ConversationViewState) -> Result<(), WorkspaceError> {
+        self.publish_with_intent(
+            view,
+            protocol_types::workbench::WorkbenchSaveIntent::Autosave,
+        )
+    }
+
+    /// 明示的な表示変更の共有。競合時はローカルの最新変更を自動再送する。
+    fn publish_explicit(&self, view: ConversationViewState) -> Result<(), WorkspaceError> {
+        self.publish_with_intent(
+            view,
+            protocol_types::workbench::WorkbenchSaveIntent::Explicit,
+        )
+    }
+
+    fn publish_with_intent(
+        &self,
+        view: ConversationViewState,
+        intent: protocol_types::workbench::WorkbenchSaveIntent,
+    ) -> Result<(), WorkspaceError> {
         let Some(sync) = self.current_sync() else {
             // 共有中の Workspace が無い間はローカル保存だけ行う。
             return Ok(());
@@ -128,10 +148,12 @@ impl HostConversationRepository {
         let mut sync = sync
             .lock()
             .map_err(|_| WorkspaceError::new("Workbench同期のlockに失敗しました"))?;
-        if sync.confirmed().and_then(|state| state.view.as_ref()) == Some(&view) {
+        if sync.is_confirmed(&view) || sync.is_pending(&view) {
             return Ok(());
         }
-        match sync.save(view) {
+        // 共通状態機械の自動収束に従い、競合は `Conflict` として握りつぶさず
+        // そのまま再送・採用の結果（Updated）にする。実エラーだけを返す。
+        match sync.save_with_intent(view, intent) {
             Ok(WorkbenchSyncResult::Updated(_)) | Ok(WorkbenchSyncResult::Conflict(_)) => Ok(()),
             Err(error) => Err(WorkspaceError::new(error)),
         }
@@ -139,6 +161,7 @@ impl HostConversationRepository {
 }
 
 /// Hostの正本を取り直し、変化があればUIへ公開する。lock異常だけを中断条件にする。
+/// 競合後もリモートの最新値は公開し、ライブ同期を止めない。
 fn refresh_and_publish(sync: &Mutex<WorkbenchSync>, watch: &WorkbenchWatch) -> bool {
     let Ok(mut sync) = sync.lock() else {
         eprintln!("Workbench同期のlockに失敗しました");
@@ -150,7 +173,13 @@ fn refresh_and_publish(sync: &Mutex<WorkbenchSync>, watch: &WorkbenchWatch) -> b
                 watch.publish(state.revision, view);
             }
         }
-        Ok(None) => {}
+        Ok(None) => {
+            if let Some(conflict) = sync.conflict().cloned()
+                && let Some(view) = conflict.view.clone()
+            {
+                watch.publish(conflict.revision, view);
+            }
+        }
         Err(error) => eprintln!("Workbenchを再取得できません: {error}"),
     }
     true
@@ -190,7 +219,7 @@ impl ConversationRepository for HostConversationRepository {
         workspace: &WorkspaceViewState,
     ) -> Result<(), WorkspaceError> {
         match self.shared_view(view, workspace) {
-            Some(view) => self.publish(view),
+            Some(view) => self.publish_explicit(view),
             None => Ok(()),
         }
     }

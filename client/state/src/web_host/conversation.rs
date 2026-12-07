@@ -185,24 +185,22 @@ impl crate::ConversationRepository for WebBackend {
             let Some(confirmed) = replica.workbench.confirmed() else {
                 return Ok(());
             };
-            if replica.workbench.conflict().is_some() {
-                return Err(WorkspaceError::new(
-                    "Workbenchが競合しています。Hostの状態を採用するか、ローカルの変更を再送してください",
-                ));
-            }
             // 文書保存は Host の構造を保ち、共有する文書状態だけを現在値にする（#418）。
             let workspace = shared_workspace(&record.workspace, replica.workspace.clone())?;
-            let Some(view) =
-                crate::workbench_sync::document_save_view(Some(confirmed), workspace)
+            let Some(view) = crate::workbench_sync::document_save_view(Some(confirmed), workspace)
             else {
                 return Ok(());
             };
-            if crate::workbench_sync::is_confirmed(Some(confirmed), &view) {
+            // 確定済み・送信待ちのどちらとも同一なら、非同期キューの重複送信を抑止する。
+            if crate::workbench_sync::is_confirmed(Some(confirmed), &view)
+                || crate::workbench_sync::is_pending(replica.workbench.pending(), &view)
+            {
                 return Ok(());
             }
-            let _ = state
-                .commands
-                .unbounded_send(Command::SaveWorkbench { view });
+            let _ = state.commands.unbounded_send(Command::SaveWorkbench {
+                view,
+                intent: protocol_types::workbench::WorkbenchSaveIntent::Autosave,
+            });
             Ok(())
         })
         .map_err(WorkspaceError::new)?
@@ -219,20 +217,19 @@ impl crate::ConversationRepository for WebBackend {
             let Some(confirmed) = replica.workbench.confirmed() else {
                 return Err(WorkspaceError::new("Workbenchが初期化されていません"));
             };
-            if replica.workbench.conflict().is_some() {
-                return Err(WorkspaceError::new(
-                    "Workbenchが競合しています。Hostの状態を採用するか、ローカルの変更を再送してください",
-                ));
-            }
             // 明示的な表示変更だけが新しい構造を送る。
             let workspace = shared_workspace(workspace, replica.workspace.clone())?;
             let shared = crate::workbench_sync::explicit_view(view, workspace);
-            if crate::workbench_sync::is_confirmed(Some(confirmed), &shared) {
+            // 確定済み・送信待ちのどちらとも同一なら、非同期キューの重複送信を抑止する。
+            if crate::workbench_sync::is_confirmed(Some(confirmed), &shared)
+                || crate::workbench_sync::is_pending(replica.workbench.pending(), &shared)
+            {
                 return Ok(());
             }
-            let _ = state
-                .commands
-                .unbounded_send(Command::SaveWorkbench { view: shared });
+            let _ = state.commands.unbounded_send(Command::SaveWorkbench {
+                view: shared,
+                intent: protocol_types::workbench::WorkbenchSaveIntent::Explicit,
+            });
             Ok(())
         })
         .map_err(WorkspaceError::new)?
