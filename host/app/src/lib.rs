@@ -5,6 +5,7 @@ mod listening;
 mod local;
 mod profile;
 mod remote_handler;
+mod remote_targets;
 pub use host_platform::HostIdentity;
 pub use invitation::{InvitationMaterial, InviteUrlError, write_invite_url_replacing};
 pub use listening::{InviteListener, local_interfaces};
@@ -13,12 +14,20 @@ pub use profile::{HostProfileInfo, host_profile_info, open_host_file, open_invit
 pub use remote_handler::HostRemoteHandler;
 mod document;
 pub use client::{BackendClient, ExtensionConnection};
+pub use extension_targets::{
+    JsonRpcTargetTransport, TargetEntry, TargetHostRoutes, TargetRoute, TargetRouter,
+    TargetTerminalHost, TargetTransport,
+};
+pub use extension_v2::{V2Launch, V2Methods};
+mod dispatch_error;
 mod dispatch_policy;
 mod extension_events;
 mod extension_paths;
 #[cfg(windows)]
 mod extension_pty;
 mod extension_routes;
+mod extension_targets;
+mod extension_v2;
 mod extensions;
 mod features;
 mod host_terminals;
@@ -99,6 +108,13 @@ pub(crate) struct HostInner {
     /// Host が直接所有する Terminal。拡張 PTY とは別のレジストリで、Host の
     /// `TerminalService` だけが保持する。session の終了と Workspace の破棄で回収する。
     terminals: Arc<host_local_terminal::TerminalService>,
+    /// 実行ターゲットの台帳と Workspace ごとの選択。ローカル実行と v2 拡張の
+    /// ターゲットを同じ操作で扱うための唯一の入口。
+    targets: Arc<Mutex<crate::extension_targets::TargetRouter>>,
+    /// コマンド実行の対応表。`workspace.targets.exec.*` の読み取り位置を保持する。
+    exec_sessions: Arc<Mutex<crate::extension_targets::ExecSessions>>,
+    /// 接続済み v2 拡張の独自メソッド宣言。`sf.ui` のアクション実行時に効果を参照する。
+    v2_methods: crate::extension_v2::V2Methods,
 }
 
 impl HostInner {
@@ -383,6 +399,22 @@ impl BackendHost {
             .map(|item| item.payload.clone())
             .collect();
         Ok(response)
+    }
+
+    /// 実行ターゲットの台帳と Workspace ごとの選択。ローカル実行と v2 拡張が提供する
+    /// ターゲットを同じ操作で扱うための Host の入口。
+    pub fn targets(&self) -> Arc<Mutex<TargetRouter>> {
+        Arc::clone(&self.inner.targets)
+    }
+
+    /// 接続済み v2 拡張の独自メソッド宣言。`sf.ui` のアクション実行時に効果を参照する。
+    pub fn v2_methods(&self) -> V2Methods {
+        self.inner.v2_methods.clone()
+    }
+
+    /// コマンド実行の対応表。`workspace.targets.exec.*` の読み取り位置を保持する。
+    pub(crate) fn exec_sessions(&self) -> Arc<Mutex<crate::extension_targets::ExecSessions>> {
+        Arc::clone(&self.inner.exec_sessions)
     }
 
     /// `.snowfairy` package を読み込み、目録へ宣言を登録する。

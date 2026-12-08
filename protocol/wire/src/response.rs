@@ -91,6 +91,26 @@ pub enum ResponseBody {
     DocumentClaim(crate::DocumentCommandResponse),
     #[serde(rename = "document.release")]
     DocumentRelease(crate::DocumentCommandResponse),
+    #[serde(rename = "workspace.targets.list")]
+    WorkspaceTargets(crate::WorkspaceTargetsResponse),
+    #[serde(rename = "workspace.targets.select")]
+    WorkspaceTargetsSelect(crate::WorkspaceTargetsResponse),
+    #[serde(rename = "workspace.targets.create")]
+    WorkspaceTargetsCreate(crate::WorkspaceTargetsCreateResponse),
+    #[serde(rename = "workspace.targets.destroy")]
+    WorkspaceTargetsDestroy(crate::WorkspaceTargetsDestroyResponse),
+    #[serde(rename = "workspace.targets.fs.read")]
+    WorkspaceTargetsFsRead(crate::WorkspaceTargetsFsReadResponse),
+    #[serde(rename = "workspace.targets.fs.write")]
+    WorkspaceTargetsFsWrite(crate::WorkspaceTargetsFsWriteResponse),
+    #[serde(rename = "workspace.targets.ports")]
+    WorkspaceTargetsPorts(crate::WorkspaceTargetsPortsResponse),
+    #[serde(rename = "workspace.targets.exec.start")]
+    WorkspaceTargetsExecStart(crate::WorkspaceTargetsExecStartResponse),
+    #[serde(rename = "workspace.targets.exec.poll")]
+    WorkspaceTargetsExecPoll(crate::WorkspaceTargetsExecPollResponse),
+    #[serde(rename = "workspace.targets.exec.cancel")]
+    WorkspaceTargetsExecCancel(crate::WorkspaceTargetsExecCancelResponse),
     #[serde(rename = "snapshot.resync")]
     SnapshotResync(SnapshotResponse),
     #[serde(rename = "error")]
@@ -140,6 +160,16 @@ impl ResponseBody {
             Self::DocumentClose(_) => Some("document.close"),
             Self::DocumentClaim(_) => Some("document.claim"),
             Self::DocumentRelease(_) => Some("document.release"),
+            Self::WorkspaceTargets(_) => Some("workspace.targets.list"),
+            Self::WorkspaceTargetsSelect(_) => Some("workspace.targets.select"),
+            Self::WorkspaceTargetsCreate(_) => Some("workspace.targets.create"),
+            Self::WorkspaceTargetsDestroy(_) => Some("workspace.targets.destroy"),
+            Self::WorkspaceTargetsFsRead(_) => Some("workspace.targets.fs.read"),
+            Self::WorkspaceTargetsFsWrite(_) => Some("workspace.targets.fs.write"),
+            Self::WorkspaceTargetsPorts(_) => Some("workspace.targets.ports"),
+            Self::WorkspaceTargetsExecStart(_) => Some("workspace.targets.exec.start"),
+            Self::WorkspaceTargetsExecPoll(_) => Some("workspace.targets.exec.poll"),
+            Self::WorkspaceTargetsExecCancel(_) => Some("workspace.targets.exec.cancel"),
             Self::SnapshotResync(_) => Some("snapshot.resync"),
             Self::Error(_) => None,
         }

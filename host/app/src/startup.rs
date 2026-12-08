@@ -106,15 +106,33 @@ impl BackendHost {
         // Terminal の出力は、要求への応答ではなく Workspace の event として
         // 接続中の全 Client へ配る。Runtime がこの受信口を毎ループで汲み出す。
         let (terminal_outputs, terminal_events) = std::sync::mpsc::channel();
+        // 実行ターゲットの台帳は Terminal の振り分けにも使うため、TerminalService より先に作る。
+        let targets = Arc::new(Mutex::new(crate::extension_targets::TargetRouter::new()));
+        let exec_sessions = Arc::new(Mutex::new(crate::extension_targets::ExecSessions::new()));
         let terminals = Arc::new(host_local_terminal::TerminalService::new(
-            host_local_terminal::LocalTerminalHost::new(Arc::new(
-                host_local_process::pty::LocalPtyService::default(),
-            )),
+            crate::extension_targets::TargetTerminalHost::new(
+                host_local_terminal::LocalTerminalHost::new(Arc::new(
+                    host_local_process::pty::LocalPtyService::default(),
+                )),
+                Arc::clone(&targets),
+            ),
             Arc::new(move |output| {
                 let _ = terminal_outputs.send(output);
             }),
         ));
         state.set_terminal_outputs(terminal_events);
+        // v2 拡張は package 内の v2.json を起動指定として直接 spawn する。
+        // 1 件の失敗はその拡張の記録に残し、Host の起動も他の拡張も止めない。
+        let v2_methods = crate::extension_v2::V2Methods::new();
+        {
+            let (launches, mut failures) = extensions.v2_launches();
+            failures.extend(crate::extension_v2::connect_all(
+                &targets,
+                &v2_methods,
+                launches,
+            ));
+            extension_startup_errors.extend(failures);
+        }
         {
             // Terminal は ResourceGuard の対象外なので、破棄予約時に稼働中 PTY を見る。
             let terminals = Arc::downgrade(&terminals);
@@ -204,6 +222,9 @@ impl BackendHost {
                 extension_startup_errors,
                 processes,
                 terminals,
+                targets,
+                exec_sessions,
+                v2_methods,
             }),
         };
         if let Some(store) = &host.inner.store {

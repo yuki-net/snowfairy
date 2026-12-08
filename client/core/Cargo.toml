@@ -10,6 +10,7 @@ license.workspace = true
 test-support = []
 
 [dependencies]
+base64 = "0.22"
 futures-channel = "0.3"
 protocol-wire = { path = "../../protocol/wire" }
 protocol-types = { path = "../../protocol/types" }

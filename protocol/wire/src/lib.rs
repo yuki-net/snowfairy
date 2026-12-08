@@ -31,6 +31,7 @@ mod response;
 mod revision;
 mod search;
 mod snapshot;
+mod targets;
 mod terminal_wire;
 mod transport;
 mod version;
@@ -101,6 +102,17 @@ pub use response::ResponseBody;
 pub use revision::{EventSequence, Revision};
 pub use search::{WorkspaceSearchHit, WorkspaceSearchRequest, WorkspaceSearchResponse};
 pub use snapshot::{SnapshotReason, SnapshotRequest, SnapshotResponse, WorkspaceSnapshot};
+pub use targets::{
+    WorkspaceTarget, WorkspaceTargetPort, WorkspaceTargetStatus, WorkspaceTargetsCreateRequest,
+    WorkspaceTargetsCreateResponse, WorkspaceTargetsDestroyRequest,
+    WorkspaceTargetsDestroyResponse, WorkspaceTargetsExecCancelRequest,
+    WorkspaceTargetsExecCancelResponse, WorkspaceTargetsExecPollRequest,
+    WorkspaceTargetsExecPollResponse, WorkspaceTargetsExecStartRequest,
+    WorkspaceTargetsExecStartResponse, WorkspaceTargetsFsReadRequest,
+    WorkspaceTargetsFsReadResponse, WorkspaceTargetsFsWriteRequest,
+    WorkspaceTargetsFsWriteResponse, WorkspaceTargetsListRequest, WorkspaceTargetsPortsRequest,
+    WorkspaceTargetsPortsResponse, WorkspaceTargetsResponse, WorkspaceTargetsSelectRequest,
+};
 pub use terminal_wire::{TerminalRequest, TerminalResponse};
 pub use version::{
     CURRENT_PROTOCOL, InvalidProtocolRange, ProtocolRange, ProtocolVersion, VersionMismatch,
