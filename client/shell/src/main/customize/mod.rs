@@ -8,9 +8,7 @@ use super::*;
 use crate::chrome::declaration;
 use crate::chrome::state::ChromeSlot;
 use client_ui_kit::components::{ButtonSize, button, icon_button};
-use protocol_types::extension_ui::{
-    ChromeRegion, ChromeSlotSource, ChromeSurface, ChromeWidget, SidebarColumns, TabDisplay,
-};
+use protocol_types::extension_ui::{ChromeRegion, ChromeSlotSource, ChromeSurface, ChromeWidget};
 
 /// 編集中に運ぶバー項目。位置は ID だけで表し、ドロップ先で解決する。
 #[derive(Clone, Debug, PartialEq, Eq)]

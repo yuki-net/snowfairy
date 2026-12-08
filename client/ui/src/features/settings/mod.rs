@@ -9,6 +9,7 @@ mod content;
 mod coordinator_tests;
 mod extensions;
 mod fields;
+mod layout;
 mod navigation;
 mod search;
 #[cfg(test)]
@@ -83,6 +84,8 @@ pub(crate) struct SettingsFeature {
     web: Option<WebState>,
     /// 接続中の Workspace ID。Web の初回接続で入力する値として表示する。
     workspace_id: Option<String>,
+    /// バーとタブの表示切り替えを読み書きする Shell。組み立て後に束縛する。
+    shell: Option<gpui::WeakEntity<client_shell::main::Shell>>,
     extension: Option<client_state::ExtensionContributionSession>,
     extension_worker: Option<ClientWorker<client_state::ExtensionContributionSession>>,
     extension_generation: u64,
@@ -212,6 +215,7 @@ impl SettingsFeature {
             editing: None,
             web,
             workspace_id: None,
+            shell: None,
             extension: None,
             extension_worker: None,
             extension_generation: 0,
@@ -225,6 +229,11 @@ impl SettingsFeature {
             #[cfg(not(target_family = "wasm"))]
             capability_manager: None,
         }
+    }
+
+    /// バーとタブの表示を読み書きする Shell を束縛する。
+    pub(crate) fn bind_shell(&mut self, shell: gpui::WeakEntity<client_shell::main::Shell>) {
+        self.shell = Some(shell);
     }
 
     #[cfg(not(target_family = "wasm"))]

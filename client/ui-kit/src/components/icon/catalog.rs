@@ -109,6 +109,7 @@ impl IconName {
         match icon {
             "general" => Some(Self::Settings2),
             "appearance" => Some(Self::Palette),
+            "layout" => Some(Self::PanelLeft),
             "connection" => Some(Self::Plug),
             "extensions" => Some(Self::Puzzle),
             _ => None,

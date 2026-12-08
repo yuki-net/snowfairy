@@ -290,48 +290,6 @@ impl Shell {
             );
         }
 
-        let mut tab_display = div().flex().items_center().gap_1();
-        for display in TabDisplay::ALL {
-            let active = self.shell.chrome.tab_display() == display;
-            tab_display = tab_display.child(
-                button(
-                    ElementId::Name(format!("chrome-tab-display-{}", display.label_key()).into()),
-                    self.t(display.label_key()),
-                    ButtonSize::Xs,
-                    cx,
-                )
-                .px_2()
-                .when(active, |button| {
-                    button.bg(theme::colors(cx).button_background_selected)
-                })
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    this.shell.chrome.set_tab_display(display);
-                    cx.notify();
-                })),
-            );
-        }
-
-        let mut columns = div().flex().items_center().gap_1();
-        for sidebar in SidebarColumns::ALL {
-            let active = self.shell.chrome.sidebar_columns() == sidebar;
-            columns = columns.child(
-                button(
-                    ElementId::Name(format!("chrome-sidebar-{}", sidebar.label_key()).into()),
-                    self.t(sidebar.label_key()),
-                    ButtonSize::Xs,
-                    cx,
-                )
-                .px_2()
-                .when(active, |button| {
-                    button.bg(theme::colors(cx).button_background_selected)
-                })
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    this.shell.chrome.set_sidebar_columns(sidebar);
-                    cx.notify();
-                })),
-            );
-        }
-
         let surface = selected;
         // 設定ページと同じく、面のタブはページ全体を縦にスクロールさせる。
         let body = div()
@@ -377,20 +335,6 @@ impl Shell {
                     )
                     .max_h(px(140.0)),
                 ),
-            )
-            .child(customize_heading(self.t("chrome.customize.appearance"), cx))
-            .child(
-                customize_card(cx)
-                    .child(customize_row(
-                        self.t("chrome.customize.tab-display"),
-                        tab_display,
-                        cx,
-                    ))
-                    .child(customize_row(
-                        self.t("chrome.customize.sidebar-columns"),
-                        columns,
-                        cx,
-                    )),
             )
             .child(
                 div()

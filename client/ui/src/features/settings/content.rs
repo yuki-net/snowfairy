@@ -222,6 +222,9 @@ impl SettingsFeature {
         if let Some(page) = declared {
             match page.content {
                 protocol_types::settings::SettingPageContent::Feature(
+                    protocol_types::settings::FeaturePage::LayoutBars,
+                ) => return self.render_layout_bars_page(cx),
+                protocol_types::settings::SettingPageContent::Feature(
                     protocol_types::settings::FeaturePage::WebDevices,
                 ) => return self.render_web_page(cx),
                 protocol_types::settings::SettingPageContent::Feature(

@@ -313,3 +313,65 @@ fn dropping_an_item_onto_itself_keeps_the_layout(cx: &mut gpui::TestAppContext) 
         });
     });
 }
+
+/// 面の操作メニューはカスタマイズの入口だけを持つ。表示のオンオフは設定の
+/// 「レイアウト」ページへ置くため、切り替え項目は出さない。
+#[gpui::test]
+fn bar_context_menu_holds_only_the_customizer_entry(cx: &mut gpui::TestAppContext) {
+    let (shell, visual) = fixture(cx);
+    visual.simulate_resize(gpui::size(px(900.0), px(600.0)));
+    draw(visual);
+    let header = visual
+        .debug_bounds("app-header")
+        .expect("header is rendered");
+    visual.simulate_mouse_down(header.center(), MouseButton::Right, gpui::Modifiers::none());
+    visual.simulate_mouse_up(header.center(), MouseButton::Right, gpui::Modifiers::none());
+    draw(visual);
+    assert!(shell.read_with(visual, |shell, _| shell.chrome_menu.is_some()));
+    assert!(visual.debug_bounds("chrome-menu-customize").is_some());
+    assert!(visual.debug_bounds("chrome-menu-tab-display").is_none());
+    assert!(visual.debug_bounds("chrome-menu-sidebar-columns").is_none());
+    assert!(
+        !shell.read_with(visual, |shell, _| shell.editing_chrome()),
+        "メニューを出すだけでカスタマイズは開かない"
+    );
+}
+
+/// 設定の「レイアウト」ページが読み書きする表示状態。適用は chrome へ即時反映する。
+#[gpui::test]
+fn chrome_settings_view_and_apply_change_chrome(cx: &mut gpui::TestAppContext) {
+    use crate::main::chrome_settings::{ChromeSettingChange, ChromeSettingsView};
+    use protocol_types::extension_ui::{SidebarColumns, TabDisplay};
+
+    let (shell, visual) = fixture(cx);
+    visual.simulate_resize(gpui::size(px(900.0), px(600.0)));
+    draw(visual);
+    let before: ChromeSettingsView =
+        shell.read_with(visual, |shell, _| shell.chrome_settings_view());
+    assert!(before.top_bar);
+    assert_eq!(before.sidebar_columns, SidebarColumns::None);
+
+    visual.update(|_, cx| {
+        shell.update(cx, |shell, cx| {
+            shell.apply_chrome_setting(ChromeSettingChange::TopBar(false), cx);
+            shell
+                .apply_chrome_setting(ChromeSettingChange::SidebarColumns(SidebarColumns::Two), cx);
+            shell.apply_chrome_setting(ChromeSettingChange::TabDisplay(TabDisplay::Both), cx);
+        });
+    });
+    let after: ChromeSettingsView =
+        shell.read_with(visual, |shell, _| shell.chrome_settings_view());
+    assert!(!after.top_bar);
+    assert_eq!(after.sidebar_columns, SidebarColumns::Two);
+    assert_eq!(after.tab_display, TabDisplay::Both);
+
+    // 変わらない値の適用は何もしない。
+    visual.update(|_, cx| {
+        shell.update(cx, |shell, cx| {
+            shell.apply_chrome_setting(ChromeSettingChange::TopBar(false), cx);
+        });
+    });
+    let unchanged: ChromeSettingsView =
+        shell.read_with(visual, |shell, _| shell.chrome_settings_view());
+    assert_eq!(unchanged, after);
+}

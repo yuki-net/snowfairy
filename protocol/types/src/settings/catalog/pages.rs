@@ -15,6 +15,8 @@ const EDITOR_PAGES: &[SettingNode] = &[
     SettingNode::leaf("terminal.startup"),
 ];
 
+const LAYOUT_PAGES: &[SettingNode] = &[SettingNode::leaf("layout.bars")];
+
 const CONNECTION_PAGES: &[SettingNode] = &[SettingNode::leaf("host.web")];
 
 const EXTENSION_PAGES: &[SettingNode] = &[SettingNode::leaf("extensions.settings")];
@@ -43,7 +45,16 @@ pub(super) fn nav() -> Vec<SettingNode> {
             },
         },
         SettingNode {
-            separator_before: false,
+            separator_before: true,
+            kind: SettingNodeKind::Branch {
+                id: "layout",
+                label: "settings.category.layout",
+                icon: "layout",
+                children: LAYOUT_PAGES,
+            },
+        },
+        SettingNode {
+            separator_before: true,
             kind: SettingNodeKind::Branch {
                 id: "connection",
                 label: "settings.category.connection",
@@ -110,6 +121,13 @@ pub(super) fn pages() -> Vec<SettingPage> {
             id: "update.channel",
             label: "settings.page.update.channel",
             content: SettingPageContent::Settings,
+            availability: PageAvailability::Always,
+            on_open: None,
+        },
+        SettingPage {
+            id: "layout.bars",
+            label: "settings.page.layout.bars",
+            content: SettingPageContent::Feature(FeaturePage::LayoutBars),
             availability: PageAvailability::Always,
             on_open: None,
         },

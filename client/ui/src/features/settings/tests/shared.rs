@@ -170,3 +170,35 @@ fn default_terminal_profile_options_come_from_the_published_catalog(cx: &mut gpu
         );
     });
 }
+
+/// 「バーとタブ」ページはレイアウトの枝にあり、項目名の検索で絞り込める。
+///
+/// 表示のオンオフはこのページだけが持ち、カスタマイズ画面と右クリックメニューには
+/// 出さないため、検索の入口もここで留める。
+#[gpui::test]
+fn layout_bars_page_is_in_nav_and_searchable(cx: &mut gpui::TestAppContext) {
+    let feature = cx.update(|cx| {
+        theme::init(&ThemeId::new("snowfairy.dark"), None, cx);
+        let settings = client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
+        SettingsCoordinator::init(settings, cx);
+        cx.new(SettingsFeature::new)
+    });
+    cx.update(|cx| {
+        assert!(
+            feature.read(cx).visible_pages().contains(&"layout.bars"),
+            "レイアウトの枝にバーとタブのページがある"
+        );
+    });
+    cx.update(|cx| {
+        let search = feature.read(cx).search.clone();
+        search.update(cx, |search, cx| search.set_text("Tab display".into(), cx));
+    });
+    cx.run_until_parked();
+    cx.update(|cx| assert_eq!(feature.read(cx).visible_pages(), vec!["layout.bars"]));
+    cx.update(|cx| {
+        let search = feature.read(cx).search.clone();
+        search.update(cx, |search, cx| search.set_text(String::new(), cx));
+    });
+    cx.run_until_parked();
+    cx.update(|cx| assert!(feature.read(cx).visible_pages().contains(&"layout.bars")));
+}

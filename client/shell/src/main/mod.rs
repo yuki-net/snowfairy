@@ -31,6 +31,7 @@ use std::{cell::RefCell, collections::HashMap, time::Duration};
 
 mod actions;
 mod chrome_menu;
+pub mod chrome_settings;
 mod command_palette;
 mod content;
 mod customize;

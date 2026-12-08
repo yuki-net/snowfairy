@@ -22,6 +22,23 @@ impl SettingsFeature {
         if matches!(
             page.content,
             protocol_types::settings::SettingPageContent::Feature(
+                protocol_types::settings::FeaturePage::LayoutBars
+            )
+        ) {
+            return self.matches_search(&[
+                self.t("settings.category.layout"),
+                self.t("settings.page.layout.bars"),
+                self.t("settings.layout.bars.hint"),
+                self.t("settings.field.bar-header"),
+                self.t("settings.field.bar-footer"),
+                self.t("settings.field.panel-controls"),
+                self.t("settings.field.tab-display"),
+                self.t("settings.field.sidebar-columns"),
+            ]);
+        }
+        if matches!(
+            page.content,
+            protocol_types::settings::SettingPageContent::Feature(
                 protocol_types::settings::FeaturePage::WebDevices
             )
         ) {

@@ -185,6 +185,8 @@ pub enum PageAction {
 /// 機能が所有するページ本文の種類。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FeaturePage {
+    /// バーとタブの表示切り替え。値は chrome レイアウトが持ち、設定ファイルには置かない。
+    LayoutBars,
     /// Web の招待と端末管理。
     WebDevices,
     /// 拡張が提供する設定。

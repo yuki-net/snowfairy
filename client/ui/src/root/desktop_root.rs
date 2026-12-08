@@ -163,6 +163,8 @@ impl DesktopRoot {
                 cx,
             )
         });
+        // 設定の「レイアウト」ページは、バーとタブの表示を Shell から読み書きする。
+        settings.update(cx, |settings, _| settings.bind_shell(shell.downgrade()));
         let extension_terminal = services.extension_terminal;
         let terminal_backend = services.terminal.backend();
         // Terminal を設定の供給元として登録する。
