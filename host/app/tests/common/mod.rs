@@ -25,6 +25,13 @@ pub struct Env {
     pub workspace: WorkspaceId,
 }
 
+impl Env {
+    /// v2 モック拡張の接続など、Host 内部へ直接触るときに使う。
+    pub fn host(&self) -> &BackendHost {
+        &self._host
+    }
+}
+
 pub fn env() -> Env {
     let state = tempfile::tempdir().unwrap();
     let host = BackendHost::start_with_state_directory(state.path().to_owned()).unwrap();

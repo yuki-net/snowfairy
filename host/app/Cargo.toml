@@ -32,6 +32,7 @@ getrandom.workspace = true
 sha2.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+base64 = "0.22"
 tempfile.workspace = true
 sysinfo.workspace = true
 
@@ -43,7 +44,6 @@ libc = "0.2"
 
 [dev-dependencies]
 host-extension-runtime = { path = "../extension-runtime", features = ["worker"] }
-base64 = "0.22"
 ed25519-dalek = "3"
 futures-util.workspace = true
 tokio-tungstenite = { version = "0.29", features = ["rustls-tls-webpki-roots"] }

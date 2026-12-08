@@ -1,4 +1,5 @@
 use crate::dispatch_error::public_dispatch_error;
+use crate::remote_targets;
 use crate::{BackendHost, InvitationMaterial, InviteListener};
 use host_remote::{
     BackendRemoteHandler, RemoteRequestHandler, RemoteResponseFuture, RemoteSubscriptionFuture,
@@ -88,9 +89,8 @@ impl RemoteRequestHandler for HostRemoteHandler {
                 | RequestBody::HostExtensionDispatch(_)
                 | RequestBody::DocumentRelocate(_)
                 | RequestBody::Terminal(_)
-                | RequestBody::WorkspaceTargets(_)
-                | RequestBody::WorkspaceTargetsSelect(_)
-        ) {
+        ) && !remote_targets::is_host_handled(&request.body)
+        {
             return self.inner.handle(grant, request);
         }
         let host = self.host.clone();
@@ -121,18 +121,8 @@ impl RemoteRequestHandler for HostRemoteHandler {
                     .capabilities()
                     .iter()
                     .any(|capability| capability.as_str() == capability::WORKSPACE_TERMINAL)
-            } else if matches!(request.body, RequestBody::WorkspaceTargets(_)) {
-                // 一覧は Workspace の状態の読み取りとして扱う。
-                grant
-                    .capabilities()
-                    .iter()
-                    .any(|capability| capability.as_str() == capability::WORKSPACE_SYNC)
-            } else if matches!(request.body, RequestBody::WorkspaceTargetsSelect(_)) {
-                // 選択は Workspace ごとの状態を書き換える操作として扱う。
-                grant
-                    .capabilities()
-                    .iter()
-                    .any(|capability| capability.as_str() == capability::WORKBENCH_WRITE)
+            } else if let Some(ok) = remote_targets::allowed(&request.body, &grant) {
+                ok
             } else if matches!(
                 request.body,
                 RequestBody::HostExtensionSetEnabled(_)
@@ -308,17 +298,18 @@ impl RemoteRequestHandler for HostRemoteHandler {
                         grant.workspace_id(),
                         request,
                     ),
-                    RequestBody::WorkspaceTargets(request) => crate::extension_targets::wire::list(
-                        &host.targets(),
-                        grant.workspace_id(),
-                        request,
-                    ),
-                    RequestBody::WorkspaceTargetsSelect(request) => {
-                        crate::extension_targets::wire::select(
-                            &host.targets(),
-                            grant.workspace_id(),
-                            request,
-                        )
+                    body @ (RequestBody::WorkspaceTargets(_)
+                    | RequestBody::WorkspaceTargetsSelect(_)
+                    | RequestBody::WorkspaceTargetsCreate(_)
+                    | RequestBody::WorkspaceTargetsDestroy(_)
+                    | RequestBody::WorkspaceTargetsFsRead(_)
+                    | RequestBody::WorkspaceTargetsFsWrite(_)
+                    | RequestBody::WorkspaceTargetsPorts(_)
+                    | RequestBody::WorkspaceTargetsExecStart(_)
+                    | RequestBody::WorkspaceTargetsExecPoll(_)
+                    | RequestBody::WorkspaceTargetsExecCancel(_)) => {
+                        remote_targets::dispatch(&host, grant.workspace_id(), body)
+                            .unwrap_or_else(|| error(INTERNAL))
                     }
                     RequestBody::HostExtensionSetEnabled(request) => {
                         if host_extensions_entry::ExtensionPackageId::try_new(&request.id).is_err()

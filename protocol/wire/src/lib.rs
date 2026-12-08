@@ -103,8 +103,15 @@ pub use revision::{EventSequence, Revision};
 pub use search::{WorkspaceSearchHit, WorkspaceSearchRequest, WorkspaceSearchResponse};
 pub use snapshot::{SnapshotReason, SnapshotRequest, SnapshotResponse, WorkspaceSnapshot};
 pub use targets::{
-    WorkspaceTarget, WorkspaceTargetStatus, WorkspaceTargetsListRequest, WorkspaceTargetsResponse,
-    WorkspaceTargetsSelectRequest,
+    WorkspaceTarget, WorkspaceTargetPort, WorkspaceTargetStatus, WorkspaceTargetsCreateRequest,
+    WorkspaceTargetsCreateResponse, WorkspaceTargetsDestroyRequest,
+    WorkspaceTargetsDestroyResponse, WorkspaceTargetsExecCancelRequest,
+    WorkspaceTargetsExecCancelResponse, WorkspaceTargetsExecPollRequest,
+    WorkspaceTargetsExecPollResponse, WorkspaceTargetsExecStartRequest,
+    WorkspaceTargetsExecStartResponse, WorkspaceTargetsFsReadRequest,
+    WorkspaceTargetsFsReadResponse, WorkspaceTargetsFsWriteRequest,
+    WorkspaceTargetsFsWriteResponse, WorkspaceTargetsListRequest, WorkspaceTargetsPortsRequest,
+    WorkspaceTargetsPortsResponse, WorkspaceTargetsResponse, WorkspaceTargetsSelectRequest,
 };
 pub use terminal_wire::{TerminalRequest, TerminalResponse};
 pub use version::{

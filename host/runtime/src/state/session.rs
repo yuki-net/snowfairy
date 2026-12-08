@@ -388,12 +388,19 @@ impl BackendState {
                 self.require_connected(session)?;
                 self.snapshot(session)
             }
-            // Terminal は Host の専用 service が扱う。Runtime の状態には載せない。
             // Terminal と実行ターゲットは Host が port 越しに処理する。Runtime の
             // 正規状態には載らない。
             RequestBody::Terminal(_)
             | RequestBody::WorkspaceTargets(_)
-            | RequestBody::WorkspaceTargetsSelect(_) => {
+            | RequestBody::WorkspaceTargetsSelect(_)
+            | RequestBody::WorkspaceTargetsCreate(_)
+            | RequestBody::WorkspaceTargetsDestroy(_)
+            | RequestBody::WorkspaceTargetsFsRead(_)
+            | RequestBody::WorkspaceTargetsFsWrite(_)
+            | RequestBody::WorkspaceTargetsPorts(_)
+            | RequestBody::WorkspaceTargetsExecStart(_)
+            | RequestBody::WorkspaceTargetsExecPoll(_)
+            | RequestBody::WorkspaceTargetsExecCancel(_) => {
                 Err(BackendStateError::WorkspaceNotConnected)
             }
         }

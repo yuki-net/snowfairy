@@ -332,6 +332,16 @@ impl TargetRouter {
         parse(value, target::GIT_DIFF_METHOD)
     }
 
+    /// 拡張への直接呼び出し。`sf.ui.describe` など targetId を持たない操作用。
+    pub fn extension_call(
+        &mut self,
+        extension: &str,
+        method: &str,
+        params: Value,
+    ) -> Result<Value, String> {
+        self.request_via(extension, method, params)
+    }
+
     /// Host 内部からの生の呼び出し。`targetId` は params から読む。
     pub fn call_with_params(
         &mut self,

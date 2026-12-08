@@ -95,6 +95,22 @@ pub enum RequestBody {
     WorkspaceTargets(crate::WorkspaceTargetsListRequest),
     #[serde(rename = "workspace.targets.select")]
     WorkspaceTargetsSelect(crate::WorkspaceTargetsSelectRequest),
+    #[serde(rename = "workspace.targets.create")]
+    WorkspaceTargetsCreate(crate::WorkspaceTargetsCreateRequest),
+    #[serde(rename = "workspace.targets.destroy")]
+    WorkspaceTargetsDestroy(crate::WorkspaceTargetsDestroyRequest),
+    #[serde(rename = "workspace.targets.fs.read")]
+    WorkspaceTargetsFsRead(crate::WorkspaceTargetsFsReadRequest),
+    #[serde(rename = "workspace.targets.fs.write")]
+    WorkspaceTargetsFsWrite(crate::WorkspaceTargetsFsWriteRequest),
+    #[serde(rename = "workspace.targets.ports")]
+    WorkspaceTargetsPorts(crate::WorkspaceTargetsPortsRequest),
+    #[serde(rename = "workspace.targets.exec.start")]
+    WorkspaceTargetsExecStart(crate::WorkspaceTargetsExecStartRequest),
+    #[serde(rename = "workspace.targets.exec.poll")]
+    WorkspaceTargetsExecPoll(crate::WorkspaceTargetsExecPollRequest),
+    #[serde(rename = "workspace.targets.exec.cancel")]
+    WorkspaceTargetsExecCancel(crate::WorkspaceTargetsExecCancelRequest),
     #[serde(rename = "snapshot.resync")]
     SnapshotResync(SnapshotRequest),
 }
@@ -144,6 +160,14 @@ impl RequestBody {
             Self::DocumentRelease(_) => "document.release",
             Self::WorkspaceTargets(_) => "workspace.targets.list",
             Self::WorkspaceTargetsSelect(_) => "workspace.targets.select",
+            Self::WorkspaceTargetsCreate(_) => "workspace.targets.create",
+            Self::WorkspaceTargetsDestroy(_) => "workspace.targets.destroy",
+            Self::WorkspaceTargetsFsRead(_) => "workspace.targets.fs.read",
+            Self::WorkspaceTargetsFsWrite(_) => "workspace.targets.fs.write",
+            Self::WorkspaceTargetsPorts(_) => "workspace.targets.ports",
+            Self::WorkspaceTargetsExecStart(_) => "workspace.targets.exec.start",
+            Self::WorkspaceTargetsExecPoll(_) => "workspace.targets.exec.poll",
+            Self::WorkspaceTargetsExecCancel(_) => "workspace.targets.exec.cancel",
             Self::SnapshotResync(_) => "snapshot.resync",
         }
     }
@@ -196,9 +220,20 @@ impl RequestBody {
             | Self::DocumentClaim(_)
             | Self::DocumentRelease(_) => Some(capability::DOCUMENTS_WRITE),
             // 実行ターゲットの一覧は Workspace の状態の読み取りとして扱う。
-            Self::WorkspaceTargets(_) => Some(capability::WORKSPACE_SYNC),
+            Self::WorkspaceTargets(_) | Self::WorkspaceTargetsPorts(_) => {
+                Some(capability::WORKSPACE_SYNC)
+            }
             // 選択は Workspace ごとの状態を書き換える操作として扱う。
-            Self::WorkspaceTargetsSelect(_) => Some(capability::WORKBENCH_WRITE),
+            Self::WorkspaceTargetsSelect(_)
+            | Self::WorkspaceTargetsCreate(_)
+            | Self::WorkspaceTargetsDestroy(_) => Some(capability::WORKBENCH_WRITE),
+            // ファイル操作は既存の files 権限に従う。
+            Self::WorkspaceTargetsFsRead(_) => Some(capability::FILES_READ),
+            Self::WorkspaceTargetsFsWrite(_) => Some(capability::FILES_WRITE),
+            // コマンド実行は端末と同じ実行権限を要求する。
+            Self::WorkspaceTargetsExecStart(_)
+            | Self::WorkspaceTargetsExecPoll(_)
+            | Self::WorkspaceTargetsExecCancel(_) => Some(capability::WORKSPACE_TERMINAL),
             Self::SnapshotResync(_) => Some(capability::WORKSPACE_SYNC),
         }
     }
@@ -241,6 +276,14 @@ impl RequestBody {
             Self::DocumentCreate(request) => Some(&request.workspace_id),
             Self::WorkspaceTargets(request) => Some(&request.workspace_id),
             Self::WorkspaceTargetsSelect(request) => Some(&request.workspace_id),
+            Self::WorkspaceTargetsCreate(request) => Some(&request.workspace_id),
+            Self::WorkspaceTargetsDestroy(request) => Some(&request.workspace_id),
+            Self::WorkspaceTargetsFsRead(request) => Some(&request.workspace_id),
+            Self::WorkspaceTargetsFsWrite(request) => Some(&request.workspace_id),
+            Self::WorkspaceTargetsPorts(request) => Some(&request.workspace_id),
+            Self::WorkspaceTargetsExecStart(request) => Some(&request.workspace_id),
+            Self::WorkspaceTargetsExecPoll(request) => Some(&request.workspace_id),
+            Self::WorkspaceTargetsExecCancel(request) => Some(&request.workspace_id),
             Self::SnapshotResync(request) => Some(&request.workspace_id),
             Self::DocumentEdit(_)
             | Self::DocumentSave(_)

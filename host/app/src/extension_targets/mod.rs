@@ -12,6 +12,8 @@
 //! 既に存在しない環境が選択肢に残り、実行時にだけ失敗する。
 
 mod connection;
+pub(crate) mod exec;
+pub(crate) mod ops;
 mod registry;
 mod router;
 mod routes;
@@ -24,6 +26,7 @@ pub(crate) mod mock;
 mod tests;
 
 pub use connection::JsonRpcTargetTransport;
+pub use exec::ExecSessions;
 pub use registry::{TargetEntry, TargetRegistry, TargetSelection};
 pub use router::{TargetRoute, TargetRouter, TargetTransport};
 pub use routes::TargetHostRoutes;
