@@ -50,6 +50,9 @@ pub mod sessions {
         pub value: String,
     }
     pub struct SpawnRequest {
+        /// 要求元の Workspace。実行先（ローカル / v2 拡張のターゲット）を選ぶ材料で、
+        /// PTY の生成そのものには使わない。
+        pub workspace: String,
         pub program: String,
         pub arguments: Vec<String>,
         pub environment: Vec<EnvironmentEntry>,

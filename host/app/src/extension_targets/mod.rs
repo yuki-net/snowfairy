@@ -11,14 +11,20 @@
 //! [`TargetRouter::purge_closed`] がそのターゲットを台帳から落とす。落とし忘れると、
 //! 既に存在しない環境が選択肢に残り、実行時にだけ失敗する。
 
+mod connection;
 mod registry;
 mod router;
+mod routes;
+mod terminal;
 
 #[cfg(test)]
 mod tests;
 
+pub use connection::JsonRpcTargetTransport;
 pub use registry::{TargetEntry, TargetRegistry, TargetSelection};
-pub use router::{TargetHostRoutes, TargetRoute, TargetRouter, TargetTransport};
+pub use router::{TargetRoute, TargetRouter, TargetTransport};
+pub use routes::TargetHostRoutes;
+pub use terminal::TargetTerminalHost;
 
 /// Host 自身が実行するターゲットの ID。ローカル実行の既定値。
 pub const LOCAL_TARGET_ID: &str = "local";

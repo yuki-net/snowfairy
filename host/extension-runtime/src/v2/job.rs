@@ -26,6 +26,10 @@ use windows_sys::Win32::{
 /// 1 つの job にまとめた子プロセス群。Drop で handle を閉じ、所属する全プロセスを終了する。
 pub struct ProcessJob(HANDLE);
 
+// handle はカーネルオブジェクトへの参照で、どのスレッドから閉じても同じ意味を持つ。
+// `HANDLE` の型自体が Send でないため明示する（`host/local-process` の同じ扱いに合わせる）。
+unsafe impl Send for ProcessJob {}
+
 impl ProcessJob {
     /// 空の job を作り、閉じたときに配下を終了するよう設定する。
     pub fn new() -> io::Result<Self> {

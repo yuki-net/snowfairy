@@ -9,6 +9,8 @@ mod session;
 
 pub use host::LocalTerminalHost;
 pub use service::TerminalService;
+// 実行先を差し替える側（v2 拡張のターゲットなど）が同じ port を実装できるよう公開する。
+pub use session::{TerminalHost, process_info, sessions};
 
 use std::{
     collections::{HashMap, VecDeque},

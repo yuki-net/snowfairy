@@ -106,10 +106,15 @@ impl BackendHost {
         // Terminal の出力は、要求への応答ではなく Workspace の event として
         // 接続中の全 Client へ配る。Runtime がこの受信口を毎ループで汲み出す。
         let (terminal_outputs, terminal_events) = std::sync::mpsc::channel();
+        // 実行ターゲットの台帳は Terminal の振り分けにも使うため、TerminalService より先に作る。
+        let targets = Arc::new(Mutex::new(crate::extension_targets::TargetRouter::new()));
         let terminals = Arc::new(host_local_terminal::TerminalService::new(
-            host_local_terminal::LocalTerminalHost::new(Arc::new(
-                host_local_process::pty::LocalPtyService::default(),
-            )),
+            crate::extension_targets::TargetTerminalHost::new(
+                host_local_terminal::LocalTerminalHost::new(Arc::new(
+                    host_local_process::pty::LocalPtyService::default(),
+                )),
+                Arc::clone(&targets),
+            ),
             Arc::new(move |output| {
                 let _ = terminal_outputs.send(output);
             }),
@@ -185,7 +190,6 @@ impl BackendHost {
         let processes = host_local_process::LocalProcessRegistry::new(
             protocol_types::process::ProcessOrigin::Host,
         );
-        let targets = Arc::new(Mutex::new(crate::extension_targets::TargetRouter::new()));
         let host = Self {
             inner: Arc::new(HostInner {
                 service,

@@ -14,7 +14,8 @@ pub use remote_handler::HostRemoteHandler;
 mod document;
 pub use client::{BackendClient, ExtensionConnection};
 pub use extension_targets::{
-    TargetEntry, TargetHostRoutes, TargetRoute, TargetRouter, TargetTransport,
+    JsonRpcTargetTransport, TargetEntry, TargetHostRoutes, TargetRoute, TargetRouter,
+    TargetTerminalHost, TargetTransport,
 };
 mod dispatch_policy;
 mod extension_events;

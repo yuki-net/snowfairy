@@ -6,7 +6,9 @@
 use std::sync::{Arc, Mutex};
 
 use host_extension_runtime::v2::HostMethodHandler;
-use protocol_extension_api::v2::{INTERNAL_ERROR, INVALID_PARAMS, METHOD_NOT_FOUND, target};
+use protocol_extension_api::v2::{
+    INTERNAL_ERROR, INVALID_PARAMS, METHOD_NOT_FOUND, RpcNotification, target,
+};
 use serde_json::{Value, json};
 
 use super::*;
@@ -95,6 +97,10 @@ impl TargetTransport for MockTransport {
             target::GIT_DIFF_METHOD => Ok(json!({ "patch": "diff --git a/x b/x" })),
             other => Err(format!("mock has no method {other}")),
         }
+    }
+
+    fn drain(&mut self, _timeout: std::time::Duration) -> Result<Vec<RpcNotification>, String> {
+        Ok(Vec::new())
     }
 
     fn is_closed(&mut self) -> bool {

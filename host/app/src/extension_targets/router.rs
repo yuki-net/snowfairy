@@ -2,12 +2,11 @@
 
 use std::{
     collections::{BTreeMap, BTreeSet},
-    sync::{Arc, Mutex, MutexGuard},
+    time::Duration,
 };
 
-use host_extension_runtime::v2::HostMethodHandler;
 use protocol_extension_api::v2::{
-    INTERNAL_ERROR, INVALID_PARAMS, METHOD_NOT_FOUND, RpcError,
+    RpcNotification,
     target::{
         self, TargetDescriptor, TargetExecCancelParams, TargetExecStartParams,
         TargetExecStartResult, TargetFsReadParams, TargetFsReadResult, TargetFsWriteParams,
@@ -38,6 +37,11 @@ pub enum TargetRoute {
 /// 「呼べる相手か」だけを扱う。
 pub trait TargetTransport: Send {
     fn call(&mut self, method: &str, params: Value) -> Result<Value, String>;
+    /// 拡張から届く通知を受け取る。待ち時間の上限は `timeout`。
+    ///
+    /// Host → 拡張の呼び出しを待っている間に届いた通知も、接続側の実装が退避して
+    /// ここで返す。返した通知は Host が消費する（同じ通知を二度返さない）。
+    fn drain(&mut self, timeout: Duration) -> Result<Vec<RpcNotification>, String>;
     /// 接続が閉じたか。閉じた接続のターゲットは台帳から落とす。
     fn is_closed(&mut self) -> bool;
 }
@@ -81,13 +85,43 @@ impl TargetRouter {
 
     /// 台帳を拡張の現在値へ合わせる。停止・作成の反映に使う。
     pub fn refresh(&mut self, extension: &str) -> Result<(), String> {
-        let transport = self
-            .transports
-            .get_mut(extension)
-            .ok_or_else(|| format!("extension {extension} is not connected"))?;
-        let targets = list_targets(transport.as_mut())?;
+        let targets = self.with_transport(extension, |transport| list_targets(transport))??;
         self.registry.set(extension, targets);
         Ok(())
+    }
+
+    /// 拡張から届く通知を集める。待ち時間は `timeout`。
+    pub fn drain_notifications(
+        &mut self,
+        target_id: &str,
+        timeout: Duration,
+    ) -> Result<Vec<RpcNotification>, String> {
+        let extension = self
+            .registry
+            .provider_of(target_id)
+            .ok_or_else(|| format!("target {target_id} is not provided by an extension"))?
+            .to_owned();
+        self.with_transport(&extension, |transport| transport.drain(timeout))?
+    }
+
+    /// 接続を台帳から一時的に取り出して使う。
+    ///
+    /// 使用中は router の lock を保持しない。拡張から `sf.target.*` の呼び出しが届くと
+    /// [`TargetHostRoutes`] が同じ router を lock するため、保持したままだと自分の応答を
+    /// 待って止まる。取り出している間に同じ拡張へ送ろうとした呼び出しは
+    /// 「接続されていない」として失敗する（無限の往復を作らない）。
+    fn with_transport<T>(
+        &mut self,
+        extension: &str,
+        use_it: impl FnOnce(&mut dyn TargetTransport) -> T,
+    ) -> Result<T, String> {
+        let mut transport = self
+            .transports
+            .remove(extension)
+            .ok_or_else(|| format!("extension {extension} is not connected"))?;
+        let outcome = use_it(transport.as_mut());
+        self.transports.insert(extension.to_owned(), transport);
+        Ok(outcome)
     }
 
     pub fn detach(&mut self, extension: &str) -> bool {
@@ -340,11 +374,7 @@ impl TargetRouter {
         method: &str,
         params: Value,
     ) -> Result<Value, String> {
-        let transport = self
-            .transports
-            .get_mut(extension)
-            .ok_or_else(|| format!("extension {extension} is not connected"))?;
-        transport.call(method, params)
+        self.with_transport(extension, |transport| transport.call(method, params))?
     }
 
     fn prune_selection(&mut self) {
@@ -381,91 +411,4 @@ pub enum TargetCallError {
     MissingTarget,
     /// 振り分け先が無い、または送信に失敗した。
     Failed(String),
-}
-
-/// 拡張 → Host の `sf.target.*` を提供元の拡張へ中継する。
-///
-/// 中継するのは Host だけなので、拡張同士は互いの存在を知らなくてよい。呼び出し元の
-/// 拡張自身へ中継すると、同じ接続の応答を待ち合って止まるため拒否する。
-pub struct TargetHostRoutes {
-    router: Arc<Mutex<TargetRouter>>,
-}
-
-impl TargetHostRoutes {
-    pub fn new(router: Arc<Mutex<TargetRouter>>) -> Self {
-        Self { router }
-    }
-
-    fn lock(&self) -> Result<MutexGuard<'_, TargetRouter>, RpcError> {
-        self.router
-            .lock()
-            .map_err(|_| RpcError::new(INTERNAL_ERROR, "target router is unavailable"))
-    }
-}
-
-impl HostMethodHandler for TargetHostRoutes {
-    fn call(
-        &self,
-        extension: &str,
-        method: &str,
-        params: Option<&Value>,
-    ) -> Result<Value, RpcError> {
-        if !method.starts_with("sf.target.") {
-            return Err(RpcError::with_data(
-                METHOD_NOT_FOUND,
-                "the host only serves 'sf.target.*' to extensions",
-                json!({ "method": method }),
-            ));
-        }
-        let params = params.cloned().unwrap_or_else(|| json!({}));
-        let mut router = self.lock()?;
-        match method {
-            // 一覧と作成は特定のターゲットに紐付かない。
-            target::LIST_METHOD => {
-                let targets: Vec<TargetDescriptor> = router
-                    .catalog()
-                    .into_iter()
-                    .map(|entry| entry.target)
-                    .collect();
-                Ok(json!({ "targets": targets }))
-            }
-            target::CREATE_METHOD => {
-                let kind = params
-                    .get("kind")
-                    .and_then(Value::as_str)
-                    .ok_or_else(|| RpcError::new(INVALID_PARAMS, "kind is required"))?;
-                let label = params.get("label").and_then(Value::as_str);
-                router
-                    .create(kind, label)
-                    .map(|target| json!({ "target": target }))
-                    .map_err(|message| RpcError::new(INTERNAL_ERROR, message))
-            }
-            _ => {
-                let target_id = params
-                    .get("targetId")
-                    .and_then(Value::as_str)
-                    .ok_or_else(|| RpcError::new(INVALID_PARAMS, "targetId is required"))?
-                    .to_owned();
-                if router.provider_of(&target_id) == Some(extension) {
-                    return Err(RpcError::with_data(
-                        INTERNAL_ERROR,
-                        "an extension cannot route a target call back to itself",
-                        json!({ "targetId": target_id }),
-                    ));
-                }
-                router
-                    .call_with_params(method, params)
-                    .map_err(|error| match error {
-                        TargetCallError::MissingTarget => {
-                            RpcError::new(INVALID_PARAMS, "targetId is required")
-                        }
-                        TargetCallError::Failed(message) => RpcError::with_data(
-                            INTERNAL_ERROR,
-                            message,
-                            json!({ "targetId": target_id, "method": method }),
-                        ),
-                    })
-            }
-        }
-    }
 }

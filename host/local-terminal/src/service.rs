@@ -225,6 +225,7 @@ impl TerminalService {
         let pty = self
             .host
             .spawn(&sessions::SpawnRequest {
+                workspace: workspace.to_owned(),
                 program: profile.program.clone(),
                 arguments: profile.args.clone(),
                 environment: profile
