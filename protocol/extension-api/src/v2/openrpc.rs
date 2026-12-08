@@ -75,6 +75,22 @@ fn method_document(spec: &MethodSpec) -> Value {
     })
 }
 
+/// 拡張が宣言した独自メソッド（`<拡張ID>.*`）の OpenRPC 文書。
+///
+/// 標準契約の文書と形を揃えることで、Client は本体の機能と拡張の独自機能を
+/// 同じ変換で UI へ落とせる。
+pub fn extension_document(id: &str, methods: &MethodCatalog) -> Value {
+    json!({
+        "openrpc": OPENRPC_VERSION,
+        "info": {
+            "title": format!("Snowfairy Extension {id}"),
+            "version": PROTOCOL_VERSION,
+            "description": "拡張が宣言した独自メソッド。名前は '<拡張ID>.*' に限る。",
+        },
+        "methods": methods.iter().map(method_document).collect::<Vec<_>>(),
+    })
+}
+
 /// object schema の `properties` / `required` を OpenRPC の params 配列へ開く。
 ///
 /// params は配列で表すため、schema をそのまま渡さず property 単位へ分解する。

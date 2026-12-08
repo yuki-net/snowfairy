@@ -54,6 +54,10 @@ pub struct LifecycleInitResult {
     /// 実装する Capability とその版。
     #[serde(default)]
     pub capabilities: CapabilityVersions,
+    /// 拡張が生やす独自メソッドの宣言。名前は `<拡張ID>.*` に限る。
+    /// 宣言が無い拡張は標準契約だけを提供する。
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub methods: Vec<MethodSpec>,
 }
 
 impl LifecycleInitResult {
@@ -62,7 +66,14 @@ impl LifecycleInitResult {
             protocol_version: PROTOCOL_VERSION.to_owned(),
             extension_id: extension_id.into(),
             capabilities,
+            methods: Vec::new(),
         }
+    }
+
+    /// 独自メソッドを宣言する。名前空間の検証は接続側が [`crate::v2::MethodScope`] で行う。
+    pub fn with_methods(mut self, methods: Vec<MethodSpec>) -> Self {
+        self.methods = methods;
+        self
     }
 
     /// 交渉結果と Capability 宣言の整合を確かめる。`sf.target` を名乗る拡張は
@@ -211,6 +222,10 @@ pub fn lifecycle_methods() -> Vec<MethodSpec> {
                         "type": "object",
                         "additionalProperties": { "type": "string" },
                         "propertyNames": { "pattern": "^sf\\.[a-z0-9._-]+$" }
+                    },
+                    "methods": {
+                        "type": "array",
+                        "items": { "type": "object" }
                     }
                 },
                 "required": ["protocolVersion", "extensionId", "capabilities"],
