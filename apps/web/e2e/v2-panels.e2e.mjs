@@ -20,6 +20,7 @@ import {
   rmSync,
   writeFileSync,
   copyFileSync,
+  chmodSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname, resolve } from "node:path";
@@ -128,6 +129,8 @@ test(
     writeFileSync(join(packageDir, "manifest.json"), JSON.stringify(manifest));
     writeFileSync(join(packageDir, "v2.json"), v2);
     copyFileSync(ECHO_BIN, join(packageDir, ECHO_FILE));
+    // コピーでは実行権限が落ちることがあるため付け直す。
+    if (process.platform !== "win32") chmodSync(join(packageDir, ECHO_FILE), 0o755);
     const packagePath = join(temp, "echo.snowfairy");
     const zipped = spawnSync(
       pythonBin(),
