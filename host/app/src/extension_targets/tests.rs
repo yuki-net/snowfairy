@@ -1,117 +1,25 @@
 //! レジストリと振り分けの単体テスト。
 //!
 //! 実プロセスの起動は `host/extension-runtime` の `tests/v2.rs` が担う。ここでは
-//! 振り分けの規則だけを見るため、拡張の応答を [`MockTransport`] で差し替える。
+//! 振り分けの規則だけを見るため、拡張の応答を共有の [`MockTarget`] で差し替える。
 
 use std::sync::{Arc, Mutex};
 
 use host_extension_runtime::v2::HostMethodHandler;
 use protocol_extension_api::v2::{
-    INTERNAL_ERROR, INVALID_PARAMS, METHOD_NOT_FOUND, RpcNotification, target,
+    INTERNAL_ERROR, INVALID_PARAMS, METHOD_NOT_FOUND, target, target::TargetStatus,
 };
 use serde_json::{Value, json};
 
 use super::*;
-
-/// 拡張へ送った (method, params) の記録。
-type CallLog = Arc<Mutex<Vec<(String, Value)>>>;
-
-/// 拡張の代わりに `sf.target.*` へ決まった形で応答する。
-struct MockTransport {
-    targets: Vec<protocol_extension_api::v2::target::TargetDescriptor>,
-    closed: bool,
-    calls: CallLog,
-}
-
-impl MockTransport {
-    fn new(targets: &[(&str, &str)]) -> (Self, CallLog) {
-        let calls = Arc::new(Mutex::new(Vec::new()));
-        let targets = targets
-            .iter()
-            .map(
-                |(id, status)| protocol_extension_api::v2::target::TargetDescriptor {
-                    target_id: (*id).to_owned(),
-                    label: (*id).to_owned(),
-                    kind: "sandbox".to_owned(),
-                    status: match *status {
-                        "ready" => protocol_extension_api::v2::target::TargetStatus::Ready,
-                        "stopped" => protocol_extension_api::v2::target::TargetStatus::Stopped,
-                        _ => protocol_extension_api::v2::target::TargetStatus::Starting,
-                    },
-                },
-            )
-            .collect();
-        (
-            Self {
-                targets,
-                closed: false,
-                calls: Arc::clone(&calls),
-            },
-            calls,
-        )
-    }
-}
-
-impl TargetTransport for MockTransport {
-    fn call(&mut self, method: &str, params: Value) -> Result<Value, String> {
-        self.calls
-            .lock()
-            .unwrap()
-            .push((method.to_owned(), params.clone()));
-        let target_id = params
-            .get("targetId")
-            .and_then(Value::as_str)
-            .unwrap_or_default()
-            .to_owned();
-        match method {
-            target::LIST_METHOD => Ok(json!({ "targets": self.targets })),
-            target::CREATE_METHOD => {
-                let created = protocol_extension_api::v2::target::TargetDescriptor {
-                    target_id: "created-1".to_owned(),
-                    label: "created".to_owned(),
-                    kind: "sandbox".to_owned(),
-                    status: protocol_extension_api::v2::target::TargetStatus::Ready,
-                };
-                self.targets.push(created.clone());
-                Ok(json!({ "target": created }))
-            }
-            target::DESTROY_METHOD => {
-                self.targets.retain(|target| target.target_id != target_id);
-                Ok(json!({}))
-            }
-            target::STATUS_METHOD => Ok(json!({ "status": "ready" })),
-            target::PORTS_METHOD => Ok(json!({
-                "ports": [{ "port": 3000, "protocol": "tcp", "address": "127.0.0.1" }]
-            })),
-            target::EXEC_START_METHOD => Ok(json!({ "execId": "exec-1" })),
-            target::EXEC_CANCEL_METHOD => Ok(json!({})),
-            target::TERM_OPEN_METHOD => Ok(json!({ "terminalId": "term-1" })),
-            target::TERM_INPUT_METHOD
-            | target::TERM_RESIZE_METHOD
-            | target::TERM_CLOSE_METHOD
-            | target::FS_WRITE_METHOD => Ok(json!({})),
-            target::FS_READ_METHOD => Ok(json!({ "path": "src/main.rs", "bytesBase64": "aGk=" })),
-            target::GIT_STATUS_METHOD => Ok(json!({
-                "entries": [{ "path": "src/main.rs", "index": "M", "worktree": " " }]
-            })),
-            target::GIT_DIFF_METHOD => Ok(json!({ "patch": "diff --git a/x b/x" })),
-            other => Err(format!("mock has no method {other}")),
-        }
-    }
-
-    fn drain(&mut self, _timeout: std::time::Duration) -> Result<Vec<RpcNotification>, String> {
-        Ok(Vec::new())
-    }
-
-    fn is_closed(&mut self) -> bool {
-        self.closed
-    }
-}
+use crate::extension_targets::mock::{CallLog, MockTarget};
 
 fn router_with_extension() -> (TargetRouter, CallLog) {
     let mut router = TargetRouter::new();
-    let (transport, calls) =
-        MockTransport::new(&[("sandbox-1", "ready"), ("sandbox-2", "stopped")]);
+    let (transport, calls) = MockTarget::new(&[
+        ("sandbox-1", TargetStatus::Ready),
+        ("sandbox-2", TargetStatus::Stopped),
+    ]);
     router
         .attach("dev.example.sandbox", Box::new(transport))
         .expect("targets are listed");
@@ -275,7 +183,7 @@ fn destroying_a_target_removes_it_and_resets_the_selection() {
 #[test]
 fn closed_connections_are_purged_and_the_selection_falls_back_to_local() {
     let mut router = TargetRouter::new();
-    let (mut transport, _) = MockTransport::new(&[("sandbox-1", "ready")]);
+    let (mut transport, _) = MockTarget::new(&[("sandbox-1", TargetStatus::Ready)]);
     transport.closed = true;
     router
         .attach("dev.example.sandbox", Box::new(transport))

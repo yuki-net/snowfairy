@@ -91,6 +91,10 @@ pub enum RequestBody {
     DocumentClaim(crate::DocumentClaimRequest),
     #[serde(rename = "document.release")]
     DocumentRelease(crate::DocumentReleaseRequest),
+    #[serde(rename = "workspace.targets.list")]
+    WorkspaceTargets(crate::WorkspaceTargetsListRequest),
+    #[serde(rename = "workspace.targets.select")]
+    WorkspaceTargetsSelect(crate::WorkspaceTargetsSelectRequest),
     #[serde(rename = "snapshot.resync")]
     SnapshotResync(SnapshotRequest),
 }
@@ -138,6 +142,8 @@ impl RequestBody {
             Self::DocumentClose(_) => "document.close",
             Self::DocumentClaim(_) => "document.claim",
             Self::DocumentRelease(_) => "document.release",
+            Self::WorkspaceTargets(_) => "workspace.targets.list",
+            Self::WorkspaceTargetsSelect(_) => "workspace.targets.select",
             Self::SnapshotResync(_) => "snapshot.resync",
         }
     }
@@ -189,6 +195,10 @@ impl RequestBody {
             | Self::DocumentRedo(_)
             | Self::DocumentClaim(_)
             | Self::DocumentRelease(_) => Some(capability::DOCUMENTS_WRITE),
+            // 実行ターゲットの一覧は Workspace の状態の読み取りとして扱う。
+            Self::WorkspaceTargets(_) => Some(capability::WORKSPACE_SYNC),
+            // 選択は Workspace ごとの状態を書き換える操作として扱う。
+            Self::WorkspaceTargetsSelect(_) => Some(capability::WORKBENCH_WRITE),
             Self::SnapshotResync(_) => Some(capability::WORKSPACE_SYNC),
         }
     }
@@ -229,6 +239,8 @@ impl RequestBody {
             Self::WorkspaceSearch(request) => Some(&request.workspace_id),
             Self::DocumentOpen(request) => Some(&request.workspace_id),
             Self::DocumentCreate(request) => Some(&request.workspace_id),
+            Self::WorkspaceTargets(request) => Some(&request.workspace_id),
+            Self::WorkspaceTargetsSelect(request) => Some(&request.workspace_id),
             Self::SnapshotResync(request) => Some(&request.workspace_id),
             Self::DocumentEdit(_)
             | Self::DocumentSave(_)

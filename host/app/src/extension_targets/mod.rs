@@ -16,7 +16,10 @@ mod registry;
 mod router;
 mod routes;
 mod terminal;
+pub(crate) mod wire;
 
+#[cfg(test)]
+pub(crate) mod mock;
 #[cfg(test)]
 mod tests;
 

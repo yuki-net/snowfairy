@@ -91,6 +91,10 @@ pub enum ResponseBody {
     DocumentClaim(crate::DocumentCommandResponse),
     #[serde(rename = "document.release")]
     DocumentRelease(crate::DocumentCommandResponse),
+    #[serde(rename = "workspace.targets.list")]
+    WorkspaceTargets(crate::WorkspaceTargetsResponse),
+    #[serde(rename = "workspace.targets.select")]
+    WorkspaceTargetsSelect(crate::WorkspaceTargetsResponse),
     #[serde(rename = "snapshot.resync")]
     SnapshotResync(SnapshotResponse),
     #[serde(rename = "error")]
@@ -140,6 +144,8 @@ impl ResponseBody {
             Self::DocumentClose(_) => Some("document.close"),
             Self::DocumentClaim(_) => Some("document.claim"),
             Self::DocumentRelease(_) => Some("document.release"),
+            Self::WorkspaceTargets(_) => Some("workspace.targets.list"),
+            Self::WorkspaceTargetsSelect(_) => Some("workspace.targets.select"),
             Self::SnapshotResync(_) => Some("snapshot.resync"),
             Self::Error(_) => None,
         }

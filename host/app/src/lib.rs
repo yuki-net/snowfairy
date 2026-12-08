@@ -17,6 +17,7 @@ pub use extension_targets::{
     JsonRpcTargetTransport, TargetEntry, TargetHostRoutes, TargetRoute, TargetRouter,
     TargetTerminalHost, TargetTransport,
 };
+mod dispatch_error;
 mod dispatch_policy;
 mod extension_events;
 mod extension_paths;

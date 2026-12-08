@@ -6,66 +6,12 @@
 use std::sync::{Arc, Mutex};
 
 use host_local_terminal::{TerminalHost, process_info, sessions};
-use protocol_extension_api::v2::{RpcNotification, target};
-use serde_json::{Value, json};
+use protocol_extension_api::v2::{RpcNotification, target, target::TargetStatus};
+use serde_json::json;
 
 use super::*;
-use crate::extension_targets::{TargetRouter, TargetTransport};
-
-type CallLog = Arc<Mutex<Vec<(String, Value)>>>;
-
-/// 拡張の代わりに `sf.target.*` へ応答し、通知を配る。
-struct MockTarget {
-    calls: CallLog,
-    notifications: Vec<RpcNotification>,
-    closed: bool,
-}
-
-impl MockTarget {
-    fn new() -> (Self, CallLog) {
-        let calls = Arc::new(Mutex::new(Vec::new()));
-        (
-            Self {
-                calls: Arc::clone(&calls),
-                notifications: Vec::new(),
-                closed: false,
-            },
-            calls,
-        )
-    }
-}
-
-impl TargetTransport for MockTarget {
-    fn call(&mut self, method: &str, params: Value) -> Result<Value, String> {
-        self.calls
-            .lock()
-            .unwrap()
-            .push((method.to_owned(), params.clone()));
-        match method {
-            target::LIST_METHOD => Ok(json!({
-                "targets": [{
-                    "targetId": "sandbox-1",
-                    "label": "sandbox",
-                    "kind": "sandbox",
-                    "status": "ready"
-                }]
-            })),
-            target::TERM_OPEN_METHOD => Ok(json!({ "terminalId": "term-1" })),
-            target::TERM_INPUT_METHOD | target::TERM_RESIZE_METHOD | target::TERM_CLOSE_METHOD => {
-                Ok(json!({}))
-            }
-            other => Err(format!("mock has no method {other}")),
-        }
-    }
-
-    fn drain(&mut self, _timeout: Duration) -> Result<Vec<RpcNotification>, String> {
-        Ok(std::mem::take(&mut self.notifications))
-    }
-
-    fn is_closed(&mut self) -> bool {
-        self.closed
-    }
-}
+use crate::extension_targets::TargetRouter;
+use crate::extension_targets::mock::{CallLog, MockTarget};
 
 /// ローカル PTY の代わりに、呼ばれた操作だけを記録する。
 #[derive(Default)]
@@ -152,20 +98,20 @@ fn spawn_request(workspace: &str) -> sessions::SpawnRequest {
     }
 }
 
-/// 拡張ターゲットを選択済みの host と、その記録先。
-fn host_with_selected_target() -> (TargetTerminalHost, CallLog, Arc<Mutex<Vec<String>>>) {
-    let (target, calls) = MockTarget::new();
+/// `sandbox-1` を提供する拡張を接続した台帳。
+fn router_with_sandbox(target: MockTarget) -> Arc<Mutex<TargetRouter>> {
     let mut router = TargetRouter::new();
     router
         .attach("dev.example.sandbox", Box::new(target))
         .expect("targets are listed");
-    router.select("workspace-1", "sandbox-1").unwrap();
-    let local = RecordingLocal::default();
-    let local_calls = Arc::clone(&local.calls);
-    let host = TargetTerminalHost::new(local, Arc::new(Mutex::new(router)));
-    (host, calls, local_calls)
+    Arc::new(Mutex::new(router))
 }
 
+fn ready_target() -> (MockTarget, CallLog) {
+    MockTarget::new(&[("sandbox-1", TargetStatus::Ready)])
+}
+
+/// 拡張へ送った method の並び。
 fn called(log: &CallLog) -> Vec<String> {
     log.lock()
         .unwrap()
@@ -174,16 +120,27 @@ fn called(log: &CallLog) -> Vec<String> {
         .collect()
 }
 
-#[test]
-fn a_local_workspace_keeps_using_the_local_pty() {
-    let (target, calls) = MockTarget::new();
-    let mut router = TargetRouter::new();
-    router
-        .attach("dev.example.sandbox", Box::new(target))
-        .expect("targets are listed");
+/// 拡張ターゲットを選択済みの host と、その記録先。
+fn host_with_selected_target() -> (TargetTerminalHost, CallLog, Arc<Mutex<Vec<String>>>) {
+    let (target, calls) = ready_target();
+    let targets = router_with_sandbox(target);
+    targets
+        .lock()
+        .unwrap()
+        .select("workspace-1", "sandbox-1")
+        .unwrap();
     let local = RecordingLocal::default();
     let local_calls = Arc::clone(&local.calls);
-    let host = TargetTerminalHost::new(local, Arc::new(Mutex::new(router)));
+    let host = TargetTerminalHost::new(local, targets);
+    (host, calls, local_calls)
+}
+
+#[test]
+fn a_local_workspace_keeps_using_the_local_pty() {
+    let (target, calls) = ready_target();
+    let local = RecordingLocal::default();
+    let local_calls = Arc::clone(&local.calls);
+    let host = TargetTerminalHost::new(local, router_with_sandbox(target));
 
     let id = host.spawn(&spawn_request("workspace-1")).unwrap();
     assert_eq!(id, "local-1");
@@ -262,14 +219,15 @@ fn a_selected_target_opens_a_terminal_on_the_extension() {
 
 #[test]
 fn output_notifications_fill_the_read_buffer_with_offsets() {
-    let (mut target, calls) = MockTarget::new();
-    target_notification(&mut target, target::OUTPUT_NOTIFICATION, "sandbox-1", "he");
-    let mut router = TargetRouter::new();
-    router
-        .attach("dev.example.sandbox", Box::new(target))
-        .expect("targets are listed");
-    router.select("workspace-1", "sandbox-1").unwrap();
-    let host = TargetTerminalHost::new(RecordingLocal::default(), Arc::new(Mutex::new(router)));
+    let (mut target, calls) = ready_target();
+    target.push_output("sandbox-1", "term-1", "he");
+    let targets = router_with_sandbox(target);
+    targets
+        .lock()
+        .unwrap()
+        .select("workspace-1", "sandbox-1")
+        .unwrap();
+    let host = TargetTerminalHost::new(RecordingLocal::default(), targets);
     let id = host.spawn(&spawn_request("workspace-1")).unwrap();
 
     let first = host.read(&id, 0, 1024, 10).unwrap();
@@ -286,9 +244,9 @@ fn output_notifications_fill_the_read_buffer_with_offsets() {
 
 #[test]
 fn notifications_for_other_terminals_or_targets_are_ignored() {
-    let (mut target, _) = MockTarget::new();
+    let (mut target, _) = ready_target();
     // 別 target / 別 terminal / exec の出力は混ぜない。
-    target_notification(&mut target, target::OUTPUT_NOTIFICATION, "other", "xx");
+    target.push_output("other", "term-1", "xx");
     target.notifications.push(RpcNotification::new(
         target::OUTPUT_NOTIFICATION,
         Some(json!({
@@ -307,12 +265,13 @@ fn notifications_for_other_terminals_or_targets_are_ignored() {
             "data": "zz"
         })),
     ));
-    let mut router = TargetRouter::new();
-    router
-        .attach("dev.example.sandbox", Box::new(target))
-        .expect("targets are listed");
-    router.select("workspace-1", "sandbox-1").unwrap();
-    let host = TargetTerminalHost::new(RecordingLocal::default(), Arc::new(Mutex::new(router)));
+    let targets = router_with_sandbox(target);
+    targets
+        .lock()
+        .unwrap()
+        .select("workspace-1", "sandbox-1")
+        .unwrap();
+    let host = TargetTerminalHost::new(RecordingLocal::default(), targets);
     let id = host.spawn(&spawn_request("workspace-1")).unwrap();
 
     let output = host.read(&id, 0, 1024, 10).unwrap();
@@ -322,7 +281,7 @@ fn notifications_for_other_terminals_or_targets_are_ignored() {
 
 #[test]
 fn the_exit_notification_ends_the_terminal() {
-    let (mut target, _) = MockTarget::new();
+    let (mut target, _) = ready_target();
     target.notifications.push(RpcNotification::new(
         target::EXITED_NOTIFICATION,
         Some(json!({
@@ -332,12 +291,13 @@ fn the_exit_notification_ends_the_terminal() {
             "code": 3
         })),
     ));
-    let mut router = TargetRouter::new();
-    router
-        .attach("dev.example.sandbox", Box::new(target))
-        .expect("targets are listed");
-    router.select("workspace-1", "sandbox-1").unwrap();
-    let host = TargetTerminalHost::new(RecordingLocal::default(), Arc::new(Mutex::new(router)));
+    let targets = router_with_sandbox(target);
+    targets
+        .lock()
+        .unwrap()
+        .select("workspace-1", "sandbox-1")
+        .unwrap();
+    let host = TargetTerminalHost::new(RecordingLocal::default(), targets);
     let id = host.spawn(&spawn_request("workspace-1")).unwrap();
 
     let output = host.read(&id, 0, 1024, 10).unwrap();
@@ -367,16 +327,4 @@ fn overflowing_output_reports_lost_bytes_and_resumes_from_the_buffer_start() {
     assert_eq!(bytes, b"efgh");
     assert_eq!(next, 8);
     assert_eq!(lost, Some(4));
-}
-
-fn target_notification(target: &mut MockTarget, method: &str, target_id: &str, data: &str) {
-    target.notifications.push(RpcNotification::new(
-        method,
-        Some(json!({
-            "targetId": target_id,
-            "type": "terminal",
-            "terminalId": "term-1",
-            "data": data
-        })),
-    ));
 }
