@@ -147,9 +147,9 @@ fn sidebar_rail_sits_outside_the_panel_and_follows_the_column_count(cx: &mut gpu
     let rail = visual
         .debug_bounds("sidebar-rail-Left")
         .expect("left sidebar rail");
-    // ヘッダーのアイコンボタンと同じ 28px の正方形セル 2 列 + 列間 2px + 左右 2px の余白。
+    // ヘッダーのアイコンボタンと同じ 28px の正方形セル 2 列 + 列間 2px。左端はパネルの左端に揃える。
     let cell = f32::from(tokens::size::HEADER_BUTTON);
-    assert_eq!(f32::from(rail.size.width), cell * 2.0 + 2.0 + 4.0);
+    assert_eq!(f32::from(rail.size.width), cell * 2.0 + 2.0);
     let panel = visual
         .debug_bounds("panel-header-left")
         .expect("left panel header");

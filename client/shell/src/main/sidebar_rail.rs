@@ -2,9 +2,9 @@ use super::*;
 use client_ui_kit::components::{ButtonSize, button};
 use protocol_types::extension_ui::ChromeSurface;
 
-/// レールのセルはヘッダーのアイコンボタンと同じ正方形。列間と周囲の余白だけ足す。
+/// レールのセルはヘッダーのアイコンボタンと同じ正方形。列間だけ余白を置き、
+/// 左端（右パネルは右端）はパネルやアプリアイコンの左端へ揃える。
 const RAIL_GAP: f32 = 2.0;
-const RAIL_PADDING: f32 = 2.0;
 
 fn rail_cell_size() -> f32 {
     f32::from(tokens::size::HEADER_BUTTON)
@@ -20,7 +20,7 @@ impl Shell {
             0 => 0.0,
             columns => {
                 let columns = columns as f32;
-                columns * rail_cell_size() + (columns - 1.0) * RAIL_GAP + RAIL_PADDING * 2.0
+                columns * rail_cell_size() + (columns - 1.0) * RAIL_GAP
             }
         }
     }
@@ -184,8 +184,7 @@ impl Shell {
             })
             .flex_shrink_0()
             .h_full()
-            .p(px(RAIL_PADDING))
-            .pt(px(RAIL_PADDING + 2.0))
+            .pt(px(3.0))
             .child(grid)
             .on_mouse_down(
                 MouseButton::Right,

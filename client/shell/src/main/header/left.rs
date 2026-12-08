@@ -14,7 +14,7 @@ impl Shell {
             .gap(tokens::spacing::XS)
             .child(
                 div()
-                    .size(tokens::size::BUTTON_XS)
+                    .size(tokens::size::HEADER_BUTTON)
                     .rounded(tokens::radius::CONTROL)
                     .flex()
                     .items_center()
