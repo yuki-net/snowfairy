@@ -73,15 +73,35 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(plan.matrix([], only_os="linux"), [])
 
     def test_prefer_os_keeps_one_job_per_route_except_always_all_os(self):
-        """develop は Linux に寄せる。全 OS で見たい route だけは両方残す。"""
-        entries = plan.matrix(list(ORDER), prefer_os="linux")
+        """develop は Windows に寄せる。全 OS で見たい route だけは両方残す。"""
+        entries = plan.matrix(list(ORDER), prefer_os="windows")
         for route in ROUTES.values():
             got = sorted(entry["os"] for entry in entries if entry["job"] == route.key)
             if route.always_all_os:
                 self.assertEqual(got, sorted(route.runs_on), route.key)
             else:
-                expected = ["linux"] if "linux" in route.runs_on else [route.runs_on[0]]
+                expected = ["windows"] if "windows" in route.runs_on else [route.runs_on[0]]
                 self.assertEqual(got, expected, route.key)
+
+    def test_develop_plan_prefers_windows_but_keeps_linux_only_routes(self):
+        """develop 向け PR の計画結果: 整形・ドキュメントサイト以外は Windows のみ。"""
+        entries = plan.matrix(list(ORDER), prefer_os="windows")
+        by_job: dict[str, list[str]] = {}
+        for entry in entries:
+            by_job.setdefault(entry["job"], []).append(entry["os"])
+        for key in ("repository", "rust_core", "web", "lint"):
+            self.assertEqual(by_job[key], ["windows"], key)
+        for key in ("format", "sites_docs"):
+            self.assertEqual(by_job[key], ["linux"], key)
+
+    def test_full_plan_keeps_every_os(self):
+        """本番ブランチ・手動フル実行では引き続き全 OS の route が選ばれる。"""
+        entries = plan.matrix(list(ORDER))
+        by_job: dict[str, list[str]] = {}
+        for entry in entries:
+            by_job.setdefault(entry["job"], []).append(entry["os"])
+        for key in ("repository", "rust_core", "web", "lint"):
+            self.assertEqual(sorted(by_job[key]), ["linux", "windows"], key)
 
     def test_job_name_appends_the_runner_os(self):
         """job 名は route 名に runner の OS を足して組み立てる。"""
@@ -216,11 +236,11 @@ class PlanTests(unittest.TestCase):
         self.assertIn('"${{ inputs.full }}" = "true"', workflow)
 
     def test_workflow_scopes_main_and_develop_differently(self):
-        """main は全 route、develop は Linux 優先。"""
+        """main は全 route、develop は Windows 優先。"""
         workflow = WORKFLOW.read_text(encoding="utf-8")
         self.assertIn('if [ "${BASE_REF}" = "main" ]', workflow)
         self.assertIn("scope=(--full)", workflow)
-        self.assertIn("scope=(--prefer-os linux)", workflow)
+        self.assertIn("scope=(--prefer-os windows)", workflow)
 
     def test_workflow_matrix_comes_from_plan(self):
         workflow = WORKFLOW.read_text(encoding="utf-8")

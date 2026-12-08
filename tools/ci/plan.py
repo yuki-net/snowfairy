@@ -69,8 +69,8 @@ def matrix(keys: list[str], only_os: str | None = None, prefer_os: str | None = 
 
     - `only_os`: その OS で走るエントリだけに絞る
     - `prefer_os`: route が対応しているならその OS だけにする（無ければ全 OS）。
-      develop を Linux に寄せるときに使う。Linux 実装が無い route は
-      Windows のまま残るので、Windows 専用の検証が消えない。
+      develop を Windows に寄せるときに使う。Windows 実装が無い route は
+      Linux のまま残るので、Linux 専用の検証が消えない。
     """
     entries = []
     for key in keys:

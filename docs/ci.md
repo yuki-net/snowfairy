@@ -41,7 +41,7 @@ route が選ばれても、その中の step が変更 path に無関係なこ�
 ## GitHub での起動と範囲
 
 - `pull_request`（すべての PR。stacked PR も検証する）、`push`（`develop` / `main`）、`workflow_dispatch`（`full` 入力あり）で起動する。
-- PR の **base ブランチで範囲を変える**: `main` への PR は全 route・全 OS、それ以外は変更 path から選択で **Linux 優先**（`--prefer-os linux`。Linux 実装が無い route だけ元の OS）。手動実行は base が無いので全 route。
+- PR の **base ブランチで範囲を変える**: `main` への PR は全 route・全 OS、それ以外は変更 path から選択で **Windows 優先**（`--prefer-os windows`。Windows 実装が無い route だけ元の OS）。手動実行は base が無いので全 route。
 - Rust のビルドキャッシュは `Swatinem/rust-cache`。キーは `rust-<os><cache_key>` で、`cache_key` と保存の可否は route が持つ（`tools/ci/model.py` の `cache_key` / `cache_save_os`）。build 成果物の共有キーは `rust-<os>-build`、Desktop（GPUI の成果物は Host と噛み合わない）は `rust-<os>-desktop`、dylint（nightly の `target/dylint*` だけ）は `rust-<os>-dylint`。
 - **1 つのキーにつき保存する route は 1 本**にする（`-build` は Windows が Host、Linux が Rust Core）。同じキーを 2 route が保存すると、GitHub は先に予約した方だけを残し、後続は `Unable to reserve cache` で捨てる。先に終わるのは軽い route なので、重い route が毎回 cold になる。この不変条件は `validate()` が定義時に検査する。
 - **キャッシュはキー単位で不変**で、既にあるキーへの保存は失敗する。保存者を変えるときは `cache_key` の接尾辞も変え、新しいキーを作る（古いキーは LRU で消える）。
@@ -69,7 +69,7 @@ python tools/check.py <surface> [stage]        # repository / rust_core / host /
 ```
 
 - 成功した step の出力は捨て、失敗した step だけ末尾 40 行を表示する。全文は `.ci/logs/<route>/<step>.log`、状態は `.ci/state/<job>.json` に残る。`--json` は成否だけの機械向け出力。
-- 前提（cargo / node / wasm-bindgen / cargo-dylint）が無い route は実行せず理由を表示する（`--strict` で失敗扱い）。手元では手元の OS の step を実行し、`--os` は「その OS の variant として実行する」の意味でローカルでも使える。
+- 前提（cargo / node / wasm-bindgen / cargo-dylint）が無い route は既定で失敗する（`--no-strict` で従来の skip に戻せるが、その場合は検証済みではない）。手元では手元の OS の step を実行し、`--os` は「その OS の variant として実行する」の意味でローカルでも使える。
 - `{npm}` / `{runner_temp}` は対象 OS のコマンド名・一時ディレクトリに展開する。step の上限は `Step.timeout_minutes`（無指定なら `Route.timeout_minutes` − 10 分）。
 
 ## GitHub での見え方

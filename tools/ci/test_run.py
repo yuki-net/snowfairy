@@ -106,7 +106,8 @@ class RunTests(unittest.TestCase):
             missing = run.missing_prerequisites_for_step(route_with_prereq.steps[0])
         self.assertEqual(missing, ["wasm-bindgen"])
 
-    def test_missing_prerequisite_skips_without_failing(self):
+    def test_missing_prerequisite_fails_by_default(self):
+        """前提不足は既定で失敗する。素通りさせない。"""
         route = route_for_os("linux")
         # 前提確認はローカル専用。CI 上でテストするため明示的に切る。
         with patch.object(run.report, "on_github", return_value=False):
@@ -114,12 +115,12 @@ class RunTests(unittest.TestCase):
                  patch.object(run, "route_for", return_value=route), \
                  patch.object(run, "missing_prerequisites", return_value=["wasm-bindgen"]):
                 with redirect_stdout(io.StringIO()):
-                    self.assertEqual(invoke(["test"]), 0)
+                    self.assertEqual(invoke(["test"]), 1)
             with patch.object(run, "local_os", return_value="linux"), \
                  patch.object(run, "route_for", return_value=route), \
                  patch.object(run, "missing_prerequisites", return_value=["wasm-bindgen"]):
                 with redirect_stdout(io.StringIO()):
-                    self.assertEqual(invoke(["test", "--strict"]), 1)
+                    self.assertEqual(invoke(["test", "--no-strict"]), 0)
 
     def test_local_os_outside_runs_on_is_reported_but_still_runs(self):
         """CI が別 OS でも、手元は手元の OS の step を実行する（ふりをしない）。"""

@@ -50,11 +50,11 @@ jobs:
         run: |
           set -euo pipefail
           # main と、手動の full 指定は全 route・全 OS。それ以外（develop など）は
-          # 変更 path から選び、Linux 実装がある route は Linux に寄せる。
+          # 変更 path から選び、Windows 実装がある route は Windows に寄せる。
           if [ "${BASE_REF}" = "main" ] || [ "${{ inputs.full }}" = "true" ]; then
             scope=(--full)
           else
-            scope=(--prefer-os linux)
+            scope=(--prefer-os windows)
           fi
           # base が解決できない場合 plan.py が全 route を選び、理由を stderr に出す。
           python -m tools.ci.plan --github-outputs --reason \
