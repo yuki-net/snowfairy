@@ -29,11 +29,12 @@ impl SettingsFeature {
                 self.t("settings.category.layout"),
                 self.t("settings.page.layout.bars"),
                 self.t("settings.layout.bars.hint"),
-                self.t("settings.field.bar-header"),
+                self.t("settings.field.sidebar-left"),
+                self.t("settings.field.sidebar-right"),
                 self.t("settings.field.bar-footer"),
                 self.t("settings.field.panel-controls"),
-                self.t("settings.field.tab-display"),
-                self.t("settings.field.sidebar-columns"),
+                self.t("chrome.sidebar.one-column"),
+                self.t("chrome.sidebar.two-columns"),
             ]);
         }
         if matches!(

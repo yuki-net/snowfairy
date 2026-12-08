@@ -32,12 +32,4 @@ impl SidebarColumns {
             Self::Two => 2,
         }
     }
-
-    pub const fn next(self) -> Self {
-        match self {
-            Self::None => Self::One,
-            Self::One => Self::Two,
-            Self::Two => Self::None,
-        }
-    }
 }

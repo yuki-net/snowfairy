@@ -2,7 +2,7 @@
 
 use protocol_types::extension_ui::{
     ChromeItemVisibility, ChromeRegion, ChromeSlotPlacement, ChromeSlotSource, ChromeSurface,
-    CustomShortcut, SidebarColumns, TabDisplay,
+    CustomShortcut, SidebarColumns, ZonePosition,
 };
 
 use super::ChromeState;
@@ -34,38 +34,30 @@ impl ChromeSlot {
 }
 
 impl ChromeState {
-    pub fn tab_display(&self) -> TabDisplay {
-        self.layout.tab_display
+    /// 左右のレール列数は独立に持つ。連動させない。
+    pub fn left_rail(&self) -> SidebarColumns {
+        self.layout.left_rail
     }
 
-    pub fn set_tab_display(&mut self, display: TabDisplay) {
-        self.layout.tab_display = display;
+    pub fn set_left_rail(&mut self, columns: SidebarColumns) {
+        self.layout.left_rail = columns;
     }
 
-    /// 4 表示モードを 既定→テキスト→アイコン→両方 の順に切り替える。
-    pub fn cycle_tab_display(&mut self) -> TabDisplay {
-        let next = match self.layout.tab_display {
-            TabDisplay::Default => TabDisplay::Text,
-            TabDisplay::Text => TabDisplay::Icon,
-            TabDisplay::Icon => TabDisplay::Both,
-            TabDisplay::Both => TabDisplay::Default,
-        };
-        self.layout.tab_display = next;
-        next
+    pub fn right_rail(&self) -> SidebarColumns {
+        self.layout.right_rail
     }
 
-    pub fn sidebar_columns(&self) -> SidebarColumns {
-        self.layout.sidebar_columns
+    pub fn set_right_rail(&mut self, columns: SidebarColumns) {
+        self.layout.right_rail = columns;
     }
 
-    pub fn set_sidebar_columns(&mut self, columns: SidebarColumns) {
-        self.layout.sidebar_columns = columns;
-    }
-
-    pub fn toggle_sidebar_columns(&mut self) -> SidebarColumns {
-        let next = self.layout.sidebar_columns.next();
-        self.layout.sidebar_columns = next;
-        next
+    /// 面のレール列数。左右で独立し、他の面は常に 0（レール無し）。
+    pub fn rail_columns(&self, position: ZonePosition) -> SidebarColumns {
+        match position {
+            ZonePosition::Left => self.left_rail(),
+            ZonePosition::Right => self.right_rail(),
+            _ => SidebarColumns::None,
+        }
     }
 
     /// 宣言の推奨位置を利用者配置へ実体化する。編集開始時に一度だけ呼ぶ。
@@ -473,16 +465,15 @@ mod tests {
     }
 
     #[test]
-    fn tab_display_cycles_and_sidebar_rails_toggle() {
+    fn left_and_right_rails_change_independently() {
         let mut chrome = ChromeState::default();
-        assert_eq!(chrome.tab_display(), TabDisplay::Default);
-        assert_eq!(chrome.cycle_tab_display(), TabDisplay::Text);
-        assert_eq!(chrome.cycle_tab_display(), TabDisplay::Icon);
-        assert_eq!(chrome.cycle_tab_display(), TabDisplay::Both);
-        assert_eq!(chrome.cycle_tab_display(), TabDisplay::Default);
-        assert_eq!(chrome.sidebar_columns(), SidebarColumns::None);
-        assert_eq!(chrome.toggle_sidebar_columns(), SidebarColumns::One);
-        assert_eq!(chrome.toggle_sidebar_columns(), SidebarColumns::Two);
-        assert_eq!(chrome.toggle_sidebar_columns(), SidebarColumns::None);
+        assert_eq!(chrome.left_rail(), SidebarColumns::None);
+        assert_eq!(chrome.right_rail(), SidebarColumns::None);
+        chrome.set_left_rail(SidebarColumns::Two);
+        assert_eq!(chrome.left_rail(), SidebarColumns::Two);
+        assert_eq!(chrome.right_rail(), SidebarColumns::None);
+        chrome.set_right_rail(SidebarColumns::One);
+        assert_eq!(chrome.left_rail(), SidebarColumns::Two);
+        assert_eq!(chrome.right_rail(), SidebarColumns::One);
     }
 }

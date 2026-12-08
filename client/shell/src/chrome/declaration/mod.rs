@@ -222,20 +222,6 @@ pub const BUILTIN_COMMANDS: &[BuiltinCommand] = &[
         &[],
     ))),
     palette(invoke(command(
-        crate::ids::COMMAND_CYCLE_TAB_DISPLAY,
-        "command.cycle-tab-display",
-        "panel",
-        63,
-        &[],
-    ))),
-    palette(invoke(command(
-        crate::ids::COMMAND_TOGGLE_SIDEBAR_COLUMNS,
-        "command.toggle-sidebar-columns",
-        "panel",
-        64,
-        &[],
-    ))),
-    palette(invoke(command(
         crate::ids::COMMAND_OPEN_WORKSPACE,
         "command.open-workspace",
         "files",

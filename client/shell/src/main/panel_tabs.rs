@@ -59,7 +59,8 @@ impl Shell {
             ZonePosition::Bottom => "panel-header-bottom",
             ZonePosition::Main => "panel-header-main",
         };
-        let rail = sidebar_surface.is_some() && self.shell.chrome.sidebar_columns().count() > 0;
+        let rail =
+            sidebar_surface.is_some() && self.shell.chrome.rail_columns(position).count() > 0;
         if rail && let Some(surface) = sidebar_surface {
             // IntelliJ 型: タブ列の高さを残し、選択中のタブ名をここへ見出しとして出す。
             let active = self.shell.visible_active(panel);
@@ -137,10 +138,12 @@ impl Shell {
                         .find(|contribution| contribution.view.as_ref() == Some(view))
                         .map(|contribution| IconName::for_tool(contribution.icon.as_str()))
                 });
-                let tab_display = self.shell.chrome.tab_display();
+                // サイドバーのタブは場所が無いためアイコンのみ。
+                // メインと下バーは通常表示（アイコン＋ラベル）。
+                // アイコンを持たないタブはラベルへフォールバックする。
                 let has_icon = file_icon.is_some() || tool_icon.is_some();
-                let show_icon = tab_display.shows_icon();
-                let show_label = tab_display.shows_label(sidebar_surface.is_some()) || !has_icon;
+                let show_icon = true;
+                let show_label = sidebar_surface.is_none() || !has_icon;
                 let file_icon = show_icon.then_some(file_icon).flatten();
                 let tool_icon = show_icon.then_some(tool_icon).flatten();
                 let tooltip_label = label.clone();

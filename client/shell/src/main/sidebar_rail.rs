@@ -22,7 +22,7 @@ impl Shell {
         if !matches!(position, ZonePosition::Left | ZonePosition::Right) {
             return 0.0;
         }
-        match self.shell.chrome.sidebar_columns().count() {
+        match self.shell.chrome.rail_columns(position).count() {
             0 => 0.0,
             columns => {
                 let columns = columns as f32;
@@ -41,7 +41,7 @@ impl Shell {
         panel: &PanelHost,
         cx: &mut Context<Self>,
     ) -> gpui::Stateful<gpui::Div> {
-        let columns = self.shell.chrome.sidebar_columns().count().max(1);
+        let columns = self.shell.chrome.rail_columns(position).count().max(1);
         let surface = match position {
             ZonePosition::Left => ChromeSurface::LeftBar,
             _ => ChromeSurface::RightBar,

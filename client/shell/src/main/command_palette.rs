@@ -123,9 +123,7 @@ impl Shell {
                 self.shell.chrome.toggle_bottom_bar();
                 cx.notify();
             }
-            id::COMMAND_CUSTOMIZE_CHROME
-            | id::COMMAND_CYCLE_TAB_DISPLAY
-            | id::COMMAND_TOGGLE_SIDEBAR_COLUMNS => {
+            id::COMMAND_CUSTOMIZE_CHROME => {
                 self.customize_chrome_command(&command, cx);
             }
             id::COMMAND_NEW_FOLDER => self.create_new_folder(window, cx),

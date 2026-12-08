@@ -116,7 +116,7 @@ fn right_click_on_the_sidebar_rail_opens_the_menu_not_the_customizer(
             shell
                 .shell
                 .chrome
-                .set_sidebar_columns(protocol_types::extension_ui::SidebarColumns::One);
+                .set_left_rail(protocol_types::extension_ui::SidebarColumns::One);
             cx.notify();
         });
     });
@@ -193,7 +193,7 @@ fn sidebar_rail_sits_outside_the_panel_and_follows_the_column_count(cx: &mut gpu
             shell
                 .shell
                 .chrome
-                .set_sidebar_columns(protocol_types::extension_ui::SidebarColumns::Two);
+                .set_left_rail(protocol_types::extension_ui::SidebarColumns::Two);
             cx.notify();
         });
     });
@@ -338,37 +338,38 @@ fn bar_context_menu_holds_only_the_customizer_entry(cx: &mut gpui::TestAppContex
 }
 
 /// 設定の「レイアウト」ページが読み書きする表示状態。適用は chrome へ即時反映する。
+/// 左右のレールは連動しない。
 #[gpui::test]
 fn chrome_settings_view_and_apply_change_chrome(cx: &mut gpui::TestAppContext) {
     use crate::main::chrome_settings::{ChromeSettingChange, ChromeSettingsView};
-    use protocol_types::extension_ui::{SidebarColumns, TabDisplay};
+    use protocol_types::extension_ui::SidebarColumns;
 
     let (shell, visual) = fixture(cx);
     visual.simulate_resize(gpui::size(px(900.0), px(600.0)));
     draw(visual);
     let before: ChromeSettingsView =
         shell.read_with(visual, |shell, _| shell.chrome_settings_view());
-    assert!(before.top_bar);
-    assert_eq!(before.sidebar_columns, SidebarColumns::None);
+    assert!(before.bottom_bar);
+    assert_eq!(before.left_rail, SidebarColumns::None);
+    assert_eq!(before.right_rail, SidebarColumns::None);
 
     visual.update(|_, cx| {
         shell.update(cx, |shell, cx| {
-            shell.apply_chrome_setting(ChromeSettingChange::TopBar(false), cx);
-            shell
-                .apply_chrome_setting(ChromeSettingChange::SidebarColumns(SidebarColumns::Two), cx);
-            shell.apply_chrome_setting(ChromeSettingChange::TabDisplay(TabDisplay::Both), cx);
+            shell.apply_chrome_setting(ChromeSettingChange::BottomBar(false), cx);
+            shell.apply_chrome_setting(ChromeSettingChange::LeftRail(SidebarColumns::Two), cx);
+            shell.apply_chrome_setting(ChromeSettingChange::RightRail(SidebarColumns::One), cx);
         });
     });
     let after: ChromeSettingsView =
         shell.read_with(visual, |shell, _| shell.chrome_settings_view());
-    assert!(!after.top_bar);
-    assert_eq!(after.sidebar_columns, SidebarColumns::Two);
-    assert_eq!(after.tab_display, TabDisplay::Both);
+    assert!(!after.bottom_bar);
+    assert_eq!(after.left_rail, SidebarColumns::Two);
+    assert_eq!(after.right_rail, SidebarColumns::One);
 
     // 変わらない値の適用は何もしない。
     visual.update(|_, cx| {
         shell.update(cx, |shell, cx| {
-            shell.apply_chrome_setting(ChromeSettingChange::TopBar(false), cx);
+            shell.apply_chrome_setting(ChromeSettingChange::LeftRail(SidebarColumns::Two), cx);
         });
     });
     let unchanged: ChromeSettingsView =

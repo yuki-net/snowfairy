@@ -72,7 +72,7 @@ R1〜R10 を、外部拡張を足すときに守る規則とする。
 | 11 | `client-runtime` → `client-terminal-state` | `client/runtime/src/client_adapter.rs` の `Option<Vec<RestoredTerminal>>` | crate 依存 | #10 と同じ |
 | 12 | 本体コードが特定の拡張 ID / content type を直書きする | `client/ui/src/root/background.rs` と `desktop_root.rs` の `snowfairy.terminal` / `snowfairy.content.terminal-grid.v1`、`protocol/types/src/settings/definition.rs` の `PAGE_VIEW_TERMINAL_GRID` | コード上の結合 | R4。content type と Feature ID は宣言（`StaticViews` / `FeatureDescriptor`）から引き、設定ページの表示条件も定数ではなく宣言を参照する |
 | 13 | Terminal の契約が 3 系統に分裂している | `protocol/wire/src/terminal_wire.rs`、`protocol/types/src/terminal_session_api.rs`、`protocol/types/src/process/pty.rs` と `protocol/extension-api/wit/pty-v1` | 契約の重複 | 次章の役割分担に従う。使われていない `terminal.v1.*` を wire へ一本化する |
-| 14 | `extension_ui` で宣言語彙・Client 状態・パネル内契約が同居する | `protocol/types/src/extension_ui/chrome.rs` に `CommandDeclaration` と `ChromeLayout` / `TabDisplay` / `SidebarColumns` / `CustomShortcut` が同居 | モジュール混在 | パネル UI の章の分離案に従う |
+| 14 | `extension_ui` で宣言語彙・Client 状態・パネル内契約が同居する | `protocol/types/src/extension_ui/chrome.rs` に `CommandDeclaration` と `ChromeLayout` / `SidebarColumns` / `CustomShortcut` が同居 | モジュール混在 | パネル UI の章の分離案に従う |
 | 15 | 拡張の検証が本体 crate に居候し、本体アプリのビルドを伴う | `apps/desktop/tests/git_extension_worktrees.rs` と `host/app/tests/git_extension_e2e.rs` を `tools/ci/routes/extensions.py` が実行していた。step の timeout は 40 分と 20 分、route は 90 分 | テスト配置 | #577 で解消。拡張 crate の単体テストと薄い UI 接続テストへ分け、実プロセス結合は `host/app` のスモーク 2 件だけにした。#578 で route も分離し、Git 拡張は `git_extensions` route（Windows、app-desktop をビルドしない）、UI 接続テストは Desktop route が持つ |
 
 とくに影響が大きいのは #1・#3・#6・#7・#8・#13・#14 である。#1 と #2 は組み立て位置の問題で、依存の向きを変えずに移せる。#3〜#5 は「外部拡張が本体の内部 API で書かれている」ことを意味し、外部拡張を別リポジトリへ出すときにそのままでは動かない。#6 と #7 は Host が切り離し可能な拡張の内部契約を知っている状態で、外部拡張に徹する判断（後述）と両立しない。#15 は CI 時間の原因そのもので、#577 で本体 crate から外した。
@@ -122,7 +122,7 @@ Terminal には独立した 3 経路があり、所有する状態と寿命が�
 
 現状は `protocol/types/src/extension_ui/` の 16 ファイル（うち test 2）を `mod.rs` がすべて再輸出しており、3 点が混ざっている。
 
-1. `chrome.rs` が宣言語彙（`CommandDeclaration` / `MenuItemDeclaration`）と Client の利用者配置・表示設定（`ChromeLayout` / `TabDisplay` / `SidebarColumns` / `CustomShortcut`）を同居させている。後者は `client/state/src/declaration_cache.rs` と `apps/persistence` が永続化する Client 状態で、拡張の契約ではない。
+1. `chrome.rs` が宣言語彙（`CommandDeclaration` / `MenuItemDeclaration`）と Client の利用者配置・表示設定（`ChromeLayout` / `SidebarColumns` / `CustomShortcut`）を同居させている。後者は `client/state/src/declaration_cache.rs` と `apps/persistence` が永続化する Client 状態で、拡張の契約ではない。
 2. `static_chrome.rs` / `static_views.rs` / `static_contributions.rs`（package から読む入力契約）と、内部機能が同じ型を組み立てる経路が同列にある。
 3. `panel/`（パネル内契約）が他の module と同じ名前空間で再輸出され、どれが package 契約か読み取れない。
 
@@ -138,7 +138,7 @@ extension_ui/
   persistence.rs     共有: PersistedResource
   chrome/
     mod.rs           パネル外の宣言語彙（Command / Menu / Item / Widget / Surface / Region / Slot）
-    layout.rs        ChromeLayout / TabDisplay / SidebarColumns / CustomShortcut
+    layout.rs        ChromeLayout / SidebarColumns / CustomShortcut
   package/           外部拡張 package の入力契約（Host が読む JSON）
     chrome.rs        StaticChrome
     views.rs         StaticViews

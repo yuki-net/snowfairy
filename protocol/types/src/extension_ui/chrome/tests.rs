@@ -24,8 +24,8 @@ fn layout_defaults_keep_icons_and_clamps_bottom_height() {
     let layout: ChromeLayout = serde_json::from_str("{}").unwrap();
     assert!(layout.top_bar);
     assert!(layout.bottom_bar);
-    assert_eq!(layout.tab_display, TabDisplay::Default);
-    assert_eq!(layout.sidebar_columns, SidebarColumns::None);
+    assert_eq!(layout.left_rail, SidebarColumns::None);
+    assert_eq!(layout.right_rail, SidebarColumns::None);
     assert!(layout.slots.is_empty());
     let mut layout = ChromeLayout {
         bottom_bar_height: 10_000.0,
@@ -66,19 +66,15 @@ fn layout_defaults_keep_icons_and_clamps_bottom_height() {
 }
 
 #[test]
-fn display_modes_map_to_icon_and_label() {
-    assert!(TabDisplay::Default.shows_icon());
-    assert!(TabDisplay::Default.shows_label(false));
-    assert!(!TabDisplay::Default.shows_label(true));
-    assert!(!TabDisplay::Text.shows_icon());
-    assert!(TabDisplay::Text.shows_label(false));
-    assert!(TabDisplay::Text.shows_label(true));
-    assert!(TabDisplay::Icon.shows_icon());
-    assert!(!TabDisplay::Icon.shows_label(false));
-    assert!(!TabDisplay::Icon.shows_label(true));
-    assert!(TabDisplay::Both.shows_icon());
-    assert!(TabDisplay::Both.shows_label(false));
-    assert!(TabDisplay::Both.shows_label(true));
+fn legacy_shared_columns_split_to_both_rails() {
+    let layout: ChromeLayout = serde_json::from_str(r#"{"sidebar_columns":"two"}"#).unwrap();
+    assert_eq!(layout.legacy_sidebar_columns, SidebarColumns::Two);
+    let layout = layout.normalized();
+    assert_eq!(layout.left_rail, SidebarColumns::Two);
+    assert_eq!(layout.right_rail, SidebarColumns::Two);
+    let encoded = serde_json::to_string(&layout).unwrap();
+    assert!(!encoded.contains("sidebar_columns"));
+    assert!(!encoded.contains("legacy"));
 }
 
 #[test]
@@ -116,8 +112,8 @@ fn layout_round_trips_through_json() {
     let layout = ChromeLayout {
         top_bar: false,
         bottom_bar_height: 48.0,
-        tab_display: TabDisplay::Both,
-        sidebar_columns: SidebarColumns::Two,
+        left_rail: SidebarColumns::One,
+        right_rail: SidebarColumns::Two,
         slots: vec![ChromeSlotPlacement {
             id: "chrome.open-search".into(),
             surface: ChromeSurface::TopBar,

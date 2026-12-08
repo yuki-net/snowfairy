@@ -20,7 +20,7 @@ pub use activation::ActivationCondition;
 pub use chrome::{
     ChromeItemDeclaration, ChromeItemVisibility, ChromeLayout, ChromeRegion, ChromeSlotPlacement,
     ChromeSlotSource, ChromeSlotSourceKind, ChromeSurface, ChromeWidget, CommandDeclaration,
-    CustomShortcut, MenuDeclaration, MenuItemDeclaration, SidebarColumns, TabDisplay,
+    CustomShortcut, MenuDeclaration, MenuItemDeclaration, SidebarColumns,
 };
 pub use contribution::{
     PanelScrollPolicy, ScrollAxis, TabReference, ToolInstancePolicy, UiContribution, UiSlot,

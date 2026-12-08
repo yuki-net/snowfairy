@@ -46,8 +46,6 @@ pub const COMMAND_OPEN_NOTIFICATIONS: &str = "snowfairy.command.open-notificatio
 pub const COMMAND_TOGGLE_TOP_BAR: &str = "snowfairy.command.toggle-top-bar";
 pub const COMMAND_TOGGLE_BOTTOM_BAR: &str = "snowfairy.command.toggle-bottom-bar";
 pub const COMMAND_CUSTOMIZE_CHROME: &str = "snowfairy.command.customize-chrome";
-pub const COMMAND_CYCLE_TAB_DISPLAY: &str = "snowfairy.command.cycle-tab-display";
-pub const COMMAND_TOGGLE_SIDEBAR_COLUMNS: &str = "snowfairy.command.toggle-sidebar-columns";
 pub const COMMAND_OPEN_SETTINGS_PAGE: &str = "snowfairy.command.open-settings-page";
 pub const COMMAND_TOGGLE_DEVTOOL: &str = "snowfairy.command.dev.toggle-devtool";
 

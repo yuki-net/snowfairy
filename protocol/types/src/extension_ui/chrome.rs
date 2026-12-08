@@ -132,44 +132,6 @@ pub enum ChromeSlotSourceKind {
     Custom,
 }
 
-/// タブの表示形式。`Default` はメイン・下バーをアイコン＋テキスト、
-/// 左右サイドバーをアイコンのみにする。
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum TabDisplay {
-    #[default]
-    Default,
-    Text,
-    Icon,
-    Both,
-}
-
-impl TabDisplay {
-    pub const ALL: [Self; 4] = [Self::Default, Self::Text, Self::Icon, Self::Both];
-
-    pub const fn label_key(self) -> &'static str {
-        match self {
-            Self::Default => "chrome.tab-display.default",
-            Self::Text => "chrome.tab-display.text",
-            Self::Icon => "chrome.tab-display.icon",
-            Self::Both => "chrome.tab-display.both",
-        }
-    }
-
-    pub const fn shows_icon(self) -> bool {
-        matches!(self, Self::Default | Self::Icon | Self::Both)
-    }
-
-    /// `Default` は Fleet 型に合わせ、左右サイドバーだけアイコンのみにする。
-    pub const fn shows_label(self, sidebar: bool) -> bool {
-        match self {
-            Self::Default => !sidebar,
-            Self::Text | Self::Both => true,
-            Self::Icon => false,
-        }
-    }
-}
-
 /// 1 コマンドの宣言。アイコンとラベルは必須で、空にできない。
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CommandDeclaration {
@@ -378,10 +340,13 @@ pub struct ChromeLayout {
     pub bottom_bar: bool,
     /// フッターだけ高さを可変にする。上・左・右は固定。
     pub bottom_bar_height: f32,
-    /// 全バーのタブ表示形式。`Default` は Fleet 型の面ごとの既定を使う。
-    pub tab_display: TabDisplay,
-    /// 左右パネルの外側へ出すタブ列（レール）の列数。
-    pub sidebar_columns: SidebarColumns,
+    /// 左パネルの外側へ出すタブ列（レール）の列数。右とは連動しない。
+    pub left_rail: SidebarColumns,
+    /// 右パネルの外側へ出すタブ列（レール）の列数。左とは連動しない。
+    pub right_rail: SidebarColumns,
+    /// 旧 `sidebar_columns`（左右共通）。読み込み時だけ左右へ分配し、保存しない。
+    #[serde(rename = "sidebar_columns", default, skip_serializing)]
+    pub legacy_sidebar_columns: SidebarColumns,
     /// 配置の実体。空の間は宣言の推奨位置をそのまま使う。
     /// 一度でも編集すると全項目を実体化し、並び順をここで所有する。
     pub slots: Vec<ChromeSlotPlacement>,
@@ -398,9 +363,9 @@ impl Default for ChromeLayout {
             top_bar: true,
             bottom_bar: true,
             bottom_bar_height: 31.0,
-            // 既存のファイルアイコンを維持し、ツールタブにもアイコンを出す。
-            tab_display: TabDisplay::Default,
-            sidebar_columns: SidebarColumns::None,
+            left_rail: SidebarColumns::None,
+            right_rail: SidebarColumns::None,
+            legacy_sidebar_columns: SidebarColumns::None,
             slots: Vec::new(),
             custom_shortcuts: Vec::new(),
             legacy_top_items: Vec::new(),
@@ -421,6 +386,15 @@ impl ChromeLayout {
         };
         self.bottom_bar_height =
             height.clamp(Self::MIN_BOTTOM_BAR_HEIGHT, Self::MAX_BOTTOM_BAR_HEIGHT);
+        // 旧形式（左右共通）の保存値は、左右が未設定のときだけ両方へ分配する。
+        if self.left_rail == SidebarColumns::None
+            && self.right_rail == SidebarColumns::None
+            && self.legacy_sidebar_columns != SidebarColumns::None
+        {
+            self.left_rail = self.legacy_sidebar_columns;
+            self.right_rail = self.legacy_sidebar_columns;
+        }
+        self.legacy_sidebar_columns = SidebarColumns::None;
         let mut seen = std::collections::HashSet::new();
         self.slots.retain(|slot| !slot.id.is_empty());
         self.slots.retain(|slot| seen.insert(slot.id.clone()));

@@ -301,16 +301,6 @@ impl Shell {
                 self.open_chrome_customizer(surface, cx);
                 true
             }
-            id::COMMAND_CYCLE_TAB_DISPLAY => {
-                self.shell.chrome.cycle_tab_display();
-                cx.notify();
-                true
-            }
-            id::COMMAND_TOGGLE_SIDEBAR_COLUMNS => {
-                self.shell.chrome.toggle_sidebar_columns();
-                cx.notify();
-                true
-            }
             _ => false,
         }
     }

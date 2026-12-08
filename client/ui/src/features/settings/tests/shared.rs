@@ -191,7 +191,7 @@ fn layout_bars_page_is_in_nav_and_searchable(cx: &mut gpui::TestAppContext) {
     });
     cx.update(|cx| {
         let search = feature.read(cx).search.clone();
-        search.update(cx, |search, cx| search.set_text("Tab display".into(), cx));
+        search.update(cx, |search, cx| search.set_text("1 column".into(), cx));
     });
     cx.run_until_parked();
     cx.update(|cx| assert_eq!(feature.read(cx).visible_pages(), vec!["layout.bars"]));
