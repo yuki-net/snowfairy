@@ -13,12 +13,16 @@ pub use profile::{HostProfileInfo, host_profile_info, open_host_file, open_invit
 pub use remote_handler::HostRemoteHandler;
 mod document;
 pub use client::{BackendClient, ExtensionConnection};
+pub use extension_targets::{
+    TargetEntry, TargetHostRoutes, TargetRoute, TargetRouter, TargetTransport,
+};
 mod dispatch_policy;
 mod extension_events;
 mod extension_paths;
 #[cfg(windows)]
 mod extension_pty;
 mod extension_routes;
+mod extension_targets;
 mod extensions;
 mod features;
 mod host_terminals;
@@ -99,6 +103,9 @@ pub(crate) struct HostInner {
     /// Host が直接所有する Terminal。拡張 PTY とは別のレジストリで、Host の
     /// `TerminalService` だけが保持する。session の終了と Workspace の破棄で回収する。
     terminals: Arc<host_local_terminal::TerminalService>,
+    /// 実行ターゲットの台帳と Workspace ごとの選択。ローカル実行と v2 拡張の
+    /// ターゲットを同じ操作で扱うための唯一の入口。
+    targets: Arc<Mutex<crate::extension_targets::TargetRouter>>,
 }
 
 impl HostInner {
@@ -383,6 +390,12 @@ impl BackendHost {
             .map(|item| item.payload.clone())
             .collect();
         Ok(response)
+    }
+
+    /// 実行ターゲットの台帳と Workspace ごとの選択。ローカル実行と v2 拡張が提供する
+    /// ターゲットを同じ操作で扱うための Host の入口。
+    pub fn targets(&self) -> Arc<Mutex<TargetRouter>> {
+        Arc::clone(&self.inner.targets)
     }
 
     /// `.snowfairy` package を読み込み、目録へ宣言を登録する。

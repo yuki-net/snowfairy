@@ -185,6 +185,7 @@ impl BackendHost {
         let processes = host_local_process::LocalProcessRegistry::new(
             protocol_types::process::ProcessOrigin::Host,
         );
+        let targets = Arc::new(Mutex::new(crate::extension_targets::TargetRouter::new()));
         let host = Self {
             inner: Arc::new(HostInner {
                 service,
@@ -204,6 +205,7 @@ impl BackendHost {
                 extension_startup_errors,
                 processes,
                 terminals,
+                targets,
             }),
         };
         if let Some(store) = &host.inner.store {

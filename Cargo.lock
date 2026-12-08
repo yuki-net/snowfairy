@@ -4258,6 +4258,7 @@ dependencies = [
  "host-remote",
  "host-runtime",
  "libc",
+ "protocol-extension-api",
  "protocol-types",
  "protocol-wire",
  "rcgen",
