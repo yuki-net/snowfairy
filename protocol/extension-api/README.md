@@ -77,5 +77,8 @@ handshake だけを扱い、v2 のバイナリは起動しない。v2 の接続�
 - `openrpc`: 上記カタログから OpenRPC 1.2.6 文書を組み立てる。副作用は OpenRPC 標準に
   無いため `x-snowfairy-effect`、通知は `x-snowfairy-notifications` として載せる。
   スキーマは型の隣にリテラルで置き、サンプル payload との突き合わせテストで drift を
-  検出する（スキーマ生成用の依存は足さない）。
+  検出する（スキーマ生成用の依存は足さない）。このテストが見るのは **トップレベルの
+  property の有無・`required`・`type`** だけで、入れ子の object / array の中身や
+  `enum` の値、`minimum` / `maximum` の範囲は見ない。範囲の変更まで検出したい場合は、
+  その property を使う代表値を 1 つ足す。
 
