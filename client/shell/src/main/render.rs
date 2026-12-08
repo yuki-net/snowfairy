@@ -145,7 +145,7 @@ impl Shell {
             .when_some(self.custom_shortcut_picker, |root, surface| {
                 root.child(self.render_custom_shortcut_picker(surface, cx))
             })
-            .when_some(self.chrome_menu.clone(), |root, menu| {
+            .when_some(self.chrome_menu, |root, menu| {
                 root.child(self.render_chrome_menu(menu, cx))
             })
             .when_some(self.tab_context.clone(), |root, context| {
