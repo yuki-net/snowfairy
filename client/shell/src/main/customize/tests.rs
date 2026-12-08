@@ -214,6 +214,38 @@ fn sidebar_rail_sits_outside_the_panel_and_follows_the_column_count(cx: &mut gpu
     );
 }
 
+/// 右のレールは左と独立に出る。右パネルを開いて右だけ 1 列にする。
+#[gpui::test]
+fn right_rail_renders_independently_of_the_left(cx: &mut gpui::TestAppContext) {
+    let (shell, visual) = fixture(cx);
+    visual.simulate_resize(gpui::size(px(900.0), px(700.0)));
+    visual.update(|_, cx| {
+        shell.update(cx, |shell, cx| {
+            let _ = shell
+                .shell
+                .layout
+                .open_tab(ZonePosition::Right, PanelTab::tool("a"));
+            shell
+                .shell
+                .chrome
+                .set_right_rail(protocol_types::extension_ui::SidebarColumns::One);
+            cx.notify();
+        });
+    });
+    draw(visual);
+    assert!(
+        visual.debug_bounds("sidebar-rail-Left").is_none(),
+        "左を設定しなければ左のレールは出ない"
+    );
+    let rail = visual
+        .debug_bounds("sidebar-rail-Right")
+        .expect("right sidebar rail");
+    // 1 列はセル 28px + パネルとの内側余白 8px。
+    let cell = f32::from(tokens::size::HEADER_BUTTON);
+    let inner = f32::from(tokens::spacing::GAP);
+    assert_eq!(f32::from(rail.size.width), cell + inner);
+}
+
 #[gpui::test]
 fn extension_view_custom_shortcut_keeps_the_resolved_label(cx: &mut gpui::TestAppContext) {
     let (shell, visual) = fixture(cx);
