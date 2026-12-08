@@ -55,8 +55,8 @@ fn open_customizer(shell: &gpui::Entity<Shell>, visual: &mut gpui::VisualTestCon
     visual.simulate_click(item.center(), gpui::Modifiers::none());
     draw(visual);
     assert!(
-        shell.read_with(visual, |shell, _| shell.customize_open),
-        "the menu item opens the customization"
+        shell.read_with(visual, |shell, _| shell.editing_chrome()),
+        "the menu item opens the customization tab in Main"
     );
     assert!(visual.debug_bounds("chrome-customizer").is_some());
     assert!(visual.debug_bounds("chrome-palette").is_some());
@@ -70,17 +70,20 @@ fn right_click_on_the_header_opens_the_customizer(cx: &mut gpui::TestAppContext)
 }
 
 #[gpui::test]
-fn escape_closes_the_customizer(cx: &mut gpui::TestAppContext) {
+fn escape_keeps_the_customize_tab_like_other_main_tabs(cx: &mut gpui::TestAppContext) {
     let (shell, visual) = fixture(cx);
     visual.simulate_resize(gpui::size(px(900.0), px(600.0)));
     open_customizer(&shell, visual);
     visual.simulate_keystrokes("escape");
     draw(visual);
-    assert!(!shell.read_with(visual, |shell, _| shell.customize_open));
+    assert!(
+        shell.read_with(visual, |shell, _| shell.editing_chrome()),
+        "設定と同じ Main のタブなので Escape では閉じない"
+    );
 }
 
 #[gpui::test]
-fn pressing_a_bar_item_keeps_the_customizer_open(cx: &mut gpui::TestAppContext) {
+fn pressing_a_bar_item_keeps_the_customize_tab(cx: &mut gpui::TestAppContext) {
     let (shell, visual) = fixture(cx);
     visual.simulate_resize(gpui::size(px(900.0), px(600.0)));
     open_customizer(&shell, visual);
@@ -90,8 +93,8 @@ fn pressing_a_bar_item_keeps_the_customizer_open(cx: &mut gpui::TestAppContext) 
     visual.simulate_mouse_down(search.center(), MouseButton::Left, gpui::Modifiers::none());
     draw(visual);
     assert!(
-        shell.read_with(visual, |shell, _| shell.customize_open),
-        "bar-side drag must not be closed by the floating panel"
+        shell.read_with(visual, |shell, _| shell.editing_chrome()),
+        "バー側の操作でカスタマイズのタブが閉じてはいけない"
     );
     visual.simulate_mouse_up(search.center(), MouseButton::Left, gpui::Modifiers::none());
 }
@@ -99,7 +102,8 @@ fn pressing_a_bar_item_keeps_the_customizer_open(cx: &mut gpui::TestAppContext) 
 #[gpui::test]
 fn custom_shortcut_picker_adds_an_item(cx: &mut gpui::TestAppContext) {
     let (shell, visual) = fixture(cx);
-    visual.simulate_resize(gpui::size(px(900.0), px(700.0)));
+    // ページ全体が縦に伸びるので、ボタンまで見える高さで確かめる。
+    visual.simulate_resize(gpui::size(px(900.0), px(900.0)));
     open_customizer(&shell, visual);
     let add = visual
         .debug_bounds("chrome-add-custom-shortcut")

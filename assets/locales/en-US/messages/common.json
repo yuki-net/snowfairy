@@ -1,5 +1,6 @@
 {
   "view.files": "Files",
+  "view.customize": "Customize layout",
   "view.settings": "Settings",
   "view.git": "Git",
   "view.changes": "Changes",
@@ -236,8 +237,6 @@
   "chrome.region.start": "Start",
   "chrome.region.center": "Center",
   "chrome.region.end": "End",
-  "chrome.menu.customize": "Customize layout",
-  "chrome.customize.title": "Customize Bars",
   "chrome.customize.surface": "Bar",
   "chrome.customize.appearance": "Display",
   "chrome.customize.hint": "Drag items onto a bar or into the palette.",

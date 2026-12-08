@@ -58,8 +58,6 @@ pub struct Shell {
     drag_preview: Option<gpui::AnyWindowHandle>,
     tab_context: Option<(PanelId, PanelTab, Point<Pixels>)>,
     tab_mutations_blocked: bool,
-    /// パネル外バーのカスタマイズ画面を開いているか。
-    customize_open: bool,
     /// カスタマイズ画面で選択中の面。
     customize_surface: protocol_types::extension_ui::ChromeSurface,
     /// バーやパネルの外側を右クリックしたときのメニュー。対象の面と表示位置を持つ。

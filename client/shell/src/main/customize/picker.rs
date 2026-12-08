@@ -37,7 +37,6 @@ impl Shell {
                                 surface,
                             );
                             this.custom_shortcut_picker = None;
-                            this.customize_open = true;
                             this.customize_surface = surface;
                             cx.notify();
                         }))

@@ -43,23 +43,28 @@ mod editor;
 mod picker;
 
 impl Shell {
+    /// カスタマイズのタブが出ているあいだだけ、バー項目のドラッグとドロップ先を出す。
+    pub(super) fn editing_chrome(&self) -> bool {
+        self.shell
+            .view_visible_in_layout(crate::ids::VIEW_CUSTOMIZE)
+    }
+
+    /// バーのカスタマイズを Main のタブとして開く。設定と同じ扱いにする。
     pub(super) fn open_chrome_customizer(
         &mut self,
         surface: ChromeSurface,
         cx: &mut Context<Self>,
     ) {
-        self.customize_open = true;
         self.customize_surface = surface;
         self.custom_shortcut_picker = None;
         self.shell.header_menu_open = false;
         self.shell.workspace_menu_open = false;
         self.shell.settings_menu_open = false;
-        cx.notify();
-    }
-
-    pub(super) fn close_chrome_customizer(&mut self, cx: &mut Context<Self>) {
-        self.customize_open = false;
-        self.custom_shortcut_picker = None;
+        self.open_view_in_zone(
+            ZonePosition::Main,
+            protocol_types::extension_ui::ViewId::new(id::VIEW_CUSTOMIZE),
+            cx,
+        );
         cx.notify();
     }
 
@@ -135,7 +140,7 @@ impl Shell {
             let content = self.render_chrome_slot(&slot, cx);
             row = row.child(self.chrome_slot_wrapper(content, &slot, cx));
         }
-        if self.customize_open {
+        if self.editing_chrome() {
             row = row.child(self.render_chrome_drop_zone(surface, region, None, cx));
         }
         row
@@ -195,7 +200,7 @@ impl Shell {
         slot: &ChromeSlot,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        if !self.customize_open {
+        if !self.editing_chrome() {
             return content;
         }
         let label = self.chrome_slot_label(slot);

@@ -61,6 +61,15 @@ impl Shell {
         instance: &protocol_types::extension_ui::ViewInstanceId,
         cx: &mut Context<Self>,
     ) -> gpui::Div {
+        // バーのカスタマイズは設定と同じく Shell の状態だけで描けるので、実体の View を持たない。
+        if view.as_str() == crate::ids::VIEW_CUSTOMIZE {
+            return div()
+                .flex()
+                .flex_1()
+                .min_w(px(0.0))
+                .min_h(px(0.0))
+                .child(self.render_customize_page(cx));
+        }
         // 個体の実体は View の種類に依存せずレジストリが解決する。
         match self.feature_registry.instance_view(instance) {
             Some(entity) => div()

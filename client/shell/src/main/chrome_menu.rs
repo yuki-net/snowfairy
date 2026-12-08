@@ -10,21 +10,26 @@ enum ChromeMenuAction {
     CycleSidebarColumns,
 }
 
-const CHROME_MENU_ITEMS: [(ChromeMenuAction, &str, &str); 3] = [
+/// 並びは「カスタマイズ / 見た目の切り替え」の 2 組に分ける。4 つ目は区切り線を前置するか。
+/// 見た目の切り替えは右クリックだけで完結させ、カスタマイズだけタブを開く。
+const CHROME_MENU_ITEMS: [(ChromeMenuAction, &str, &str, bool); 3] = [
     (
         ChromeMenuAction::Customize,
-        "chrome.menu.customize",
+        "view.customize",
         "chrome-menu-customize",
+        false,
     ),
     (
         ChromeMenuAction::CycleTabDisplay,
         "menu.view.tab-display",
         "chrome-menu-tab-display",
+        true,
     ),
     (
         ChromeMenuAction::CycleSidebarColumns,
         "menu.view.sidebar-columns",
         "chrome-menu-sidebar-columns",
+        false,
     ),
 ];
 
@@ -37,7 +42,6 @@ impl Shell {
         cx: &mut Context<Self>,
     ) {
         self.chrome_menu = Some((surface, anchor));
-        self.customize_open = false;
         self.shell.header_menu_open = false;
         self.shell.workspace_menu_open = false;
         self.shell.settings_menu_open = false;
@@ -51,9 +55,10 @@ impl Shell {
     ) -> impl IntoElement {
         let entries = CHROME_MENU_ITEMS
             .iter()
-            .map(|(action, label, debug_id)| {
+            .map(|(action, label, debug_id, separator_before)| {
                 let action = *action;
                 let debug_id = *debug_id;
+                let separator_before = *separator_before;
                 let spec = MenuItemSpec {
                     id: debug_id.into(),
                     label: self.t(label).into(),
@@ -64,7 +69,7 @@ impl Shell {
                     indent: 0,
                     tree: None,
                     submenu: false,
-                    separator_before: false,
+                    separator_before,
                 };
                 MenuEntry::new(spec, cx, |row| {
                     row.debug_selector(move || debug_id.into())

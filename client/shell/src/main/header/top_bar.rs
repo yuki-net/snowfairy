@@ -50,7 +50,7 @@ impl Shell {
             // 拡張項目は ChromeState の利用者配置を持たないため、表示だけ行う。
             row = row.child(content);
         }
-        if self.customize_open {
+        if self.editing_chrome() {
             row = row.child(self.render_chrome_drop_zone(
                 protocol_types::extension_ui::ChromeSurface::TopBar,
                 region,

@@ -42,7 +42,13 @@ pub fn registry(extensions: impl IntoIterator<Item = FeatureDescriptor>) -> Feat
                 "settings",
             )
             .feature_owned_scroll(),
-        );
+        )
+        // バーのカスタマイズは設定と同じく Main のタブとして開く。
+        .contributes(protocol_types::extension_ui::UiContribution::settings_view(
+            id::VIEW_CUSTOMIZE,
+            "view.customize",
+            "settings",
+        ));
     let builtin = client_shell::chrome::declaration::builtin_chrome();
     let shell = builtin
         .commands
@@ -302,6 +308,39 @@ mod tests {
                     .view
                     .as_ref()
                     .is_none_or(|view| view.as_str() != id::VIEW_SETTINGS))
+        );
+    }
+
+    #[test]
+    fn customize_view_opens_only_as_a_main_tab_from_the_bar_menu() {
+        let registry = bundled_registry();
+        let contribution = registry
+            .zone_contributions(protocol_types::extension_ui::ZonePosition::Main)
+            .into_iter()
+            .find(|contribution| {
+                contribution
+                    .view
+                    .as_ref()
+                    .is_some_and(|view| view.as_str() == id::VIEW_CUSTOMIZE)
+            })
+            .expect("customize view is registered");
+
+        // 設定ページと同じ扱いで Main にだけ出す。
+        assert_eq!(contribution.slot, UiSlot::SettingsPage);
+        assert_eq!(
+            contribution.allowed_zones,
+            [protocol_types::extension_ui::ZonePosition::Main]
+        );
+        // タブ列の「＋」には出さない。入口はバーの右クリックだけ。
+        assert!(
+            registry
+                .tool_contributions(protocol_types::extension_ui::ZonePosition::Main)
+                .into_iter()
+                .all(|candidate| candidate
+                    .view
+                    .as_ref()
+                    .is_none_or(|view| view.as_str() != id::VIEW_CUSTOMIZE)),
+            "the tool picker must not offer the customize page"
         );
     }
 

@@ -1,5 +1,6 @@
 {
   "view.files": "ファイル",
+  "view.customize": "レイアウトのカスタマイズ",
   "view.settings": "設定",
   "view.git": "Git",
   "view.changes": "Changes",
@@ -236,8 +237,6 @@
   "chrome.region.start": "先頭",
   "chrome.region.center": "中央",
   "chrome.region.end": "末尾",
-  "chrome.menu.customize": "レイアウトのカスタマイズ",
-  "chrome.customize.title": "バーのカスタマイズ",
   "chrome.customize.surface": "面",
   "chrome.customize.appearance": "表示",
   "chrome.customize.hint": "項目をドラッグしてバーやパレットへ移動できます。",

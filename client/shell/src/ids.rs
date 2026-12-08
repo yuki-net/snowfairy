@@ -59,4 +59,5 @@ pub const VIEW_TERMINAL: &str = "snowfairy.view.terminal";
 pub const VIEW_RESOURCES: &str = "snowfairy.view.resources";
 pub const VIEW_COMMAND_SEARCH: &str = "snowfairy.view.command-search";
 pub const VIEW_SETTINGS: &str = "snowfairy.view.settings";
+pub const VIEW_CUSTOMIZE: &str = "snowfairy.view.customize";
 pub const VIEW_NOTIFICATIONS: &str = "snowfairy.view.notifications";

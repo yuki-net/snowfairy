@@ -51,7 +51,8 @@ fn customize_row(label: String, control: impl IntoElement, cx: &gpui::App) -> gp
 }
 
 impl Shell {
-    pub(in crate::main) fn render_chrome_customizer(
+    /// バーのカスタマイズ画面。設定と同じ「見出し＋カード」をパネル内に並べる。
+    pub(in crate::main) fn render_customize_page(
         &self,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
@@ -332,43 +333,21 @@ impl Shell {
         }
 
         let surface = selected;
-        client_ui_kit::components::floating_panel("chrome-customizer", SurfaceVariant::Popover, cx)
-            .debug_selector(|| "chrome-customizer".into())
-            .absolute()
-            .top(px(49.0))
-            .left(relative(0.5))
-            .ml(px(-240.0))
-            .w(px(480.0))
-            .max_h(px(660.0))
-            .p(tokens::spacing::SM)
+        // 設定ページと同じく、面のタブはページ全体を縦にスクロールさせる。
+        let body = div()
+            .w_full()
+            .p(tokens::spacing::GAP)
             .flex()
             .flex_col()
             .gap_3()
             .text_size(tokens::typography::FONT_SM)
             .child(
                 div()
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .child(
-                        div()
-                            .flex_1()
-                            .text_size(px(15.0))
-                            .font_weight(gpui::FontWeight::SEMIBOLD)
-                            .text_color(theme::colors(cx).text_primary)
-                            .child(self.t("chrome.customize.title")),
-                    )
-                    .child(
-                        div()
-                            .id("chrome-customize-close")
-                            .cursor(CursorStyle::PointingHand)
-                            .text_color(theme::colors(cx).text_secondary)
-                            .hover(|style| style.text_color(theme::colors(cx).text_primary))
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.close_chrome_customizer(cx);
-                            }))
-                            .child(Icon::new(IconName::X).size(px(12.0))),
-                    ),
+                    .w_full()
+                    .text_size(px(15.0))
+                    .font_weight(gpui::FontWeight::SEMIBOLD)
+                    .text_color(theme::colors(cx).text_primary)
+                    .child(self.t("view.customize")),
             )
             .child(customize_heading(self.t("chrome.customize.placed"), cx))
             .child(
@@ -384,16 +363,7 @@ impl Shell {
                             .text_color(theme::colors(cx).text_tertiary)
                             .child(self.t("chrome.customize.hint")),
                     )
-                    .child(
-                        scroll_viewport(
-                            "chrome-customizer-placed",
-                            ScrollAxis::Vertical,
-                            &self.scroll_states.chrome_customizer(),
-                            placed,
-                            cx,
-                        )
-                        .max_h(px(260.0)),
-                    ),
+                    .child(placed),
             )
             .child(customize_heading(self.t("chrome.customize.palette"), cx))
             .child(
@@ -453,6 +423,18 @@ impl Shell {
                             cx.notify();
                         })),
                     ),
-            )
+            );
+        div()
+            .debug_selector(|| "chrome-customizer".into())
+            .size_full()
+            .min_w(px(0.0))
+            .min_h(px(0.0))
+            .child(scroll_viewport(
+                "chrome-customizer-page",
+                ScrollAxis::Vertical,
+                &self.scroll_states.chrome_customizer(),
+                body,
+                cx,
+            ))
     }
 }
