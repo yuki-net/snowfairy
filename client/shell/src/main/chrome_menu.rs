@@ -33,6 +33,17 @@ const CHROME_MENU_ITEMS: [(ChromeMenuAction, &str, &str, bool); 3] = [
     ),
 ];
 
+/// 面の右クリックを面の操作メニューへ繋ぐ。ヘッダー・フッター・パネルのタブ列・
+/// 外側レールのどれもこの 1 か所だけを使い、右クリックで直接カスタマイズを開かない。
+pub(super) fn chrome_menu_handler(
+    surface: ChromeSurface,
+    cx: &Context<Shell>,
+) -> impl Fn(&MouseDownEvent, &mut Window, &mut App) + 'static {
+    cx.listener(move |this, event: &MouseDownEvent, _, cx| {
+        this.open_chrome_menu(surface, event.position, cx);
+    })
+}
+
 impl Shell {
     /// バー・パネル・レールの右クリックから、面の操作メニューを開く。
     pub(super) fn open_chrome_menu(

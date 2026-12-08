@@ -100,6 +100,46 @@ fn pressing_a_bar_item_keeps_the_customize_tab(cx: &mut gpui::TestAppContext) {
 }
 
 #[gpui::test]
+fn right_click_on_the_sidebar_rail_opens_the_menu_not_the_customizer(
+    cx: &mut gpui::TestAppContext,
+) {
+    let (shell, visual) = fixture(cx);
+    visual.simulate_resize(gpui::size(px(900.0), px(700.0)));
+    visual.update(|_, cx| {
+        shell.update(cx, |shell, cx| {
+            for view in ["a", "b"] {
+                let _ = shell
+                    .shell
+                    .layout
+                    .open_tab(ZonePosition::Left, PanelTab::tool(view));
+            }
+            shell
+                .shell
+                .chrome
+                .set_sidebar_columns(protocol_types::extension_ui::SidebarColumns::One);
+            cx.notify();
+        });
+    });
+    draw(visual);
+    let rail = visual
+        .debug_bounds("sidebar-rail-Left")
+        .expect("left sidebar rail");
+    // セルの無い下端（レールの余白）を右クリックする。
+    let blank = point(rail.center().x, rail.origin.y + rail.size.height - px(4.0));
+    visual.simulate_mouse_down(blank, MouseButton::Right, gpui::Modifiers::none());
+    visual.simulate_mouse_up(blank, MouseButton::Right, gpui::Modifiers::none());
+    draw(visual);
+    assert!(
+        shell.read_with(visual, |shell, _| shell.chrome_menu.is_some()),
+        "レールの余白の右クリックも面の操作メニューを出す"
+    );
+    assert!(
+        !shell.read_with(visual, |shell, _| shell.editing_chrome()),
+        "メニューを出すだけでカスタマイズは開かない"
+    );
+}
+
+#[gpui::test]
 fn custom_shortcut_picker_adds_an_item(cx: &mut gpui::TestAppContext) {
     let (shell, visual) = fixture(cx);
     // ページ全体が縦に伸びるので、ボタンまで見える高さで確かめる。

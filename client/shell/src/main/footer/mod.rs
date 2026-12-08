@@ -1,4 +1,5 @@
 use super::*;
+use crate::main::chrome_menu::chrome_menu_handler;
 use client_ui_kit::components::{ButtonSize, button};
 use protocol_types::extension_ui::{ChromeRegion, ChromeSurface, ChromeWidget};
 
@@ -23,9 +24,7 @@ impl Shell {
             .child(self.render_chrome_region(ChromeSurface::BottomBar, ChromeRegion::End, cx))
             .on_mouse_down(
                 MouseButton::Right,
-                cx.listener(|this, event: &MouseDownEvent, _, cx| {
-                    this.open_chrome_menu(ChromeSurface::BottomBar, event.position, cx);
-                }),
+                chrome_menu_handler(ChromeSurface::BottomBar, cx),
             )
     }
 

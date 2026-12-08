@@ -1,4 +1,5 @@
 use super::*;
+use crate::main::chrome_menu::chrome_menu_handler;
 use client_ui_kit::components::{ButtonSize, button};
 use protocol_types::extension_ui::ChromeSurface;
 
@@ -198,11 +199,6 @@ impl Shell {
                 rail.pl(px(rail_inner_padding()))
             })
             .child(grid)
-            .on_mouse_down(
-                MouseButton::Right,
-                cx.listener(move |this, _, _, cx| {
-                    this.open_chrome_customizer(surface, cx);
-                }),
-            )
+            .on_mouse_down(MouseButton::Right, chrome_menu_handler(surface, cx))
     }
 }

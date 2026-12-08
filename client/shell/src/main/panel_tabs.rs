@@ -1,4 +1,5 @@
 use super::*;
+use crate::main::chrome_menu::chrome_menu_handler;
 
 /// アイコンのみ表示でもタブ名を確認できるようにするホバー表示。
 pub(super) struct TabLabelTooltip {
@@ -89,12 +90,7 @@ impl Shell {
                         })
                         .child(title),
                 );
-            header = header.on_mouse_down(
-                MouseButton::Right,
-                cx.listener(move |this, event: &MouseDownEvent, _, cx| {
-                    this.open_chrome_menu(surface, event.position, cx);
-                }),
-            );
+            header = header.on_mouse_down(MouseButton::Right, chrome_menu_handler(surface, cx));
             return header;
         }
         // 同じ Zone の分割パネルでバー項目を重複して描画しない。
@@ -430,12 +426,7 @@ impl Shell {
             ));
         }
         if let Some(surface) = sidebar_surface {
-            header = header.on_mouse_down(
-                MouseButton::Right,
-                cx.listener(move |this, event: &MouseDownEvent, _, cx| {
-                    this.open_chrome_menu(surface, event.position, cx);
-                }),
-            );
+            header = header.on_mouse_down(MouseButton::Right, chrome_menu_handler(surface, cx));
         }
         header.when(has_overflow && !self.detached && !rail, |bar| {
             bar.child(add_tool_button(panel_id, "fixed", cx))

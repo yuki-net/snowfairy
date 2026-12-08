@@ -7,6 +7,7 @@ mod right;
 mod top_bar;
 
 use super::*;
+use crate::main::chrome_menu::chrome_menu_handler;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum HeaderPopup {
@@ -27,10 +28,7 @@ impl Shell {
             .debug_selector(|| "app-header".into())
             .on_mouse_down(
                 MouseButton::Right,
-                cx.listener(|this, event: &MouseDownEvent, _, cx| {
-                    let surface = protocol_types::extension_ui::ChromeSurface::TopBar;
-                    this.open_chrome_menu(surface, event.position, cx);
-                }),
+                chrome_menu_handler(protocol_types::extension_ui::ChromeSurface::TopBar, cx),
             )
     }
 
