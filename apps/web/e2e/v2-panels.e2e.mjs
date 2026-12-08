@@ -20,7 +20,6 @@ import {
   rmSync,
   writeFileSync,
   copyFileSync,
-  chmodSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname, resolve } from "node:path";
@@ -70,16 +69,81 @@ async function waitFor(predicate, timeoutMs, message) {
   }
 }
 
-function pythonBin() {
-  for (const bin of ["python3", "python"]) {
-    const probed = spawnSync(bin, ["--version"], { stdio: "ignore" });
-    if (!probed.error) return bin;
-  }
-  throw new Error("python が見つかりません");
-}
-
 function sha256Hex(bytes) {
   return createHash("sha256").update(bytes).digest("hex");
+}
+
+/** 依存なしの stored zip 書き。package は展開だけに使うため無圧縮でよい。 */
+function crc32Of(bytes) {
+  let table = crc32Of.table;
+  if (!table) {
+    table = new Int32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+      table[n] = c;
+    }
+    crc32Of.table = table;
+  }
+  let crc = -1;
+  for (let i = 0; i < bytes.length; i++) crc = (crc >>> 8) ^ table[(crc ^ bytes[i]) & 0xff];
+  return ((crc ^ -1) >>> 0);
+}
+
+function zipStore(files) {
+  const encoder = new TextEncoder();
+  const chunks = [];
+  const central = [];
+  let offset = 0;
+  for (const { name, data } of files) {
+    const nameBytes = encoder.encode(name);
+    const header = Buffer.alloc(30);
+    header.writeUInt32LE(0x04034b50, 0);
+    header.writeUInt16LE(20, 4);
+    header.writeUInt16LE(0x0800, 6);
+    header.writeUInt16LE(0, 8);
+    header.writeUInt16LE(0, 10);
+    header.writeUInt16LE(0, 12);
+    header.writeUInt32LE(crc32Of(data), 14);
+    header.writeUInt32LE(data.length, 18);
+    header.writeUInt32LE(data.length, 22);
+    header.writeUInt16LE(nameBytes.length, 26);
+    header.writeUInt16LE(0, 28);
+    chunks.push(header, Buffer.from(nameBytes), data);
+    const record = Buffer.alloc(46);
+    record.writeUInt32LE(0x02014b50, 0);
+    record.writeUInt16LE(20, 4);
+    record.writeUInt16LE(20, 6);
+    record.writeUInt16LE(0x0800, 8);
+    record.writeUInt16LE(0, 10);
+    record.writeUInt16LE(0, 12);
+    record.writeUInt16LE(0, 14);
+    record.writeUInt32LE(crc32Of(data), 16);
+    record.writeUInt32LE(data.length, 20);
+    record.writeUInt32LE(data.length, 24);
+    record.writeUInt16LE(nameBytes.length, 28);
+    record.writeUInt16LE(0, 30);
+    record.writeUInt16LE(0, 32);
+    record.writeUInt16LE(0, 34);
+    record.writeUInt16LE(0, 36);
+    record.writeUInt32LE((0o100644 << 16) >>> 0, 38);
+    record.writeUInt32LE(offset, 42);
+    central.push(record, Buffer.from(nameBytes));
+    offset += header.length + nameBytes.length + data.length;
+  }
+  const centralStart = offset;
+  const centralBytes = Buffer.concat(central);
+  offset += centralBytes.length;
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(0, 4);
+  end.writeUInt16LE(0, 6);
+  end.writeUInt16LE(files.length, 8);
+  end.writeUInt16LE(files.length, 10);
+  end.writeUInt32LE(centralBytes.length, 12);
+  end.writeUInt32LE(centralStart, 16);
+  end.writeUInt16LE(0, 20);
+  return Buffer.concat([...chunks, centralBytes, end]);
 }
 
 test(
@@ -108,9 +172,7 @@ test(
       assert.equal(built.status, 0, "v2-echo-extension をビルドできません");
     }
 
-    // package を組み立てる。
-    const packageDir = join(temp, "package");
-    mkdirSync(packageDir, { recursive: true });
+    // package を組み立てる（署名なし開発用。Host は --development-extensions で起動する）。
     const echoBytes = readFileSync(ECHO_BIN);
     const v2 = Buffer.from(
       JSON.stringify({ schema: 1, extension: "dev.example.echo", executable: ECHO_FILE, args: [] }),
@@ -126,34 +188,15 @@ test(
         { path: ECHO_FILE, sha256: sha256Hex(echoBytes) },
       ],
     };
-    writeFileSync(join(packageDir, "manifest.json"), JSON.stringify(manifest));
-    writeFileSync(join(packageDir, "v2.json"), v2);
-    copyFileSync(ECHO_BIN, join(packageDir, ECHO_FILE));
-    // コピーでは実行権限が落ちることがあるため付け直す。
-    if (process.platform !== "win32") chmodSync(join(packageDir, ECHO_FILE), 0o755);
     const packagePath = join(temp, "echo.snowfairy");
-    const zipped = spawnSync(
-      pythonBin(),
-      [
-        "-c",
-        [
-          "import json, sys, zipfile",
-          "package, manifest_path, v2_path, echo_path, echo_name = sys.argv[1:6]",
-          "manifest = json.loads(open(manifest_path, encoding='utf-8').read())",
-          "with zipfile.ZipFile(package, 'w', zipfile.ZIP_STORED) as archive:",
-          "    archive.writestr('manifest.json', json.dumps(manifest).encode('utf-8'))",
-          "    archive.write(v2_path, 'v2.json')",
-          "    archive.write(echo_path, echo_name)",
-        ].join("; "),
-        packagePath,
-        join(packageDir, "manifest.json"),
-        join(packageDir, "v2.json"),
-        join(packageDir, ECHO_FILE),
-        ECHO_FILE,
-      ],
-      { stdio: "inherit" },
+    writeFileSync(
+      packagePath,
+      zipStore([
+        { name: "manifest.json", data: Buffer.from(JSON.stringify(manifest)) },
+        { name: "v2.json", data: v2 },
+        { name: ECHO_FILE, data: echoBytes },
+      ]),
     );
-    assert.equal(zipped.status, 0, "package を組み立てられません");
 
     // wasm バインディングを temp へ作る。
     const bindingsDir = join(temp, "bindings");
