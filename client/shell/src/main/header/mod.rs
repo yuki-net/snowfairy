@@ -27,9 +27,9 @@ impl Shell {
             .debug_selector(|| "app-header".into())
             .on_mouse_down(
                 MouseButton::Right,
-                cx.listener(|this, _, _, cx| {
+                cx.listener(|this, event: &MouseDownEvent, _, cx| {
                     let surface = protocol_types::extension_ui::ChromeSurface::TopBar;
-                    this.open_chrome_customizer(surface, cx);
+                    this.open_chrome_menu(surface, event.position, cx);
                 }),
             )
     }

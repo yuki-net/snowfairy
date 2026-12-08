@@ -36,6 +36,7 @@ fn draw(visual: &mut gpui::VisualTestContext) {
     });
 }
 
+/// ヘッダー右クリック → メニューの「レイアウトのカスタマイズ」でカスタマイズ画面を開く。
 fn open_customizer(shell: &gpui::Entity<Shell>, visual: &mut gpui::VisualTestContext) {
     draw(visual);
     let header = visual
@@ -45,8 +46,17 @@ fn open_customizer(shell: &gpui::Entity<Shell>, visual: &mut gpui::VisualTestCon
     visual.simulate_mouse_up(header.center(), MouseButton::Right, gpui::Modifiers::none());
     draw(visual);
     assert!(
+        shell.read_with(visual, |shell, _| shell.chrome_menu.is_some()),
+        "right click on a bar opens the context menu"
+    );
+    let item = visual
+        .debug_bounds("chrome-menu-customize")
+        .expect("customize item is in the menu");
+    visual.simulate_click(item.center(), gpui::Modifiers::none());
+    draw(visual);
+    assert!(
         shell.read_with(visual, |shell, _| shell.customize_open),
-        "right click opens customization"
+        "the menu item opens the customization"
     );
     assert!(visual.debug_bounds("chrome-customizer").is_some());
     assert!(visual.debug_bounds("chrome-palette").is_some());
@@ -147,9 +157,10 @@ fn sidebar_rail_sits_outside_the_panel_and_follows_the_column_count(cx: &mut gpu
     let rail = visual
         .debug_bounds("sidebar-rail-Left")
         .expect("left sidebar rail");
-    // ヘッダーのアイコンボタンと同じ 28px の正方形セル 2 列 + 列間 2px。左端はパネルの左端に揃える。
+    // ヘッダーのアイコンボタンと同じ 28px の正方形セル 2 列 + 列間 2px + パネルとの内側余白 8px。
     let cell = f32::from(tokens::size::HEADER_BUTTON);
-    assert_eq!(f32::from(rail.size.width), cell * 2.0 + 2.0);
+    let inner = f32::from(tokens::spacing::GAP);
+    assert_eq!(f32::from(rail.size.width), cell * 2.0 + 2.0 + inner);
     let panel = visual
         .debug_bounds("panel-header-left")
         .expect("left panel header");

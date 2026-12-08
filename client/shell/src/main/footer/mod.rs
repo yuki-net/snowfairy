@@ -23,8 +23,8 @@ impl Shell {
             .child(self.render_chrome_region(ChromeSurface::BottomBar, ChromeRegion::End, cx))
             .on_mouse_down(
                 MouseButton::Right,
-                cx.listener(|this, _, _, cx| {
-                    this.open_chrome_customizer(ChromeSurface::BottomBar, cx);
+                cx.listener(|this, event: &MouseDownEvent, _, cx| {
+                    this.open_chrome_menu(ChromeSurface::BottomBar, event.position, cx);
                 }),
             )
     }

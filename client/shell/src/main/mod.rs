@@ -30,6 +30,7 @@ use protocol_types::workspace::FileEntryKind;
 use std::{cell::RefCell, collections::HashMap, time::Duration};
 
 mod actions;
+mod chrome_menu;
 mod command_palette;
 mod content;
 mod customize;
@@ -61,6 +62,8 @@ pub struct Shell {
     customize_open: bool,
     /// カスタマイズ画面で選択中の面。
     customize_surface: protocol_types::extension_ui::ChromeSurface,
+    /// バーやパネルの外側を右クリックしたときのメニュー。対象の面と表示位置を持つ。
+    chrome_menu: Option<(protocol_types::extension_ui::ChromeSurface, Point<Pixels>)>,
     /// カスタムショートカット作成画面を開いている面。
     custom_shortcut_picker: Option<protocol_types::extension_ui::ChromeSurface>,
     tab_bounds: std::rc::Rc<RefCell<HashMap<PanelTab, gpui::Bounds<Pixels>>>>,

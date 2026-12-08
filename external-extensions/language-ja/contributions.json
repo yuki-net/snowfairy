@@ -271,7 +271,8 @@
         "terminal.notice.failed": "ターミナルでエラーが発生しました",
         "chrome.customize.surface": "面",
         "chrome.customize.appearance": "表示",
-        "chrome.sidebar.none": "なし"
+        "chrome.sidebar.none": "なし",
+        "chrome.menu.customize": "レイアウトのカスタマイズ"
       }
     }
   ]

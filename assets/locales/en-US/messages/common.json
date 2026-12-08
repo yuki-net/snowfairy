@@ -237,6 +237,7 @@
   "chrome.region.start": "Start",
   "chrome.region.center": "Center",
   "chrome.region.end": "End",
+  "chrome.menu.customize": "Customize layout",
   "chrome.customize.title": "Customize Bars",
   "chrome.customize.surface": "Bar",
   "chrome.customize.appearance": "Display",

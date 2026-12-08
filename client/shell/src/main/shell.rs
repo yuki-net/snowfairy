@@ -22,6 +22,11 @@ impl Shell {
                         cx.notify();
                         return;
                     }
+                    if shell.chrome_menu.take().is_some() {
+                        cx.stop_propagation();
+                        cx.notify();
+                        return;
+                    }
                     if shell.customize_open {
                         shell.customize_open = false;
                         cx.stop_propagation();
@@ -61,6 +66,7 @@ impl Shell {
             customize_open: false,
             customize_surface: protocol_types::extension_ui::ChromeSurface::TopBar,
             custom_shortcut_picker: None,
+            chrome_menu: None,
             tab_bounds: Default::default(),
             _drag_keys: drag_keys,
             _notifications: notifications,

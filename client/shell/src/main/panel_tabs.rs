@@ -91,8 +91,8 @@ impl Shell {
                 );
             header = header.on_mouse_down(
                 MouseButton::Right,
-                cx.listener(move |this, _, _, cx| {
-                    this.open_chrome_customizer(surface, cx);
+                cx.listener(move |this, event: &MouseDownEvent, _, cx| {
+                    this.open_chrome_menu(surface, event.position, cx);
                 }),
             );
             return header;
@@ -432,8 +432,8 @@ impl Shell {
         if let Some(surface) = sidebar_surface {
             header = header.on_mouse_down(
                 MouseButton::Right,
-                cx.listener(move |this, _, _, cx| {
-                    this.open_chrome_customizer(surface, cx);
+                cx.listener(move |this, event: &MouseDownEvent, _, cx| {
+                    this.open_chrome_menu(surface, event.position, cx);
                 }),
             );
         }

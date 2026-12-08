@@ -4,10 +4,15 @@ use protocol_types::extension_ui::ChromeSurface;
 
 /// レールのセルはヘッダーのアイコンボタンと同じ正方形。列間だけ余白を置き、
 /// 左端（右パネルは右端）はパネルやアプリアイコンの左端へ揃える。
+/// パネルとの間にはヘッダーと同じ内側の余白を空ける。
 const RAIL_GAP: f32 = 2.0;
 
 fn rail_cell_size() -> f32 {
     f32::from(tokens::size::HEADER_BUTTON)
+}
+
+fn rail_inner_padding() -> f32 {
+    f32::from(tokens::spacing::GAP)
 }
 
 impl Shell {
@@ -20,7 +25,7 @@ impl Shell {
             0 => 0.0,
             columns => {
                 let columns = columns as f32;
-                columns * rail_cell_size() + (columns - 1.0) * RAIL_GAP
+                columns * rail_cell_size() + (columns - 1.0) * RAIL_GAP + rail_inner_padding()
             }
         }
     }
@@ -185,6 +190,13 @@ impl Shell {
             .flex_shrink_0()
             .h_full()
             .pt(px(3.0))
+            // 内側（パネル側）だけ、ヘッダーと同じ余白を空ける。
+            .when(position == ZonePosition::Left, |rail| {
+                rail.pr(px(rail_inner_padding()))
+            })
+            .when(position == ZonePosition::Right, |rail| {
+                rail.pl(px(rail_inner_padding()))
+            })
             .child(grid)
             .on_mouse_down(
                 MouseButton::Right,
