@@ -31,6 +31,75 @@ impl Shell {
         }
     }
 
+    /// パネルの無い面へ出す空のレール。「＋」でツールを開くとパネルができる。
+    pub(super) fn render_empty_sidebar_rail(
+        &self,
+        position: ZonePosition,
+        cx: &mut Context<Self>,
+    ) -> gpui::Stateful<gpui::Div> {
+        let surface = match position {
+            ZonePosition::Left => ChromeSurface::LeftBar,
+            _ => ChromeSurface::RightBar,
+        };
+        let add = div()
+            .id(ElementId::Name(
+                format!("open-tool-empty-rail-{position:?}").into(),
+            ))
+            .flex_shrink_0()
+            .size(px(24.0))
+            .rounded(tokens::radius::CONTROL)
+            .flex()
+            .items_center()
+            .justify_center()
+            .text_color(theme::colors(cx).text_secondary)
+            .cursor(CursorStyle::PointingHand)
+            .hover(|style| {
+                style
+                    .bg(theme::colors(cx).button_background_hover)
+                    .text_color(theme::colors(cx).text_primary)
+            })
+            .on_click(cx.listener(move |this, event: &ClickEvent, window, cx| {
+                this.request_zone_open(position, true, cx);
+                this.open_empty_zone_picker(position, event.position(), window, cx);
+            }))
+            .child("+");
+        let grid = div()
+            .flex()
+            .flex_row()
+            .items_start()
+            .gap(px(RAIL_GAP))
+            .child(
+                div()
+                    .w(tokens::size::HEADER_BUTTON)
+                    .flex()
+                    .flex_col()
+                    .items_center()
+                    .gap(px(RAIL_GAP))
+                    .child(add),
+            );
+
+        div()
+            .id(ElementId::Name(
+                format!("sidebar-rail-empty-{:?}", position).into(),
+            ))
+            .debug_selector({
+                let id = format!("sidebar-rail-empty-{:?}", position);
+                move || id.clone()
+            })
+            .flex_shrink_0()
+            .h_full()
+            .pt(px(3.0))
+            // 内側（パネル側）だけ、ヘッダーと同じ余白を空ける。
+            .when(position == ZonePosition::Left, |rail| {
+                rail.pr(px(rail_inner_padding()))
+            })
+            .when(position == ZonePosition::Right, |rail| {
+                rail.pl(px(rail_inner_padding()))
+            })
+            .child(grid)
+            .on_mouse_down(MouseButton::Right, chrome_menu_handler(surface, cx))
+    }
+
     /// 左右パネルの外側へ、タブをアイコンで縦に並べたレールを描く。
     ///
     /// 列優先で上から詰め、あふれた分を 2 列目へ置く。末尾にツールを開く「＋」を足す。

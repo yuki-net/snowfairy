@@ -152,6 +152,19 @@ impl Shell {
                 ZonePosition::Left => rail.left(px(0.0)),
                 _ => rail.right(px(0.0)),
             });
+        } else if rail_width > 0.0 && matches!(position, ZonePosition::Left | ZonePosition::Right) {
+            // 空の面でもレールだけ出す。「＋」でツールを開くとパネルができる。
+            // パネルの有無だけで決め、開閉状態は見ない（通常レールと同じ）。
+            let rail = self
+                .render_empty_sidebar_rail(position, cx)
+                .absolute()
+                .top(px(0.0))
+                .w(px(rail_width))
+                .h(px(zone_rect.height));
+            root = root.child(match position {
+                ZonePosition::Left => rail.left(px(0.0)),
+                _ => rail.right(px(0.0)),
+            });
         }
         for boundary in geometry
             .panel_boundaries

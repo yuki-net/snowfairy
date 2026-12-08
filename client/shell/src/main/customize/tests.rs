@@ -214,6 +214,61 @@ fn sidebar_rail_sits_outside_the_panel_and_follows_the_column_count(cx: &mut gpu
     );
 }
 
+/// 空の面でもレールだけ出す。「＋」でツールを開くとパネルができる。
+#[gpui::test]
+fn empty_zone_shows_a_rail_with_only_the_add_button(cx: &mut gpui::TestAppContext) {
+    let (shell, visual) = fixture(cx);
+    visual.simulate_resize(gpui::size(px(900.0), px(700.0)));
+    visual.update(|_, cx| {
+        shell.update(cx, |shell, cx| {
+            shell.request_zone_open(ZonePosition::Right, true, cx);
+            shell
+                .shell
+                .chrome
+                .set_right_rail(protocol_types::extension_ui::SidebarColumns::One);
+            cx.notify();
+        });
+    });
+    draw(visual);
+    assert!(
+        visual.debug_bounds("sidebar-rail-empty-Right").is_some(),
+        "タブの無い右にも空レールが出る"
+    );
+    assert!(
+        visual.debug_bounds("sidebar-rail-Right").is_none(),
+        "パネルが無いので通常レールは出ない"
+    );
+}
+
+/// レールをオンにすると面も開く。閉じた面では何も起きないように見えるため。
+#[gpui::test]
+fn enabling_a_rail_opens_its_zone(cx: &mut gpui::TestAppContext) {
+    let (shell, visual) = fixture(cx);
+    visual.simulate_resize(gpui::size(px(900.0), px(700.0)));
+    visual.update(|_, cx| {
+        shell.update(cx, |shell, cx| {
+            shell.request_zone_open(ZonePosition::Right, false, cx);
+        });
+    });
+    assert!(!shell.read_with(visual, |shell, _| {
+        shell.shell.layout.zone_open(ZonePosition::Right)
+    }));
+    visual.update(|_, cx| {
+        shell.update(cx, |shell, cx| {
+            use crate::main::chrome_settings::ChromeSettingChange;
+            use protocol_types::extension_ui::SidebarColumns;
+            shell.apply_chrome_setting(ChromeSettingChange::RightRail(SidebarColumns::One), cx);
+        });
+    });
+    assert!(
+        shell.read_with(visual, |shell, _| shell
+            .shell
+            .layout
+            .zone_open(ZonePosition::Right)),
+        "レールをオンにすると右ゾーンが開く"
+    );
+}
+
 /// 右のレールは左と独立に出る。右パネルを開いて右だけ 1 列にする。
 #[gpui::test]
 fn right_rail_renders_independently_of_the_left(cx: &mut gpui::TestAppContext) {

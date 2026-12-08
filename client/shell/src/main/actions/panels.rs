@@ -218,7 +218,7 @@ impl Shell {
         cx.notify();
     }
 
-    pub(super) fn request_zone_open(
+    pub(in crate::main) fn request_zone_open(
         &mut self,
         position: ZonePosition,
         open: bool,

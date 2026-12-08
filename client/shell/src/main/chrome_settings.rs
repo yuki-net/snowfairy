@@ -36,9 +36,16 @@ impl Shell {
         match change {
             ChromeSettingChange::LeftRail(columns) => {
                 self.shell.chrome.set_left_rail(columns);
+                if columns != SidebarColumns::None {
+                    // レールを出す面は開いておく。空でもレールの「＋」から開ける。
+                    self.request_zone_open(ZonePosition::Left, true, cx);
+                }
             }
             ChromeSettingChange::RightRail(columns) => {
                 self.shell.chrome.set_right_rail(columns);
+                if columns != SidebarColumns::None {
+                    self.request_zone_open(ZonePosition::Right, true, cx);
+                }
             }
             ChromeSettingChange::BottomBar(visible) => {
                 if before.bottom_bar != visible {
