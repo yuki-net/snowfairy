@@ -76,7 +76,11 @@ fn method_document(spec: &MethodSpec) -> Value {
 }
 
 /// object schema の `properties` / `required` を OpenRPC の params 配列へ開く。
+///
 /// params は配列で表すため、schema をそのまま渡さず property 単位へ分解する。
+/// OpenRPC 1.2.6 は必須の位置引数を任意より前に置くことを求めるため、必須と任意を
+/// 分けてから並べる。並びは名前順で固定し、`serde_json` の feature 統合
+/// （`preserve_order`）で map の順が変わっても文書が変わらないようにする。
 fn params(schema: &Value) -> Vec<Value> {
     let required: Vec<&str> = schema["required"]
         .as_array()
@@ -87,15 +91,27 @@ fn params(schema: &Value) -> Vec<Value> {
     let Some(properties) = schema["properties"].as_object() else {
         return Vec::new();
     };
-    properties
-        .iter()
-        .map(|(name, property)| {
-            json!({
-                "name": name,
-                "schema": property,
-                "required": required.contains(&name.as_str()),
-            })
-        })
+    let mut required_params = Vec::new();
+    let mut optional_params = Vec::new();
+    for (name, property) in properties {
+        let is_required = required.contains(&name.as_str());
+        let param = json!({
+            "name": name,
+            "schema": property,
+            "required": is_required,
+        });
+        if is_required {
+            required_params.push((name.as_str(), param));
+        } else {
+            optional_params.push((name.as_str(), param));
+        }
+    }
+    required_params.sort_by(|left, right| left.0.cmp(right.0));
+    optional_params.sort_by(|left, right| left.0.cmp(right.0));
+    required_params
+        .into_iter()
+        .chain(optional_params)
+        .map(|(_, param)| param)
         .collect()
 }
 

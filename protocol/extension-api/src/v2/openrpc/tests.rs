@@ -36,22 +36,41 @@ fn params_are_expanded_from_the_object_schema() {
         .iter()
         .map(|param| param["name"].as_str().unwrap())
         .collect();
-    // serde_json の object は key 順を保たないため、昇順で比較する。
-    assert_eq!(
-        names,
-        vec!["columns", "cwd", "rows", "targetId"],
-        "params は schema の property と一致する"
-    );
     let required: Vec<&str> = params
         .iter()
         .filter(|param| param["required"] == json!(true))
         .map(|param| param["name"].as_str().unwrap())
         .collect();
+
+    // 名前の集合は schema の property と一致する。並びは OpenRPC の規則で決まるため
+    // 集合として比べ、`serde_json` の feature 統合に依存させない。
+    let mut sorted = names.clone();
+    sorted.sort_unstable();
+    assert_eq!(sorted, vec!["columns", "cwd", "rows", "targetId"]);
     assert_eq!(required, vec!["columns", "rows", "targetId"]);
     assert_eq!(
         open["result"]["schema"]["properties"]["terminalId"]["type"],
         json!("string")
     );
+}
+
+/// OpenRPC 1.2.6 は必須の位置引数を任意より前に置くことを求める。
+#[test]
+fn required_params_come_before_optional_ones() {
+    let document = document();
+    for method in document["methods"].as_array().unwrap() {
+        let mut seen_optional = false;
+        for param in method["params"].as_array().unwrap() {
+            let required = param["required"] == json!(true);
+            // 任意を 1 つでも見た後ろに必須が来てはいけない。
+            assert!(
+                !(seen_optional && required),
+                "{}: 必須の引数が任意の後ろにある",
+                method["name"]
+            );
+            seen_optional |= !required;
+        }
+    }
 }
 
 #[test]

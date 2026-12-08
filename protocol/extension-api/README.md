@@ -49,9 +49,17 @@ field 一覧と読み込み順の正本は `host/extensions-entry/README.md`。
 ## Extension API v2（`src/v2`）
 
 v1 を置き換えずに並行して使う契約。同じ package が v1 と v2 の両方を宣言できる。
+v2 の JSON field は camelCase とする。
+
+**現行の適用範囲**: 既存の拡張ホスト（`host/extension-runtime` の supervisor）は v1 の
+handshake だけを扱い、v2 のバイナリは起動しない。v2 の接続は
+`host/extension-runtime/src/v2`（#633）が受け、package の起動経路へ接続するのは
+段階移行とする。この節は v2 の契約を定めるもので、現行 Host が v2 拡張を起動できる
+ことを意味しない。
+
 拡張ホストは拡張プロセスの stdin/stdout を **1 行 1 JSON-RPC 2.0** として読み書きし、
 行中に改行を含むメッセージと、JSON でない行は受け付けない（printf の混入を
-取りこぼさない）。v2 の JSON field は camelCase とする。
+取りこぼさない）。
 
 - `jsonrpc`: エンベロープ。`id` は null を許さず、応答は `result` と `error` の
   どちらか一方だけを持つ。

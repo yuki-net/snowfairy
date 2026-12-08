@@ -74,7 +74,15 @@ impl MethodScope {
     pub fn allows(&self, name: &str) -> Result<(), InvalidMethodName> {
         validate_method_name(name)?;
         match self {
-            Self::Host => Ok(()),
+            // 本体が定義できるのは標準契約だけ。拡張の名前空間を本体側の表へ
+            // 紛れ込ませない。
+            Self::Host => {
+                if name.starts_with(HOST_NAMESPACE_PREFIX) {
+                    Ok(())
+                } else {
+                    Err(InvalidMethodName::ReservedNamespace)
+                }
+            }
             Self::Extension(id) => {
                 if name.starts_with(HOST_NAMESPACE_PREFIX) {
                     return Err(InvalidMethodName::ReservedNamespace);
@@ -281,6 +289,17 @@ mod tests {
                 .insert(&host, spec("sf.Target", MethodEffect::Read))
                 .unwrap_err(),
             InvalidMethodName::Malformed
+        );
+        // 本体は拡張の名前空間を自分の表へ入れられない。
+        assert_eq!(
+            host.allows("dev.example.run").unwrap_err(),
+            InvalidMethodName::ReservedNamespace
+        );
+        assert_eq!(
+            catalog
+                .insert(&host, spec("dev.example.run", MethodEffect::Read))
+                .unwrap_err(),
+            InvalidMethodName::ReservedNamespace
         );
     }
 

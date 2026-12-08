@@ -9,18 +9,47 @@ fn properties(schema: &Value) -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// payload の値が schema の `type` と合うか。`integer` は `number` の部分集合。
+fn type_matches(schema_type: &str, value: &Value) -> bool {
+    let actual = match value {
+        Value::Null => "null",
+        Value::Bool(_) => "boolean",
+        Value::String(_) => "string",
+        Value::Array(_) => "array",
+        Value::Object(_) => "object",
+        Value::Number(number) => {
+            if schema_type == "integer" && number.is_i64() {
+                "integer"
+            } else {
+                "number"
+            }
+        }
+    };
+    actual == schema_type
+}
+
 /// サンプル payload と schema の突き合わせ。型へ field を足して schema を忘れると落ちるし、
-/// schema が要求する field をサンプルが持たなければ落ちる。
+/// schema が要求する field をサンプルが持たなければ落ちる。値の型が schema と違う場合も
+/// 落とす（`columns` を integer から string へ変えた、など）。
+///
+/// 入れ子の object / array の中身までは見ない。トップレベルの property の存在・必須・
+/// 型だけを対象にする。
 fn assert_matches(schema: &Value, payload: &Value, label: &str) {
     let declared = properties(schema);
     let Value::Object(map) = payload else {
         panic!("{label}: payload must be a JSON object");
     };
-    for key in map.keys() {
+    for (key, value) in map {
         assert!(
             declared.contains(key),
             "{label}: schema lacks property {key:?} (declared: {declared:?})"
         );
+        if let Some(schema_type) = schema["properties"][key]["type"].as_str() {
+            assert!(
+                type_matches(schema_type, value),
+                "{label}: {key} is {value} but schema says {schema_type}"
+            );
+        }
     }
     for key in schema["required"].as_array().into_iter().flatten() {
         let key = key.as_str().unwrap_or_default();

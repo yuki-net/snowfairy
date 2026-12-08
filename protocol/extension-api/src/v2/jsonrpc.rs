@@ -114,8 +114,11 @@ impl RpcNotification {
 }
 
 /// `result` と `error` のどちらか一方だけを持つ応答。両方も両方無しも不正。
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+///
+/// `result` が `null` の応答（正常な空応答）と、`result` を欠いた応答は別物である。
+/// 派生の Deserialize は `null` を `None` に潰して区別を失うため、key の有無を
+/// そのまま読む実装を持つ。
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct RpcResponse {
     pub jsonrpc: String,
     pub id: RpcId,
@@ -126,6 +129,10 @@ pub struct RpcResponse {
 }
 
 impl RpcResponse {
+    fn validate_id(&self) -> Result<(), RpcError> {
+        self.id.validate()
+    }
+
     pub fn ok(id: RpcId, result: Value) -> Self {
         Self {
             jsonrpc: JSONRPC_VERSION.to_owned(),
@@ -145,7 +152,7 @@ impl RpcResponse {
     }
 
     fn validate(&self) -> Result<(), RpcError> {
-        self.id.validate()?;
+        self.validate_id()?;
         if self.result.is_some() == self.error.is_some() {
             return Err(RpcError::new(
                 INVALID_REQUEST,
@@ -153,6 +160,42 @@ impl RpcResponse {
             ));
         }
         Ok(())
+    }
+}
+
+impl<'de> Deserialize<'de> for RpcResponse {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        use serde::de::Error as _;
+
+        let mut fields = serde_json::Map::<String, Value>::deserialize(deserializer)?;
+        let jsonrpc = fields
+            .remove("jsonrpc")
+            .and_then(|value| value.as_str().map(str::to_owned))
+            .ok_or_else(|| D::Error::custom("jsonrpc must be a string"))?;
+        let id = fields
+            .remove("id")
+            .map(serde_json::from_value)
+            .transpose()
+            .map_err(D::Error::custom)?
+            .ok_or_else(|| D::Error::custom("id is required"))?;
+        let result = fields.remove("result");
+        let error = fields
+            .remove("error")
+            .map(serde_json::from_value)
+            .transpose()
+            .map_err(D::Error::custom)?;
+        if let Some(unknown) = fields.keys().next() {
+            return Err(D::Error::custom(format!("unknown field `{unknown}`")));
+        }
+        Ok(Self {
+            jsonrpc,
+            id,
+            result,
+            error,
+        })
     }
 }
 
@@ -223,6 +266,16 @@ impl RpcMessage {
         if object.get("jsonrpc").and_then(Value::as_str) != Some(JSONRPC_VERSION) {
             return Err(RpcError::new(INVALID_REQUEST, "jsonrpc must be \"2.0\""));
         }
+        // JSON-RPC 2.0 の params は object か array。数値などを通すと、契約側の
+        // schema と食い違ったまま呼び出しだけが成立する。
+        if let Some(params) = object.get("params")
+            && !matches!(params, Value::Object(_) | Value::Array(_))
+        {
+            return Err(RpcError::new(
+                INVALID_PARAMS,
+                "params must be an object or an array",
+            ));
+        }
         let message = match (object.contains_key("method"), object.contains_key("id")) {
             (true, true) => {
                 let request: RpcRequest = serde_json::from_value(value)
@@ -253,7 +306,9 @@ impl RpcMessage {
             Self::Response(response) => serde_json::to_vec(response),
         }
         .map_err(|_| RpcError::new(INTERNAL_ERROR, "message cannot be encoded"))?;
-        if bytes.len() >= MAX_LINE_BYTES {
+        // 読み取り側は改行を除いた長さを `MAX_LINE_BYTES` と比べる。改行は上限に
+        // 含めないため、符号化も同じ境界を使う。
+        if bytes.len() > MAX_LINE_BYTES {
             return Err(RpcError::new(INTERNAL_ERROR, "message is too large"));
         }
         bytes.push(b'\n');
@@ -262,113 +317,4 @@ impl RpcMessage {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use serde_json::json;
-
-    #[test]
-    fn request_and_response_round_trip_through_one_line() {
-        let request = RpcMessage::request(RpcRequest::new(
-            RpcId::Number(1),
-            "sf.target.list",
-            Some(json!({})),
-        ));
-        let line = request.encode_line().unwrap();
-        assert_eq!(line.iter().filter(|byte| **byte == b'\n').count(), 1);
-        assert_eq!(RpcMessage::parse_line(&line).unwrap(), request);
-        assert_eq!(request.method(), Some("sf.target.list"));
-        assert_eq!(request.request_id(), Some(&RpcId::Number(1)));
-
-        let response = RpcMessage::ok(RpcId::String("call-1".into()), json!({ "targets": [] }));
-        let line = response.encode_line().unwrap();
-        assert_eq!(RpcMessage::parse_line(&line).unwrap(), response);
-    }
-
-    #[test]
-    fn notifications_have_no_request_id() {
-        let notification = RpcMessage::Notification(RpcNotification::new("sf.target.output", None));
-        let line = notification.encode_line().unwrap();
-        let parsed = RpcMessage::parse_line(&line).unwrap();
-        assert_eq!(parsed, notification);
-        assert!(parsed.request_id().is_none());
-        assert_eq!(parsed.method(), Some("sf.target.output"));
-    }
-
-    /// 1 行 1 メッセージが v2 の前提。行中に改行を残したまま通すと、
-    /// 読み手は 2 つのメッセージのうち片方を捨てることになる。
-    #[test]
-    fn a_line_with_an_inner_newline_is_rejected() {
-        let bytes = b"{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"sf.target.list\"}\n{\"jsonrpc\":\"2.0\",\"method\":\"x\"}\n";
-        let error = RpcMessage::parse_line(bytes).unwrap_err();
-        assert_eq!(error.code, PARSE_ERROR);
-    }
-
-    #[test]
-    fn jsonrpc_version_must_be_two() {
-        let bytes = br#"{"jsonrpc":"1.0","id":1,"method":"sf.target.list"}"#;
-        assert_eq!(
-            RpcMessage::parse_line(bytes).unwrap_err().code,
-            INVALID_REQUEST
-        );
-    }
-
-    #[test]
-    fn responses_must_carry_exactly_one_of_result_and_error() {
-        let both = br#"{"jsonrpc":"2.0","id":1,"result":{},"error":{"code":-32601,"message":"x"}}"#;
-        assert_eq!(
-            RpcMessage::parse_line(both).unwrap_err().code,
-            INVALID_REQUEST
-        );
-        let neither = br#"{"jsonrpc":"2.0","id":1}"#;
-        assert_eq!(
-            RpcMessage::parse_line(neither).unwrap_err().code,
-            INVALID_REQUEST
-        );
-    }
-
-    #[test]
-    fn null_and_empty_ids_are_rejected() {
-        let null_id = br#"{"jsonrpc":"2.0","id":null,"method":"sf.target.list"}"#;
-        assert!(RpcMessage::parse_line(null_id).is_err());
-        let empty_id = br#"{"jsonrpc":"2.0","id":"","method":"sf.target.list"}"#;
-        assert!(RpcMessage::parse_line(empty_id).is_err());
-        assert!(
-            RpcId::String("x".repeat(RpcId::MAX_BYTES + 1))
-                .validate()
-                .is_err()
-        );
-    }
-
-    /// 拡張が printf などで標準出力へ書いた行は JSON-RPC ではない。読み飛ばすと
-    /// 対応付けがずれるため、明示的に parse error として扱う。
-    #[test]
-    fn non_json_output_is_a_parse_error() {
-        assert_eq!(
-            RpcMessage::parse_line(b"loading extension...\n")
-                .unwrap_err()
-                .code,
-            PARSE_ERROR
-        );
-        assert_eq!(RpcMessage::parse_line(b"\n").unwrap_err().code, PARSE_ERROR);
-        assert_eq!(
-            RpcMessage::parse_line(b"[]").unwrap_err().code,
-            INVALID_REQUEST
-        );
-    }
-
-    #[test]
-    fn oversized_lines_are_rejected_before_parsing() {
-        let mut bytes = vec![b' '; MAX_LINE_BYTES + 1];
-        bytes.push(b'\n');
-        assert_eq!(
-            RpcMessage::parse_line(&bytes).unwrap_err().code,
-            PARSE_ERROR
-        );
-    }
-
-    #[test]
-    fn crlf_terminated_lines_are_accepted() {
-        let bytes = b"{\"jsonrpc\":\"2.0\",\"method\":\"sf.target.changed\"}\r\n";
-        assert!(RpcMessage::parse_line(bytes).is_ok());
-    }
-}
+mod tests;
