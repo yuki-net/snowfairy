@@ -45,14 +45,18 @@ fn zone_toggle_commands_resolve_to_the_panel_icon() {
 }
 
 #[test]
-fn tab_context_exposes_customization_entries() {
-    for action in [TabContextAction::CustomShortcut] {
-        let item = TAB_CONTEXT_ITEMS
+fn tab_context_exposes_the_custom_shortcut_entry_only() {
+    let item = TAB_CONTEXT_ITEMS
+        .iter()
+        .find(|item| item.action == Some(TabContextAction::CustomShortcut))
+        .expect("カスタムショートカットの項目がある");
+    assert!(item.label.starts_with("tab.context."));
+    // バーのカスタマイズは面の右クリックメニューから開くので、タブメニューには置かない。
+    assert!(
+        TAB_CONTEXT_ITEMS
             .iter()
-            .find(|item| item.action == Some(action))
-            .expect("カスタマイズ項目がある");
-        assert!(item.label.starts_with("tab.context."));
-    }
+            .all(|item| !item.id.starts_with("tab.context.customize"))
+    );
 }
 
 #[test]
