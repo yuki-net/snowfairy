@@ -15,6 +15,7 @@ use crate::{
         settings_sources::SettingsSources,
         terminal::TerminalContext,
         update::UpdateFeature,
+        v2_panels::{PanelsWorker, V2PanelsFeature},
     },
     shell::main::Shell,
     workbench::{ViewScope, WorkbenchState},

@@ -1,4 +1,6 @@
-use client_state::{ConversationSession, EditorSession, ProcessSession, SettingsSession};
+use client_state::{
+    ConversationSession, EditorSession, PanelsSession, ProcessSession, SettingsSession,
+};
 use client_terminal_state::TerminalSession;
 use gpui::{App, AppContext, Application};
 
@@ -101,6 +103,7 @@ pub struct DesktopServices {
     pub(crate) conversation: ConversationSession,
     pub(crate) settings: SettingsSession,
     pub(crate) process: ProcessSession,
+    pub(crate) panels: PanelsSession,
     /// Desktop からの Web 招待発行と端末管理。リモート接続では `None`。
     pub(crate) web_access_control: Option<std::sync::Arc<dyn client_state::WebAccessControl>>,
     pub(crate) workbench_watch: Option<client_state::WorkbenchWatch>,
@@ -118,41 +121,7 @@ pub struct DesktopServices {
     pub(crate) extension_capability_manager: Option<ExtensionCapabilityManager>,
 }
 
-/// 更新処理の共有 handle。UI は Controller だけを呼び、状態は Watch を購読する。
-#[derive(Clone)]
-pub struct UpdaterHandle {
-    pub(crate) controller: std::sync::Arc<dyn client_state::UpdateController>,
-    pub(crate) watch: client_state::UpdateWatch,
-    pub(crate) interval: std::time::Duration,
-    /// 設定変更の通知。方針が変わったときだけ再確認する。
-    pub(crate) settings_changed: Option<std::sync::Arc<dyn Fn() + Send + Sync>>,
-}
-
-impl UpdaterHandle {
-    pub fn new(
-        controller: std::sync::Arc<dyn client_state::UpdateController>,
-        watch: client_state::UpdateWatch,
-        interval: std::time::Duration,
-    ) -> Self {
-        Self {
-            controller,
-            watch,
-            interval,
-            settings_changed: None,
-        }
-    }
-
-    pub fn with_settings_changed(mut self, changed: impl Fn() + Send + Sync + 'static) -> Self {
-        self.settings_changed = Some(std::sync::Arc::new(changed));
-        self
-    }
-
-    pub fn notify_settings_changed(&self) {
-        if let Some(changed) = &self.settings_changed {
-            changed();
-        }
-    }
-}
+use super::UpdaterHandle;
 
 impl DesktopServices {
     pub fn new(
@@ -170,6 +139,7 @@ impl DesktopServices {
             conversation,
             settings,
             process: ProcessSession::unavailable(),
+            panels: PanelsSession::unavailable(),
             web_access_control: None,
             workbench_watch: None,
             updater: None,
@@ -285,6 +255,10 @@ impl DesktopServices {
         self.process = process;
         self
     }
+    pub fn with_panels_session(mut self, panels: PanelsSession) -> Self {
+        self.panels = panels;
+        self
+    }
     /// アプリ側の更新処理を有効にする。install layout を検出できたときだけ呼ぶ。
     pub fn with_updater(mut self, updater: UpdaterHandle) -> Self {
         self.updater = Some(updater);
@@ -382,6 +356,7 @@ pub(crate) struct WindowFactory {
     conversation: std::sync::Arc<dyn client_state::ConversationRepository>,
     settings: SettingsSession,
     process: ProcessSession,
+    panels: PanelsSession,
     updater: Option<UpdaterHandle>,
     web_access_control: Option<std::sync::Arc<dyn client_state::WebAccessControl>>,
     session_view: Option<SessionViewHandle>,
@@ -411,6 +386,7 @@ impl WindowFactory {
             conversation: services.conversation.repository(),
             settings: services.settings.clone(),
             process: services.process.clone(),
+            panels: services.panels.clone(),
             updater: services.updater.clone(),
             web_access_control: services.web_access_control.clone(),
             session_view: services.session_view.clone(),
@@ -437,6 +413,7 @@ impl WindowFactory {
         services.extension_terminal = self.extension_terminal;
         services.connection = self.connection;
         services.process = self.process;
+        services.panels = self.panels;
         services.updater = self.updater;
         services.web_access_control = self.web_access_control;
         services.session_view = self.session_view;

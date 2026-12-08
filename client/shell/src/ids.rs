@@ -11,6 +11,7 @@ pub const FEATURE_GIT: &str = "bundled.git";
 pub const FEATURE_TERMINAL: &str = "bundled.terminal";
 pub const FEATURE_RESOURCES: &str = "bundled.resource-manager";
 pub const FEATURE_RUST: &str = "bundled.language.rust";
+pub const FEATURE_V2_PANELS: &str = "bundled.v2-panels";
 
 pub const COMMAND_NEW_DOCUMENT: &str = "snowfairy.command.new-document";
 pub const COMMAND_OPEN_WORKSPACE: &str = "snowfairy.command.open-workspace";
@@ -57,6 +58,7 @@ pub const VIEW_CHANGES: &str = "snowfairy.view.changes";
 pub const VIEW_PROJECT_TASKS: &str = "snowfairy.view.project-tasks";
 pub const VIEW_TERMINAL: &str = "snowfairy.view.terminal";
 pub const VIEW_RESOURCES: &str = "snowfairy.view.resources";
+pub const VIEW_V2_PANELS: &str = "snowfairy.view.v2-panels";
 pub const VIEW_COMMAND_SEARCH: &str = "snowfairy.view.command-search";
 pub const VIEW_SETTINGS: &str = "snowfairy.view.settings";
 pub const VIEW_NOTIFICATIONS: &str = "snowfairy.view.notifications";

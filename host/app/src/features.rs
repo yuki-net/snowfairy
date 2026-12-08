@@ -1,12 +1,16 @@
 use crate::BackendClient;
 use crate::client::Client;
 use protocol_types::editor_core::WorkspaceId;
+use protocol_types::extension_ui::{
+    HostPanel, PanelsActionOutcome, PanelsConnection, PanelsError, PanelsErrorKind, UiActionEvent,
+};
 use protocol_types::process::{
     ProcessConnection, ProcessError, ProcessErrorKind, ProcessRootId, ProcessSnapshot,
 };
 use protocol_wire::{
-    RequestBody, ResponseBody, SessionId, WorkspaceOperation as Operation,
-    WorkspaceOperationRequest, WorkspaceOperationResponse as Outcome,
+    HostV2PanelsActionRequest, HostV2PanelsListRequest, RequestBody, ResponseBody, SessionId,
+    WorkspaceOperation as Operation, WorkspaceOperationRequest,
+    WorkspaceOperationResponse as Outcome,
 };
 
 pub(super) struct Connections {
@@ -108,6 +112,93 @@ impl ProcessConnection for HostProcesses {
         {
             Outcome::Completed => Ok(()),
             _ => Err(process_error("Unexpected process termination")),
+        }
+    }
+}
+
+fn panels_error(error: impl std::fmt::Display) -> PanelsError {
+    PanelsError::new(PanelsErrorKind::Unavailable, error.to_string())
+}
+
+pub(super) struct HostPanels {
+    host: Connections,
+}
+
+impl HostPanels {
+    pub fn new(host: BackendClient) -> Self {
+        Self {
+            host: Connections::new(host),
+        }
+    }
+}
+
+fn panels_request(host: &Connections, body: RequestBody) -> Result<ResponseBody, PanelsError> {
+    // パネルは Host 全体の資源。Workspace 限定の接続はどれかの Workspace で束ねる。
+    let workspace = host
+        .host
+        .roots()
+        .map_err(panels_error)?
+        .into_iter()
+        .next()
+        .map(|(_, workspace)| workspace)
+        .ok_or_else(|| panels_error("no workspace is available"))?;
+    let client = host.connect(workspace).map_err(panels_error)?;
+    client.request(body).map_err(panels_error)
+}
+
+impl PanelsConnection for HostPanels {
+    fn list(&self) -> Result<Vec<HostPanel>, PanelsError> {
+        match panels_request(
+            &self.host,
+            RequestBody::HostV2PanelsList(HostV2PanelsListRequest {}),
+        )? {
+            ResponseBody::HostV2PanelsList(response) => Ok(response
+                .panels
+                .into_iter()
+                .map(|panel| HostPanel {
+                    extension_id: panel.extension_id,
+                    panel: panel.panel,
+                    state: panel.state,
+                })
+                .collect()),
+            ResponseBody::Error(error) => Err(PanelsError::new(
+                PanelsErrorKind::Unavailable,
+                error
+                    .detail
+                    .unwrap_or_else(|| error.code.as_str().to_owned()),
+            )),
+            _ => Err(panels_error("Unexpected panels response")),
+        }
+    }
+
+    fn action(
+        &self,
+        extension_id: &str,
+        event: &UiActionEvent,
+        confirmed: bool,
+    ) -> Result<PanelsActionOutcome, PanelsError> {
+        let body = RequestBody::HostV2PanelsAction(HostV2PanelsActionRequest {
+            extension_id: extension_id.to_owned(),
+            action: event.action.as_str().to_owned(),
+            node: event.node.as_str().to_owned(),
+            item: event.item.as_ref().map(|item| item.as_str().to_owned()),
+            value: event.value.clone(),
+            confirmed,
+        });
+        match panels_request(&self.host, body)? {
+            ResponseBody::HostV2PanelsAction(response) if response.needs_confirmation => {
+                Ok(PanelsActionOutcome::NeedsConfirmation)
+            }
+            ResponseBody::HostV2PanelsAction(response) => Ok(PanelsActionOutcome::Called(
+                response.result.unwrap_or_default(),
+            )),
+            ResponseBody::Error(error) => Err(PanelsError::new(
+                PanelsErrorKind::NotOwned,
+                error
+                    .detail
+                    .unwrap_or_else(|| error.code.as_str().to_owned()),
+            )),
+            _ => Err(panels_error("Unexpected panels response")),
         }
     }
 }

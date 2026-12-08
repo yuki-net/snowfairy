@@ -400,9 +400,9 @@ impl BackendState {
             | RequestBody::WorkspaceTargetsPorts(_)
             | RequestBody::WorkspaceTargetsExecStart(_)
             | RequestBody::WorkspaceTargetsExecPoll(_)
-            | RequestBody::WorkspaceTargetsExecCancel(_) => {
-                Err(BackendStateError::WorkspaceNotConnected)
-            }
+            | RequestBody::WorkspaceTargetsExecCancel(_)
+            | RequestBody::HostV2PanelsList(_)
+            | RequestBody::HostV2PanelsAction(_) => Err(BackendStateError::WorkspaceNotConnected),
         }
     }
 }

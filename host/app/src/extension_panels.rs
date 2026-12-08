@@ -10,7 +10,7 @@ use protocol_extension_api::v2::{
     method::{MethodEffect, MethodScope, MethodSpec},
     ui,
 };
-use protocol_types::extension_ui::{PanelUi, UiActionEvent};
+use protocol_types::extension_ui::{PanelUi, UiActionEvent, UiState};
 use serde_json::Value;
 
 use super::extension_targets::TargetTransport;
@@ -28,23 +28,63 @@ pub enum ActionOutcome {
     NeedsConfirmation(NeedsConfirmation),
 }
 
-/// `sf.ui.describe` で宣言を受け取り、`PanelUi` として検証する。
-pub fn fetch_panels(
-    transport: &mut dyn TargetTransport,
+/// `sf.ui.describe` の result を `PanelUi` として検証する。
+///
+/// 戻り値は宣言と初期状態の組。`state` は描画器が `UiBinding` の解決に使う。
+/// 1 パネルの失敗はその拡張の記録に残し、他のパネルや拡張は止めない。
+/// 呼び出し側は拡張ごとに失敗を集める。
+pub fn describe_panels(
+    result: &Value,
     extension_id: &str,
-) -> Result<Vec<PanelUi>, String> {
-    let result = transport.call(ui::DESCRIBE_METHOD, serde_json::json!({}))?;
-    let described = ui::parse_describe_result(&result).map_err(|error| error.to_string())?;
+) -> Result<Vec<(PanelUi, UiState)>, String> {
+    let described = ui::parse_describe_result(result).map_err(|error| error.to_string())?;
     let mut panels = Vec::with_capacity(described.panels.len());
-    for panel in &described.panels {
-        let panel: PanelUi = serde_json::from_value(panel.clone())
+    for entry in &described.panels {
+        let panel: PanelUi = serde_json::from_value(entry.panel.clone())
             .map_err(|error| format!("ui panel is not a PanelUi: {error}"))?;
         panel
             .validate(extension_id)
             .map_err(|error| format!("ui panel is not owned by {extension_id}: {error}"))?;
-        panels.push(panel);
+        let state: UiState = serde_json::from_value(entry.state.clone())
+            .map_err(|error| format!("ui state is not a UiState: {error}"))?;
+        panels.push((panel, state));
     }
     Ok(panels)
+}
+
+/// `sf.ui.describe` で宣言を受け取り、`PanelUi` として検証する。
+pub fn fetch_panels(
+    transport: &mut dyn TargetTransport,
+    extension_id: &str,
+) -> Result<Vec<(PanelUi, UiState)>, String> {
+    let result = transport.call(ui::DESCRIBE_METHOD, serde_json::json!({}))?;
+    describe_panels(&result, extension_id)
+}
+
+/// アクションの名前空間・宣言・効果を確かめる。`destructive` で未確認なら
+/// 確認要求を返し、送ってよい場合だけ `None` を返す。
+pub fn check_action(
+    methods: &[MethodSpec],
+    extension_id: &str,
+    action: &str,
+    confirmed: bool,
+) -> Result<Option<NeedsConfirmation>, String> {
+    let scope = MethodScope::extension(extension_id)
+        .map_err(|error| format!("invalid extension id: {error}"))?;
+    scope
+        .allows(action)
+        .map_err(|error| format!("action {action} is not owned by {extension_id}: {error}"))?;
+    let effect = methods
+        .iter()
+        .find(|method| method.name == action)
+        .map(|method| method.effect)
+        .ok_or_else(|| format!("action {action} is not declared by {extension_id}"))?;
+    if effect == MethodEffect::Destructive && !confirmed {
+        return Ok(Some(NeedsConfirmation {
+            action: action.to_owned(),
+        }));
+    }
+    Ok(None)
 }
 
 /// 操作イベントを拡張の独自メソッドへ送る。
@@ -60,20 +100,8 @@ pub fn invoke_action(
     confirmed: bool,
 ) -> Result<ActionOutcome, String> {
     let action = event.action.as_str();
-    let scope = MethodScope::extension(extension_id)
-        .map_err(|error| format!("invalid extension id: {error}"))?;
-    scope
-        .allows(action)
-        .map_err(|error| format!("action {action} is not owned by {extension_id}: {error}"))?;
-    let effect = methods
-        .iter()
-        .find(|method| method.name == action)
-        .map(|method| method.effect)
-        .ok_or_else(|| format!("action {action} is not declared by {extension_id}"))?;
-    if effect == MethodEffect::Destructive && !confirmed {
-        return Ok(ActionOutcome::NeedsConfirmation(NeedsConfirmation {
-            action: action.to_owned(),
-        }));
+    if let Some(needs) = check_action(methods, extension_id, action, confirmed)? {
+        return Ok(ActionOutcome::NeedsConfirmation(needs));
     }
     let item = event.item.as_ref().map(|item| item.as_str());
     let params = ui::action_params(action, event.node.as_str(), item, value);

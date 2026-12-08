@@ -77,6 +77,8 @@ impl DesktopRoot {
         let files = cx.new(|_| FilesFeature::new());
         let resources =
             cx.new(|_| ResourceManagerFeature::new(process_worker, initial_workspace.clone()));
+        let panels_worker = ClientWorker::new(PanelsWorker::new(services.panels.clone()));
+        let v2_panels = cx.new(|_| V2PanelsFeature::new(panels_worker));
         let conversation = cx.new(|_| ConversationFeature::new());
         // 設定画面より先に供給元の置き場を用意する。Settings はここだけを購読する。
         SettingsSources::init(cx);
@@ -146,6 +148,7 @@ impl DesktopRoot {
         let mut views = HashMap::<ViewId, AnyView>::from([
             (id::VIEW_FILES.into(), files.clone().into()),
             (id::VIEW_RESOURCES.into(), resources.clone().into()),
+            (id::VIEW_V2_PANELS.into(), v2_panels.clone().into()),
             (id::VIEW_PROJECT_TASKS.into(), conversation.clone().into()),
             (id::VIEW_SETTINGS.into(), settings.clone().into()),
             (id::VIEW_COMMAND_SEARCH.into(), quick_search.clone().into()),
@@ -218,6 +221,14 @@ impl DesktopRoot {
                 .shell
                 .view_visible_in_layout(id::VIEW_RESOURCES);
             resources.set_visible(visible, cx);
+        });
+        // v2 パネルも表示中だけ取得する。
+        v2_panels.update(cx, |panels, cx| {
+            let visible = shell
+                .read(cx)
+                .shell
+                .view_visible_in_layout(id::VIEW_V2_PANELS);
+            panels.set_visible(visible, cx);
         });
         let group = cx.new(|_| {
             crate::window_host::WindowGroup::new(

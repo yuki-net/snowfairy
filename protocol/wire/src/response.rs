@@ -37,6 +37,10 @@ pub enum ResponseBody {
     HostExtensionSetCapability(crate::HostExtensionSetCapabilityResponse),
     #[serde(rename = "host.extensions.dispatch")]
     HostExtensionDispatch(crate::HostExtensionDispatchResponse),
+    #[serde(rename = "host.v2panels.list")]
+    HostV2PanelsList(crate::HostV2PanelsListResponse),
+    #[serde(rename = "host.v2panels.action")]
+    HostV2PanelsAction(crate::HostV2PanelsActionResponse),
     #[serde(rename = "host.extensions.event")]
     HostExtensionEvent(crate::HostExtensionEventResponse),
     #[serde(rename = "terminal")]
@@ -133,6 +137,8 @@ impl ResponseBody {
             Self::HostExtensionCapabilities(_) => Some("host.extensions.capabilities"),
             Self::HostExtensionSetCapability(_) => Some("host.extensions.set_capability"),
             Self::HostExtensionDispatch(_) => Some("host.extensions.dispatch"),
+            Self::HostV2PanelsList(_) => Some("host.v2panels.list"),
+            Self::HostV2PanelsAction(_) => Some("host.v2panels.action"),
             Self::HostExtensionEvent(_) => Some("host.extensions.event"),
             Self::Terminal(_) => Some("terminal"),
             Self::DocumentRelocate(_) => Some("document.relocate"),

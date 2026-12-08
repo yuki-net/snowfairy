@@ -7,6 +7,7 @@ pub(crate) mod editor;
 pub(crate) mod files;
 pub(crate) mod resource_manager;
 pub(crate) mod settings;
+pub(crate) mod v2_panels;
 pub(crate) use client_runtime::{settings_coordinator, settings_sources};
 pub(crate) use client_terminal_ui as terminal;
 pub(crate) mod update;
@@ -77,6 +78,7 @@ pub fn registry(extensions: impl IntoIterator<Item = FeatureDescriptor>) -> Feat
         files::descriptor(),
         terminal::descriptor(),
         resource_manager::descriptor(),
+        v2_panels::descriptor(),
         editor::rust_descriptor(),
     ];
     #[cfg(debug_assertions)]

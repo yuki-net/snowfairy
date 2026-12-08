@@ -1,0 +1,265 @@
+//! v2 宣言 UI の QUIC モデル整合を `HostRemoteHandler` 越しに検証する。
+//!
+//! `targets_wire.rs` と同じく handler を直接駆動する。RequestEnvelope → SessionGrant の
+//! 認可 → 台帳振り分け → ResponseEnvelope の経路は、QUIC / WebTransport 越しの実接続と
+//! 同じ `HostRemoteHandler::handle` を通る。拡張側はテスト内のモック接続で固定し、
+//! 独自メソッド宣言は `V2Methods` へ直接記録する（実 spawn はランタイムの tests/v2.rs が担う）。
+
+mod common;
+
+use std::time::Duration;
+
+use common::{Scope, env, forbidden, grant, handle, runtime};
+use host_app::TargetTransport;
+use protocol_extension_api::v2::{
+    MethodEffect, MethodScope, MethodSpec, RpcNotification, target, ui,
+};
+use protocol_wire::*;
+use serde_json::{Value, json};
+
+const EXTENSION: &str = "dev.example.sandbox";
+const RUN_METHOD: &str = "dev.example.sandbox.run";
+const WIPE_METHOD: &str = "dev.example.sandbox.wipe";
+
+/// `sf.target.list` と `sf.ui.describe`、独自アクションに応答するモック拡張。
+struct MockPanelTarget;
+
+fn panel_json() -> Value {
+    json!({
+        "panels": [{
+            "panel": {
+                "schema": 1,
+                "root": {
+                "id": format!("{EXTENSION}.root"),
+                "kind": "column",
+                "children": [
+                    {
+                        "id": format!("{EXTENSION}.form"),
+                        "kind": "form",
+                        "children": [{
+                            "id": format!("{EXTENSION}.name"),
+                            "kind": "input",
+                            "value": { "source": "state", "key": "name" }
+                        }]
+                    },
+                    {
+                        "id": format!("{EXTENSION}.jobs"),
+                        "kind": "list",
+                        "items": { "source": "state", "key": "jobs" },
+                        "item": {
+                            "id": format!("{EXTENSION}.row"),
+                            "kind": "button",
+                            "label": { "source": "item", "key": "title" },
+                            "action": RUN_METHOD
+                        }
+                    },
+                    {
+                        "id": format!("{EXTENSION}.run"),
+                        "kind": "button",
+                        "label": { "source": "literal", "value": { "type": "text", "value": "Run" } },
+                        "action": RUN_METHOD
+                    },
+                    {
+                        "id": format!("{EXTENSION}.wipe"),
+                        "kind": "button",
+                        "label": { "source": "literal", "value": { "type": "text", "value": "Wipe" } },
+                        "action": WIPE_METHOD
+                    }
+                ]
+                }
+            },
+            "state": {
+                "values": {
+                    "name": { "type": "text", "value": "" },
+                    "jobs": {
+                        "type": "items",
+                        "value": [
+                            { "key": "job-1", "values": { "title": { "type": "text", "value": "nightly backup" } } }
+                        ]
+                    }
+                }
+            }
+        }]
+    })
+}
+
+impl TargetTransport for MockPanelTarget {
+    fn call(&mut self, method: &str, params: Value) -> Result<Value, String> {
+        match method {
+            target::LIST_METHOD => Ok(json!({
+                "targets": [{
+                    "targetId": "sandbox-1",
+                    "label": "sandbox",
+                    "kind": "sandbox",
+                    "status": "ready"
+                }]
+            })),
+            ui::DESCRIBE_METHOD => Ok(panel_json()),
+            RUN_METHOD | WIPE_METHOD => Ok(json!({ "ok": true, "params": params })),
+            other => Err(format!("mock has no method {other}")),
+        }
+    }
+
+    fn drain(&mut self, _timeout: Duration) -> Result<Vec<RpcNotification>, String> {
+        Ok(Vec::new())
+    }
+
+    fn is_closed(&mut self) -> bool {
+        false
+    }
+}
+
+fn attach(env: &common::Env) {
+    env.host()
+        .targets()
+        .lock()
+        .unwrap()
+        .attach(EXTENSION, Box::new(MockPanelTarget))
+        .unwrap();
+    let scope = MethodScope::extension(EXTENSION).unwrap();
+    let mut catalog = protocol_extension_api::v2::MethodCatalog::new();
+    for (name, effect) in [
+        (RUN_METHOD, MethodEffect::Write),
+        (WIPE_METHOD, MethodEffect::Destructive),
+    ] {
+        catalog
+            .insert(
+                &scope,
+                MethodSpec::new(
+                    name,
+                    effect,
+                    json!({ "type": "object" }),
+                    json!({ "type": "object" }),
+                    "test",
+                ),
+            )
+            .unwrap();
+    }
+    env.host().v2_methods().record(EXTENSION, catalog);
+}
+
+fn action(extension_id: &str, action: &str, confirmed: bool) -> RequestBody {
+    RequestBody::HostV2PanelsAction(HostV2PanelsActionRequest {
+        extension_id: extension_id.to_owned(),
+        action: action.to_owned(),
+        node: format!("{EXTENSION}.run"),
+        item: None,
+        value: None,
+        confirmed,
+    })
+}
+
+/// 一覧は接続中の拡張の宣言を集め、提供元の名前空間で検証済みのものだけ載る。
+#[test]
+fn panels_list_collects_validated_panels() {
+    let env = env();
+    let rt = runtime();
+    attach(&env);
+    let (_credential, grant) = grant(
+        &env,
+        Scope::Owner,
+        "owner",
+        &host_app::supported_capabilities(),
+    );
+
+    let ResponseBody::HostV2PanelsList(response) = handle(
+        &rt,
+        &env,
+        &grant,
+        1,
+        RequestBody::HostV2PanelsList(HostV2PanelsListRequest {}),
+    ) else {
+        panic!("panels list failed");
+    };
+    assert_eq!(response.panels.len(), 1);
+    assert_eq!(response.panels[0].extension_id, EXTENSION);
+    assert_eq!(response.panels[0].panel.schema, 1);
+    let jobs = response.panels[0]
+        .state
+        .get("jobs")
+        .and_then(protocol_types::extension_ui::UiValue::items);
+    assert_eq!(jobs.map(|items| items.len()), Some(1));
+}
+
+/// 書き込み操作はそのまま送り、破壊的操作は確認を挟む。
+#[test]
+fn panel_actions_confirm_destructive_operations() {
+    let env = env();
+    let rt = runtime();
+    attach(&env);
+    let (_credential, grant) = grant(
+        &env,
+        Scope::Owner,
+        "owner",
+        &host_app::supported_capabilities(),
+    );
+
+    let ResponseBody::HostV2PanelsAction(run) =
+        handle(&rt, &env, &grant, 1, action(EXTENSION, RUN_METHOD, false))
+    else {
+        panic!("run failed");
+    };
+    assert!(!run.needs_confirmation);
+    assert_eq!(run.result.as_ref().unwrap()["ok"], json!(true));
+
+    let ResponseBody::HostV2PanelsAction(wipe) =
+        handle(&rt, &env, &grant, 2, action(EXTENSION, WIPE_METHOD, false))
+    else {
+        panic!("wipe failed");
+    };
+    assert!(wipe.needs_confirmation);
+    assert!(wipe.result.is_none());
+
+    let ResponseBody::HostV2PanelsAction(confirmed) =
+        handle(&rt, &env, &grant, 3, action(EXTENSION, WIPE_METHOD, true))
+    else {
+        panic!("confirmed wipe failed");
+    };
+    assert!(!confirmed.needs_confirmation);
+    assert_eq!(confirmed.result.as_ref().unwrap()["ok"], json!(true));
+
+    // 宣言に無い操作と名前空間の外は拒否する。
+    for (number, body) in [
+        (4, action(EXTENSION, "dev.example.sandbox.unknown", true)),
+        (5, action(EXTENSION, "sf.target.list", true)),
+    ] {
+        assert!(
+            matches!(
+                handle(&rt, &env, &grant, number, body),
+                ResponseBody::Error(_)
+            ),
+            "request {number} must be rejected"
+        );
+    }
+}
+
+/// 読み取り専用の Session は一覧だけ使える。
+#[test]
+fn panels_require_read_for_list_and_execute_for_actions() {
+    let env = env();
+    let rt = runtime();
+    attach(&env);
+    let requested =
+        CapabilitySet::try_new([CapabilityId::try_new(capability::EXTENSIONS_READ).unwrap()])
+            .unwrap();
+    let (_credential, grant) = grant(&env, Scope::Workspace, "reader", &requested);
+
+    let ResponseBody::HostV2PanelsList(response) = handle(
+        &rt,
+        &env,
+        &grant,
+        1,
+        RequestBody::HostV2PanelsList(HostV2PanelsListRequest {}),
+    ) else {
+        panic!("panels list failed");
+    };
+    assert_eq!(response.panels.len(), 1);
+
+    assert!(forbidden(handle(
+        &rt,
+        &env,
+        &grant,
+        2,
+        action(EXTENSION, RUN_METHOD, false)
+    )));
+}

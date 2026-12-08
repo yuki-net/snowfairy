@@ -10,6 +10,7 @@ mod contribution;
 mod feature;
 mod ids;
 mod panel;
+mod panels;
 mod persistence;
 mod static_chrome;
 mod static_contributions;
@@ -40,6 +41,7 @@ pub use panel::{
     UiNodeId, UiNodeKind, UiScroll, UiSeparator, UiSplit, UiState, UiText, UiTone, UiTree, UiValue,
     UiWeight,
 };
+pub use panels::{HostPanel, PanelsActionOutcome, PanelsConnection, PanelsError, PanelsErrorKind};
 pub use persistence::PersistedResource;
 pub use static_chrome::{
     CORE_MENUS, CORE_OWNER, STATIC_CHROME_CONTRACT, STATIC_CHROME_VERSION, StaticChrome,

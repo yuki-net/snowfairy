@@ -27,6 +27,10 @@ impl BackendClient {
     pub fn processes(&self) -> Arc<dyn protocol_types::process::ProcessConnection> {
         Arc::new(crate::features::HostProcesses::new(self.clone()))
     }
+    /// v2 拡張の宣言パネル。Desktop の Tool と Web が同じ描画器で表示する。
+    pub fn panels(&self) -> Arc<dyn protocol_types::extension_ui::PanelsConnection> {
+        Arc::new(crate::features::HostPanels::new(self.clone()))
+    }
     /// Workspace の event を購読する。拡張の `extension.event` もここへ届く。
     pub fn subscribe_workspace(
         &self,

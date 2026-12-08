@@ -21,13 +21,14 @@ mod root;
 pub(crate) use client_shell as shell;
 pub(crate) use client_ui_kit::time;
 pub(crate) use client_ui_kit::timer;
+mod updater_handle;
 pub mod web_bridge;
 pub(crate) use client_shell::workbench;
 
 pub(crate) use client_ui_kit::components;
 pub(crate) use desktop::window_host;
 
-pub use app::{ConnectionIdentity, DesktopServices, InitialView, UpdaterHandle, WorkspaceOption};
+pub use app::{ConnectionIdentity, DesktopServices, InitialView, WorkspaceOption};
 #[cfg(not(target_family = "wasm"))]
 pub use app::{
     desktop_application, init_tracing, initialize, on_last_window_closed, open_desktop_window,
@@ -35,3 +36,4 @@ pub use app::{
 #[cfg(target_family = "wasm")]
 pub use entry::web_fonts;
 pub use entry::{application_assets, boot};
+pub use updater_handle::UpdaterHandle;

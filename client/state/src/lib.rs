@@ -13,6 +13,7 @@ mod extension_dispatch;
 #[cfg(any(target_arch = "wasm32", test))]
 mod extension_management;
 mod notifications;
+mod panels;
 mod process;
 mod settings_resolve;
 mod settings_store;
@@ -33,6 +34,7 @@ pub use declaration_cache::{
 pub use extension_contributions::{ExtensionContributionSession, ExtensionContributionSnapshot};
 pub use extension_dispatch::{ExtensionDispatch, ExtensionDispatchError, ExtensionEventStream};
 pub use notifications::{SessionViewHandle, SyncEvent, SyncNotifications};
+pub use panels::PanelsSession;
 pub use process::ProcessSession;
 pub use protocol_wire::{INVITE_FRAGMENT_PREFIX, INVITE_SCHEME};
 pub use session_view::{SessionViewCursor, SessionViewReplica, SessionViewWatch};

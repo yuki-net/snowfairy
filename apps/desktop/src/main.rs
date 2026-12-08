@@ -20,7 +20,8 @@ use app_persistence::{
     LocalWorkspaceStateRepository,
 };
 use client_state::{
-    ConversationRepository, ConversationSession, EditorSession, ProcessSession, SettingsSession,
+    ConversationRepository, ConversationSession, EditorSession, PanelsSession, ProcessSession,
+    SettingsSession,
 };
 use client_terminal_state::TerminalSession;
 
@@ -295,6 +296,7 @@ fn main() {
         let local: Arc<dyn protocol_types::process::ProcessRegistry> = local_processes;
         Some(local)
     }))
+    .with_panels_session(PanelsSession::new(host.panels()))
     .with_host_connector(move || connection::open_picker(startup.connector_directory.clone()))
     // クリップボードの招待リンクは、選択を求めずそのまま接続へ渡す。
     .with_invite_connector(|link| connection::open_invite(&link))

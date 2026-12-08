@@ -8,6 +8,7 @@ use protocol_wire::{
     ResponseBody, ServerMessage,
 };
 
+pub mod panels;
 pub mod targets;
 pub mod web_capabilities;
 pub mod workbench;

@@ -9,7 +9,7 @@
 use client_state::{UpdateController, UpdateStatus, UpdateWatch};
 use gpui::{Context, FocusHandle, Focusable, Render, Window, div, prelude::*, px};
 
-use crate::app::UpdaterHandle;
+use crate::UpdaterHandle;
 use client_ui_kit::localization::Localizer;
 use client_ui_kit::{theme, tokens};
 

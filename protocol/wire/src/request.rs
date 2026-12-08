@@ -37,6 +37,10 @@ pub enum RequestBody {
     HostExtensionSetCapability(crate::HostExtensionSetCapabilityRequest),
     #[serde(rename = "host.extensions.dispatch")]
     HostExtensionDispatch(crate::HostExtensionDispatchRequest),
+    #[serde(rename = "host.v2panels.list")]
+    HostV2PanelsList(crate::HostV2PanelsListRequest),
+    #[serde(rename = "host.v2panels.action")]
+    HostV2PanelsAction(crate::HostV2PanelsActionRequest),
     #[serde(rename = "host.extensions.event")]
     HostExtensionEvent(crate::HostExtensionEventRequest),
     #[serde(rename = "terminal")]
@@ -131,6 +135,8 @@ impl RequestBody {
             Self::HostExtensionCapabilities(_) => "host.extensions.capabilities",
             Self::HostExtensionSetCapability(_) => "host.extensions.set_capability",
             Self::HostExtensionDispatch(_) => "host.extensions.dispatch",
+            Self::HostV2PanelsList(_) => "host.v2panels.list",
+            Self::HostV2PanelsAction(_) => "host.v2panels.action",
             Self::HostExtensionEvent(_) => "host.extensions.event",
             Self::Terminal(_) => "terminal",
             Self::DocumentRelocate(_) => "document.relocate",
@@ -188,6 +194,8 @@ impl RequestBody {
             Self::HostExtensionDispatch(_) | Self::HostExtensionEvent(_) => {
                 Some(capability::EXTENSIONS_EXECUTE)
             }
+            Self::HostV2PanelsList(_) => Some(capability::EXTENSIONS_READ),
+            Self::HostV2PanelsAction(_) => Some(capability::EXTENSIONS_EXECUTE),
             Self::Terminal(_) => Some(capability::WORKSPACE_TERMINAL),
             Self::HostExtensionSetEnabled(_) | Self::HostExtensionSetCapability(_) => {
                 Some(capability::EXTENSIONS_MANAGE)
@@ -254,6 +262,8 @@ impl RequestBody {
             | Self::HostExtensionCapabilities(_)
             | Self::HostExtensionSetCapability(_)
             | Self::HostExtensionDispatch(_)
+            | Self::HostV2PanelsList(_)
+            | Self::HostV2PanelsAction(_)
             | Self::DocumentRelocate(_) => None,
             Self::HostExtensionEvent(request) => Some(&request.workspace_id),
             Self::Terminal(request) => Some(request.workspace_id()),

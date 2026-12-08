@@ -19,10 +19,17 @@ pub const UI_VERSION: &str = "1.0";
 /// 宣言パネルの取得。params は空で、result は PanelUi 互換 JSON の配列。
 pub const DESCRIBE_METHOD: &str = "sf.ui.describe";
 
-/// `sf.ui.describe` の result。`panels` の各要素は `PanelUi` として読める JSON。
+/// `sf.ui.describe` の result。`panels` の各要素は宣言と初期状態を持つ。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct UiDescribeResult {
-    pub panels: Vec<Value>,
+    pub panels: Vec<UiPanelEntry>,
+}
+
+/// 1 件の宣言。`panel` は `PanelUi` 互換の object、`state` は省略可能。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct UiPanelEntry {
+    pub panel: Value,
+    pub state: Value,
 }
 
 /// UI 宣言の読み取り失敗。
@@ -42,21 +49,33 @@ impl fmt::Display for UiError {
 
 impl Error for UiError {}
 
-/// `sf.ui.describe` の result を読む。各要素は `PanelUi` 互換の object であることだけを
-/// ここで確かめ、名前空間や構造の検証は `PanelUi::validate` に任せる。
+/// `sf.ui.describe` の result を読む。各要素の `panel` は `PanelUi` 互換の object
+/// であることだけをここで確かめ、名前空間や構造の検証は `PanelUi::validate` に任せる。
+/// `state` は省略可能で、無い場合は空 object として扱う。
 pub fn parse_describe_result(result: &Value) -> Result<UiDescribeResult, UiError> {
     let panels = result
         .get("panels")
         .and_then(Value::as_array)
         .ok_or(UiError::Params)?;
-    for panel in panels {
+    let mut entries = Vec::with_capacity(panels.len());
+    for entry in panels {
+        let panel = entry.get("panel").ok_or(UiError::Params)?;
         if !panel.is_object() {
             return Err(UiError::Params);
         }
+        let state = entry
+            .get("state")
+            .cloned()
+            .unwrap_or_else(|| Value::Object(Default::default()));
+        if !state.is_object() {
+            return Err(UiError::Params);
+        }
+        entries.push(UiPanelEntry {
+            panel: panel.clone(),
+            state,
+        });
     }
-    Ok(UiDescribeResult {
-        panels: panels.clone(),
-    })
+    Ok(UiDescribeResult { panels: entries })
 }
 
 /// `sf.ui.*` の OpenRPC 定義。宣言の取得は読み取り操作として載せる。
@@ -74,7 +93,15 @@ pub fn ui_methods() -> Vec<MethodSpec> {
             "properties": {
                 "panels": {
                     "type": "array",
-                    "items": { "type": "object" }
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "panel": { "type": "object" },
+                            "state": { "type": "object" }
+                        },
+                        "required": ["panel"],
+                        "additionalProperties": true
+                    }
                 }
             },
             "required": ["panels"],
@@ -110,20 +137,31 @@ mod tests {
             "schema": 1,
             "root": {
                 "id": "dev.example.ui.root",
-                "kind": {
-                    "column": {
-                        "children": [
-                            {
-                                "id": "dev.example.ui.run",
-                                "kind": {
-                                    "button": {
-                                        "label": { "source": "literal", "value": { "type": "text", "value": "Run" } },
-                                        "action": "dev.example.ui.run"
-                                    }
-                                }
-                            }
-                        ]
+                "kind": "column",
+                "children": [
+                    {
+                        "id": "dev.example.ui.run",
+                        "kind": "button",
+                        "label": { "source": "literal", "value": { "type": "text", "value": "Run" } },
+                        "action": "dev.example.ui.run"
                     }
+                ]
+            }
+        })
+    }
+
+    fn sample_state() -> Value {
+        json!({
+            "values": {
+                "name": { "type": "text", "value": "" },
+                "jobs": {
+                    "type": "items",
+                    "value": [
+                        {
+                            "key": "job-1",
+                            "values": { "title": { "type": "text", "value": "nightly backup" } }
+                        }
+                    ]
                 }
             }
         })
@@ -131,16 +169,28 @@ mod tests {
 
     #[test]
     fn describe_result_keeps_panel_json_for_panel_ui_validation() {
-        let result = json!({ "panels": [sample_panel()] });
+        let result = json!({ "panels": [{ "panel": sample_panel(), "state": sample_state() }] });
         let parsed = parse_describe_result(&result).unwrap();
         assert_eq!(parsed.panels.len(), 1);
-        assert_eq!(parsed.panels[0]["schema"], json!(1));
+        assert_eq!(parsed.panels[0].panel["schema"], json!(1));
+        assert!(parsed.panels[0].state.is_object());
+    }
+
+    #[test]
+    fn describe_result_accepts_entries_without_state() {
+        let result = json!({ "panels": [{ "panel": sample_panel() }] });
+        let parsed = parse_describe_result(&result).unwrap();
+        assert_eq!(parsed.panels[0].state, json!({}));
     }
 
     #[test]
     fn describe_result_rejects_non_object_panels() {
         assert_eq!(
             parse_describe_result(&json!({ "panels": ["dev.example.ui.root"] })),
+            Err(UiError::Params)
+        );
+        assert_eq!(
+            parse_describe_result(&json!({ "panels": [{ "state": sample_state() }] })),
             Err(UiError::Params)
         );
         assert_eq!(parse_describe_result(&json!({})), Err(UiError::Params));

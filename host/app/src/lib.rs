@@ -12,7 +12,9 @@ pub use listening::{InviteListener, local_interfaces};
 pub use local::run_managed_host;
 pub use profile::{HostProfileInfo, host_profile_info, open_host_file, open_invite_link};
 pub use remote_handler::HostRemoteHandler;
+mod capabilities;
 mod document;
+pub use capabilities::supported_capabilities;
 pub use client::{BackendClient, ExtensionConnection};
 pub use extension_panels::{ActionOutcome, NeedsConfirmation, fetch_panels, invoke_action};
 pub use extension_targets::{
@@ -36,36 +38,6 @@ mod host_terminals;
 mod session_view;
 mod workbench;
 mod workspace;
-/// Hostが提供する操作だけをペアリングで許可する。
-pub fn supported_capabilities() -> protocol_wire::CapabilitySet {
-    use protocol_wire::{CapabilityId, CapabilitySet, capability::*};
-    CapabilitySet::try_new(
-        [
-            WORKSPACES,
-            WORKSPACES_CONNECT,
-            WORKSPACES_SWITCH,
-            WORKSPACES_REGISTER,
-            WORKSPACE_SYNC,
-            WORKBENCH_WRITE,
-            FILES_READ,
-            FILES_WRITE,
-            DOCUMENTS_READ,
-            DOCUMENTS_WRITE,
-            // 拡張イベントの配信可否（redaction）と Git 操作の承認を判断する wire capability。
-            protocol_wire::capability::WORKSPACE_GIT_READ,
-            protocol_wire::capability::WORKSPACE_GIT_WRITE,
-            "workspace.process.read",
-            "workspace.process.control",
-            "workspace.terminal",
-            EXTENSIONS_READ,
-            EXTENSIONS_MANAGE,
-            EXTENSIONS_EXECUTE,
-        ]
-        .map(|name| CapabilityId::try_new(name).expect("built-in capability")),
-    )
-    .expect("bounded capabilities")
-}
-
 use host_platform::LocalWorkspaceRepository;
 use host_runtime::{
     BackendService, BackendServiceError, BackendState, EmbeddedClient, WorkspaceRegistration,

@@ -25,6 +25,7 @@ mod host;
 mod ids;
 mod invite;
 mod operations;
+mod panels;
 mod remote_wire;
 mod request;
 mod response;
@@ -89,6 +90,10 @@ pub use invite::{
     INVITE_TOKEN_HEX_LEN, InviteFragment,
 };
 pub use operations::{WorkspaceOperation, WorkspaceOperationRequest, WorkspaceOperationResponse};
+pub use panels::{
+    HostV2Panel, HostV2PanelsActionRequest, HostV2PanelsActionResponse, HostV2PanelsListRequest,
+    HostV2PanelsListResponse,
+};
 pub use protocol_types::terminal::{
     TerminalDelta, TerminalEvent, TerminalId, TerminalInput, TerminalProfile, TerminalProfileId,
     TerminalProfiles, TerminalScreen, TerminalSize, TerminalSnapshot, TerminalStatus,

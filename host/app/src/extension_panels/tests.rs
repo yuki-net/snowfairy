@@ -21,14 +21,14 @@ use crate::extension_targets::TargetTransport;
 
 /// `sf.ui.describe` と独自アクションに応答する。
 struct PanelTransport {
-    panels: Vec<Value>,
+    entries: Vec<Value>,
     calls: Vec<(String, Value)>,
 }
 
 impl PanelTransport {
-    fn new(panels: Vec<Value>) -> Self {
+    fn new(entries: Vec<Value>) -> Self {
         Self {
-            panels,
+            entries,
             calls: Vec::new(),
         }
     }
@@ -38,7 +38,7 @@ impl TargetTransport for PanelTransport {
     fn call(&mut self, method: &str, params: Value) -> Result<Value, String> {
         self.calls.push((method.to_owned(), params));
         if method == DESCRIBE_METHOD {
-            return Ok(json!({ "panels": self.panels }));
+            return Ok(json!({ "panels": self.entries }));
         }
         Ok(json!({ "ok": true }))
     }
@@ -131,11 +131,31 @@ fn event(action: &str) -> UiActionEvent {
     }
 }
 
+/// 宣言 1 件。`state` は描画器が `UiBinding` の解決に使う。
+fn sample_entry() -> Value {
+    json!({
+        "panel": sample_panel(),
+        "state": {
+            "values": {
+                "name": { "type": "text", "value": "" },
+                "jobs": {
+                    "type": "items",
+                    "value": [
+                        { "key": "job-1", "values": { "title": { "type": "text", "value": "nightly backup" } } }
+                    ]
+                }
+            }
+        }
+    })
+}
+
 #[test]
 fn declared_panels_validate_to_the_owner_namespace() {
-    let mut transport = PanelTransport::new(vec![sample_panel()]);
+    let mut transport = PanelTransport::new(vec![sample_entry()]);
     let panels = fetch_panels(&mut transport, "dev.example.ui").unwrap();
     assert_eq!(panels.len(), 1);
+    let (_, state) = &panels[0];
+    assert!(state.get("jobs").and_then(UiValue::items).is_some());
 }
 
 #[test]
@@ -144,8 +164,10 @@ fn panels_outside_the_owner_namespace_are_rejected() {
     let panel: PanelUi = serde_json::from_value(sample_panel()).unwrap();
     let mut root = panel.root;
     root.id = UiNodeId::new("dev.example.other.root");
-    let mut transport =
-        PanelTransport::new(vec![serde_json::to_value(PanelUi::new(root)).unwrap()]);
+    let mut transport = PanelTransport::new(vec![json!({
+        "panel": serde_json::to_value(PanelUi::new(root)).unwrap(),
+        "state": {},
+    })]);
     let error = fetch_panels(&mut transport, "dev.example.ui").unwrap_err();
     assert!(error.contains("dev.example.ui"), "{error}");
     let _ = panel;
@@ -154,6 +176,8 @@ fn panels_outside_the_owner_namespace_are_rejected() {
 #[test]
 fn non_panel_results_are_rejected() {
     let mut transport = PanelTransport::new(vec![json!("dev.example.ui.root")]);
+    assert!(fetch_panels(&mut transport, "dev.example.ui").is_err());
+    let mut transport = PanelTransport::new(vec![json!({ "panel": sample_panel(), "state": 42 })]);
     assert!(fetch_panels(&mut transport, "dev.example.ui").is_err());
 }
 

@@ -214,6 +214,17 @@ impl WebSession {
         self.state_json()
     }
 
+    /// 任意の wire 要求を送り、応答を JSON で返す。E2E など検証用 API から使う。
+    #[wasm_bindgen(js_name = requestJson)]
+    pub async fn request_json(&self, body_json: String) -> Result<String, JsValue> {
+        let body: RequestBody = serde_json::from_str(&body_json)
+            .map_err(|_| JsValue::from_str("要求の形式が不正です"))?;
+        let response = AsyncHostConnection::request(&*self.connection, body)
+            .await
+            .map_err(|error| JsValue::from_str(&error))?;
+        serde_json::to_string(&response).map_err(|_| JsValue::from_str("応答をJSONにできません"))
+    }
+
     /// 他のClientの変更通知を購読する。通知後はページがrefreshJsonで正本を取り直す。
     #[wasm_bindgen(js_name = startEvents)]
     pub fn start_events(&mut self, callback: js_sys::Function) -> Result<(), JsValue> {
