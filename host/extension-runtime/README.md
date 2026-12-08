@@ -20,3 +20,39 @@ Windows では検証済み bytes を一時 file に固定・再照合し、依�
 
 `python -m tools.extensions.smoke_pty` は独立 workspace の Wasm component をビルドし、
 模擬 Host を使って IPC と拒否の両方を検証する。`wasm32-wasip2` target が必要。
+
+## Extension API v2（`src/v2`、#633）
+
+v1 の拡張ホスト（Wasm component / native ABI）とは独立した経路。v2 拡張のバイナリを
+直接 spawn し、stdin/stdout を **1 行 1 JSON-RPC 2.0** として話す。v1 の経路は変更しない。
+
+- 接続時に `sf.lifecycle.init` で `protocolVersion` を交渉し、`capabilities`（機能ごとの版）と
+  独自メソッドの宣言を受け取る。宣言された独自メソッドが予約プレフィックス `sf.*` を
+  名乗る場合、起動前に確定した ID と違う ID を返した場合は接続しない。
+- Host → 拡張は `sf.*`（標準契約の実装）と `<拡張Id>.*`（独自メソッド）へ送れる。
+  拡張 → Host は `sf.*` にだけ応答する（拡張が自分のメソッドを Host 経由で呼び直す
+  経路は作らない）。JSON でない行・行中の改行・未知の id への応答は契約違反として落とす。
+- 呼び出しは同期で、待っている間に届いた呼び出しと通知を同じ loop で片付ける。通知は
+  接続ごとに `MAX_PENDING_NOTIFICATIONS` 件まで保持し、超えた分は古いものから捨てる。
+
+### 配置とマニフェスト
+
+package 形式は v1 と同じ `.snowfairy`（`manifest.json` + `files`）を再利用する。拡張の
+実行バイナリは `files` に宣言し、署名・互換性・配置の検証は `host/extensions-entry` の
+既存経路が担う。v2 ランタイムは「検証済み image の絶対 path」と拡張 ID だけを受け取り、
+目録や配置を自分で持たない（マニフェスト形式を二重に作らない）。
+
+### 子孫の回収
+
+`host/local-process` は Host 全体の resource 表示用レジストリで、root の登録・sysinfo に
+よるサンプリング・履歴保持を伴う。v2 拡張は spawn 直後に確実に回収したいので登録せず、
+OS のまとめ役に任せる。Windows は Job Object（`KILL_ON_JOB_CLOSE`）、それ以外は
+`process_group(0)` で作ったプロセスグループを `killpg` で落とす。「PID を再解決せず、
+登録時に取得した OS の対象へ終了をかける」という原則は `host/local-process` と同じ。
+Job Object への割り当ては spawn 直後に行うため、割り当て前に拡張が作った子孫は job の外に
+出る（`std::process::Command` が作成を停止状態にできない制約）。また Host 自身が入れ子を
+許さない job に属する環境では割り当てに失敗するため、その場合は直接の子だけを終了する。
+
+`tests/v2.rs` はダミー拡張（`src/bin/v2-echo-extension.rs`）を実プロセスで起動し、
+交渉・双方向呼び出し・通知・異常終了・子孫回収を検証する。
+

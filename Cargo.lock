@@ -4282,15 +4282,18 @@ name = "host-extension-runtime"
 version = "0.1.0"
 dependencies = [
  "base64",
+ "libc",
  "libloading",
  "protocol-extension-api",
  "protocol-types",
  "serde",
  "serde_json",
+ "sysinfo",
  "tempfile",
  "wasmtime",
  "wasmtime-wasi",
  "wat",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
