@@ -33,6 +33,8 @@ const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "
 const EXE = process.platform === "win32" ? ".exe" : "";
 const HOST_BIN = join(REPO_ROOT, "target", "debug", `snowfairy-host${EXE}`);
 const ECHO_BIN = join(REPO_ROOT, "target", "debug", `v2-echo-extension${EXE}`);
+// package 内の実行ファイル名。Windows は拡張子が要る。
+const ECHO_FILE = `echo${EXE}`;
 
 function browserLaunchOptions() {
   const options = { headless: true };
@@ -65,6 +67,14 @@ async function waitFor(predicate, timeoutMs, message) {
     if (Date.now() > deadline) throw new Error(message);
     await new Promise((resolve) => setTimeout(resolve, 200));
   }
+}
+
+function pythonBin() {
+  for (const bin of ["python3", "python"]) {
+    const probed = spawnSync(bin, ["--version"], { stdio: "ignore" });
+    if (!probed.error) return bin;
+  }
+  throw new Error("python が見つかりません");
 }
 
 function sha256Hex(bytes) {
@@ -102,7 +112,7 @@ test(
     mkdirSync(packageDir, { recursive: true });
     const echoBytes = readFileSync(ECHO_BIN);
     const v2 = Buffer.from(
-      JSON.stringify({ schema: 1, extension: "dev.example.echo", executable: "echo", args: [] }),
+      JSON.stringify({ schema: 1, extension: "dev.example.echo", executable: ECHO_FILE, args: [] }),
     );
     const manifest = {
       schema: 1,
@@ -112,30 +122,31 @@ test(
       requires: [],
       files: [
         { path: "v2.json", sha256: sha256Hex(v2) },
-        { path: "echo", sha256: sha256Hex(echoBytes) },
+        { path: ECHO_FILE, sha256: sha256Hex(echoBytes) },
       ],
     };
     writeFileSync(join(packageDir, "manifest.json"), JSON.stringify(manifest));
     writeFileSync(join(packageDir, "v2.json"), v2);
-    copyFileSync(ECHO_BIN, join(packageDir, "echo"));
+    copyFileSync(ECHO_BIN, join(packageDir, ECHO_FILE));
     const packagePath = join(temp, "echo.snowfairy");
     const zipped = spawnSync(
-      "python",
+      pythonBin(),
       [
         "-c",
         [
           "import json, sys, zipfile",
-          "package, manifest_path, v2_path, echo_path = sys.argv[1:5]",
+          "package, manifest_path, v2_path, echo_path, echo_name = sys.argv[1:6]",
           "manifest = json.loads(open(manifest_path, encoding='utf-8').read())",
           "with zipfile.ZipFile(package, 'w', zipfile.ZIP_STORED) as archive:",
           "    archive.writestr('manifest.json', json.dumps(manifest).encode('utf-8'))",
           "    archive.write(v2_path, 'v2.json')",
-          "    archive.write(echo_path, 'echo')",
+          "    archive.write(echo_path, echo_name)",
         ].join("; "),
         packagePath,
         join(packageDir, "manifest.json"),
         join(packageDir, "v2.json"),
-        join(packageDir, "echo"),
+        join(packageDir, ECHO_FILE),
+        ECHO_FILE,
       ],
       { stdio: "inherit" },
     );
