@@ -6712,6 +6712,10 @@ dependencies = [
 [[package]]
 name = "protocol-extension-api"
 version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "protocol-terminal-renderer"

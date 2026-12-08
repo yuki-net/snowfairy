@@ -1,9 +1,14 @@
-//! ネイティブ拡張ホストと拡張が共有する ABI v1。
+//! ネイティブ拡張ホストと拡張が共有する ABI v1、および Extension API v2。
 //!
 //! 同じプロセス・同じ target のモジュール間でのみ使う。操作と能力の意味は
 //! それぞれの版付き契約が定め、境界を越える内容は UTF-8 の JSON とする。
+//!
+//! [`v2`] は v1 とは別の通信方式（1 行 1 JSON-RPC 2.0 over stdio）で、v1 を
+//! 置き換えずに並行して使う。同じ package が両方を宣言できる。
 
 use std::ffi::c_void;
+
+pub mod v2;
 
 pub const ABI_VERSION: u32 = 1;
 pub const ENTRY_SYMBOL: &[u8] = b"snowfairy_extension_v1\0";

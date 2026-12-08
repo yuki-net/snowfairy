@@ -1,8 +1,7 @@
 # 拡張公開契約
 
 `src/`（crate `protocol-extension-api`）は同じ target の拡張ホストとネイティブ拡張が共有する ABI v1 の試作。
-`snowfairy_extension_v1` の関数表と `abi_version` / `struct_size` を照合し、操作と
-Host 能力の引数・応答は UTF-8 の JSON とする。入力領域は呼び出し中だけ有効で、
+`snowfairy_extension_v1` の関数表と `abi_version` / `struct_size` を照合し、操作とHost 能力の引数・応答は UTF-8 の JSON とする。入力領域は呼び出し中だけ有効で、
 応答領域は確保した側の `release` で解放する。Host の context は不透明な値であり、
 拡張は参照しない。互換性を壊す版は別の entry symbol と型を追加する。
 package の署名照合・互換性検証は Host が行い、検証済み image だけを独立した拡張ホストへ
@@ -46,3 +45,40 @@ package の `manifest.json` には省略可能な `"bundled": true` がある（
 （旧 Host は書かないため `false` として読む）として再配布する。Client はストア一覧で
 同梱拡張をバッジ表示し、取り外し操作を出さない（取り外し拒否自体は #463）。
 field 一覧と読み込み順の正本は `host/extensions-entry/README.md`。
+
+## Extension API v2（`src/v2`）
+
+v1 を置き換えずに並行して使う契約。同じ package が v1 と v2 の両方を宣言できる。
+v2 の JSON field は camelCase とする。
+
+**現行の適用範囲**: 既存の拡張ホスト（`host/extension-runtime` の supervisor）は v1 の
+handshake だけを扱い、v2 のバイナリは起動しない。v2 の接続は
+`host/extension-runtime/src/v2`（#633）が受け、package の起動経路へ接続するのは
+段階移行とする。この節は v2 の契約を定めるもので、現行 Host が v2 拡張を起動できる
+ことを意味しない。
+
+拡張ホストは拡張プロセスの stdin/stdout を **1 行 1 JSON-RPC 2.0** として読み書きし、
+行中に改行を含むメッセージと、JSON でない行は受け付けない（printf の混入を
+取りこぼさない）。
+
+- `jsonrpc`: エンベロープ。`id` は null を許さず、応答は `result` と `error` の
+  どちらか一方だけを持つ。
+- `lifecycle`: `sf.lifecycle.init` で `protocolVersion: "2.0"` を交渉し、応答の
+  `capabilities` で `{"sf.target": "1.0"}` のように Capability ごとの版を宣言する
+  （2 層の版管理）。Capability 名は本体の予約名前空間 `sf.*` に限り、版は数値の
+  `major.minor`（または `major.minor.patch`）。
+- `target`: `sf.target.*` の標準実行ターゲット契約。`list` / `create` / `destroy` /
+  `status` / `ports` / `exec.*` / `term.*` / `fs.*` / `git.*` と、`output` / `changed` /
+  `exited` の通知を持つ。`destroy` と `exec.cancel` は `destructive`。ファイルは base64、
+  path は Workspace root からの相対 path とし、絶対 path を載せない。
+- `method`: `sf.*` は本体専用、拡張は `<拡張ID>.*` だけを定義できる。拡張が予約
+  プレフィックス `sf.` を名乗る宣言は接続時に拒否する。副作用は `read` / `write` /
+  `destructive` の 3 種で、`destructive` は Client が実行前に確認を挟む。
+- `openrpc`: 上記カタログから OpenRPC 1.2.6 文書を組み立てる。副作用は OpenRPC 標準に
+  無いため `x-snowfairy-effect`、通知は `x-snowfairy-notifications` として載せる。
+  スキーマは型の隣にリテラルで置き、サンプル payload との突き合わせテストで drift を
+  検出する（スキーマ生成用の依存は足さない）。このテストが見るのは **トップレベルの
+  property の有無・`required`・`type`** だけで、入れ子の object / array の中身や
+  `enum` の値、`minimum` / `maximum` の範囲は見ない。範囲の変更まで検出したい場合は、
+  その property を使う代表値を 1 つ足す。
+
