@@ -107,19 +107,6 @@ impl Shell {
             })
             .cloned();
         let bounds_panel = panel_id.clone();
-        let surface_has_slots = match position {
-            ZonePosition::Left => !self
-                .shell
-                .chrome
-                .placed_slots(protocol_types::extension_ui::ChromeSurface::LeftBar)
-                .is_empty(),
-            ZonePosition::Right => !self
-                .shell
-                .chrome
-                .placed_slots(protocol_types::extension_ui::ChromeSurface::RightBar)
-                .is_empty(),
-            ZonePosition::Main | ZonePosition::Bottom => false,
-        };
         div()
             .flex_1()
             .min_h(px(0.0))
@@ -148,15 +135,7 @@ impl Shell {
                             .size_full(),
                         )
                     })
-                    // レールがタブを持ち、面にバー項目も無いときはヘッダーを出さない。
-                    .when(
-                        self.sidebar_rail_width(position) == 0.0 || !surface_has_slots,
-                        |surface| {
-                            surface.child(
-                                self.render_tool_panel_header(position, panel, &panel_id, cx),
-                            )
-                        },
-                    )
+                    .child(self.render_tool_panel_header(position, panel, &panel_id, cx))
                     .child(body),
             )
             .when_some(preview, |surface, preview| {

@@ -52,7 +52,51 @@ impl Shell {
         // 2 列表示は左右サイドバーだけ。固定幅 24px のアイコンを 2 列に並べる。
         // 高さが際限なく伸びないよう、上限行数を超えるときは 1 列の横スクロールへ戻す。
         // 外側レールへタブを出している面は、ヘッダーにタブを並べない。
+        let header_debug = match position {
+            ZonePosition::Left => "panel-header-left",
+            ZonePosition::Right => "panel-header-right",
+            ZonePosition::Bottom => "panel-header-bottom",
+            ZonePosition::Main => "panel-header-main",
+        };
         let rail = sidebar_surface.is_some() && self.shell.chrome.sidebar_columns().count() > 0;
+        if rail && let Some(surface) = sidebar_surface {
+            // IntelliJ 型: タブ列の高さを残し、選択中のタブ名をここへ見出しとして出す。
+            let active = self.shell.visible_active(panel);
+            let title = active
+                .map(|tab| self.tab_title(position, tab))
+                .unwrap_or_default();
+            let icon = active.and_then(|tab| tab.view_id()).and_then(|view| {
+                self.feature_registry
+                    .zone_contributions(position)
+                    .into_iter()
+                    .find(|contribution| contribution.view.as_ref() == Some(view))
+                    .map(|contribution| IconName::for_tool(contribution.icon.as_str()))
+            });
+            let mut header = client_ui_kit::components::panel_header()
+                .debug_selector(move || header_debug.into())
+                .child(
+                    div()
+                        .min_w(px(0.0))
+                        .flex()
+                        .items_center()
+                        .gap_1()
+                        .px_2()
+                        .truncate()
+                        .text_size(tokens::typography::FONT_SM)
+                        .text_color(theme::colors(cx).text_primary)
+                        .when_some(icon, |row, icon| {
+                            row.child(client_ui_kit::components::Icon::new(icon).size(px(14.0)))
+                        })
+                        .child(title),
+                );
+            header = header.on_mouse_down(
+                MouseButton::Right,
+                cx.listener(move |this, _, _, cx| {
+                    this.open_chrome_customizer(surface, cx);
+                }),
+            );
+            return header;
+        }
         // 同じ Zone の分割パネルでバー項目を重複して描画しない。
         let show_sidebar_chrome = sidebar_surface.is_some()
             && self.shell.layout.first_panel_in_zone(position).as_ref() == Some(panel_id);
@@ -363,12 +407,6 @@ impl Shell {
             container
         };
 
-        let header_debug = match position {
-            ZonePosition::Left => "panel-header-left",
-            ZonePosition::Right => "panel-header-right",
-            ZonePosition::Bottom => "panel-header-bottom",
-            ZonePosition::Main => "panel-header-main",
-        };
         let mut header =
             client_ui_kit::components::panel_header().debug_selector(move || header_debug.into());
         if show_sidebar_chrome && let Some(surface) = sidebar_surface {
