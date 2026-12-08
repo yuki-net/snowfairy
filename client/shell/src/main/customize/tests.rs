@@ -269,6 +269,97 @@ fn enabling_a_rail_opens_its_zone(cx: &mut gpui::TestAppContext) {
     );
 }
 
+/// 左右のレールは同じ幅・同じ縦位置で、それぞれ外側の辺に付く。
+#[gpui::test]
+fn left_and_right_rails_are_mirror_symmetric(cx: &mut gpui::TestAppContext) {
+    let (shell, visual) = fixture(cx);
+    visual.simulate_resize(gpui::size(px(1000.0), px(700.0)));
+    visual.update(|_, cx| {
+        shell.update(cx, |shell, cx| {
+            for (position, view) in [
+                (ZonePosition::Left, "left-panel"),
+                (ZonePosition::Right, "right-panel"),
+            ] {
+                let _ = shell.shell.layout.open_tab(position, PanelTab::tool(view));
+                shell.request_zone_open(position, true, cx);
+                shell.shell.layout.finish_zone_transition(position);
+            }
+            shell
+                .shell
+                .chrome
+                .set_left_rail(protocol_types::extension_ui::SidebarColumns::One);
+            shell
+                .shell
+                .chrome
+                .set_right_rail(protocol_types::extension_ui::SidebarColumns::One);
+            cx.notify();
+        });
+    });
+    draw(visual);
+    let left = visual.debug_bounds("sidebar-rail-Left").expect("left rail");
+    let right = visual
+        .debug_bounds("sidebar-rail-Right")
+        .expect("right rail");
+    assert_eq!(left.size.width, right.size.width, "左右で同じ幅");
+    assert_eq!(left.origin.y, right.origin.y, "左右で同じ縦位置");
+    let left_header = visual
+        .debug_bounds("panel-header-left")
+        .expect("left header");
+    let right_header = visual
+        .debug_bounds("panel-header-right")
+        .expect("right header");
+    assert!(
+        left.origin.x + left.size.width <= left_header.origin.x,
+        "左レールは左パネルの外側"
+    );
+    assert!(
+        right.origin.x + right.size.width >= right_header.origin.x + right_header.size.width,
+        "右レールは右パネルの外側"
+    );
+}
+
+/// 空の面の案内はレールを覆わない。右が空でもレールが見えて押せる。
+#[gpui::test]
+fn empty_zone_hint_does_not_cover_the_rail(cx: &mut gpui::TestAppContext) {
+    let (shell, visual) = fixture(cx);
+    visual.simulate_resize(gpui::size(px(900.0), px(700.0)));
+    visual.update(|_, cx| {
+        shell.update(cx, |shell, cx| {
+            shell.request_zone_open(ZonePosition::Right, true, cx);
+            shell
+                .shell
+                .layout
+                .finish_zone_transition(ZonePosition::Right);
+            shell
+                .shell
+                .chrome
+                .set_right_rail(protocol_types::extension_ui::SidebarColumns::One);
+            cx.notify();
+        });
+    });
+    draw(visual);
+    let zone = shell.read_with(visual, |shell, _| {
+        shell
+            .zone_bounds
+            .borrow()
+            .get(&ZonePosition::Right)
+            .copied()
+    });
+    let rail = visual
+        .debug_bounds("sidebar-rail-empty-Right")
+        .expect("right empty rail");
+    let hint = visual
+        .debug_bounds("empty-zone-Right")
+        .expect("right empty hint");
+    assert!(
+        hint.origin.x + hint.size.width <= rail.origin.x,
+        "空の案内はレールの内側で止まる: hint={:?} rail={:?} zone={:?}",
+        hint,
+        rail,
+        zone
+    );
+}
+
 /// 右のレールは左と独立に出る。右パネルを開いて右だけ 1 列にする。
 #[gpui::test]
 fn right_rail_renders_independently_of_the_left(cx: &mut gpui::TestAppContext) {
@@ -280,6 +371,10 @@ fn right_rail_renders_independently_of_the_left(cx: &mut gpui::TestAppContext) {
                 .shell
                 .layout
                 .open_tab(ZonePosition::Right, PanelTab::tool("a"));
+            shell
+                .shell
+                .layout
+                .finish_zone_transition(ZonePosition::Right);
             shell
                 .shell
                 .chrome

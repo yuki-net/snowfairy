@@ -1,6 +1,14 @@
 use super::*;
 
 impl DockLayout {
+    /// テストで開閉アニメーションを待たずに確定状態を描く。
+    #[cfg(test)]
+    pub fn finish_zone_transition(&mut self, position: ZonePosition) {
+        if let Some(zone) = self.zones.get_mut(&position) {
+            zone.finish_transition_immediately();
+        }
+    }
+
     pub fn set_zone_open(&mut self, position: ZonePosition, open: bool) {
         self.zones
             .get_mut(&position)

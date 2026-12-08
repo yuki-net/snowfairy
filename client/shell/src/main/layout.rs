@@ -115,6 +115,8 @@ impl Shell {
             .overflow_hidden();
         // 外側レールのぶんだけパネルを内側へ寄せる。レールは Zone の外側の辺に置く。
         let rail_width = self.sidebar_rail_width(position);
+        // 開閉アニメーション中など Zone 幅がレール幅より狭いときは、レールを Zone 内へ収める。
+        let drawn_rail = rail_width.min(zone_rect.width);
         let rail_offset = if rail_width > 0.0 && position == ZonePosition::Left {
             rail_width
         } else {
@@ -146,7 +148,7 @@ impl Shell {
                 .render_sidebar_rail(position, &panel_id, panel, cx)
                 .absolute()
                 .top(px(0.0))
-                .w(px(rail_width))
+                .w(px(drawn_rail))
                 .h(px(zone_rect.height));
             root = root.child(match position {
                 ZonePosition::Left => rail.left(px(0.0)),
@@ -159,7 +161,7 @@ impl Shell {
                 .render_empty_sidebar_rail(position, cx)
                 .absolute()
                 .top(px(0.0))
-                .w(px(rail_width))
+                .w(px(drawn_rail))
                 .h(px(zone_rect.height));
             root = root.child(match position {
                 ZonePosition::Left => rail.left(px(0.0)),
@@ -187,10 +189,25 @@ impl Shell {
                 .zone_for_panel(id)
                 .is_none_or(|zone| zone != position)
         }) {
+            // レールを出す面では、空の面の案内をレールの内側へ寄せる。
+            // 全面描画のままだとレールと「＋」を覆ってしまう。
+            let left_inset = if position == ZonePosition::Left {
+                drawn_rail
+            } else {
+                0.0
+            };
             root = root.child(
                 div()
                     .id(ElementId::Name(format!("empty-zone-{position:?}").into()))
-                    .size_full()
+                    .debug_selector({
+                        let id = format!("empty-zone-{position:?}");
+                        move || id.clone()
+                    })
+                    .absolute()
+                    .top(px(0.0))
+                    .left(px(left_inset))
+                    .w(px((zone_rect.width - rail_width).max(0.0)))
+                    .h(px(zone_rect.height))
                     .flex()
                     .items_center()
                     .justify_center()
