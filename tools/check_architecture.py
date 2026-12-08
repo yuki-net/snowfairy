@@ -20,6 +20,7 @@ from tools.checks.desktop_layout import check_desktop_layout
 from tools.checks.direct_path_modules import check_direct_path_modules
 from tools.checks.duplicate_type_names import check_duplicate_type_names
 from tools.checks.file_length import check_file_length
+from tools.checks.prohibited_comments import check_prohibited_comments
 
 def split_exceptions(exceptions):
     """依存例外（`A -> B`）と、配置・命名例外（crate のディレクトリ）に分ける。"""
@@ -46,6 +47,7 @@ def main():
         + check_duplicate_type_names()
         + check_direct_path_modules()
         + check_file_length()
+        + check_prohibited_comments()
     )
     if errors:
         print("\n".join(errors), file=sys.stderr)
