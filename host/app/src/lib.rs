@@ -14,6 +14,7 @@ pub use profile::{HostProfileInfo, host_profile_info, open_host_file, open_invit
 pub use remote_handler::HostRemoteHandler;
 mod document;
 pub use client::{BackendClient, ExtensionConnection};
+pub use extension_panels::{ActionOutcome, NeedsConfirmation, fetch_panels, invoke_action};
 pub use extension_targets::{
     JsonRpcTargetTransport, TargetEntry, TargetHostRoutes, TargetRoute, TargetRouter,
     TargetTerminalHost, TargetTransport,
@@ -22,6 +23,7 @@ pub use extension_v2::{V2Launch, V2Methods};
 mod dispatch_error;
 mod dispatch_policy;
 mod extension_events;
+mod extension_panels;
 mod extension_paths;
 #[cfg(windows)]
 mod extension_pty;

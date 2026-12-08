@@ -14,6 +14,7 @@ pub mod lifecycle;
 pub mod method;
 pub mod openrpc;
 pub mod target;
+pub mod ui;
 
 /// Extension API v2 のプロトコル版。`sf.lifecycle.init` で交換する。
 pub const PROTOCOL_VERSION: &str = "2.0";
