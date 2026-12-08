@@ -153,6 +153,18 @@ fn ui_describe_declares_a_panel_with_a_form_a_list_and_actions() {
     assert!(text.contains("dev.example.echo.ui.run"));
     assert!(text.contains("dev.example.echo.ui.wipe"));
     assert!(!text.contains("sf."));
+    // Host が配る前に通す検証をここでも通ること。
+    let panel: protocol_types::extension_ui::PanelUi =
+        serde_json::from_value(panels[0]["panel"].clone()).unwrap();
+    panel.validate("dev.example.echo").unwrap();
+    let state: protocol_types::extension_ui::UiState =
+        serde_json::from_value(panels[0]["state"].clone()).unwrap();
+    assert!(
+        state
+            .get("jobs")
+            .and_then(protocol_types::extension_ui::UiValue::items)
+            .is_some()
+    );
     extension.shutdown(&host);
 }
 
