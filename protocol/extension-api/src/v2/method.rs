@@ -87,13 +87,18 @@ impl MethodScope {
         }
     }
 
-    /// 本体が `name` を呼び出せるか。標準契約は誰でも呼べるが、拡張独自メソッドは
-    /// その拡張の名前空間にだけ属する。
+    /// 本体が拡張へ呼び出せる名前か。拡張は本体標準契約（`sf.*`）を実装し、
+    /// 自分の名前空間（`<拡張ID>.*`）の独自メソッドも持つ。どちらでもない名前は
+    /// 呼び出し先が存在しないため拒否する。
     pub fn accepts_host_call(&self, name: &str) -> Result<(), InvalidMethodName> {
         validate_method_name(name)?;
-        match self {
-            Self::Host => Ok(()),
-            Self::Extension(_) => self.allows(name),
+        let Self::Extension(id) = self else {
+            return Ok(());
+        };
+        if name.starts_with(HOST_NAMESPACE_PREFIX) || name.starts_with(&format!("{id}.")) {
+            Ok(())
+        } else {
+            Err(InvalidMethodName::OutsideScope)
         }
     }
 }
@@ -324,6 +329,30 @@ mod tests {
         assert!(MethodScope::extension("a".repeat(MAX_EXTENSION_ID_BYTES + 1)).is_err());
         assert!(MethodScope::extension("dev.example.git").is_ok());
         assert!(MethodScope::extension("snowfairy.git").is_ok());
+    }
+
+    /// 拡張は本体標準契約を実装し、自分の名前空間の独自メソッドも持つ。Host からの
+    /// 呼び出しはそのどちらかに限る。
+    #[test]
+    fn host_calls_reach_the_standard_contract_and_the_extension_namespace() {
+        let scope = MethodScope::extension("dev.example").unwrap();
+        assert!(scope.accepts_host_call("sf.target.list").is_ok());
+        assert!(scope.accepts_host_call("dev.example.run").is_ok());
+        assert_eq!(
+            scope.accepts_host_call("dev.other.run").unwrap_err(),
+            InvalidMethodName::OutsideScope
+        );
+        // 本体が自分自身を呼ぶ場合は `sf.*` だけを扱う。
+        assert!(
+            MethodScope::Host
+                .accepts_host_call("sf.target.ports")
+                .is_ok()
+        );
+        assert!(
+            MethodScope::Host
+                .accepts_host_call("dev.example.run")
+                .is_ok()
+        );
     }
 
     #[test]
