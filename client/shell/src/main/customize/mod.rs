@@ -236,7 +236,7 @@ impl Shell {
             .into_any_element()
     }
 
-    /// 編集中のドロップ先。置ける場所は破線で示し、「＋」の箱は置かない。
+    /// 編集中のドロップ先。置ける場所は破線のゴースト枠で示し、「＋」の箱は置かない。
     pub(super) fn render_chrome_drop_zone(
         &self,
         surface: ChromeSurface,
@@ -250,18 +250,30 @@ impl Shell {
                 format!("chrome-drop-{}-{region:?}", surface.id()).into(),
             ))
             .h(px(22.0))
-            .px(px(6.0))
-            .flex()
-            .items_center()
-            .text_size(tokens::typography::FONT_XS)
-            .text_color(theme::colors(cx).text_tertiary)
-            .child("-----")
+            .w(px(28.0))
+            .rounded(tokens::radius::CONTROL)
+            .border_1()
+            .border_dashed()
+            .border_color(theme::colors(cx).border_default)
             .on_drop(
                 cx.listener(move |this, dragged: &DraggedChromeItem, _, cx| {
                     this.drop_chrome_item(dragged, surface, region, before.as_deref(), cx);
                 }),
             )
             .into_any_element()
+    }
+
+    /// 編集中だけバーの置き場所を示す破線の枠。ヘッダー・左右パネルのタブ列・
+    /// フッターへ付け、通常時は付けない。
+    pub(super) fn chrome_drop_frame<S: gpui::Styled>(&self, bar: S, cx: &mut Context<Self>) -> S {
+        if self.editing_chrome() {
+            bar.border_1()
+                .border_dashed()
+                .border_color(theme::colors(cx).text_tertiary)
+                .rounded(tokens::radius::CONTROL)
+        } else {
+            bar
+        }
     }
 
     fn drop_chrome_item(

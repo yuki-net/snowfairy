@@ -5,7 +5,7 @@ use protocol_types::extension_ui::{ChromeRegion, ChromeSurface, ChromeWidget};
 
 impl Shell {
     pub(super) fn render_footer(&self, height: f32, cx: &mut Context<Self>) -> impl IntoElement {
-        div()
+        let bar = div()
             .debug_selector(|| "footer".into())
             .h(px(height))
             .w_full()
@@ -25,7 +25,9 @@ impl Shell {
             .on_mouse_down(
                 MouseButton::Right,
                 chrome_menu_handler(ChromeSurface::BottomBar, cx),
-            )
+            );
+        // 編集中は置き場所を示す破線の枠を付ける。
+        self.chrome_drop_frame(bar, cx)
     }
 
     /// 下部バーのウィジェット。コマンドと同じスロットとして上下左右の面へ移せる。

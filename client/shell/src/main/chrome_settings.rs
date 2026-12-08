@@ -10,7 +10,6 @@ pub struct ChromeSettingsView {
     pub left_rail: SidebarColumns,
     pub right_rail: SidebarColumns,
     pub bottom_bar: bool,
-    pub panel_controls: bool,
 }
 
 /// 設定ページから切り替える 1 項目。
@@ -19,7 +18,6 @@ pub enum ChromeSettingChange {
     LeftRail(SidebarColumns),
     RightRail(SidebarColumns),
     BottomBar(bool),
-    PanelControls(bool),
 }
 
 impl Shell {
@@ -29,7 +27,6 @@ impl Shell {
             left_rail: self.shell.chrome.left_rail(),
             right_rail: self.shell.chrome.right_rail(),
             bottom_bar: self.shell.chrome.bottom_bar_visible(),
-            panel_controls: self.shell.show_panel_controls,
         }
     }
 
@@ -47,9 +44,6 @@ impl Shell {
                 if before.bottom_bar != visible {
                     self.shell.chrome.toggle_bottom_bar();
                 }
-            }
-            ChromeSettingChange::PanelControls(visible) => {
-                self.shell.show_panel_controls = visible;
             }
         }
         if self.chrome_settings_view() != before {

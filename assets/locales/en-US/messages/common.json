@@ -182,7 +182,6 @@
   "settings.page.layout.bars": "Bars and Tabs",
   "settings.layout.bars.hint": "Reorder and show or hide items from the bar context menu: Customize layout.",
   "settings.field.bar-footer": "Show footer",
-  "settings.field.panel-controls": "Show panel controls",
   "settings.field.sidebar-left": "Left sidebar",
   "settings.field.sidebar-right": "Right sidebar",
   "settings.category.editor": "Appearance & Editor",

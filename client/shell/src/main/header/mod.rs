@@ -58,6 +58,7 @@ impl Shell {
         // 独立オーバーレイのボタンと重ならないよう、右端だけ空ける。
         #[cfg(any(target_os = "windows", target_os = "linux"))]
         let header = header.pr(tokens::size::WINDOW_CONTROL_WIDTH * 3.0);
-        header
+        // 編集中は置き場所を示す破線の枠を付ける。
+        self.chrome_drop_frame(header, cx)
     }
 }

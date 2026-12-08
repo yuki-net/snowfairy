@@ -64,13 +64,6 @@ impl SettingsFeature {
                     view.bottom_bar,
                     ChromeSettingChange::BottomBar(!view.bottom_bar),
                     cx,
-                ))
-                .child(self.layout_toggle(
-                    "layout-panel-controls",
-                    "settings.field.panel-controls",
-                    view.panel_controls,
-                    ChromeSettingChange::PanelControls(!view.panel_controls),
-                    cx,
                 )),
         )
     }

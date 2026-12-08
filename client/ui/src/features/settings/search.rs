@@ -32,7 +32,6 @@ impl SettingsFeature {
                 self.t("settings.field.sidebar-left"),
                 self.t("settings.field.sidebar-right"),
                 self.t("settings.field.bar-footer"),
-                self.t("settings.field.panel-controls"),
                 self.t("chrome.sidebar.one-column"),
                 self.t("chrome.sidebar.two-columns"),
             ]);

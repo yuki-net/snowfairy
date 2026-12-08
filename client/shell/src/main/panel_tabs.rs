@@ -92,7 +92,8 @@ impl Shell {
                         .child(title),
                 );
             header = header.on_mouse_down(MouseButton::Right, chrome_menu_handler(surface, cx));
-            return header;
+            // 編集中は置き場所を示す破線の枠を付ける。
+            return self.chrome_drop_frame(header, cx);
         }
         // 同じ Zone の分割パネルでバー項目を重複して描画しない。
         let show_sidebar_chrome = sidebar_surface.is_some()
@@ -430,6 +431,8 @@ impl Shell {
         }
         if let Some(surface) = sidebar_surface {
             header = header.on_mouse_down(MouseButton::Right, chrome_menu_handler(surface, cx));
+            // 編集中は置き場所を示す破線の枠を付ける。
+            header = self.chrome_drop_frame(header, cx);
         }
         header.when(has_overflow && !self.detached && !rail, |bar| {
             bar.child(add_tool_button(panel_id, "fixed", cx))
