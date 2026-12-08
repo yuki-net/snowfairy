@@ -29,9 +29,9 @@ BACKEND_SCOPE = [
 ROUTE = Route(
     key="lint",
     name="Lint",
-    # develop でも全 OS で見る（`cfg(windows)` のコードは Windows でしか検査できない）。
+    # 開発ブランチでは Windows のみで見る（手元の検証環境と OS を揃える）。
+    # 本番ブランチや手動の full 実行では plan が全 OS を選ぶので、両 OS で検証する。
     runs_on=("linux", "windows"),
-    always_all_os=True,
     timeout_minutes=45,
     rust=True,
     rust_components="clippy",

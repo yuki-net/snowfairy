@@ -83,15 +83,15 @@ python -m tools.ci.watch --worktree
 ## 判断指針
 
 - ドキュメント、`.agents/`、Python の運用ツールだけなら `repository` で足りる。
-- `tools/ci/`、`tools/check.py`、`tools/test_check.py`、`.github/workflows/` の変更は、どの route が壊れたか分からないため全 route が選ばれる（OS は `--prefer-os linux` の対象）。`tools/check_architecture.py` だけの変更は `tools/` 規則により `repository` のみ。
+- `tools/ci/`、`tools/check.py`、`tools/test_check.py`、`.github/workflows/` の変更は、どの route が壊れたか分からないため全 route が選ばれる（OS は `--prefer-os windows` の対象）。`tools/check_architecture.py` だけの変更は `tools/` 規則により `repository` のみ。
 - 未知の path は安全側に倒して全 route が選ばれる。恒久的に追加した path なら `tools/ci/paths.py` に規則を足す。
-- 前提が無くて route が skip された場合、`run.py` は終了コード 0 を返すことがある。これは「検証済み」ではない。未実行の route と不足している前提を報告する。
+- 前提が無くて route が実行できない場合、`run.py` は既定で終了コード 1 を返す（`--no-strict` で従来の skip に戻せるが、これは「検証済み」ではない）。未実行の route と不足している前提を報告する。
 - macOS など CI に無い OS の挙動は、ローカルで代替できない。確認していない OS を「確認済み」と書かない。
 
 ## 禁止事項
 
 - `.github/workflows/ci.yml` に検証 step を直書きしない。検証は `tools/ci/routes/<route>.py` に足す。
-- `--no-prerequisite-check` をローカルで使わない。これは CI の matrix が前提をセットアップ済みであることを前提にしたフラグで、ローカルの前提不足を隠す。
+- `--no-prerequisite-check` をローカルで使わない。これは CI の matrix が前提をセットアップ済みであることを前提にしたフラグで、ローカルの前提不足を隠す。同じ理由で `--no-strict` も常用しない。
 - テスト条件を緩めない。assert の削除、`#[ignore]` の追加、timeout の延長、fixture の削除で緑にしない。
 - skip や未実行を成功として扱わない。
 - 失敗ログを読まずに再実行を繰り返さない。

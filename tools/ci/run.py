@@ -553,7 +553,12 @@ def main() -> int:
     )
     parser.add_argument("--json", action="store_true", help="結果を JSON で stdout に出す")
     parser.add_argument("--quiet", action="store_true", help="失敗 step の抜粋を出さない")
-    parser.add_argument("--strict", action="store_true", help="実行できない route を失敗として扱う")
+    parser.add_argument(
+        "--strict",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="前提不足の route を失敗として扱う（既定。--no-strict で従来の skip に戻す）",
+    )
     parser.add_argument("--no-prerequisite-check", action="store_true", help="前提確認を省略する（CI 用）")
     parser.add_argument(
         "--base",
