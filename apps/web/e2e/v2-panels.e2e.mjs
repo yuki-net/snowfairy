@@ -182,7 +182,9 @@ test(
       kind: "extension",
       id: "dev.example.echo",
       version: "0.1.0",
-      requires: [],
+      requires: [
+        { contract: "snowfairy.extension", minimum: "1.0.0", maximum: "1.0.0" },
+      ],
       files: [
         { path: "v2.json", sha256: sha256Hex(v2) },
         { path: ECHO_FILE, sha256: sha256Hex(echoBytes) },
@@ -271,11 +273,16 @@ test(
       // package を導入する。v2 接続は再起動で反映される。
       await waitFor(() => existsSync(running.inviteFile), 120_000, "招待 URL が発行されません");
       running.host.stdin.write(`ext-install "${packagePath}"\n`);
-      await waitFor(
-        () => running.outputLines().some((line) => line.includes("installed=dev.example.echo")),
-        60_000,
-        "package を導入できません",
-      );
+      try {
+        await waitFor(
+          () => running.outputLines().some((line) => line.includes("installed=dev.example.echo")),
+          60_000,
+          "package を導入できません",
+        );
+      } catch (error) {
+        const tail = running.outputLines().slice(-20).join("\n");
+        throw new Error(`${error.message}\n--- host output ---\n${tail}`);
+      }
       running.host.kill();
       await new Promise((resolve) => {
         const timer = setTimeout(resolve, 10_000);
