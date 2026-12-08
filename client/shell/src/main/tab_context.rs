@@ -68,28 +68,6 @@ impl Shell {
                                     | TabContextAction::SplitVertical => {
                                         this.split_tab_in_panel(panel_id.clone(), tab.clone(), cx);
                                     }
-                                    TabContextAction::Customize => {
-                                        let surface = this
-                                            .shell
-                                            .layout
-                                            .zone_for_panel(&panel_id)
-                                            .map(|position| match position {
-                                                ZonePosition::Left => {
-                                                    protocol_types::extension_ui::ChromeSurface::LeftBar
-                                                }
-                                                ZonePosition::Right => {
-                                                    protocol_types::extension_ui::ChromeSurface::RightBar
-                                                }
-                                                ZonePosition::Bottom => {
-                                                    protocol_types::extension_ui::ChromeSurface::BottomBar
-                                                }
-                                                ZonePosition::Main => {
-                                                    protocol_types::extension_ui::ChromeSurface::TopBar
-                                                }
-                                            })
-                                            .unwrap_or(protocol_types::extension_ui::ChromeSurface::TopBar);
-                                        this.open_chrome_customizer(surface, cx);
-                                    }
                                     TabContextAction::CustomShortcut => {
                                         let surface = this
                                             .shell
@@ -135,7 +113,6 @@ impl Shell {
                                                                 TabContextAction::SplitHorizontal
                                                                 | TabContextAction::SplitVertical
                                                                 | TabContextAction::Pin
-                                                                | TabContextAction::Customize
                                                                 | TabContextAction::CustomShortcut => {
                                                                     false
                                                                 }

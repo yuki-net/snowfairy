@@ -46,10 +46,7 @@ fn zone_toggle_commands_resolve_to_the_panel_icon() {
 
 #[test]
 fn tab_context_exposes_customization_entries() {
-    for action in [
-        TabContextAction::Customize,
-        TabContextAction::CustomShortcut,
-    ] {
+    for action in [TabContextAction::CustomShortcut] {
         let item = TAB_CONTEXT_ITEMS
             .iter()
             .find(|item| item.action == Some(action))
