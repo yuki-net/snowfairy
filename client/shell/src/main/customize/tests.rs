@@ -294,6 +294,63 @@ fn picker_candidate_for_an_extension_view_keeps_the_resolved_label(cx: &mut gpui
     });
 }
 
+/// パレットの候補をバーへドラッグすると復帰する。「＋」ボタンは置かない。
+#[gpui::test]
+fn dragging_a_palette_item_to_a_bar_restores_it(cx: &mut gpui::TestAppContext) {
+    let (shell, visual) = fixture(cx);
+    visual.simulate_resize(gpui::size(px(900.0), px(900.0)));
+    visual.update(|_, cx| {
+        shell.update(cx, |shell, cx| {
+            assert!(shell.shell.chrome.set_slot_hidden("chrome.status", true));
+            cx.notify();
+        });
+    });
+    open_customizer(&shell, visual);
+    assert!(
+        visual
+            .debug_bounds("chrome-palette-chrome.status")
+            .is_some(),
+        "隠した項目は候補ギャラリーに出る"
+    );
+    visual.update(|_, cx| {
+        shell.update(cx, |shell, cx| {
+            shell.drop_chrome_item(
+                &DraggedChromeItem {
+                    id: "chrome.status".into(),
+                    icon: crate::main::IconName::Plug,
+                },
+                ChromeSurface::TopBar,
+                ChromeRegion::End,
+                None,
+                cx,
+            );
+        });
+    });
+    draw(visual);
+    visual.update(|_, cx| {
+        shell.update(cx, |shell, _| {
+            assert!(
+                shell
+                    .shell
+                    .chrome
+                    .hidden_slots()
+                    .iter()
+                    .all(|slot| slot.id != "chrome.status"),
+                "復帰した項目は候補に出ない"
+            );
+            assert!(
+                shell
+                    .shell
+                    .chrome
+                    .slots(ChromeSurface::TopBar, ChromeRegion::End)
+                    .iter()
+                    .any(|slot| slot.id == "chrome.status" && !slot.hidden),
+                "バーへ落とすと表示に戻る"
+            );
+        });
+    });
+}
+
 #[gpui::test]
 fn dropping_an_item_onto_itself_keeps_the_layout(cx: &mut gpui::TestAppContext) {
     let (shell, visual) = fixture(cx);
@@ -303,6 +360,7 @@ fn dropping_an_item_onto_itself_keeps_the_layout(cx: &mut gpui::TestAppContext) 
             shell.drop_chrome_item(
                 &DraggedChromeItem {
                     id: "chrome.status".into(),
+                    icon: crate::main::IconName::Plug,
                 },
                 ChromeSurface::BottomBar,
                 ChromeRegion::Center,

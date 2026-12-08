@@ -104,8 +104,10 @@ impl Shell {
             });
             let drag = DraggedChromeItem {
                 id: slot.id.clone(),
+                icon,
             };
             let preview_label = label.clone();
+            let preview_icon = icon;
             let drop_id = slot.id.clone();
             let surface = slot.surface;
             let slot_region = slot.region;
@@ -142,6 +144,7 @@ impl Shell {
                     .hover(|style| style.bg(theme::colors(cx).button_background_hover))
                     .on_drag(drag, move |_, _, _, cx| {
                         cx.new(|_| ChromeDragPreview {
+                            icon: preview_icon,
                             label: preview_label.clone(),
                         })
                     })
@@ -197,13 +200,18 @@ impl Shell {
             );
         }
 
+        // 追加できる候補の一覧。Firefox のカスタマイズ画面と同じく、
+        // ボタンそのものの見た目で並べ、バーへドラッグして足す。
+        // 復帰はドラッグで行い、「＋」のボタンは置かない。
         let mut palette = div()
             .id("chrome-palette")
             .debug_selector(|| "chrome-palette".into())
             .w_full()
             .min_h(px(26.0))
             .flex()
-            .flex_col()
+            .flex_row()
+            .flex_wrap()
+            .gap_2()
             .on_drop(cx.listener(|this, dragged: &DraggedChromeItem, _, cx| {
                 this.hide_chrome_item(&dragged.id, cx);
             }));
@@ -214,9 +222,10 @@ impl Shell {
             let icon = self.chrome_slot_icon(&slot);
             let drag = DraggedChromeItem {
                 id: slot.id.clone(),
+                icon,
             };
             let preview_label = label.clone();
-            let show_id = slot.id.clone();
+            let preview_icon = icon;
             let is_custom = matches!(slot.source, ChromeSlotSource::Custom(_));
             let remove_id = slot.id.clone();
             let remove_button = div()
@@ -243,40 +252,30 @@ impl Shell {
                         let id = slot.id.clone();
                         move || format!("chrome-palette-{id}")
                     })
-                    .h(px(26.0))
-                    .px_2()
+                    .w(px(76.0))
+                    .py_2()
                     .rounded(tokens::radius::CONTROL)
                     .flex()
+                    .flex_col()
                     .items_center()
-                    .gap_2()
+                    .gap_1()
                     .cursor(CursorStyle::OpenHand)
                     .hover(|style| style.bg(theme::colors(cx).button_background_hover))
                     .on_drag(drag, move |_, _, _, cx| {
                         cx.new(|_| ChromeDragPreview {
+                            icon: preview_icon,
                             label: preview_label.clone(),
                         })
                     })
-                    .child(Icon::new(icon).size(px(12.0)))
+                    .child(Icon::new(icon).size(px(20.0)))
                     .child(
                         div()
-                            .flex_1()
-                            .min_w(px(0.0))
+                            .w_full()
+                            .text_center()
                             .truncate()
-                            .text_size(tokens::typography::FONT_SM)
+                            .text_size(tokens::typography::FONT_XS)
                             .text_color(theme::colors(cx).text_primary)
                             .child(label),
-                    )
-                    .child(
-                        div()
-                            .id(ElementId::Name(format!("chrome-show-{}", slot.id).into()))
-                            .flex_shrink_0()
-                            .cursor(CursorStyle::PointingHand)
-                            .text_color(theme::colors(cx).text_secondary)
-                            .hover(|style| style.text_color(theme::colors(cx).text_primary))
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.show_chrome_item(&show_id, cx);
-                            }))
-                            .child("＋"),
                     )
                     .when(is_custom, |row| row.child(remove_button)),
             );
@@ -307,6 +306,26 @@ impl Shell {
                     .text_color(theme::colors(cx).text_primary)
                     .child(self.t("view.customize")),
             )
+            .child(customize_heading(self.t("chrome.customize.palette"), cx))
+            .child(
+                customize_card(cx)
+                    .child(
+                        div()
+                            .text_size(tokens::typography::FONT_XS)
+                            .text_color(theme::colors(cx).text_tertiary)
+                            .child(self.t("chrome.customize.hint")),
+                    )
+                    .child(
+                        scroll_viewport(
+                            "chrome-customizer-palette",
+                            ScrollAxis::Vertical,
+                            &self.scroll_states.chrome_palette(),
+                            palette,
+                            cx,
+                        )
+                        .max_h(px(220.0)),
+                    ),
+            )
             .child(customize_heading(self.t("chrome.customize.placed"), cx))
             .child(
                 customize_card(cx)
@@ -315,26 +334,7 @@ impl Shell {
                         surfaces,
                         cx,
                     ))
-                    .child(
-                        div()
-                            .text_size(tokens::typography::FONT_XS)
-                            .text_color(theme::colors(cx).text_tertiary)
-                            .child(self.t("chrome.customize.hint")),
-                    )
                     .child(placed),
-            )
-            .child(customize_heading(self.t("chrome.customize.palette"), cx))
-            .child(
-                customize_card(cx).child(
-                    scroll_viewport(
-                        "chrome-customizer-palette",
-                        ScrollAxis::Vertical,
-                        &self.scroll_states.chrome_palette(),
-                        palette,
-                        cx,
-                    )
-                    .max_h(px(140.0)),
-                ),
             )
             .child(
                 div()

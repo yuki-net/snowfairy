@@ -10,27 +10,33 @@ use crate::chrome::state::ChromeSlot;
 use client_ui_kit::components::{ButtonSize, button, icon_button};
 use protocol_types::extension_ui::{ChromeRegion, ChromeSlotSource, ChromeSurface, ChromeWidget};
 
-/// 編集中に運ぶバー項目。位置は ID だけで表し、ドロップ先で解決する。
+/// 編集中に運ぶバー項目。見た目ごと運ぶため、表示に使うアイコンも持つ。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct DraggedChromeItem {
     pub id: String,
+    pub icon: IconName,
 }
 
+/// バー項目のドラッグ中に追従する、ボタンそのものの見た目。
+/// タブのドラッグ表示は流用せず、押す対象と同じ形にする。
 struct ChromeDragPreview {
+    icon: IconName,
     label: String,
 }
 
 impl Render for ChromeDragPreview {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         div()
+            .h(tokens::size::HEADER_BUTTON)
             .px_2()
-            .h(px(24.0))
             .flex()
             .items_center()
+            .gap_2()
             .rounded(tokens::radius::CONTROL)
             .bg(theme::colors(cx).button_background_focused)
             .border_1()
             .border_color(theme::colors(cx).button_border_focused)
+            .child(Icon::new(self.icon).size(px(16.0)))
             .text_size(tokens::typography::FONT_SM)
             .text_color(theme::colors(cx).text_primary)
             .child(self.label.clone())
@@ -202,10 +208,13 @@ impl Shell {
             return content;
         }
         let label = self.chrome_slot_label(slot);
+        let icon = self.chrome_slot_icon(slot);
         let drag = DraggedChromeItem {
             id: slot.id.clone(),
+            icon,
         };
         let preview_label = label.clone();
+        let preview_icon = icon;
         let drop_id = slot.id.clone();
         let surface = slot.surface;
         let region = slot.region;
@@ -214,6 +223,7 @@ impl Shell {
             .cursor(CursorStyle::OpenHand)
             .on_drag(drag, move |_, _, _, cx| {
                 cx.new(|_| ChromeDragPreview {
+                    icon: preview_icon,
                     label: preview_label.clone(),
                 })
             })
@@ -226,7 +236,7 @@ impl Shell {
             .into_any_element()
     }
 
-    /// 領域末尾のドロップ先。編集中だけ表示する。
+    /// 編集中のドロップ先。置ける場所は破線で示し、「＋」の箱は置かない。
     pub(super) fn render_chrome_drop_zone(
         &self,
         surface: ChromeSurface,
@@ -241,14 +251,11 @@ impl Shell {
             ))
             .h(px(22.0))
             .px(px(6.0))
-            .rounded(tokens::radius::CONTROL)
-            .border_1()
-            .border_color(theme::colors(cx).border_default)
             .flex()
             .items_center()
             .text_size(tokens::typography::FONT_XS)
             .text_color(theme::colors(cx).text_tertiary)
-            .child("＋")
+            .child("-----")
             .on_drop(
                 cx.listener(move |this, dragged: &DraggedChromeItem, _, cx| {
                     this.drop_chrome_item(dragged, surface, region, before.as_deref(), cx);
@@ -280,12 +287,6 @@ impl Shell {
 
     fn hide_chrome_item(&mut self, id: &str, cx: &mut Context<Self>) {
         if self.shell.chrome.set_slot_hidden(id, true) {
-            cx.notify();
-        }
-    }
-
-    fn show_chrome_item(&mut self, id: &str, cx: &mut Context<Self>) {
-        if self.shell.chrome.show_slot_at_default(id) {
             cx.notify();
         }
     }
