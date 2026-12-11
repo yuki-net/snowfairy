@@ -50,7 +50,7 @@
     - **コミット**: 7桁SHA（例: `bffb2ab`）
 
 ## 保護パス（改変検知）
-- 次の path は **保護パス**。変更すると `Policy` が notice で通知し、`@yuki-net/reviews` の承認が必要になる：`tools/checks/`、`tools/lints/`、`AGENTS.md`、`.github/`、`tools/check*.py`、`tools/ci/`、`tools/architecture-exceptions.json`
+- 次の path は **保護パス**。変更すると `Policy` が notice で通知し、`@yuki-net/reviews` の承認が必要になる：`tools/checks/`、`tools/lints/`、`AGENTS.md`、`Cargo.toml`、`.github/`、`tools/check*.py`、`tools/ci/`、`tools/architecture-exceptions.json`
 - 保護パスを変更する PR は `reviews` team の承認を得てマージする。`Policy` はサインで、**マージのゲートは CODEOWNERS**。ラベル・コメントによる免除は作らない（AI と人間が同じアカウントで動くため、AI が自分で免除できてしまう）。
 - bootstrap も同じ扱い。`reviews` の承認、または管理者の bypass でマージする。
 - 一度直した指摘をルールにするときは、構造・依存・行数などは `tools/lints/arch-checker/src/rules/<rule_id>.rs` と理由カタログ `tools/lints/docs/rules/<rule_id>.md` を同じ PR で 1 対 1 に足す（整合は `cargo test --manifest-path tools/lints/Cargo.toml` が検査する）。HIR が要るものは `tools/lints/README.md` の手順で dylint ルールを足す。

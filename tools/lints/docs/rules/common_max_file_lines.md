@@ -25,7 +25,9 @@ impl EditorView {
 
 ## How to fix
 
-- `#[cfg(test)] mod tests` を `tests.rs` へ出す。
+- `#[cfg(test)] mod tests` を出すときは、先に `foo.rs` を `foo/mod.rs` へ移してから
+  `foo/tests.rs` を置き、`mod.rs` に `#[cfg(test)] mod tests;` を書く
+  （`foo.rs` と `foo/` を並べると `common_no_orphan_file_dir` に違反する）。
 - 型ごとの `impl` を `impl_<型名>.rs` へ分ける。
 - view の部品（gutter・statusbar・overlay）を子モジュールへ割る。
 - 上限を上げる・除外を足すのではなく、ファイルを分ける。

@@ -39,9 +39,11 @@ description = "A lightweight development workspace for Desktop and Mobile."
 license = "MIT"
 
 # 全 crate が継承する厳格設定。crate 側は `[lints] workspace = true` を書く。
-# ここを緩める変更は保護パス（tools/lints/）と同じく人間の承認を要する。
+# ここを緩める変更は保護パス（Cargo.toml / tools/lints/）として人間の承認を要する。
 # `unwrap_used` / `expect_used` / `panic` は既存コードの移行が終わるまで workspace
-# 全体には掛けない。新しい crate は自分の manifest で個別に deny する。
+# 全体には掛けない。`[lints] workspace = true` と個別の `[lints.clippy]` は併用
+# できないため、新しい crate は crate ルートの
+# `#![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)]` で個別に指定する。
 [workspace.lints.rust]
 missing_abi = "deny"
 non_ascii_idents = "deny"

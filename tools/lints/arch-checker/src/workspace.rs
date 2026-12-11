@@ -5,23 +5,16 @@
 //! 直接読むほうが安定する。依存は `Cargo.toml` の table をそのまま解釈する。
 
 use std::cell::OnceCell;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use walkdir::{DirEntry, WalkDir};
 
-// 生成物・外部コード・別 workspace。検査対象にしない。
-const SKIPPED_DIRECTORIES: &[&str] = &[
-    ".git",
-    "target",
-    "vendor",
-    "node_modules",
-    "tools",
-    "sites",
-    "assets",
-    "docs",
-];
+// 生成物・外部コード。深さに関係なく走査しない。
+const ALWAYS_SKIPPED_DIRECTORIES: &[&str] = &[".git", "target", "vendor", "node_modules"];
+// リポジトリ直下でだけ走査しない管理ディレクトリ。crate 内の同名 module は走査する。
+const ROOT_SKIPPED_DIRECTORIES: &[&str] = &["tools", "sites", "assets", "docs"];
 
 /// 1 つの Rust ソース。
 pub struct SourceFile {
@@ -114,6 +107,7 @@ impl SourceTree {
             directories: BTreeSet::new(),
             crates: Vec::new(),
         };
+        let defaults = workspace_defaults(&workspace.root)?;
         let walker = WalkDir::new(&workspace.root)
             .into_iter()
             .filter_entry(is_relevant_entry);
@@ -124,7 +118,7 @@ impl SourceTree {
                     .directories
                     .insert(workspace.relative(entry.path()));
             } else if entry.file_name() == "Cargo.toml" {
-                workspace.push_crate(entry.path())?;
+                workspace.push_crate(entry.path(), &defaults)?;
             } else if entry.path().extension().is_some_and(|ext| ext == "rs") {
                 workspace.push_source(entry.path())?;
             }
@@ -169,7 +163,11 @@ impl SourceTree {
         Ok(())
     }
 
-    fn push_crate(&mut self, path: &Path) -> Result<(), String> {
+    fn push_crate(
+        &mut self,
+        path: &Path,
+        defaults: &BTreeMap<String, String>,
+    ) -> Result<(), String> {
         let manifest = fs::read_to_string(path)
             .map_err(|error| format!("{}: 読めない: {error}", path.display()))?;
         let value: toml::Value = manifest
@@ -192,71 +190,162 @@ impl SourceTree {
             name: name.to_string(),
             directory,
             manifest_path,
-            dependencies: dependencies(&value, &manifest),
+            dependencies: dependencies(&value, &manifest, defaults),
             manifest,
         });
         Ok(())
     }
 }
 
-/// 検査対象の file か。`SKIPPED_DIRECTORIES` 配下と symlink を外す。
+/// 検査対象の file か。生成物と、リポジトリ直下の管理ディレクトリを外す。
 fn is_relevant_entry(entry: &DirEntry) -> bool {
-    if entry.depth() > 0 && entry.file_type().is_dir() {
-        let Some(name) = entry.file_name().to_str() else {
-            return true;
-        };
-        return !SKIPPED_DIRECTORIES.contains(&name);
+    if !entry.file_type().is_dir() {
+        return true;
     }
-    true
+    let Some(name) = entry.file_name().to_str() else {
+        return true;
+    };
+    if ALWAYS_SKIPPED_DIRECTORIES.contains(&name) {
+        return false;
+    }
+    !(entry.depth() == 1 && ROOT_SKIPPED_DIRECTORIES.contains(&name))
+}
+
+/// ルート workspace の `[workspace.dependencies]`（キー → package 名）。
+/// `workspace = true` で継承した依存の実 package 名を解決するために使う。
+fn workspace_defaults(root: &Path) -> Result<BTreeMap<String, String>, String> {
+    let manifest = root.join("Cargo.toml");
+    if !manifest.exists() {
+        return Ok(BTreeMap::new());
+    }
+    let text = fs::read_to_string(&manifest)
+        .map_err(|error| format!("{}: 読めない: {error}", manifest.display()))?;
+    let value: toml::Value = text
+        .parse()
+        .map_err(|error| format!("{}: TOML として壊れている: {error}", manifest.display()))?;
+    let mut defaults = BTreeMap::new();
+    if let Some(table) = value
+        .get("workspace")
+        .and_then(|workspace| workspace.get("dependencies"))
+        .and_then(|dependencies| dependencies.as_table())
+    {
+        for (key, value) in table {
+            let name = value
+                .get("package")
+                .and_then(|package| package.as_str())
+                .unwrap_or(key);
+            defaults.insert(key.clone(), name.to_string());
+        }
+    }
+    Ok(defaults)
 }
 
 /// `[dependencies]`・`[dev-dependencies]`・`[build-dependencies]`・
 /// `[target.*.dependencies]` を平坦に集める。
-fn dependencies(manifest: &toml::Value, text: &str) -> Vec<Dependency> {
+fn dependencies(
+    manifest: &toml::Value,
+    text: &str,
+    defaults: &BTreeMap<String, String>,
+) -> Vec<Dependency> {
     let mut found = Vec::new();
     for key in ["dependencies", "dev-dependencies", "build-dependencies"] {
-        collect_table(manifest.get(key), text, &mut found);
+        collect_table(manifest.get(key), key, text, defaults, &mut found);
     }
     if let Some(targets) = manifest.get("target").and_then(|target| target.as_table()) {
-        for target in targets.values() {
+        for (target, value) in targets {
             for key in ["dependencies", "dev-dependencies", "build-dependencies"] {
-                collect_table(target.get(key), text, &mut found);
+                let table = format!("target.{target}.{key}");
+                collect_table(value.get(key), &table, text, defaults, &mut found);
             }
         }
     }
     found
 }
 
-fn collect_table(table: Option<&toml::Value>, text: &str, found: &mut Vec<Dependency>) {
+fn collect_table(
+    table: Option<&toml::Value>,
+    table_name: &str,
+    text: &str,
+    defaults: &BTreeMap<String, String>,
+    found: &mut Vec<Dependency>,
+) {
     let Some(table) = table.and_then(|table| table.as_table()) else {
         return;
     };
     for (key, value) in table {
-        let name = value
-            .get("package")
-            .and_then(|package| package.as_str())
-            .unwrap_or(key);
+        let name = if let Some(package) = value.get("package").and_then(|package| package.as_str())
+        {
+            package
+        } else if value
+            .get("workspace")
+            .and_then(|workspace| workspace.as_bool())
+            .unwrap_or(false)
+        {
+            defaults.get(key).map(String::as_str).unwrap_or(key)
+        } else {
+            key
+        };
         found.push(Dependency {
             name: name.to_string(),
-            line: line_of(text, key),
+            line: dependency_line(text, key, table_name),
         });
     }
 }
 
-/// manifest 上で `key` を宣言している行。見つからなければ 1 行目。
-fn line_of(text: &str, key: &str) -> usize {
-    for (index, line) in text.lines().enumerate() {
-        let trimmed = line.trim_start();
-        let rest = trimmed
-            .strip_prefix(key)
-            .or_else(|| trimmed.strip_prefix(&format!("\"{key}\"")));
-        let Some(rest) = rest else {
+/// 表ごとに key の宣言行を探す。同じ key が別の表（target 別など）にもあるとき、
+/// 違う行を診断に使わない。
+fn dependency_line(text: &str, key: &str, table: &str) -> usize {
+    let wanted = normalize(table);
+    let mut sections = sections(text);
+    sections.sort_by_key(|(name, _, _)| if normalize(name) == wanted { 0 } else { 1 });
+    let suffix = table.rsplit('.').next().unwrap_or(table);
+    for (name, start, end) in &sections {
+        let same_table = normalize(name) == wanted;
+        let same_suffix = name == suffix || name.ends_with(&format!(".{suffix}"));
+        if !same_table && !same_suffix {
             continue;
-        };
-        let rest = rest.trim_start();
-        if rest.starts_with('=') || rest.starts_with('.') {
-            return index + 1;
+        }
+        for line in *start..=*end {
+            if declares_key(text.lines().nth(line - 1).unwrap_or(""), key) {
+                return line;
+            }
         }
     }
     1
+}
+
+/// 表の一覧 `(名前, 本文の開始行, 終了行)`。行は 1 始まり。
+fn sections(text: &str) -> Vec<(String, usize, usize)> {
+    let mut sections: Vec<(String, usize, usize)> = Vec::new();
+    let total = text.lines().count().max(1);
+    for (index, line) in text.lines().enumerate() {
+        let trimmed = line.trim();
+        let Some(header) = trimmed
+            .strip_prefix('[')
+            .and_then(|rest| rest.strip_suffix(']'))
+        else {
+            continue;
+        };
+        if let Some((_, _, end)) = sections.last_mut() {
+            *end = index;
+        }
+        sections.push((header.to_string(), index + 2, total));
+    }
+    sections
+}
+
+fn normalize(table: &str) -> String {
+    table.replace(['\'', '"'], "")
+}
+
+fn declares_key(line: &str, key: &str) -> bool {
+    let trimmed = line.trim_start();
+    let rest = trimmed
+        .strip_prefix(key)
+        .or_else(|| trimmed.strip_prefix(&format!("\"{key}\"")));
+    let Some(rest) = rest else {
+        return false;
+    };
+    let rest = rest.trim_start();
+    rest.starts_with('=') || rest.starts_with('.')
 }

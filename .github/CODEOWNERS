@@ -9,6 +9,8 @@
 /tools/lints/                          @yuki-net/reviews
 /tools/checks/                         @yuki-net/reviews
 /AGENTS.md                             @yuki-net/reviews
+# workspace の lint 水準（[workspace.lints]）
+/Cargo.toml                            @yuki-net/reviews
 
 # CI・検査
 /.github/                              @yuki-net/reviews

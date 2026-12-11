@@ -54,10 +54,12 @@ cargo test  --manifest-path tools/lints/Cargo.toml                        # カ�
 
 ### 移行過渡期の allowlist
 
-`arch-checker/migration-allowlist.txt` は旧構成（`apps/`, `client/`, `host/`,
-`protocol/`, `external-extensions/`）を `crates/sf-*` へ移す間だけ許す除外。
-新規の違反は除外されない。移設が終わったディレクトリの行は、存在しない path を指して
-`catalog.rs` が落ちるので、そのまま残せない。Issue #655 で file ごと削除する。
+`arch-checker/migration-allowlist.txt` は旧構成（`apps/`, `client/`, `host/`, `protocol/`,
+`external-extensions/`）を `crates/sf-*` へ移す間だけ許す除外。**既存の違反ファイルを 1 行ずつ**
+登録し、ディレクトリ単位では除外しない（新しいファイルの違反はそのまま落ちる）。旧構成の
+外（`crates/` など）を指す行は `catalog.rs` が拒否する。移設が終わったファイルの行は、
+存在しない path を指して `catalog.rs` が落ちるので、そのまま残せない。Issue #655 で
+file ごと削除する。
 
 ## dylint
 

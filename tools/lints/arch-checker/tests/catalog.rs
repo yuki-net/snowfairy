@@ -31,18 +31,27 @@ fn every_rule_has_a_catalog() {
         let path = catalog_directory().join(format!("{id}.md"));
         let text =
             fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
-        let mut rest = text.as_str();
-        for section in SECTIONS {
-            let Some(found) = rest.find(*section) else {
-                panic!("{}: `{section}` が無い", path.display());
-            };
-            let body = &rest[found + section.len()..];
+        let positions = SECTIONS
+            .iter()
+            .map(|section| {
+                text.find(section)
+                    .unwrap_or_else(|| panic!("{}: `{section}` が無い", path.display()))
+            })
+            .collect::<Vec<_>>();
+        assert!(
+            positions.windows(2).all(|pair| pair[0] < pair[1]),
+            "{}: 見出しの順序が違う",
+            path.display()
+        );
+        for (index, section) in SECTIONS.iter().enumerate() {
+            let start = positions[index] + section.len();
+            let end = positions.get(index + 1).copied().unwrap_or(text.len());
+            let body = &text[start..end];
             assert!(
                 body.lines().any(|line| !line.trim().is_empty()),
                 "{}: `{section}` の本文が空",
                 path.display()
             );
-            rest = body;
         }
     }
 }
@@ -101,6 +110,11 @@ fn allowlist_uses_known_rules_and_existing_paths() {
         allowlist.stale_paths(&existing),
         Vec::<String>::new(),
         "allowlist が存在しない path を指している"
+    );
+    assert_eq!(
+        allowlist.outside_legacy(),
+        Vec::<String>::new(),
+        "allowlist が旧構成ではない path を指している"
     );
 }
 

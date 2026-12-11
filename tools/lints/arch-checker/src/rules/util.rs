@@ -125,12 +125,46 @@ where
 }
 
 /// 同じ行で複数の path が当たったときに 1 件へまとめる。
-/// `use gpui::{App, CheckContext};` は 1 行 1 違反として報告する。
+/// `use gpui::{App, Context};` は 1 行 1 違反として報告する。
 pub fn unique_lines(hits: Vec<(String, usize, usize)>) -> Vec<(String, usize, usize)> {
     let mut seen = std::collections::BTreeSet::new();
     hits.into_iter()
         .filter(|(_, line, _)| seen.insert(*line))
         .collect()
+}
+
+/// `use std::*;` のような glob import を集める。glob は名前空間をまとめて
+/// 持ち込むため、個別の path を書いていなくても I/O が使える状態になる。
+#[derive(Default)]
+pub struct GlobImports {
+    /// (取り込んだ module の path, line, column)
+    pub globs: Vec<(String, usize, usize)>,
+}
+
+impl Visit<'_> for GlobImports {
+    fn visit_use_tree(&mut self, node: &syn::UseTree) {
+        for path in expand_use_tree(node) {
+            let Some((part, span)) = path.last() else {
+                continue;
+            };
+            if part != "*" || path.len() < 2 {
+                continue;
+            }
+            let prefix = path[..path.len() - 1]
+                .iter()
+                .map(|(part, _)| part.as_str())
+                .collect::<Vec<_>>()
+                .join("::");
+            let (line, column) = location(*span);
+            self.globs.push((prefix, line, column));
+        }
+    }
+}
+
+impl GlobImports {
+    pub fn scan(&mut self, file: &syn::File) {
+        self.visit_file(file);
+    }
 }
 
 /// 先頭 2 要素を `::` で連結した表記（`std::fs::read` → `std::fs`）。

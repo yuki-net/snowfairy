@@ -22,6 +22,16 @@ pub struct Allowlist {
     entries: Vec<Entry>,
 }
 
+/// 移設前のディレクトリ。allowlist はこの配下の既存違反だけを許す。
+/// 新しい構成（`crates/`）の違反をここで隠せないようにする。
+pub const LEGACY_PREFIXES: &[&str] = &[
+    "apps/",
+    "client/",
+    "host/",
+    "protocol/",
+    "external-extensions/",
+];
+
 struct Entry {
     rule: String,
     path: String,
@@ -99,6 +109,26 @@ impl Allowlist {
             .iter()
             .filter(|entry| !exists(entry, existing))
             .map(|entry| format!("{} 行目: `{}` が存在しない", entry.line, entry.path))
+            .collect()
+    }
+
+    /// 旧構成のディレクトリ配下ではない行。新しい違反を allowlist で隠せないようにする。
+    pub fn outside_legacy(&self) -> Vec<String> {
+        self.entries
+            .iter()
+            .filter(|entry| {
+                !LEGACY_PREFIXES
+                    .iter()
+                    .any(|prefix| entry.path.starts_with(prefix))
+            })
+            .map(|entry| {
+                format!(
+                    "{} 行目: `{}` は旧構成（{}）の配下ではない",
+                    entry.line,
+                    entry.path,
+                    LEGACY_PREFIXES.join(", ")
+                )
+            })
             .collect()
     }
 }

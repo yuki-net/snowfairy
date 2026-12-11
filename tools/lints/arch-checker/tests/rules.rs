@@ -205,6 +205,81 @@ fn view_with_grouped_io_import_is_flagged() {
 }
 
 #[test]
+fn view_with_glob_import_is_flagged() {
+    let diagnostics = diagnostics(&[("crates/sf-editor/src/view/list.rs", "use std::*;\n")]);
+    let found = hits(&diagnostics, "view_no_direct_io");
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].line, 1);
+}
+
+#[test]
+fn view_using_io_through_glob_import_is_flagged() {
+    let diagnostics = diagnostics(&[(
+        "crates/sf-editor/src/view/list.rs",
+        "use std::*;\n\nfn entries(path: &str) -> std::io::Result<()> {\n    fs::read(path).map(|_| ())\n}\n",
+    )]);
+    let found = hits(&diagnostics, "view_no_direct_io");
+    assert!(found.iter().any(|diagnostic| diagnostic.line == 4));
+}
+
+#[test]
+fn nested_module_named_like_a_managed_directory_is_scanned() {
+    let diagnostics = diagnostics(&[(
+        "crates/sf-editor/src/tools/view/list.rs",
+        "use std::fs::File;\n",
+    )]);
+    assert_eq!(hits(&diagnostics, "view_no_direct_io").len(), 1);
+}
+
+#[test]
+fn workspace_dependency_inheritance_resolves_package_name() {
+    let directory = TempDir::new().unwrap();
+    write_files(
+        directory.path(),
+        &[
+            (
+                "Cargo.toml",
+                "[workspace]\nmembers = [\"crates/sf-protocol\"]\n\n[workspace.dependencies]\nbackend = { package = \"sf-host\", path = \"host/app\" }\n",
+            ),
+            (
+                "crates/sf-protocol/Cargo.toml",
+                "[package]\nname = \"sf-protocol\"\nversion = \"0.1.0\"\n\n[dependencies]\nbackend = { workspace = true }\n",
+            ),
+            ("crates/sf-protocol/src/lib.rs", ""),
+        ],
+    );
+    let workspace = SourceTree::load(directory.path()).unwrap();
+    let diagnostics = run(&workspace, &Allowlist::empty()).unwrap();
+    let found = hits(&diagnostics, "protocol_no_upstream");
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].line, 6);
+}
+
+#[test]
+fn dependency_line_prefers_the_matching_table() {
+    let manifest = "[package]\nname = \"sf-protocol\"\nversion = \"0.1.0\"\n\n[dev-dependencies]\nsf-host = { path = \"../sf-host\" }\n\n[dependencies]\nserde = \"1\"\nsf-host = { path = \"../sf-host\" }\n";
+    let diagnostics = diagnostics(&[
+        ("crates/sf-protocol/Cargo.toml", manifest),
+        ("crates/sf-protocol/src/lib.rs", ""),
+    ]);
+    let mut lines = hits(&diagnostics, "protocol_no_upstream")
+        .iter()
+        .map(|diagnostic| diagnostic.line)
+        .collect::<Vec<_>>();
+    lines.sort_unstable();
+    assert_eq!(lines, vec![6, 10]);
+}
+
+#[test]
+fn allowlist_outside_legacy_directories_is_rejected() {
+    let allowlist = Allowlist::parse(
+        "common_max_file_lines crates/sf-protocol/src/text/mod.rs\ncommon_max_file_lines apps/legacy/src/lib.rs\n",
+    )
+    .unwrap();
+    assert_eq!(allowlist.outside_legacy().len(), 1);
+}
+
+#[test]
 fn ui_kit_is_inspected_as_view() {
     let diagnostics = diagnostics(&[("crates/sf-ui-kit/src/button.rs", "use std::fs::File;\n")]);
     assert_eq!(hits(&diagnostics, "view_no_direct_io").len(), 1);

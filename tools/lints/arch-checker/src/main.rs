@@ -116,6 +116,7 @@ fn validate(allowlist: &Allowlist, workspace: &SourceTree) -> Result<(), String>
         existing.insert(krate.manifest_path.clone());
     }
     problems.extend(allowlist.stale_paths(&existing));
+    problems.extend(allowlist.outside_legacy());
     if problems.is_empty() {
         Ok(())
     } else {
