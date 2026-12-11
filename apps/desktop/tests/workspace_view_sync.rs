@@ -3,7 +3,7 @@ use std::sync::Arc;
 use client_state::{
     EditorSession, SessionViewSync, SessionViewWatch, WorkspaceStateRepository, WorkspaceViewState,
 };
-use host_app::BackendHost;
+use sf_host::BackendHost;
 
 /// Desktop の DocumentClient と同じ順序で、購読 → snapshot 適用 → 送信を繰り返す。
 struct Client {

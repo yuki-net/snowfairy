@@ -1,6 +1,6 @@
 use app_persistence::{LocalConversationRepository, LocalWorkspaceStateRepository};
 use client_state::{ConversationSession, EditorSession};
-use host_app::BackendHost;
+use sf_host::BackendHost;
 use std::sync::Arc;
 
 use super::support::NoDialog;

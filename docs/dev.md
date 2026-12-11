@@ -126,7 +126,7 @@ loopback で待ち受けているときは `open` の 1 行だけです。`hostn
 
 ## Web の UI を確認する
 
-変更のたびに Web を再ビルドするときは、`Run Web` の代わりに `cargo run -p host-web -- --dev --dist apps/web/dist` で起動します（`--dev` は起動時にも `npm run build` を実行します）。Host に接続する場合は `npm run build` を実行し、`snowfairy-web` を別プロセスで起動してから、Desktop の設定の「この Host 接続」で招待リンクをコピーします。
+変更のたびに Web を再ビルドするときは、`Run Web` の代わりに `cargo run -p sf-host-web -- --dev --dist apps/web/dist` で起動します（`--dev` は起動時にも `npm run build` を実行します）。Host に接続する場合は `npm run build` を実行し、`snowfairy-web` を別プロセスで起動してから、Desktop の設定の「この Host 接続」で招待リンクをコピーします。
 
 - 反映は再読み込みで行います。Desktop の Hot Reload のように State を保ったまま差し替えるものではありません。
 - 初回と依存 crate を変えたときは数十秒かかります。2回目以降は cargo の増分ビルドで数秒です。
@@ -162,7 +162,7 @@ Task Manager などの表示名には exe に埋め込んだ Windows リソー�
 | Host | `python tools/check.py host` |
 | 全体とアーキテクチャ | `python tools/check.py repository architecture` |
 | Web のビルド | `cd apps\web; npm run build` |
-| Host と Web の結合 | `cargo build -p host-app -p snowfairy-web` → `cargo test -p host-app --test quic` |
+| Host と Web の結合 | `cargo build -p sf-host -p snowfairy-web` → `cargo test -p sf-host --test quic` |
 | launcher と Hot Reload | `python -m unittest discover -s tools -p test_dev_session.py` |
 | 更新 launcher の適用と起動 | `cargo test -p app-launcher` |
 | アプリ側の更新（download・検証・staging・同意） | `cargo test -p app-desktop` |

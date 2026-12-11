@@ -100,7 +100,7 @@ fn updated(result: WorkbenchSyncResult) -> sf_protocol::workbench::VersionedView
 #[test]
 fn web_and_desktop_panel_operations_converge_without_error_notifications() {
     use std::sync::Arc;
-    let host = host_app::BackendHost::start().unwrap();
+    let host = sf_host::BackendHost::start().unwrap();
     let root = tempfile::tempdir().unwrap();
     let mut probe = client_state::EditorSession::new_empty(
         host.workspaces(),
@@ -112,7 +112,7 @@ fn web_and_desktop_panel_operations_converge_without_error_notifications() {
         .open_workspace(root.path().to_owned())
         .expect("workspace を開ける");
     let workspace = probe.workspace_id().cloned().expect("workspace id がある");
-    let connection = host_app::BackendClient::from(host.clone()).workbench();
+    let connection = sf_host::BackendClient::from(host.clone()).workbench();
     let mut desktop = WorkbenchSync::new(connection.clone());
     let mut web = WorkbenchSync::new(connection);
     desktop.open(workspace.clone()).unwrap();
@@ -166,7 +166,7 @@ fn web_and_desktop_panel_operations_converge_without_error_notifications() {
 #[test]
 fn autosave_conflicts_do_not_rewind_the_other_clients_layout() {
     use std::sync::Arc;
-    let host = host_app::BackendHost::start().unwrap();
+    let host = sf_host::BackendHost::start().unwrap();
     let root = tempfile::tempdir().unwrap();
     let mut probe = client_state::EditorSession::new_empty(
         host.workspaces(),
@@ -178,7 +178,7 @@ fn autosave_conflicts_do_not_rewind_the_other_clients_layout() {
         .open_workspace(root.path().to_owned())
         .expect("workspace を開ける");
     let workspace = probe.workspace_id().cloned().expect("workspace id がある");
-    let connection = host_app::BackendClient::from(host.clone()).workbench();
+    let connection = sf_host::BackendClient::from(host.clone()).workbench();
     let mut desktop = WorkbenchSync::new(connection.clone());
     let mut web = WorkbenchSync::new(connection);
     desktop.open(workspace.clone()).unwrap();

@@ -34,7 +34,7 @@ pub use session::{
 pub use switch::{finish_workspace_switch, rollback_workspace_switch, switch_workspace};
 
 pub use crate::web_replica::ROOT;
-pub use client_core::browser_endpoint::WebEndpoint;
+pub use sf_client::browser_endpoint::WebEndpoint;
 
 /// 子モジュールが `super::` 経由で共有する接続状態。
 use extensions::disconnect_extensions;

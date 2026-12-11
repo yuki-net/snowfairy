@@ -239,7 +239,7 @@ fn workspace_dependency_inheritance_resolves_package_name() {
         &[
             (
                 "Cargo.toml",
-                "[workspace]\nmembers = [\"crates/sf-protocol\"]\n\n[workspace.dependencies]\nbackend = { package = \"sf-host\", path = \"host/app\" }\n",
+                "[workspace]\nmembers = [\"crates/sf-protocol\"]\n\n[workspace.dependencies]\nbackend = { package = \"sf-host\", path = \"crates/sf-host\" }\n",
             ),
             (
                 "crates/sf-protocol/Cargo.toml",

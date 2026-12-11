@@ -53,7 +53,7 @@ npm run build
 `Run Web` を起動するか、次を実行する。
 
 ```powershell
-cargo run -p host-web -- --listen 127.0.0.1:4747 --dist apps/web/dist
+cargo run -p sf-host-web -- --listen 127.0.0.1:4747 --dist apps/web/dist
 ```
 
 Playwright で `http://127.0.0.1:4747/?demo=1` を開く。`?demo=1` はメモリー上のサンプル Workspace で UI を起動する。

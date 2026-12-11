@@ -13,7 +13,7 @@ class CrateLayoutTests(unittest.TestCase):
         metadata = workspace(
             ("app-desktop", "apps/desktop"),
             ("sf-ui-kit", "crates/sf-ui-kit"),
-            ("host-runtime", "host/runtime"),
+            ("sf-host-runtime", "crates/sf-host-runtime"),
             ("sf-protocol", "crates/sf-protocol"),
             ("ext-git-ui", "external-extensions/git-ui"),
             ("tool-dev-session", "tools/dev-session"),
@@ -32,7 +32,7 @@ class CrateLayoutTests(unittest.TestCase):
 
     def test_names_must_follow_area_prefix_and_folder(self):
         for name, path, expected in (
-            ("runtime", "host/runtime", "host-runtime"),
+            ("runtime", "crates/sf-host-runtime", "sf-host-runtime"),
             ("ui_kit", "crates/sf-ui-kit", "sf-ui-kit"),
             ("client-desktop", "apps/desktop", "app-desktop"),
             ("git-ui", "external-extensions/git-ui", "ext-git-ui"),
@@ -48,24 +48,24 @@ class CrateLayoutTests(unittest.TestCase):
         self.assertIn("未登録の領域 clients", errors[0])
 
     def test_exceptions_relax_only_the_naming_rule(self):
-        renamed = workspace(("runtime", "host/runtime"))
-        self.assertEqual(check_crate_layout(renamed, {"host/runtime": "移行中のため"}), [])
+        renamed = workspace(("runtime", "crates/sf-host-runtime"))
+        self.assertEqual(check_crate_layout(renamed, {"crates/sf-host-runtime": "移行中のため"}), [])
         # 理由の無い例外は免除にならない。
         self.assertIn(
             "不要または無効な例外",
-            "\n".join(check_crate_layout(renamed, {"host/runtime": " "})),
+            "\n".join(check_crate_layout(renamed, {"crates/sf-host-runtime": " "})),
         )
         # 規約に合ったクレートに残った例外は削除を求める。
-        accepted = workspace(("host-runtime", "host/runtime"))
+        accepted = workspace(("sf-host-runtime", "crates/sf-host-runtime"))
         self.assertIn(
             "不要または無効な例外",
-            "\n".join(check_crate_layout(accepted, {"host/runtime": "移行中のため"})),
+            "\n".join(check_crate_layout(accepted, {"crates/sf-host-runtime": "移行中のため"})),
         )
 
     def test_nesting_cannot_be_excepted(self):
         """入れ子の crate は層を決められないため、例外を登録しても通さない。"""
-        nested = workspace(("host-runtime-extra", "host/runtime/extra"))
-        errors = check_crate_layout(nested, {"host/runtime/extra": "移行中のため"})
+        nested = workspace(("host-runtime-extra", "crates/sf-host-runtime/extra"))
+        errors = check_crate_layout(nested, {"crates/sf-host-runtime/extra": "移行中のため"})
         self.assertIn("1 階層", "\n".join(errors))
         self.assertIn("不要または無効な例外", "\n".join(errors))
 

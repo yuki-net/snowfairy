@@ -1,4 +1,4 @@
-use host_app::BackendHost;
+use sf_host::BackendHost;
 
 #[test]
 fn relative_file_requests_follow_the_current_root_and_reject_a_stale_source() {
@@ -144,7 +144,7 @@ fn shared_workbench_document_view_restores_another_client_without_losing_edits()
     let id = first.active_document_id().unwrap().clone();
     let workspace = first.workspace_id().unwrap().clone();
     let portable = first.snapshot().to_shared(workspace.clone()).unwrap();
-    let connection = host_app::BackendClient::from(host.clone()).workbench();
+    let connection = sf_host::BackendClient::from(host.clone()).workbench();
     let mut writer = WorkbenchSync::new(connection.clone());
     writer.open(workspace.clone()).unwrap();
     assert!(matches!(

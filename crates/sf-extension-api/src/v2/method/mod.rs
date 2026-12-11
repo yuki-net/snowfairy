@@ -13,7 +13,7 @@ use crate::v2::HOST_NAMESPACE_PREFIX;
 
 /// メソッド名の最大 byte 数。
 pub const MAX_METHOD_BYTES: usize = 128;
-/// 拡張 ID の最大 byte 数。`host/extensions-entry` の配置規則と揃える。
+/// 拡張 ID の最大 byte 数。`crates/sf-host-extensions-entry` の配置規則と揃える。
 const MAX_EXTENSION_ID_BYTES: usize = 64;
 
 /// メソッドの副作用。OpenRPC へは `x-snowfairy-effect` として載せる。

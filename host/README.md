@@ -13,15 +13,15 @@ Snowfairyの状態・実行・外部環境への接続を扱う実装領域で�
 
 ## クレート構成
 
-- `runtime/`（crate `host-runtime`）：正規状態、操作判断、実行リソースの寿命。Workbench / Document / Workspace / Auth の値・検証・port は `src/domain/` のモジュールとして持つ（#494 で domains クレートを統合）。
-- `platform/`（crate `host-platform`）：ファイルシステム、検索、Workspace / Workbench の永続化、credential、Host 同一性（証明書・DPAPI）のローカル実装。独立したプロセスを持たないため 1 crate のモジュールとして持つ（#494 で credentials / identity / search / workbench / workspace / workspace-store を統合）。
-- `local-process/`（crate `host-local-process`）：OS プロセスの spawn・計測・終了と PTY の実行境界。Desktop も同じ実装を使う。
-- `local-terminal/`（crate `host-local-terminal`）：Terminal の Host 実装。セッション判断・Workspace ごとの状態・PTY port 配線を持つ。
-- `extension-runtime/`（crate `host-extension-runtime`）：別バイナリ `lapis-extension-host` と wasm / native 拡張の実行。
-- `extensions-entry/`（crate `host-extensions-entry`）：拡張 package の読み込み・互換照合・署名検証・目録。
-- `remote/`（crate `host-remote`）：Remote 認証・wire・接続と Runtime への配送。
-- `web/`（crate `host-web`）：Web ページサーバー。実行ファイル名は `snowfairy-web`。
-- `app/`（crate `host-app`）：Runtime と具体実装の組み立て、Desktop向けport、実行リソースの起動・終了。Desktop の接続を破棄しても Host 自体は終了しない。実行ファイル名は `snowfairy-host`。
+- `runtime/`（crate `sf-host-runtime`）：正規状態、操作判断、実行リソースの寿命。Workbench / Document / Workspace / Auth の値・検証・port は `src/domain/` のモジュールとして持つ（#494 で domains クレートを統合）。
+- `platform/`（crate `sf-host-platform`）：ファイルシステム、検索、Workspace / Workbench の永続化、credential、Host 同一性（証明書・DPAPI）のローカル実装。独立したプロセスを持たないため 1 crate のモジュールとして持つ（#494 で credentials / identity / search / workbench / workspace / workspace-store を統合）。
+- `local-process/`（crate `sf-host-local-process`）：OS プロセスの spawn・計測・終了と PTY の実行境界。Desktop も同じ実装を使う。
+- `local-terminal/`（crate `sf-host-local-terminal`）：Terminal の Host 実装。セッション判断・Workspace ごとの状態・PTY port 配線を持つ。
+- `extension-runtime/`（crate `sf-host-extension-runtime`）：別バイナリ `lapis-extension-host` と wasm / native 拡張の実行。
+- `extensions-entry/`（crate `sf-host-extensions-entry`）：拡張 package の読み込み・互換照合・署名検証・目録。
+- `remote/`（crate `sf-host-remote`）：Remote 認証・wire・接続と Runtime への配送。
+- `web/`（crate `sf-host-web`）：Web ページサーバー。実行ファイル名は `snowfairy-web`。
+- `app/`（crate `sf-host`）：Runtime と具体実装の組み立て、Desktop向けport、実行リソースの起動・終了。Desktop の接続を破棄しても Host 自体は終了しない。実行ファイル名は `snowfairy-host`。
 
 `host/domains/*` と `host/{credentials,identity,search,workbench,workspace,workspace-store,local,fs}` は #494 で廃止した。
 
@@ -29,7 +29,7 @@ Snowfairyの状態・実行・外部環境への接続を扱う実装領域で�
 
 ## 独立Hostの起動
 
-`cargo run -p host-app -- --workspace <既存フォルダ> --certificate <新規の公開証明書.der>`
+`cargo run -p sf-host -- --workspace <既存フォルダ> --certificate <新規の公開証明書.der>`
 
 `--state-directory <directory>` を指定すると、共有Workbench表示状態をHostの再起動後も復元します。未指定の独立Hostではメモリー内だけに保持します。管理Hostは既存のHost状態ディレクトリを使用します。
 
@@ -47,7 +47,7 @@ Terminal の PTY とセッションサービスは `local-terminal/` が Host �
 
 Git は Host の組み込みではなく、切り離し可能な拡張です（#446 / #491）。`external-extensions/git-native/` の package（id `snowfairy.git`、native 拡張）を導入・有効化すると、Git UI の client 実装は `host.extensions.dispatch` 経由でその拡張プロセスへ `git.v1.*` 操作を送り、状態は拡張の `extension.event` から受け取ります。Host は Git の型・状態・操作を持ちません。`workspace.git.read` / `workspace.git.write` の能力承認がないと git.v1.* 操作は拒否されます（既定は未承認）。
 
-実行ターゲットは 2 種類です。Host 自身のローカル実行（ID `local`）と、v2 拡張が `sf.target.*` で提供するターゲットで、`host/app/src/extension_targets/` が台帳・Workspace ごとの選択・振り分けを持ちます（#632）。Terminal は `TerminalService` が使う `TerminalHost` port を `TargetTerminalHost` が包み、選択中のターゲットが拡張なら `sf.target.term.*` へ流します。拡張の出力は通知 `sf.target.output` で届くため、読み取りのたびに接続を 1 巡させて読み取り位置付きの buffer（上限 1 MiB、溢れた分は `lost_before` として画面の作り直しを促す）から返します。セッション・画面モデル・購読者への配信は既存の `TerminalService` のままで、Client から見た操作の意味は変わりません。まだ振り分けていないのは、Client からのターゲット一覧・選択を運ぶ wire 経路と、`exec` / `fs` / `git` の Host 実装です（台帳と型付きラッパーは用意済み）。拡張の接続が閉じたら台帳から落とし、選択中の Workspace はローカル実行へ戻します。拡張同士は直接依存せず、`sf.target.*` の呼び出しは Host が提供元の拡張へ中継します（呼び出し元自身のターゲットへは中継しません）。`sf.target.create` は提供元の選択 UI が入るまで、接続済み拡張のうち ID 順で最初のものへ送ります。
+実行ターゲットは 2 種類です。Host 自身のローカル実行（ID `local`）と、v2 拡張が `sf.target.*` で提供するターゲットで、`crates/sf-host/src/extension_targets/` が台帳・Workspace ごとの選択・振り分けを持ちます（#632）。Terminal は `TerminalService` が使う `TerminalHost` port を `TargetTerminalHost` が包み、選択中のターゲットが拡張なら `sf.target.term.*` へ流します。拡張の出力は通知 `sf.target.output` で届くため、読み取りのたびに接続を 1 巡させて読み取り位置付きの buffer（上限 1 MiB、溢れた分は `lost_before` として画面の作り直しを促す）から返します。セッション・画面モデル・購読者への配信は既存の `TerminalService` のままで、Client から見た操作の意味は変わりません。まだ振り分けていないのは、Client からのターゲット一覧・選択を運ぶ wire 経路と、`exec` / `fs` / `git` の Host 実装です（台帳と型付きラッパーは用意済み）。拡張の接続が閉じたら台帳から落とし、選択中の Workspace はローカル実行へ戻します。拡張同士は直接依存せず、`sf.target.*` の呼び出しは Host が提供元の拡張へ中継します（呼び出し元自身のターゲットへは中継しません）。`sf.target.create` は提供元の選択 UI が入るまで、接続済み拡張のうち ID 順で最初のものへ送ります。
 
 Host は自分が spawn したプロセスとその子孫だけを Resource Manager 用に計測します。Terminal は起動時の PID を root として登録し、子孫は PID の親子関係から解決します。（Task Run worker の登録は #443 part 2 で削除済み）計測は1秒間隔・60サンプル保持、終了した root は60秒後に一覧から削除します。終了操作は root とその子孫だけを対象とし、Host 自身は終了できません。Desktop 側の Resource Manager は Host のレジストリと Desktop 自身のローカル計測を別の所有元として表示します。
 
@@ -55,4 +55,4 @@ Desktopの通常起動は `snowfairy-host.exe` の `--managed-host` modeを独�
 
 `snowfairy.exe`（Desktop Client）と `snowfairy-host.exe`（Host）は明確に分離されたbinaryです。Desktopは自身をHostとして起動せず、既定では同じ出力ディレクトリから `snowfairy-host.exe` を解決して起動します。`--local-host-executable <path>` を指定した場合はDesktopのComposition Rootがそのファイルを解決してLocal接続へ注入します。Hot Reload launcherはこの指定でdxの一時出力先とHostを分離します。
 
-実通信と別processの回帰検証は `cargo test -p host-app --test quic --test standalone --test managed_client` で実行します。QUIC の transport 検証（TLS検証・失効時のevent遮断・shutdown cleanup・再接続）は `cargo test -p host-remote --test quic_live` に置き、認可・失効・セッション境界の純粋ロジックは `host-remote` crate の単体テストと `host/app/tests/remote_auth.rs` が socket 無しで持ちます。Unixの開発・CI環境ではDPAPIの代わりにdirectory 0700・file 0600を使用します。
+実通信と別processの回帰検証は `cargo test -p sf-host --test quic --test standalone --test managed_client` で実行します。QUIC の transport 検証（TLS検証・失効時のevent遮断・shutdown cleanup・再接続）は `cargo test -p sf-host-remote --test quic_live` に置き、認可・失効・セッション境界の純粋ロジックは `sf-host-remote` crate の単体テストと `crates/sf-host/tests/remote_auth.rs` が socket 無しで持ちます。Unixの開発・CI環境ではDPAPIの代わりにdirectory 0700・file 0600を使用します。

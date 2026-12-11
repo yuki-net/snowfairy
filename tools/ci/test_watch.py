@@ -61,9 +61,9 @@ class LineTests(unittest.TestCase):
 
     def test_running_line_shows_the_file_being_processed(self):
         """出力が変わると分かるよう、今処理しているファイルを出す。"""
-        found = running_state("host", last_line="   Compiling host v0.1.0 (host/app)")
+        found = running_state("host", last_line="   Compiling host v0.1.0 (crates/sf-host)")
         line = watch.line_for(entry("host"), found, now=200.0, palette=NO_COLOR)
-        self.assertIn("host/app", line)
+        self.assertIn("crates/sf-host", line)
 
     def test_activity_prefers_a_file_path_over_the_raw_line(self):
         self.assertEqual(

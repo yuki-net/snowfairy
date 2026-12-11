@@ -9,13 +9,13 @@
 | アプリ | 定数 | 表示名 | 実行ファイル | package 名 | 保存先 | client_name |
 | --- | --- | --- | --- | --- | --- | --- |
 | Desktop | `DESKTOP` | `Snowfairy` | `snowfairy` | `app-desktop` | `<LOCALAPPDATA>/Snowfairy` | `Desktop` |
-| Host | `HOST` | `Snowfairy Host` | `snowfairy-host` | `host-app` | `<LOCALAPPDATA>/Snowfairy` | なし |
+| Host | `HOST` | `Snowfairy Host` | `snowfairy-host` | `sf-host` | `<LOCALAPPDATA>/Snowfairy` | なし |
 | Launcher | `LAUNCHER` | `Snowfairy Launcher` | `snowfairy-launcher` | `app-launcher` | `<home>/.snowfairy` | なし |
-| Web | `WEB` | `Snowfairy Web` | `snowfairy-web` | `host-web` | なし | `snowfairy-web` |
+| Web | `WEB` | `Snowfairy Web` | `snowfairy-web` | `sf-host-web` | なし | `snowfairy-web` |
 
 - Windows の `ProductName` は配布物全体の製品名 `PRODUCT_NAME`、`FileDescription` は各アプリの `display_name` を使う。`PRODUCT_NAME` は Desktop の表示名とは独立した定数で、現在は同じ `Snowfairy`。`app-identity` のテストが一致を検査するので、Desktop だけを改名するときは `PRODUCT_NAME` を追従させるかを同じ PR で決める。`PRODUCT_NAME` は全 exe 共通の製品名であり、Web のページ title には使わない（Web は `WEB.display_name` を使う）。
 - `client_name` は Host の Hello で名乗るクライアント名で、credential の識別子ではない。Hello を組み立てるアプリは定義から取る（Desktop は固定値 `Desktop`、Web は `snowfairy-web`）。
-- package 名は領域プレフィックス付きの内部 crate 名（`app-desktop` / `host-app` / `app-launcher` / `host-web`）とし、製品名を含めない。表示名と実行ファイル名は `Snowfairy` / `snowfairy`、`Snowfairy Host` / `snowfairy-host` などブランド名を保つ。
+- package 名は領域プレフィックス付きの内部 crate 名（`app-desktop` / `sf-host` / `app-launcher` / `sf-host-web`）とし、製品名を含めない。表示名と実行ファイル名は `Snowfairy` / `snowfairy`、`Snowfairy Host` / `snowfairy-host` などブランド名を保つ。
 - Desktop と Host は現在同じ保存先名 `Snowfairy` を持つ。片方だけ変えると Local Host と Desktop が同じ状態ディレクトリを共有しなくなるため、保存先を変えるときは両方の定義と起動経路を同時に確認する。Launcher の保存先 `.snowfairy`（ホーム配下のディレクトリ名）は拡張 package の拡張子 `.snowfairy`（ファイル名の接尾辞）とは別物である。
 - package 名は `Cargo.toml` の `[package]`、実行ファイル名は `[[bin]]` と一致していなければならない。両者は別名でよく、crate 名には領域プレフィックスのみを付け、ブランド名は実行ファイル名に残す。`app-identity` は参照用の定義を持ち、テストが manifest との不一致を拒否する。
 - dx（Hot Reload）は `Dioxus.toml` の `application.name` と `bundle.short_description` を独立して使う。`app-identity` のテストが `DESKTOP.display_name` との一致を検査する。生成に寄せるまでの手動箇所であり、改名時は同じ PR で更新する。

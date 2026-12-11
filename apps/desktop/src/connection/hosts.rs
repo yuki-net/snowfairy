@@ -1,7 +1,7 @@
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
-use host_app::BackendClient;
+use sf_host::BackendClient;
 
 use super::{Error, option};
 

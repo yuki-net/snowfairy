@@ -44,16 +44,16 @@ package の `manifest.json` には省略可能な `"bundled": true` がある（
 導入時に目録へ `bundled` として記録し、`host.extensions.list` の各拡張に `bundled: bool`
 （旧 Host は書かないため `false` として読む）として再配布する。Client はストア一覧で
 同梱拡張をバッジ表示し、取り外し操作を出さない（取り外し拒否自体は #463）。
-field 一覧と読み込み順の正本は `host/extensions-entry/README.md`。
+field 一覧と読み込み順の正本は `crates/sf-host-extensions-entry/README.md`。
 
 ## Extension API v2（`src/v2`）
 
 v1 を置き換えずに並行して使う契約。同じ package が v1 と v2 の両方を宣言できる。
 v2 の JSON field は camelCase とする。
 
-**現行の適用範囲**: 既存の拡張ホスト（`host/extension-runtime` の supervisor）は v1 の
+**現行の適用範囲**: 既存の拡張ホスト（`crates/sf-host-extension-runtime` の supervisor）は v1 の
 handshake だけを扱い、v2 のバイナリは起動しない。v2 の接続は
-`host/extension-runtime/src/v2`（#633）が受け、package の起動経路へ接続するのは
+`crates/sf-host-extension-runtime/src/v2`（#633）が受け、package の起動経路へ接続するのは
 段階移行とする。この節は v2 の契約を定めるもので、現行 Host が v2 拡張を起動できる
 ことを意味しない。
 

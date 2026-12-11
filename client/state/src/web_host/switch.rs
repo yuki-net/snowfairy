@@ -2,7 +2,7 @@
 
 use std::{cell::RefCell, rc::Rc};
 
-use client_core::browser::BrowserConnection;
+use sf_client::browser::BrowserConnection;
 use futures_channel::oneshot;
 use sf_protocol::editor_core::WorkspaceId;
 use sf_protocol::wire::{

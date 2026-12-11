@@ -3,7 +3,7 @@ use std::{
     rc::Rc,
 };
 
-use client_core::browser::BrowserConnection;
+use sf_client::browser::BrowserConnection;
 use futures_channel::mpsc;
 use sf_protocol::document::{ExternalChange, FileFingerprint};
 use sf_protocol::wire::{

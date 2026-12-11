@@ -1,4 +1,4 @@
-use host_app::BackendClient;
+use sf_host::BackendClient;
 use std::{
     ffi::OsString,
     path::{Path, PathBuf},
@@ -41,7 +41,7 @@ pub(super) struct Startup {
     pub directory: PathBuf,
     pub connector_directory: PathBuf,
     /// Remote Host の表示情報。Local Host は接続後に解決する。
-    pub connection: Option<host_app::HostProfileInfo>,
+    pub connection: Option<sf_host::HostProfileInfo>,
 }
 impl Startup {
     pub fn open(arguments: &[OsString]) -> Result<Option<Self>, Error> {
@@ -80,9 +80,9 @@ impl Startup {
             host_file
         };
         let remote = if let Some(link) = invite_link {
-            Some(host_app::open_invite_link(&link, &directory.join("hosts"))?)
+            Some(sf_host::open_invite_link(&link, &directory.join("hosts"))?)
         } else if let Some(path) = host_file {
-            Some(host_app::open_host_file(&path, &directory.join("hosts"))?)
+            Some(sf_host::open_host_file(&path, &directory.join("hosts"))?)
         } else {
             None
         };
@@ -112,7 +112,7 @@ fn remote_startup(
     profile: PathBuf,
 ) -> Result<Startup, Error> {
     eprintln!("Host接続profile: {}", profile.display());
-    let connection = host_app::host_profile_info(&profile)?;
+    let connection = sf_host::host_profile_info(&profile)?;
     let connector_directory = directory.to_owned();
     let directory = directory
         .join("views")

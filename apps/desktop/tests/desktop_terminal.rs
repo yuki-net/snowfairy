@@ -64,9 +64,9 @@ fn desktop_terminal_runs_internal_pty() {
     let state = tempfile::tempdir().unwrap();
     let workspace = tempfile::tempdir().unwrap();
     let root = workspace.path().canonicalize().unwrap();
-    let host = host_app::BackendHost::start_with_state_directory(state.path().to_owned()).unwrap();
+    let host = sf_host::BackendHost::start_with_state_directory(state.path().to_owned()).unwrap();
     host.register_workspace(&root).unwrap();
-    let terminals = host_app::BackendClient::from(host).terminals();
+    let terminals = sf_host::BackendClient::from(host).terminals();
 
     let profiles = terminals.profiles(&root).unwrap();
     let profile = profiles.default.clone().expect("default profile is set");

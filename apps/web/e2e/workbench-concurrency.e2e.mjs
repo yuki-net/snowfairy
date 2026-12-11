@@ -114,7 +114,7 @@ test(
 
     // Host binary を用意する（無ければビルドする）。
     if (!existsSync(HOST_BIN)) {
-      const built = spawnSync("cargo", ["build", "--locked", "-p", "host-app", "--bin", "snowfairy-host"], {
+      const built = spawnSync("cargo", ["build", "--locked", "-p", "sf-host", "--bin", "snowfairy-host"], {
         cwd: REPO_ROOT,
         stdio: "inherit",
       });

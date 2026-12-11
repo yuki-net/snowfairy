@@ -5,7 +5,7 @@
 
 use std::{cell::RefCell, path::Path, path::PathBuf, rc::Rc};
 
-use client_core::browser::BrowserConnection;
+use sf_client::browser::BrowserConnection;
 use client_terminal_state::terminal_extension::web_channel::{
     BoxFuture, WebChannelConfig, WebChannelDriver, WebTerminalChannel, WebTerminalWire,
 };

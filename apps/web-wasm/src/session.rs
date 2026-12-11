@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use client_core::{
+use sf_client::{
     AsyncHostConnection,
     workbench::{get, update},
 };
@@ -22,7 +22,7 @@ use crate::connection::BrowserConnection;
 /// どちらでも動くようにする。
 fn endpoint_from_fragment(
     url: &str,
-) -> Result<client_core::browser_endpoint::WebEndpoint, JsValue> {
+) -> Result<sf_client::browser_endpoint::WebEndpoint, JsValue> {
     let hash = url
         .split_once('#')
         .map(|(_, hash)| format!("#{hash}"))
@@ -34,7 +34,7 @@ fn endpoint_from_fragment(
         .ok_or_else(|| JsValue::from_str("招待 fragment がありません"))?;
     let invite = sf_protocol::wire::InviteFragment::parse(&hash)
         .map_err(|error| JsValue::from_str(&error))?;
-    client_core::browser_endpoint::WebEndpoint::from_host(invite.host())
+    sf_client::browser_endpoint::WebEndpoint::from_host(invite.host())
         .map_err(|error| JsValue::from_str(&error))
 }
 
@@ -61,8 +61,8 @@ impl WebSession {
         let workspace = WorkspaceId::try_new(workspace)
             .map_err(|_| JsValue::from_str("Workspace IDが不正です"))?;
         let endpoint = endpoint_from_fragment(&url)?;
-        let connected = client_core::browser::connect_web_client(
-            client_core::browser::WebClientConnectOptions {
+        let connected = sf_client::browser::connect_web_client(
+            sf_client::browser::WebClientConnectOptions {
                 endpoint: &endpoint,
                 workspace: Some(workspace.clone()),
                 client_id: &client_id,
@@ -70,7 +70,7 @@ impl WebSession {
                 client_kind: ClientKind::Web,
                 token: token.as_deref(),
                 credential: credential.as_deref(),
-                capabilities: client_core::web_capabilities::CAPABILITIES,
+                capabilities: sf_client::web_capabilities::CAPABILITIES,
             },
         )
         .await

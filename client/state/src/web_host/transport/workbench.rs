@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use client_core::browser::BrowserConnection;
+use sf_client::browser::BrowserConnection;
 use sf_protocol::editor_core::DocumentId;
 use sf_protocol::wire::{
     DocumentInspectRequest, RequestBody, ResponseBody, WorkbenchPutRequest, WorkbenchPutResponse,

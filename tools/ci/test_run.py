@@ -261,33 +261,33 @@ class StepPathsTests(unittest.TestCase):
     def test_step_without_paths_always_runs(self):
         step = Step("always", [sys.executable, "-c", "pass"])
         self.assertTrue(run.step_paths_match(step, []))
-        self.assertTrue(run.step_paths_match(step, ["host/app/src/client.rs"]))
+        self.assertTrue(run.step_paths_match(step, ["crates/sf-host/src/client.rs"]))
         self.assertTrue(run.step_paths_match(step, None))
 
     def test_step_paths_skip_when_no_changed_path_matches(self):
         step = Step(
             "web", [sys.executable, "-c", "pass"],
-            paths=("host/web/", "host/app/src/local.rs"),
+            paths=("crates/sf-host-web/", "crates/sf-host/src/local.rs"),
         )
-        self.assertFalse(run.step_paths_match(step, ["host/app/src/client.rs"]))
+        self.assertFalse(run.step_paths_match(step, ["crates/sf-host/src/client.rs"]))
         self.assertFalse(run.step_paths_match(step, []))
 
     def test_step_paths_run_when_a_changed_path_matches(self):
         step = Step(
             "web", [sys.executable, "-c", "pass"],
-            paths=("host/web/", "host/app/src/local.rs"),
+            paths=("crates/sf-host-web/", "crates/sf-host/src/local.rs"),
         )
-        self.assertTrue(run.step_paths_match(step, ["host/web/src/main.rs"]))
-        self.assertTrue(run.step_paths_match(step, ["host/app/src/local.rs"]))
+        self.assertTrue(run.step_paths_match(step, ["crates/sf-host-web/src/main.rs"]))
+        self.assertTrue(run.step_paths_match(step, ["crates/sf-host/src/local.rs"]))
 
     def test_unknown_base_runs_every_step(self):
         """base を解決できないときは安全側に倒して全 step を実行する。"""
-        step = Step("web", [sys.executable, "-c", "pass"], paths=("host/web/",))
+        step = Step("web", [sys.executable, "-c", "pass"], paths=("crates/sf-host-web/",))
         self.assertTrue(run.step_paths_match(step, None))
 
     def test_paths_skip_is_reported_as_a_skipped_step(self):
         route = route_with(
-            Step("web", [sys.executable, "-c", "pass"], paths=("host/web/",)),
+            Step("web", [sys.executable, "-c", "pass"], paths=("crates/sf-host-web/",)),
             Step("always", [sys.executable, "-c", "pass"]),
         )
 
@@ -300,7 +300,7 @@ class StepPathsTests(unittest.TestCase):
              patch.object(report, "notice") as notice, \
              patch.dict(os.environ, {state.ENV: directory}):
             payload = run.execute(
-                route, None, quiet=True, changed=["host/app/src/client.rs"]
+                route, None, quiet=True, changed=["crates/sf-host/src/client.rs"]
             )
 
         self.assertTrue(payload["ok"])
@@ -316,7 +316,7 @@ class StepPathsTests(unittest.TestCase):
 
     def test_all_steps_run_when_changed_paths_are_unknown(self):
         route = route_with(
-            Step("web", [sys.executable, "-c", "pass"], paths=("host/web/",)),
+            Step("web", [sys.executable, "-c", "pass"], paths=("crates/sf-host-web/",)),
         )
 
         def fake_step(_route, step, _log, _writer=None, _os_name=None, _temp=None):
@@ -349,11 +349,11 @@ class StepPathsTests(unittest.TestCase):
              patch.object(run, "local_os", return_value="linux"), \
              patch.object(run, "route_for", return_value=route), \
              patch.object(run, "missing_prerequisites", return_value=[]), \
-             patch.object(run.paths, "changed_paths", return_value=["host/app/src/client.rs"]), \
+             patch.object(run.paths, "changed_paths", return_value=["crates/sf-host/src/client.rs"]), \
              patch.object(run, "execute", return_value={"route": "test", "ok": True, "steps": []}) as execute:
             with redirect_stdout(io.StringIO()):
                 self.assertEqual(invoke(["test", "--base", "origin/develop"]), 0)
-        self.assertEqual(execute.call_args.kwargs["changed"], ["host/app/src/client.rs"])
+        self.assertEqual(execute.call_args.kwargs["changed"], ["crates/sf-host/src/client.rs"])
 
     def test_main_defaults_base_to_base_sha_env(self):
         route = route_for_os("linux")

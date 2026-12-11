@@ -1,6 +1,6 @@
 # Git 拡張
 
-Git の契約、拡張プロセスの実装、Client の画面と状態を配置する領域です。Git の値・操作・状態 DTO と port の正本は `git-contract/` が持ち、本体（`crates/sf-protocol`、`host-app`、`client/state`）は Git を知りません。
+Git の契約、拡張プロセスの実装、Client の画面と状態を配置する領域です。Git の値・操作・状態 DTO と port の正本は `git-contract/` が持ち、本体（`crates/sf-protocol`、`sf-host`、`client/state`）は Git を知りません。
 
 #446 part 3 で Git は切り離し可能な拡張 package として配布され、Host 非依存の拡張プロセスで動きます（同梱（bundled）にはしない。バンドル拡張は Terminal だけ、#456）。
 
@@ -12,7 +12,7 @@ Git の契約、拡張プロセスの実装、Client の画面と状態を配置
 
 ## native / wasm の判断（#446 の未決定事項）
 
-Git は **native 拡張** とする。git は fs と process（git CLI）に触れるため、wasm component（wasip2）からは実行できない。native なら platform ごと（win / linux / mac）に image をビルドして動かせる。現状 Host が読み込む image は `native/windows-x86_64.dll` のみ（`host/extension-runtime` の native path は windows-x86_64 のみ対応）で、他 platform は ABI 自体は共通だが image の配置規約をこれから増やす。
+Git は **native 拡張** とする。git は fs と process（git CLI）に触れるため、wasm component（wasip2）からは実行できない。native なら platform ごと（win / linux / mac）に image をビルドして動かせる。現状 Host が読み込む image は `native/windows-x86_64.dll` のみ（`crates/sf-host-extension-runtime` の native path は windows-x86_64 のみ対応）で、他 platform は ABI 自体は共通だが image の配置規約をこれから増やす。
 
 ## 能力と path 解決の宣言（#576）
 
@@ -28,7 +28,7 @@ manifest は `dispatch` で操作ごとの能力と、Host が実行前に予約
 
 - 読み取り操作（`git.v1.repositories` / `status` / `diff` / `worktrees` / `worktree`）は package の `workspace.git.read` 承認と、呼び出し元 Session の `workspace.git.read` を要する。`git.v1.worktree` は Host の絶対 path を返すため、Remote ではさらに `host.manage` を要する。この要件は Host のコードではなく package の `dispatch.manage_operations`（`git.v1.worktree` / `host.path.v1.resolve`）で宣言する。
 - 書き込み操作（`git.v1.action` / `create_worktree` / `import_file` / `discard_worktree`）は package と Session の `workspace.git.write` を要し、「承認済みコマンド実行」として扱う。`git.v1.action` は payload の action が read-only（`diff` / `history` / `branches` / `stashes`）なら `workspace.git.read`、それ以外は `workspace.git.write` を要求する。
-- 実行時の確認は `host-app` の `dispatch_extension` で行い、未承認なら `{"kind":"forbidden"}` で拒否する（client には固定文言だけ返す）。承認の保存・照合は `host/extensions-entry` の `CapabilityApprovals` が持つ。
+- 実行時の確認は `sf-host` の `dispatch_extension` で行い、未承認なら `{"kind":"forbidden"}` で拒否する（client には固定文言だけ返す）。承認の保存・照合は `crates/sf-host-extensions-entry` の `CapabilityApprovals` が持つ。
 - worktree の path を返す応答は Host が task ID・`repository_root`・破棄状態・実在するディレクトリであることを検証し、拡張の生のエラー詳細は Host のログだけに残す。
 
 ## 構成
@@ -52,4 +52,4 @@ manifest は `dispatch` で操作ごとの能力と、Host が実行前に予約
 - `cargo test -p ext-git-ui -p ext-git-state -p ext-git-native -p ext-git-adapter`
 - `cargo check -p app-web-wasm --target wasm32-unknown-unknown`
 - `python tools/check_architecture.py`
-- Host + git 拡張の end-to-end と実 git worktree の統合テストは CI の `git_extensions` route で実行する（`host/app/tests/git_extension_e2e.rs`。環境変数 `LAPIS_GIT_EXTENSION_DLL` / `LAPIS_DEV_EXTENSION_HOST` で fixture を渡す）。Worktree の UI 接続テスト（`apps/desktop/tests/git_extension_worktrees.rs`）は実拡張を起こさないため Desktop route が持つ
+- Host + git 拡張の end-to-end と実 git worktree の統合テストは CI の `git_extensions` route で実行する（`crates/sf-host/tests/git_extension_e2e.rs`。環境変数 `LAPIS_GIT_EXTENSION_DLL` / `LAPIS_DEV_EXTENSION_HOST` で fixture を渡す）。Worktree の UI 接続テスト（`apps/desktop/tests/git_extension_worktrees.rs`）は実拡張を起こさないため Desktop route が持つ

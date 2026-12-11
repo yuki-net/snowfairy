@@ -40,7 +40,7 @@ package (zip) + manifest.json (+ Ed25519 署名)
 
 ## 拡張 package
 
-- `.snowfairy` package はリリース package と同じ「zip + manifest + Ed25519 署名」の形を取るが、manifest の schema と検証の順は別である。種別は manifest の `kind`（`extension` / `host`）だけで決め、拡張子や招待ファイル（`.snowfairy-host`）の名前では区別しない。field 一覧と読み込み順の正本は `host/extensions-entry/README.md`。
+- `.snowfairy` package はリリース package と同じ「zip + manifest + Ed25519 署名」の形を取るが、manifest の schema と検証の順は別である。種別は manifest の `kind`（`extension` / `host`）だけで決め、拡張子や招待ファイル（`.snowfairy-host`）の名前では区別しない。field 一覧と読み込み順の正本は `crates/sf-host-extensions-entry/README.md`。
 - 署名の規則はリリースと共通とする。信頼の起点には `tools/release/trusted-keys.json` と、Host 管理者が追加した `<state>/extensions/trusted-keys.json` を使う。恒等元・小位数点の鍵は拒否する。
 - リリース時は `external-extensions/` と `host/bundled/` 配下の宣言を発見し（バンドル拡張の宣言は `host/bundled/` に集約、#462）、リリース鍵で各 `.snowfairy` を署名して Host 実行ファイルに隣接する `bundled-extensions/` に収める。Host は外部 package と同じ検証を通して初回導入する。
 
@@ -111,6 +111,6 @@ per-user 配置とし、管理者権限を要求しない。初回は package �
 - `python -m tools.release verify --source <dir>` は署名・SHA-256 を検証する。install root を渡した場合は保存済み package に加えて展開済み file も ZIP の内容と照合する。
 - `python tools/check.py repository architecture` が `tools/release/test_release.py` を含めて実行する。Ed25519 は RFC 8032 7.1 のテストベクタで固定する。
 - launcher は `cargo test -p app-launcher` で、`tools.release` が生成・署名した fixture 配布物を検証する。Python 側の正規化 bytes・署名・layout の規則と Rust 実装が食い違うと落ちる。fixture を更新するときは `tools/release` で作り直す。
-- 拡張 package は `cargo test -p host-extensions-entry` と `cargo test -p host-app --test extensions` で、署名済み package の読み込み、非互換・署名不正・改竄の拒否を確認する。
+- 拡張 package は `cargo test -p sf-host-extensions-entry` と `cargo test -p sf-host --test extensions` で、署名済み package の読み込み、非互換・署名不正・改竄の拒否を確認する。
 - アプリ側の更新は `cargo test -p app-desktop` で、署名済み fixture の download・検証・staging、`notify` / `off` の分岐、軸B の同意前後の世代を確認する。実 network は使わず folder の取得元で同じ経路を通す。
 - Release を実際に作る検証は行わない。GitHub 側は fake remote と runner に差し替える。
