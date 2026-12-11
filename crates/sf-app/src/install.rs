@@ -91,7 +91,8 @@ impl InstallLayout {
         let Some(version) = self.version.as_deref() else {
             return;
         };
-        if let Err(error) = sf_app_launcher::record_generation(&self.root, version, self.generation) {
+        if let Err(error) = sf_app_launcher::record_generation(&self.root, version, self.generation)
+        {
             eprintln!("data 世代を記録できません: {error}");
         }
     }
@@ -196,7 +197,10 @@ mod tests {
             InstallLayout::open(root.path().to_owned(), Some("0.3.0".into())).expect("layout");
         layout.apply_generation(2).expect("switch");
 
-        assert_eq!(sf_app_launcher::read_generation(root.path()).expect("read"), 2);
+        assert_eq!(
+            sf_app_launcher::read_generation(root.path()).expect("read"),
+            2
+        );
         // 旧世代の data は残り、旧 version は旧世代で再開できる。
         assert_eq!(
             std::fs::read_to_string(old.join("session")).expect("old data"),

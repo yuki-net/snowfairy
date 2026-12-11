@@ -42,7 +42,7 @@ fn panel_edges_add_inside_the_target_zone_and_restore() {
         .collect::<Vec<_>>();
     let restored = DockLayout::restore(&decoded, |raw| {
         tabs.iter()
-            .find(|tab| &super::super::layout::serialize_tab(tab) == raw)
+            .find(|tab| &crate::layout::serialize_tab(tab) == raw)
             .cloned()
     })
     .unwrap();

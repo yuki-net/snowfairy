@@ -3,7 +3,7 @@ use super::*;
 impl Shell {
     pub(super) fn render_empty_panel(
         &self,
-        panel_id: super::super::PanelId,
+        panel_id: crate::PanelId,
         cx: &mut Context<Self>,
     ) -> gpui::Div {
         let Some(position) = self.shell.layout.zone_for_panel(&panel_id) else {

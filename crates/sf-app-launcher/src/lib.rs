@@ -13,10 +13,11 @@ mod generation;
 mod layout;
 mod manifest;
 
-use std::ffi::{OsStr, OsString};
+#[cfg(test)]
+use std::ffi::OsString;
 use std::fmt;
 use std::path::{Path, PathBuf};
-use std::process::{Command, ExitCode};
+use std::process::ExitCode;
 
 pub use generation::{
     activate_generation, consented_generation, credentials_dir, data_dir, generation_dir,
@@ -231,96 +232,6 @@ pub fn install_root() -> PathBuf {
         .join(sf_protocol::app_identity::LAUNCHER.data_directory_name())
 }
 
-/// launcher の実体。staging を適用して本体を起動し、終了 code を返す。
-pub fn run(arguments: Vec<OsString>) -> Result<u8> {
-    let (requested_root, forwarded) = parse_arguments(&arguments)?;
-    let requested_root = requested_root.unwrap_or_else(|| install_root().into_os_string());
-    let root = absolute(Path::new(&requested_root))?;
-    // 更新の失敗は起動を妨げない。原因だけ残して現行版の起動へ進む。
-    if let Err(error) = apply_pending(&root) {
-        eprintln!("launcher: 更新を適用しません: {error}");
-    }
-    launch(&root, &forwarded)
-}
-
-/// 本体を起動する command を組み立てる。
-///
-/// 起動する本体にも同じ install root を渡す。親の環境変数が別の root を指していても、
-/// 実行ファイルと data 世代・credential の root を一致させる。
-fn app_command(executable: &Path, root: &Path, arguments: &[OsString]) -> Command {
-    let mut command = Command::new(executable);
-    command.args(arguments).env(INSTALL_ROOT_ENV, root);
-    command
-}
-
-/// pointer の version を起動する。install 未完了や pointer の破損は、勝手に直さず停止する。
-pub fn launch(root: &Path, arguments: &[OsString]) -> Result<u8> {
-    let version = layout::read_pointer(root)?.ok_or_else(|| {
-        Error::new(format!(
-            "install が完了していません ({} がありません)。docs/releases.md の install を実行してください",
-            layout::pointer_path(root).display()
-        ))
-    })?;
-    if !layout::installed_version_matches(root, &version)? {
-        return Err(Error::new(format!(
-            "versions/{version}/ の manifest が pointer と一致しません。docs/releases.md の復旧手順を確認してください"
-        )));
-    }
-    let executable = layout::app_executable(root, &version)?;
-    if !executable.is_file() {
-        return Err(Error::new(format!(
-            "起動する本体がありません: {}。改名前の version は起動できません。docs/releases.md を確認してください",
-            executable.display()
-        )));
-    }
-    let status = app_command(&executable, root, arguments)
-        .status()
-        .map_err(|error| {
-            Error::new(format!(
-                "起動できません ({}): {error}",
-                executable.display()
-            ))
-        })?;
-    Ok(status
-        .code()
-        .and_then(|code| u8::try_from(code).ok())
-        .unwrap_or(1))
-}
-
-/// `--install-root` を取り除いた引数を、アプリへそのまま渡す。
-///
-/// 値の無い `--install-root` は、既定の root へ黙って落とさず error にする。
-fn parse_arguments(arguments: &[OsString]) -> Result<(Option<OsString>, Vec<OsString>)> {
-    let mut install_root = None;
-    let mut forwarded = Vec::with_capacity(arguments.len());
-    let mut iterator = arguments.iter();
-    while let Some(argument) = iterator.next() {
-        if argument == OsStr::new(INSTALL_ROOT_FLAG) {
-            install_root = Some(
-                iterator
-                    .next()
-                    .cloned()
-                    .ok_or_else(|| Error::new("--install-root に値がありません"))?,
-            );
-        } else if let Some(value) = argument
-            .to_str()
-            .and_then(|value| value.strip_prefix("--install-root="))
-        {
-            install_root = Some(OsString::from(value));
-        } else {
-            forwarded.push(argument.clone());
-        }
-    }
-    Ok((install_root, forwarded))
-}
-
-fn absolute(path: &Path) -> Result<PathBuf> {
-    if path.is_absolute() {
-        return Ok(path.to_path_buf());
-    }
-    Ok(std::env::current_dir()?.join(path))
-}
-
 ///
 /// `breaking: true` の候補は、アプリが同意を記録した version だけ許可する。同意記録の
 /// 無い breaking 候補は拒否し、記録を読めない場合も安全側に倒して拒否する。
@@ -382,104 +293,10 @@ pub fn exit_code(result: Result<u8>) -> ExitCode {
     }
 }
 
+mod launch;
 #[cfg(test)]
-mod tests {
-    use super::*;
+pub(crate) use launch::{app_command, parse_arguments};
+pub use launch::{launch, run};
 
-    fn parse(arguments: &[&str]) -> (Option<OsString>, Vec<OsString>) {
-        let arguments: Vec<OsString> = arguments.iter().map(OsString::from).collect();
-        parse_arguments(&arguments).expect("arguments")
-    }
-
-    #[test]
-    fn install_root_is_removed_from_forwarded_arguments() {
-        let (root, forwarded) = parse(&["--install-root", "C:/snowfairy", "--workspace", "repo"]);
-        assert_eq!(root, Some(OsString::from("C:/snowfairy")));
-        assert_eq!(
-            forwarded,
-            vec![OsString::from("--workspace"), OsString::from("repo")]
-        );
-    }
-
-    #[test]
-    fn install_root_can_be_an_equals_option() {
-        let (root, forwarded) = parse(&["--install-root=/tmp/snowfairy", "--show-terminal"]);
-        assert_eq!(root, Some(OsString::from("/tmp/snowfairy")));
-        assert_eq!(forwarded, vec![OsString::from("--show-terminal")]);
-    }
-
-    #[test]
-    fn app_arguments_are_forwarded_unchanged() {
-        let (root, forwarded) = parse(&["--host", "invitation.json", "--loopback"]);
-        assert_eq!(root, None);
-        assert_eq!(
-            forwarded,
-            vec![
-                OsString::from("--host"),
-                OsString::from("invitation.json"),
-                OsString::from("--loopback")
-            ]
-        );
-    }
-
-    #[test]
-    fn install_root_without_a_value_is_an_error() {
-        let arguments = [OsString::from("--install-root")];
-        assert!(parse_arguments(&arguments).is_err());
-    }
-
-    #[test]
-    fn missing_pointer_does_not_guess_an_executable() {
-        let root = tempfile::tempdir().expect("temp");
-        assert!(launch(root.path(), &[]).is_err());
-    }
-
-    #[test]
-    fn corrupt_pointer_is_not_repaired() {
-        let root = tempfile::tempdir().expect("temp");
-        let pointer = layout::pointer_path(root.path());
-        std::fs::write(&pointer, "not json").expect("pointer");
-        assert!(launch(root.path(), &[]).is_err());
-        assert_eq!(
-            std::fs::read_to_string(&pointer).expect("pointer"),
-            "not json"
-        );
-    }
-
-    #[test]
-    fn missing_manifest_for_the_pointer_version_is_an_error() {
-        let root = tempfile::tempdir().expect("temp");
-        std::fs::create_dir_all(layout::version_dir(root.path(), "0.1.0").expect("dir"))
-            .expect("mkdir");
-        layout::write_pointer(root.path(), "0.1.0").expect("pointer");
-        assert!(launch(root.path(), &[]).is_err());
-    }
-
-    #[test]
-    fn only_a_consented_version_may_apply_a_breaking_candidate() {
-        let root = tempfile::tempdir().expect("temp");
-        // 同意記録の無い候補は breaking の適用を許可しない。
-        assert!(!apply_options_for(root.path(), "0.3.0").allow_breaking);
-        // 同意を記録した version だけ許可する。
-        std::fs::create_dir_all(generation::generation_dir(root.path(), 2)).expect("data");
-        generation::record_consent(root.path(), "0.3.0", 2).expect("consent");
-        assert!(apply_options_for(root.path(), "0.3.0").allow_breaking);
-        assert!(!apply_options_for(root.path(), "0.3.1").allow_breaking);
-    }
-
-    /// 起動する本体へ、選択した install root を環境変数として渡す。
-    ///
-    /// 親の環境変数が別の root を指していても、実行ファイルと data 世代・credential の
-    /// root を一致させる。
-    #[test]
-    fn the_child_process_receives_the_selected_install_root() {
-        let install_root = std::env::temp_dir().join("snowfairy-install-root-fixture");
-        let command = app_command(Path::new("snowfairy.exe"), &install_root, &[]);
-        let received = command
-            .get_envs()
-            .find(|(name, _)| *name == std::ffi::OsStr::new(INSTALL_ROOT_ENV))
-            .and_then(|(_, value)| value)
-            .map(std::path::PathBuf::from);
-        assert_eq!(received, Some(install_root));
-    }
-}
+#[cfg(test)]
+mod tests;

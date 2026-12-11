@@ -10,9 +10,9 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use sf_app_persistence::{LocalConversationRepository, LocalWorkspaceStateRepository};
 use client_state::{ConversationSession, EditorSession, WorkspaceDialog, WorktreeEnvironments};
 use client_terminal_state::TerminalSession;
+use sf_app_persistence::{LocalConversationRepository, LocalWorkspaceStateRepository};
 use sf_host::{BackendClient, BackendHost};
 use sf_protocol::editor_core::{TaskId, WorkspaceId};
 

@@ -1,6 +1,6 @@
 use super::*;
 use crate::panel_layout::Axis;
-use crate::state::PanelResize;
+use crate::state::{PanelResize, PointerPosition};
 
 /// Compact 幅では Panel の resize を無効化する。Shell は pointer 種別を保持しないため Mouse 固定。
 fn panel_resize_enabled(viewport: gpui::Size<Pixels>) -> bool {
@@ -23,7 +23,7 @@ impl Shell {
         }
         self.shell.panel_resize = Some(PanelResize {
             boundary,
-            previous: start,
+            previous: PointerPosition::new(start.x.into(), start.y.into()),
         });
         cx.notify();
     }
@@ -78,7 +78,7 @@ impl Shell {
             ResizeTarget::Bottom => ResizeMode::BottomHeight,
         };
         self.shell.resizing = Some(target);
-        self.shell.resize_start_pos = Some(start);
+        self.shell.resize_start_pos = Some(PointerPosition::new(start.x.into(), start.y.into()));
         self.shell.resize_mode = Some(mode);
         cx.notify();
     }
@@ -94,8 +94,8 @@ impl Shell {
         }
         if let Some(mut resize) = self.shell.panel_resize.take() {
             let delta = match resize.boundary.axis {
-                Axis::Horizontal => f32::from(event.position.x - resize.previous.x),
-                Axis::Vertical => f32::from(event.position.y - resize.previous.y),
+                Axis::Horizontal => f32::from(event.position.x) - resize.previous.x,
+                Axis::Vertical => f32::from(event.position.y) - resize.previous.y,
             };
             let result = self.shell.layout.resize_between_panels(
                 resize.boundary.zone,
@@ -105,7 +105,8 @@ impl Shell {
                 resize.boundary.available,
             );
             if result.as_ref().is_ok_and(|closed| closed.is_none()) {
-                resize.previous = event.position;
+                resize.previous =
+                    PointerPosition::new(event.position.x.into(), event.position.y.into());
                 self.shell.panel_resize = Some(resize);
             }
             cx.notify();
@@ -120,7 +121,7 @@ impl Shell {
         };
         let gap = f32::from(tokens::spacing::GAP);
         if mode == ResizeMode::BottomSpan {
-            let delta = f32::from(event.position.x - start.x);
+            let delta = f32::from(event.position.x) - start.x;
             let now = sf_ui_kit::time::Instant::now();
             match target {
                 ResizeTarget::Left => self.set_bottom_span_left(delta <= -gap * 3.0, now),
@@ -131,7 +132,7 @@ impl Shell {
             return;
         }
         if matches!(mode, ResizeMode::RestoreLeft | ResizeMode::RestoreRight) {
-            let delta = f32::from(event.position.y - start.y);
+            let delta = f32::from(event.position.y) - start.y;
             let now = sf_ui_kit::time::Instant::now();
             match mode {
                 ResizeMode::RestoreLeft if delta >= gap * 3.0 => {
@@ -164,9 +165,9 @@ impl Shell {
             return;
         };
         let shrinking = match target {
-            ResizeTarget::Left => event.position.x < start.x,
-            ResizeTarget::Right => event.position.x > start.x,
-            ResizeTarget::Bottom => event.position.y > start.y,
+            ResizeTarget::Left => f32::from(event.position.x) < start.x,
+            ResizeTarget::Right => f32::from(event.position.x) > start.x,
+            ResizeTarget::Bottom => f32::from(event.position.y) > start.y,
         };
         self.shell
             .layout

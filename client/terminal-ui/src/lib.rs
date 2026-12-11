@@ -6,11 +6,11 @@
 #[cfg(target_family = "wasm")]
 extern crate gpui_preview as gpui;
 
-use sf_workspace::ids as id;
 use sf_protocol::extension_ui::{
     ActivationCondition, FeatureDescriptor, UiContribution, UiSlot, ViewId,
 };
 use sf_protocol::settings::{SettingKey, SettingValue, SettingsSourceProvider};
+use sf_workspace::ids as id;
 use std::cell::RefCell;
 use std::rc::Rc;
 

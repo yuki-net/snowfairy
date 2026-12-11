@@ -99,7 +99,7 @@ fn zone_resize_uses_the_boundary_centre_without_a_size_jump() {
 
 #[test]
 fn all_zones_expose_only_permitted_panel_add_targets() {
-    use super::super::PanelTab;
+    use crate::PanelTab;
     for (position, edge) in [
         (ZonePosition::Left, PanelEdge::Right),
         (ZonePosition::Right, PanelEdge::Left),
@@ -111,9 +111,8 @@ fn all_zones_expose_only_permitted_panel_add_targets() {
                 assert!(layout.remove_tab(&id, &tab, Instant::now()));
             }
         }
-        layout.finish_due_closes(
-            Instant::now() + super::super::panel_transition::PANEL_ANIMATION_DURATION,
-        );
+        layout
+            .finish_due_closes(Instant::now() + crate::panel_transition::PANEL_ANIMATION_DURATION);
         assert!(!layout.zone_has_panels(position));
         let first = layout.open_tab(position, PanelTab::tool("first")).unwrap();
         for count in 1..=3 {

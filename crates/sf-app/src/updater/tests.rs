@@ -10,14 +10,14 @@ fn policy(mode: UpdateMode, source: UpdateSource, location: Option<&str>) -> Upd
 
 fn verifier() -> Verifier {
     let registry = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../launcher/tests/fixtures/keys.json");
+        .join("../sf-app-launcher/tests/fixtures/keys.json");
     let raw = std::fs::read(registry).expect("fixture registry");
     Verifier::from_registry(&raw).expect("registry")
 }
 
 fn distribution(name: &str) -> PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../launcher/tests/fixtures")
+        .join("../sf-app-launcher/tests/fixtures")
         .join(name)
 }
 

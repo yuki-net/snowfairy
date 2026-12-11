@@ -1,5 +1,5 @@
-use super::super::{PanelTab, zone::Zone};
 use super::*;
+use crate::{PanelTab, zone::Zone};
 
 #[test]
 fn zone_closes_only_empty_panels_after_the_transition() {

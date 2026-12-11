@@ -18,9 +18,9 @@ pub(crate) use sf_ui_kit::gpui_compat;
 mod hot_reload;
 pub mod keymap;
 mod root;
-pub(crate) use sf_workspace as shell;
 pub(crate) use sf_ui_kit::time;
 pub(crate) use sf_ui_kit::timer;
+pub(crate) use sf_workspace as shell;
 pub mod web_bridge;
 pub(crate) use sf_workspace::workbench;
 

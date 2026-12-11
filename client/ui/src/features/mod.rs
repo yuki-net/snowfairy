@@ -1,5 +1,5 @@
-use sf_workspace::extension_ui::FeatureRegistry;
 use sf_protocol::extension_ui::FeatureDescriptor;
+use sf_workspace::extension_ui::FeatureRegistry;
 
 pub(crate) mod command_search;
 pub(crate) mod conversation;
@@ -102,8 +102,8 @@ pub fn registry(extensions: impl IntoIterator<Item = FeatureDescriptor>) -> Feat
 #[cfg(test)]
 mod tests {
     use super::*;
-    use sf_workspace::extension_ui::ActivationEvent;
     use sf_protocol::extension_ui::{PanelScrollPolicy, ScrollAxis, UiSlot, ViewId, ZonePosition};
+    use sf_workspace::extension_ui::ActivationEvent;
 
     #[test]
     fn built_in_features_follow_documented_activation_boundaries() {

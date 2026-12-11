@@ -128,7 +128,7 @@ fn empty_main_panel_accepts_a_tab_and_remains_after_removal() {
     assert!(model.zone_has_panels(ZonePosition::Main));
     assert!(model.remove_tab(&main, &tab, now));
     assert_eq!(model.first_panel_in_zone(ZonePosition::Main), Some(main));
-    model.finish_due_closes(now + super::super::panel_transition::PANEL_ANIMATION_DURATION);
+    model.finish_due_closes(now + crate::panel_transition::PANEL_ANIMATION_DURATION);
     assert!(!model.zone_has_panels(ZonePosition::Left));
     assert!(!model.zone_open(ZonePosition::Left));
 }

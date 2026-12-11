@@ -1,4 +1,4 @@
-use super::super::*;
+use crate::main::*;
 struct Empty;
 impl Render for Empty {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {

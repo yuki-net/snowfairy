@@ -1,4 +1,4 @@
-use super::super::*;
+use crate::main::*;
 struct DocumentFixture;
 impl Render for DocumentFixture {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {

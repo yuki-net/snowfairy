@@ -39,8 +39,11 @@ mod layout;
 mod overlays;
 mod panel_frame;
 mod panel_tabs;
+mod panel_tabs_items;
 mod render;
 mod resize;
+mod shell_more;
+mod shell_status;
 mod tab_context;
 mod tab_drag;
 mod tool_picker;
@@ -205,8 +208,8 @@ mod panel_scroll_tests {
     #[test]
     fn panels_have_independent_scroll_state() {
         let states = ShellScrollStates::default();
-        let a = super::super::PanelId::new(2);
-        let b = super::super::PanelId::new(5);
+        let a = crate::PanelId::new(2);
+        let b = crate::PanelId::new(5);
         let first = states.panel_tabs(&a);
         let second = states.panel_tabs(&b);
         first.handle().set_offset(point(px(-80.0), px(0.0)));

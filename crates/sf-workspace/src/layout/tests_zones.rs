@@ -157,7 +157,7 @@ fn empty_side_zone_can_reopen_and_remains_open_after_restore() {
     let tab = PanelTab::tool(crate::ids::VIEW_FILES);
     let now = Instant::now();
     assert!(layout.remove_tab(&source, &tab, now));
-    layout.finish_due_closes(now + super::super::panel_transition::PANEL_ANIMATION_DURATION);
+    layout.finish_due_closes(now + crate::panel_transition::PANEL_ANIMATION_DURATION);
     assert!(!layout.zone_has_panels(ZonePosition::Left));
     layout.set_zone_open(ZonePosition::Left, true);
     assert!(layout.zone_open(ZonePosition::Left));
@@ -229,7 +229,7 @@ fn zone_and_panel_visibility_restore_independently() {
         .collect::<Vec<_>>();
     let restored = DockLayout::restore(&saved, |raw| {
         tabs.iter()
-            .find(|tab| &super::super::layout::serialize_tab(tab) == raw)
+            .find(|tab| &crate::layout::serialize_tab(tab) == raw)
             .cloned()
     })
     .unwrap();

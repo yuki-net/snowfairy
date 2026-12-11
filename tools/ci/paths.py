@@ -161,7 +161,7 @@ PATH_RULES = [
     (["clients/web/"], {"web"}),
     # main.ts と prototype.rs の表示名は app-identity の一致 test が読む。
     # Dioxus.toml と同じく、変更時は Web に加えて rust_core も起こす。
-    (["apps/web/src/main.ts", "crates/sf-app-web-wasm/src/prototype.rs"], {"web", "rust_core"}),
+    (["apps/web/src/main.ts", "crates/sf-app-web-wasm/src/prototype/mod.rs"], {"web", "rust_core"}),
     (["apps/web/"], {"web"}),
 
     # 運用ツール（tools/）。狭い規則を汎用の tools/ より先に置く。

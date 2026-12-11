@@ -1,9 +1,7 @@
-use super::super::*;
+use crate::main::*;
 
 impl Shell {
-    pub(in crate::main) fn panel_visibility_entries(
-        &self,
-    ) -> Vec<(super::super::PanelId, String, bool)> {
+    pub(in crate::main) fn panel_visibility_entries(&self) -> Vec<(crate::PanelId, String, bool)> {
         self.shell
             .layout
             .panel_ids()
@@ -77,7 +75,7 @@ impl Shell {
 
     pub(in crate::main) fn toggle_panel_visibility(
         &mut self,
-        panel_id: super::super::PanelId,
+        panel_id: crate::PanelId,
         cx: &mut Context<Self>,
     ) {
         let Some(panel) = self.shell.layout.panel(&panel_id) else {

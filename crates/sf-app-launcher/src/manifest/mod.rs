@@ -1,0 +1,330 @@
+//! 署名付き manifest の検証。
+//!
+//! schema v1 と検証規則は `tools/release/manifest.py` と同じものを使う。信頼の起点は
+//! repository の `tools/release/trusted-keys.json` だけで、launcher には build 時にその内容を
+//! 埋め込む。未知・欠落 field はどちらも拒否する。
+
+use std::collections::BTreeMap;
+use std::fs::File;
+use std::io::Read;
+use std::path::{Path, PathBuf};
+
+use base64::Engine as _;
+use ed25519_dalek::{Signature, VerifyingKey};
+use serde_json::Value;
+use sha2::{Digest, Sha256};
+
+use crate::{Error, Result};
+
+pub(crate) const MANIFEST_NAME: &str = "manifest.json";
+
+const SCHEMA: i64 = 1;
+const MANIFEST_FIELDS: [&str; 8] = [
+    "schema",
+    "version",
+    "breaking",
+    "notes_url",
+    "generated_at",
+    "key_id",
+    "assets",
+    "signature",
+];
+const ASSET_FIELDS: [&str; 2] = ["source", "sha256"];
+const REGISTRY_FIELDS: [&str; 2] = ["schema", "keys"];
+
+/// launcher 自身に埋め込む信頼済み公開鍵 registry。鍵の追加・失効は launcher の再配布を伴う。
+const REPOSITORY_REGISTRY: &str = include_str!("../../../../tools/release/trusted-keys.json");
+
+pub(crate) struct Asset {
+    pub(crate) source: String,
+    pub(crate) sha256: String,
+}
+
+pub(crate) struct Manifest {
+    pub(crate) version: String,
+    pub(crate) breaking: bool,
+    pub(crate) notes_url: String,
+    pub(crate) assets: BTreeMap<String, Asset>,
+}
+
+/// 署名と SHA-256 を検証済みの配布物。manifest と package が同じ directory にある。
+pub(crate) struct Distribution {
+    pub(crate) manifest: Manifest,
+    pub(crate) packages: BTreeMap<String, PathBuf>,
+}
+
+pub(crate) struct TrustedKeys(BTreeMap<String, VerifyingKey>);
+
+impl Clone for TrustedKeys {
+    fn clone(&self) -> Self {
+        Self(self.0.clone())
+    }
+}
+
+impl TrustedKeys {
+    pub(crate) fn repository() -> Result<Self> {
+        Self::parse(REPOSITORY_REGISTRY.as_bytes())
+    }
+
+    pub(crate) fn parse(raw: &[u8]) -> Result<Self> {
+        let value: Value = serde_json::from_slice(raw)
+            .map_err(|error| Error::new(format!("公開鍵 registry を読めません: {error}")))?;
+        let object = value
+            .as_object()
+            .ok_or_else(|| Error::new("公開鍵 registry が object でない"))?;
+        reject_unknown_and_missing(object, &REGISTRY_FIELDS, "公開鍵 registry")?;
+        if object["schema"].as_i64() != Some(SCHEMA) {
+            return Err(Error::new("公開鍵 registry の schema が不正"));
+        }
+        let keys = object["keys"]
+            .as_object()
+            .ok_or_else(|| Error::new("公開鍵 registry の keys が object でない"))?;
+        let mut parsed = BTreeMap::new();
+        for (key_id, encoded) in keys {
+            if key_id.is_empty() {
+                return Err(Error::new("公開鍵 registry の key_id が空"));
+            }
+            let encoded = encoded
+                .as_str()
+                .ok_or_else(|| Error::new(format!("{key_id} の公開鍵が文字列でない")))?;
+            let bytes = decode_base64(encoded).map_err(|error| {
+                Error::new(format!("{key_id} の公開鍵が base64 でない: {error}"))
+            })?;
+            let bytes: [u8; 32] = bytes
+                .try_into()
+                .map_err(|_| Error::new(format!("{key_id} の公開鍵は 32 byte")))?;
+            let key = VerifyingKey::from_bytes(&bytes)
+                .map_err(|_| Error::new(format!("{key_id} の公開鍵が不正")))?;
+            // 恒等元・小位数点を鍵として受けると、s=0 などの署名が任意の message で通る。
+            if key.is_weak() {
+                return Err(Error::new(format!("{key_id} の公開鍵が恒等元・小位数点")));
+            }
+            parsed.insert(key_id.clone(), key);
+        }
+        Ok(Self(parsed))
+    }
+
+    fn get(&self, key_id: &str) -> Option<&VerifyingKey> {
+        self.0.get(key_id)
+    }
+}
+
+/// manifest を読み、署名と全 package の SHA-256 を検証する。
+pub(crate) fn verify_distribution(directory: &Path, keys: &TrustedKeys) -> Result<Distribution> {
+    let path = directory.join(MANIFEST_NAME);
+    let raw = std::fs::read(&path).map_err(|error| {
+        Error::new(format!(
+            "manifest を読めません ({}): {error}",
+            path.display()
+        ))
+    })?;
+    let manifest = parse(&raw)?;
+    verify_signature(&raw, keys)?;
+    let mut packages = BTreeMap::new();
+    for (platform, asset) in &manifest.assets {
+        let package = resolve_source(asset, directory);
+        if !package.is_file() {
+            return Err(Error::new(format!(
+                "package がありません: {}",
+                package.display()
+            )));
+        }
+        if sha256_file(&package)? != asset.sha256 {
+            return Err(Error::new(format!(
+                "package の SHA-256 が一致しません: {}",
+                package.display()
+            )));
+        }
+        packages.insert(platform.clone(), package);
+    }
+    Ok(Distribution { manifest, packages })
+}
+
+/// 形式だけを検証して読む。署名は `verify_signature` で確認する。
+pub(crate) fn parse(raw: &[u8]) -> Result<Manifest> {
+    let text = std::str::from_utf8(raw)
+        .map_err(|error| Error::new(format!("manifest が UTF-8 でない: {error}")))?;
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+    let value: Value = serde_json::from_str(text)
+        .map_err(|error| Error::new(format!("manifest が JSON でない: {error}")))?;
+    let object = value
+        .as_object()
+        .ok_or_else(|| Error::new("manifest が object でない"))?;
+    reject_unknown_and_missing(object, &MANIFEST_FIELDS, "manifest")?;
+    if object["schema"].as_i64() != Some(SCHEMA) {
+        return Err(Error::new("未対応の schema"));
+    }
+    let breaking = object["breaking"]
+        .as_bool()
+        .ok_or_else(|| Error::new("breaking が bool でない"))?;
+    let notes_url = object["notes_url"]
+        .as_str()
+        .ok_or_else(|| Error::new("notes_url が URL でない"))?;
+    if !valid_notes_url(notes_url) {
+        return Err(Error::new(format!("notes_url が URL でない: {notes_url}")));
+    }
+    if object["key_id"]
+        .as_str()
+        .is_none_or(|value| value.is_empty())
+    {
+        return Err(Error::new("key_id が空"));
+    }
+    if object["generated_at"].as_str().is_none_or(str::is_empty) {
+        return Err(Error::new("generated_at が空"));
+    }
+    if object["signature"].as_str().is_none() {
+        return Err(Error::new("signature が文字列でない"));
+    }
+    let version = object["version"]
+        .as_str()
+        .ok_or_else(|| Error::new("version が文字列でない"))?;
+    validate_version(version)?;
+    Ok(Manifest {
+        version: version.to_owned(),
+        breaking,
+        notes_url: notes_url.to_owned(),
+        assets: parse_assets(&object["assets"])?,
+    })
+}
+
+fn parse_assets(value: &Value) -> Result<BTreeMap<String, Asset>> {
+    let object = value
+        .as_object()
+        .filter(|object| !object.is_empty())
+        .ok_or_else(|| Error::new("assets が空"))?;
+    let mut assets = BTreeMap::new();
+    for (platform, asset) in object {
+        if !valid_platform(platform) {
+            return Err(Error::new(format!("platform の形式が不正: {platform}")));
+        }
+        let asset = asset
+            .as_object()
+            .ok_or_else(|| Error::new(format!("{platform} の asset が object でない")))?;
+        reject_unknown_and_missing(asset, &ASSET_FIELDS, platform)?;
+        let source = asset["source"]
+            .as_str()
+            .filter(|value| !value.is_empty())
+            .ok_or_else(|| Error::new(format!("{platform} の source が空")))?;
+        validate_source(source)?;
+        let sha256 = asset["sha256"]
+            .as_str()
+            .filter(|value| valid_sha256(value))
+            .ok_or_else(|| Error::new(format!("{platform} の sha256 が不正")))?;
+        assets.insert(
+            platform.clone(),
+            Asset {
+                source: source.to_owned(),
+                sha256: sha256.to_owned(),
+            },
+        );
+    }
+    Ok(assets)
+}
+
+/// 署名を検証する。署名対象は `signature` を除いた manifest の正規化 bytes。
+pub(crate) fn verify_signature(raw: &[u8], keys: &TrustedKeys) -> Result<()> {
+    let text = std::str::from_utf8(raw)
+        .map_err(|error| Error::new(format!("manifest が UTF-8 でない: {error}")))?;
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+    let value: Value = serde_json::from_str(text)
+        .map_err(|error| Error::new(format!("manifest が JSON でない: {error}")))?;
+    let object = value
+        .as_object()
+        .ok_or_else(|| Error::new("manifest が object でない"))?;
+    let key_id = object["key_id"]
+        .as_str()
+        .ok_or_else(|| Error::new("key_id が文字列でない"))?;
+    let key = keys
+        .get(key_id)
+        .ok_or_else(|| Error::new(format!("信頼していない key_id: {key_id}")))?;
+    let encoded = object["signature"]
+        .as_str()
+        .ok_or_else(|| Error::new("signature が文字列でない"))?;
+    let signature = decode_base64(encoded)
+        .map_err(|error| Error::new(format!("署名の base64 が不正: {error}")))?;
+    let signature = Signature::from_slice(&signature).map_err(|_| Error::new("署名は 64 byte"))?;
+    let mut payload = object.clone();
+    payload.remove("signature");
+    let message = canonical(&Value::Object(payload))?;
+    key.verify_strict(&message, &signature)
+        .map_err(|_| Error::new("manifest の署名が一致しません"))
+}
+
+/// 署名対象の正規化 bytes。`tools/release/manifest.py` の `canonical_bytes` と同じく、
+/// key を sort して区切りを詰めた JSON を UTF-8 で返す。
+///
+/// `serde_json` の map は feature によって key 順が変わるため、ここで明示的に sort する。
+pub(crate) fn canonical(value: &Value) -> Result<Vec<u8>> {
+    let mut output = Vec::new();
+    write_canonical(value, &mut output)?;
+    Ok(output)
+}
+
+fn write_canonical(value: &Value, output: &mut Vec<u8>) -> Result<()> {
+    match value {
+        Value::Object(object) => {
+            let mut keys: Vec<&String> = object.keys().collect();
+            keys.sort_unstable();
+            output.push(b'{');
+            for (index, key) in keys.into_iter().enumerate() {
+                if index > 0 {
+                    output.push(b',');
+                }
+                output.extend(serde_json::to_vec(key)?);
+                output.push(b':');
+                write_canonical(&object[key], output)?;
+            }
+            output.push(b'}');
+        }
+        Value::Array(items) => {
+            output.push(b'[');
+            for (index, item) in items.iter().enumerate() {
+                if index > 0 {
+                    output.push(b',');
+                }
+                write_canonical(item, output)?;
+            }
+            output.push(b']');
+        }
+        other => output.extend(serde_json::to_vec(other)?),
+    }
+    Ok(())
+}
+
+fn resolve_source(asset: &Asset, base: &Path) -> PathBuf {
+    base.join(&asset.source)
+}
+
+pub(crate) fn decode_base64(encoded: &str) -> Result<Vec<u8>> {
+    base64::engine::general_purpose::STANDARD
+        .decode(encoded)
+        .map_err(|error| Error::new(error.to_string()))
+}
+
+pub(crate) fn sha256_file(path: &Path) -> Result<String> {
+    let mut file = File::open(path)
+        .map_err(|error| Error::new(format!("file を開けません ({}): {error}", path.display())))?;
+    let mut digest = Sha256::new();
+    let mut buffer = vec![0u8; 1024 * 1024];
+    loop {
+        let read = file.read(&mut buffer)?;
+        if read == 0 {
+            break;
+        }
+        digest.update(&buffer[..read]);
+    }
+    Ok(format!("{:x}", digest.finalize()))
+}
+
+pub(crate) fn sha256_bytes(bytes: &[u8]) -> String {
+    format!("{:x}", Sha256::digest(bytes))
+}
+
+mod validation;
+pub(crate) use validation::*;
+
+#[cfg(test)]
+pub(crate) mod fixtures;
+
+#[cfg(test)]
+mod tests;

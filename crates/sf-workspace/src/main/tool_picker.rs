@@ -88,7 +88,10 @@ impl Shell {
             ));
 
         sf_ui_kit::components::floating_tree(
-            self.shell.tool_picker_anchor,
+            point(
+                px(self.shell.tool_picker_anchor.x),
+                px(self.shell.tool_picker_anchor.y),
+            ),
             point(px(0.0), tokens::spacing::GAP),
         )
         .child(
