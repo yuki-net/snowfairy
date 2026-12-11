@@ -27,3 +27,6 @@ wasm-bindgen-futures = "0.4.79"
 
 [dev-dependencies]
 gpui = { workspace = true, features = ["test-support"] }
+
+[lints]
+workspace = true

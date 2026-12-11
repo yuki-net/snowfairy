@@ -13,3 +13,6 @@ serde_json.workspace = true
 
 [dev-dependencies]
 wit-parser = "0.243"
+
+[lints]
+workspace = true

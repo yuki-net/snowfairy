@@ -8,3 +8,6 @@ license.workspace = true
 [dependencies]
 protocol-types = { path = "../../protocol/types" }
 serde.workspace = true
+
+[lints]
+workspace = true

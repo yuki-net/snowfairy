@@ -28,3 +28,6 @@ web-sys = { version = "=0.3.106", features = ["Navigator", "Window", "console"] 
 futures-channel = "0.3"
 client-terminal-state = { path = "../terminal-state", features = ["testing"] }
 tempfile.workspace = true
+
+[lints]
+workspace = true

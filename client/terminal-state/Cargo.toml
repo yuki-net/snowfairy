@@ -21,3 +21,6 @@ protocol-terminal-renderer = { path = "../../protocol/terminal-renderer" }
 
 [dev-dependencies]
 futures = { workspace = true }
+
+[lints]
+workspace = true

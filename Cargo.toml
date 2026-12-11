@@ -38,6 +38,22 @@ edition = "2024"
 description = "A lightweight development workspace for Desktop and Mobile."
 license = "MIT"
 
+# 全 crate が継承する厳格設定。crate 側は `[lints] workspace = true` を書く。
+# ここを緩める変更は保護パス（tools/lints/）と同じく人間の承認を要する。
+# `unwrap_used` / `expect_used` / `panic` は既存コードの移行が終わるまで workspace
+# 全体には掛けない。新しい crate は自分の manifest で個別に deny する。
+[workspace.lints.rust]
+missing_abi = "deny"
+non_ascii_idents = "deny"
+static_mut_refs = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+unused_macro_rules = "deny"
+
+[workspace.lints.clippy]
+all = "deny"
+dbg_macro = "deny"
+todo = "deny"
+
 # Keep debug symbols and assertions for the dev run configuration while
 # avoiding the frame-time cost of a completely unoptimized GPUI application.
 [profile.dev]
