@@ -61,7 +61,17 @@ CRATE_LAYERS = {
     # アプリ共通の値・規則・port と拡張の公開契約は models、transport 契約は protocol。
     # crates/ 配下は 1 階層フラット構成で、ディレクトリ名がそのまま package 名になる。
     "crates": {
+        "sf-client": "sf_client",
         "sf-extension-api": "models",
+        "sf-host": "host",
+        "sf-host-extension-runtime": "infrastructure",
+        "sf-host-extensions-entry": "infrastructure",
+        "sf-host-local-process": "infrastructure",
+        "sf-host-local-terminal": "infrastructure",
+        "sf-host-platform": "infrastructure",
+        "sf-host-remote": "transport",
+        "sf-host-runtime": "runtime",
+        "sf-host-web": "transport",
         "sf-mcp": "runtime",
         "sf-protocol": "models",
         "sf-ui-kit": "ui_kit",

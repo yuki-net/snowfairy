@@ -83,6 +83,7 @@ PATH_RULES = [
     (["crates/sf-host-local-process/"], {"rust_core", "host", "desktop", "extensions"}),
     (["crates/sf-host-local-terminal/"], {"rust_core", "host", "desktop"}),
     (["crates/sf-host-platform/"], {"rust_core", "host", "desktop"}),
+    (["crates/sf-host-remote/"], {"rust_core", "host", "desktop"}),
     (["crates/sf-host-web/"], {"rust_core", "host", "desktop", "web"}),
     # バンドル拡張の同梱 package 宣言（#462 で host/bundled/ へ集約）。stage/package の
     # 検証に加え、Client の表示・設定宣言を読む test があるため広く検証する。
