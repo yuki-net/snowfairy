@@ -1,4 +1,6 @@
-use sf_host_extensions_entry::{ExtensionEntry, ExtensionPackageId, ExtensionState, ExtensionVersion};
+use sf_host_extensions_entry::{
+    ExtensionEntry, ExtensionPackageId, ExtensionState, ExtensionVersion,
+};
 
 pub(super) fn entry(id: &str, enabled: bool) -> ExtensionEntry {
     ExtensionEntry::new(

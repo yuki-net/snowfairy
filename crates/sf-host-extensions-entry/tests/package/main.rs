@@ -4,7 +4,7 @@
 //! fixture の package は test 内で Ed25519 署名して作る。repository の署名鍵を持たない
 //! ため、公開鍵 registry も test の鍵で作る。
 
-#[path = "bundled.rs"]
+#[path = "bundled/mod.rs"]
 mod bundled;
 #[path = "capabilities.rs"]
 mod capabilities;
@@ -14,9 +14,9 @@ mod catalog;
 mod errors;
 #[path = "external.rs"]
 mod external;
-#[path = "journal.rs"]
+#[path = "journal/mod.rs"]
 mod journal;
 #[path = "support.rs"]
 mod support;
-#[path = "verify.rs"]
+#[path = "verify/mod.rs"]
 mod verify;

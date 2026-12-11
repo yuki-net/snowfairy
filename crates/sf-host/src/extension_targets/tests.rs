@@ -5,11 +5,11 @@
 
 use std::sync::{Arc, Mutex};
 
-use sf_host_extension_runtime::v2::HostMethodHandler;
 use serde_json::{Value, json};
 use sf_extension_api::v2::{
     INTERNAL_ERROR, INVALID_PARAMS, METHOD_NOT_FOUND, target, target::TargetStatus,
 };
+use sf_host_extension_runtime::v2::HostMethodHandler;
 
 use super::*;
 use crate::extension_targets::mock::{CallLog, MockTarget};

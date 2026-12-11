@@ -74,7 +74,8 @@ impl HostExtensions {
             match loader.load_installed(&mut catalog, &id) {
                 Ok(mut package) => {
                     let requires_runtime = package.manifest.requires.iter().any(|requirement| {
-                        requirement.contract.as_str() == sf_host_extension_runtime::LIFECYCLE_CONTRACT
+                        requirement.contract.as_str()
+                            == sf_host_extension_runtime::LIFECYCLE_CONTRACT
                     });
                     let view_bytes = package.files.remove("views.json");
                     let views_declared = package.manifest.requires.iter().any(|requirement| {
@@ -208,7 +209,8 @@ impl HostExtensions {
                         }
                     };
                     let requires_native = package.manifest.requires.iter().any(|requirement| {
-                        requirement.contract.as_str() == sf_host_extension_runtime::NATIVE_ABI_CONTRACT
+                        requirement.contract.as_str()
+                            == sf_host_extension_runtime::NATIVE_ABI_CONTRACT
                     });
                     if requires_native && !requires_runtime {
                         failures.insert(

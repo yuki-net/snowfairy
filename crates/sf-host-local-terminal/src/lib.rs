@@ -3,9 +3,12 @@
 //! Terminal の PTY 実装の正本はこの crate（`crates/sf-host-local-terminal`）だけ。
 //! 参照側は crate 名 `local_terminal`（package `local-terminal`）で依存し、
 //! この crate の複製を置かない。
+mod backend;
 mod host;
 mod service;
 mod session;
+
+use backend::*;
 
 pub use host::LocalTerminalHost;
 pub use service::TerminalService;
@@ -126,60 +129,6 @@ impl ChangeNotifier {
 impl Default for LocalTerminalBackend {
     fn default() -> Self {
         Self::with_profiles(default_profiles())
-    }
-}
-
-impl LocalTerminalBackend {
-    /// Host 設定で許可された profile だけを起動できる backend を作る。
-    pub fn with_profiles(profiles: TerminalProfiles) -> Self {
-        Self {
-            terminals: Arc::new(Mutex::new(HashMap::new())),
-            next_id: Arc::new(AtomicU64::new(0)),
-            profiles: Arc::new(profiles),
-            changes: ChangeNotifier::new(),
-        }
-    }
-
-    fn lock(
-        &self,
-    ) -> Result<std::sync::MutexGuard<'_, HashMap<String, LiveTerminal>>, TerminalError> {
-        self.terminals
-            .lock()
-            .map_err(|_| TerminalError::new("Terminal state lock failed"))
-    }
-}
-
-fn read_terminal_stream<R: Read>(
-    mut reader: R,
-    sender: mpsc::Sender<RawTerminalEvent>,
-    notify: impl Fn(),
-) {
-    let mut buffer = [0; 4096];
-    loop {
-        match reader.read(&mut buffer) {
-            Ok(0) => break,
-            Ok(length) => {
-                if sender
-                    .send(RawTerminalEvent::Output(buffer[..length].to_vec()))
-                    .is_err()
-                {
-                    break;
-                }
-                notify();
-            }
-            Err(error)
-                if matches!(
-                    error.kind(),
-                    std::io::ErrorKind::BrokenPipe | std::io::ErrorKind::UnexpectedEof
-                ) =>
-            {
-                break;
-            }
-            Err(error) => {
-                let _ = sender.send(RawTerminalEvent::Failed(error.to_string()));
-                break;
-            }
-        }
     }
 }
 

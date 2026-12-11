@@ -28,17 +28,12 @@ pub use auth::{
 };
 pub use authorization::{AuthorizationError, SessionGrant};
 pub use backend_handler::BackendRemoteHandler;
-pub use sf_client::connection::{
-    ClientLimits, ConnectionError as ClientConnectionError, CredentialHandle, QuicClient,
-    QuicConnection, QuicConnectionConfig,
-};
 pub use clock::{Clock, SystemClock};
 pub use credential::{CredentialId, InvalidCredentialId};
 pub use handler::{
     RemoteEventReceiver, RemoteRequestHandler, RemoteResponseFuture, RemoteSubscriptionError,
     RemoteSubscriptionFuture,
 };
-pub use sf_host_runtime::{PathSecurityError, WorkspacePathResolver};
 pub use limits::{
     AuthenticationTimeout, IdleTimeout, LimitError, MaxConcurrentRequests, MaxFrameSize,
     MaxMessageSize, RemoteLimits, RequestTimeout,
@@ -49,6 +44,11 @@ pub use random::{OsRandom, RandomError, RandomSource};
 pub use rate_limit::{AuthenticationRateLimit, AuthenticationRateLimitError};
 pub use servers::RemoteServers;
 pub use session::SharedRemoteAuth;
+pub use sf_client::connection::{
+    ClientLimits, ConnectionError as ClientConnectionError, CredentialHandle, QuicClient,
+    QuicConnection, QuicConnectionConfig,
+};
+pub use sf_host_runtime::{PathSecurityError, WorkspacePathResolver};
 pub use sf_protocol::wire::{
     AcceptedResponse, AuthMethod, AuthProof, AuthRequest, AuthRequired, ClientMessage,
     HelloRequest, InvalidSecretHex, IssuedCredential, ServerMessage,

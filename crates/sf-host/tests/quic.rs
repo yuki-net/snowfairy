@@ -6,9 +6,9 @@
 //! `crates/sf-host-remote/tests/quic_live.rs` が持つ。1 test ごとに
 //! QUIC server と証明書を作るコストを払わないため。
 
+use rustls::pki_types::{CertificateDer, PrivateKeyDer};
 use sf_host::BackendHost;
 use sf_host_remote::*;
-use rustls::pki_types::{CertificateDer, PrivateKeyDer};
 use sf_protocol::wire::*;
 use std::{
     net::SocketAddr,

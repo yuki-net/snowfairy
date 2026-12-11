@@ -11,7 +11,8 @@ impl HostExtensions {
         let package = loader
             .inspect_installed(&mut catalog, &id)
             .map_err(|error| error.to_string())?;
-        let approvals = sf_host_extensions_entry::CapabilityApprovals::new(catalog.root().to_owned());
+        let approvals =
+            sf_host_extensions_entry::CapabilityApprovals::new(catalog.root().to_owned());
         #[cfg(windows)]
         let pty_supported = self.supports_pty;
         #[cfg(not(windows))]

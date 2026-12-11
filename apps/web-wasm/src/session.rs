@@ -2,12 +2,12 @@
 
 use std::rc::Rc;
 
+use futures_channel::mpsc;
+use futures_util::StreamExt;
 use sf_client::{
     AsyncHostConnection,
     workbench::{get, update},
 };
-use futures_channel::mpsc;
-use futures_util::StreamExt;
 use sf_protocol::wire::{
     ClientKind, EventBody, EventEnvelope, RequestBody, WorkspaceConnectRequest, WorkspaceId,
 };
@@ -20,9 +20,7 @@ use crate::connection::BrowserConnection;
 ///
 /// 検証用 API は page URL を渡す場合と、現在のページの fragment を使う場合の
 /// どちらでも動くようにする。
-fn endpoint_from_fragment(
-    url: &str,
-) -> Result<sf_client::browser_endpoint::WebEndpoint, JsValue> {
+fn endpoint_from_fragment(url: &str) -> Result<sf_client::browser_endpoint::WebEndpoint, JsValue> {
     let hash = url
         .split_once('#')
         .map(|(_, hash)| format!("#{hash}"))
@@ -61,8 +59,8 @@ impl WebSession {
         let workspace = WorkspaceId::try_new(workspace)
             .map_err(|_| JsValue::from_str("Workspace IDが不正です"))?;
         let endpoint = endpoint_from_fragment(&url)?;
-        let connected = sf_client::browser::connect_web_client(
-            sf_client::browser::WebClientConnectOptions {
+        let connected =
+            sf_client::browser::connect_web_client(sf_client::browser::WebClientConnectOptions {
                 endpoint: &endpoint,
                 workspace: Some(workspace.clone()),
                 client_id: &client_id,
@@ -71,10 +69,9 @@ impl WebSession {
                 token: token.as_deref(),
                 credential: credential.as_deref(),
                 capabilities: sf_client::web_capabilities::CAPABILITIES,
-            },
-        )
-        .await
-        .map_err(|error| JsValue::from_str(&error))?;
+            })
+            .await
+            .map_err(|error| JsValue::from_str(&error))?;
         let credential = connected.credential;
         let mut connection = Rc::new(connected.connection);
         let events = Rc::get_mut(&mut connection)

@@ -52,7 +52,11 @@ fn rejects_names_with_whitespace_or_empty() {
         Err(McpError::InvalidServerId(_))
     ));
     assert!(matches!(
-        registry.register(McpServer::new("snowfairy.git", "サーバー", vec![tool("read file")])),
+        registry.register(McpServer::new(
+            "snowfairy.git",
+            "サーバー",
+            vec![tool("read file")]
+        )),
         Err(McpError::InvalidToolName(_))
     ));
 }

@@ -2,8 +2,8 @@
 
 use std::{cell::RefCell, rc::Rc};
 
-use sf_client::browser::BrowserConnection;
 use futures_channel::oneshot;
+use sf_client::browser::BrowserConnection;
 use sf_protocol::editor_core::WorkspaceId;
 use sf_protocol::wire::{
     RequestBody, ResponseBody, WorkbenchGetRequest, WorkspaceCloseRequest, WorkspaceConnectRequest,

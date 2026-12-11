@@ -21,8 +21,8 @@ fn host_is_resolved_from_debug_release_and_test_directories() {
 mod remote_namespace_tests {
     use std::sync::Arc;
 
-    use sf_host_remote::{CredentialHandle, CredentialId, QuicConnectionConfig};
     use rustls::pki_types::CertificateDer;
+    use sf_host_remote::{CredentialHandle, CredentialId, QuicConnectionConfig};
     use sf_protocol::wire::{
         CURRENT_PROTOCOL, ClientId, ClientKind, HelloRequest, ProtocolRange, WorkspaceId,
     };

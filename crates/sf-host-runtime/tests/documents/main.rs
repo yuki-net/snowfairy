@@ -1,8 +1,8 @@
-#[path = "flow.rs"]
+#[path = "flow/mod.rs"]
 mod flow;
-#[path = "leases.rs"]
+#[path = "leases/mod.rs"]
 mod leases;
-#[path = "snapshot.rs"]
+#[path = "snapshot/mod.rs"]
 mod snapshot;
 #[path = "support.rs"]
 mod support;

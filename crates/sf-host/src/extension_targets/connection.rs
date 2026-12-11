@@ -12,9 +12,9 @@ use std::{
     time::Duration,
 };
 
-use sf_host_extension_runtime::v2::{HostMethodHandler, JsonRpcExtension};
 use serde_json::Value;
 use sf_extension_api::v2::RpcNotification;
+use sf_host_extension_runtime::v2::{HostMethodHandler, JsonRpcExtension};
 
 use super::TargetTransport;
 

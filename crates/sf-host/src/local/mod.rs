@@ -1,9 +1,9 @@
 use crate::HostProfileInfo;
+use serde::{Deserialize, Serialize};
 use sf_host_remote::{
     AuthPersistence, AuthPersistenceError, CredentialHandle, CredentialId, QuicConnectionConfig,
     StoredCredential, StoredDevice,
 };
-use serde::{Deserialize, Serialize};
 use sf_protocol::wire::*;
 use std::{
     collections::HashMap,

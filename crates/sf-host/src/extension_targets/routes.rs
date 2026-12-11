@@ -2,12 +2,12 @@
 
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use sf_host_extension_runtime::v2::HostMethodHandler;
 use serde_json::{Value, json};
 use sf_extension_api::v2::{
     INTERNAL_ERROR, INVALID_PARAMS, METHOD_NOT_FOUND, RpcError,
     target::{self, TargetDescriptor},
 };
+use sf_host_extension_runtime::v2::HostMethodHandler;
 
 use super::router::{TargetCallError, TargetRouter};
 

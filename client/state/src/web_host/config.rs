@@ -2,9 +2,9 @@
 
 use std::{cell::RefCell, rc::Rc};
 
+use futures_channel::mpsc;
 use sf_client::browser::{WebClientConnectOptions, connect_web_client};
 use sf_client::browser_endpoint::WebEndpoint;
-use futures_channel::mpsc;
 use sf_protocol::editor_core::{SessionId, WorkspaceId};
 use sf_protocol::wire::{
     ClientKind, HostExtensionsListRequest, HostExtensionsListResponse, RequestBody, ResponseBody,

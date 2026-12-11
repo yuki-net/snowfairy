@@ -1,11 +1,11 @@
 pub(super) use ed25519_dalek::{Signer as _, SigningKey};
+pub(super) use serde_json::{Value, json};
 pub(super) use sf_host_extensions_entry::{
     ContractId, EXTENSION_CONTRACT, ExtensionCatalog, ExtensionEntry, ExtensionLoader,
     ExtensionPackageId, ExtensionState, ExtensionVersion, HOST_EXTENSION_CONTRACT_VERSION,
     HostContracts, InstallOutcome, MANIFEST_NAME, PACKAGE_SCHEMA, PackageError, PackageKind,
     TrustedKeys,
 };
-pub(super) use serde_json::{Value, json};
 pub(super) use std::path::Path;
 
 pub(super) const SEED: [u8; 32] = [11u8; 32];

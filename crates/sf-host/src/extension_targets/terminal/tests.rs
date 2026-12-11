@@ -5,9 +5,9 @@
 
 use std::sync::{Arc, Mutex};
 
-use sf_host_local_terminal::{TerminalHost, process_info, sessions};
 use serde_json::json;
 use sf_extension_api::v2::{RpcNotification, target, target::TargetStatus};
+use sf_host_local_terminal::{TerminalHost, process_info, sessions};
 
 use super::*;
 use crate::extension_targets::TargetRouter;

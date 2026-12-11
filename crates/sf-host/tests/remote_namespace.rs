@@ -4,9 +4,9 @@
 
 use std::{net::SocketAddr, path::PathBuf, sync::Arc};
 
+use rustls::pki_types::CertificateDer;
 use sf_host::BackendClient;
 use sf_host_remote::{CredentialHandle, CredentialId, QuicConnectionConfig};
-use rustls::pki_types::CertificateDer;
 use sf_protocol::wire::{
     CURRENT_PROTOCOL, CapabilitySet, ClientId, ClientKind, HelloRequest, ProtocolRange, WorkspaceId,
 };

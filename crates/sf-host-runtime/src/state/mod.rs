@@ -25,9 +25,12 @@ mod access;
 mod document;
 mod event;
 mod lifecycle;
+mod paths;
 mod session;
 mod view;
 mod workspace;
+
+use paths::*;
 
 pub(crate) use event::{EventJournal, require_revision};
 pub(crate) use workspace::PreparedWorkspaceSearch;
@@ -301,20 +304,6 @@ pub(crate) fn protocol_error(error: BackendStateError) -> ProtocolError {
         BackendStateError::RevisionConflict(_) => unreachable!("handled above"),
     };
     ProtocolError::new(ErrorCode::try_new(code).expect("built-in error code must be valid"))
-}
-
-fn canonical_document_path(
-    resolver: &WorkspacePathResolver,
-    absolute: &std::path::Path,
-) -> Result<WorkspaceRelativePath, BackendStateError> {
-    let relative = absolute
-        .strip_prefix(resolver.root())
-        .map_err(|_| crate::PathSecurityError::WorkspaceEscape)?;
-    let relative = relative
-        .to_str()
-        .ok_or(crate::PathSecurityError::InvalidEntry)?;
-    WorkspaceRelativePath::parse(relative.replace('\\', "/"))
-        .map_err(|_| crate::PathSecurityError::InvalidEntry.into())
 }
 
 #[cfg(test)]

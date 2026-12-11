@@ -16,7 +16,6 @@ use std::{
     time::Duration,
 };
 
-use sf_host_local_terminal::{TerminalHost, process_info, sessions};
 use sf_extension_api::v2::{
     RpcNotification,
     target::{
@@ -24,6 +23,7 @@ use sf_extension_api::v2::{
         TargetTermInputParams, TargetTermOpenParams, TargetTermResizeParams,
     },
 };
+use sf_host_local_terminal::{TerminalHost, process_info, sessions};
 
 use super::{TargetRoute, TargetRouter};
 
