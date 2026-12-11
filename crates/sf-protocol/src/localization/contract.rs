@@ -1,5 +1,5 @@
 //! 現在言語と未訳時のフォールバック規則の公開契約。
-//! アプリ固有の文言データは持たない（`client-ui-kit` が所有する）。
+//! アプリ固有の文言データは持たない（`sf-ui-kit` が所有する）。
 
 use crate::localization::{LocaleId, MessageId};
 

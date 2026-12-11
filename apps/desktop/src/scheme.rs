@@ -6,7 +6,7 @@
 
 use std::path::Path;
 
-/// 招待リンクの scheme。`protocol_wire` と同じ値を使う。
+/// 招待リンクの scheme。`sf_protocol::wire` と同じ値を使う。
 const SCHEME: &str = "snowfairy";
 
 /// 実行中のバイナリをこの scheme の担当として登録する。既に登録済みなら何もしない。

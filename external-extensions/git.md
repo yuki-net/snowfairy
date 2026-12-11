@@ -45,7 +45,7 @@ manifest は `dispatch` で操作ごとの能力と、Host が実行前に予約
 
 - `git-contract/` は `crates/sf-protocol/` と同じ「models」層由来だが、本体の wire 契約から参照させないため `extension_contract` 層として `tools/check_architecture.py` が依存を検査する。`git-adapter/` と `git-native/` は `host/*` と同じ「infrastructure」層。
 - `git-ui/` は「ui」層、`git-state/` は `client/state` と同じ「client_state」層として扱う。どちらも本体から参照しない。
-- `git-ui/` は `client-ui` の内部パスを参照せず、`client_ui_kit::*` / `client_runtime::*` / `client_shell::*` を直接使う。他 crate のソースを `#[path]` で読み込まない。
+- `git-ui/` は `client-ui` の内部パスを参照せず、`sf_ui_kit::*` / `client_runtime::*` / `client_shell::*` を直接使う。他 crate のソースを `#[path]` で読み込まない。
 
 ## 検証
 
