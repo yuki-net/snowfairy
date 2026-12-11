@@ -1,0 +1,29 @@
+# 移行過渡期の暫定除外（Issue #650 で導入、Issue #655 で削除する）
+#
+# 旧構成（apps/, client/, host/, protocol/, external-extensions/）は crates/sf-* へ
+# 移すまで新しいアーキテクチャ規則を満たせない。移設中の違反で CI を止めないため、
+# 旧ディレクトリ配下だけをここで除外する。新構成（crates/）は 1 件も除外しない。
+#
+# 形式: <rule_id> <path>
+#   path の末尾が `/` なら前方一致、それ以外は完全一致。
+#   `#` から行末はコメント。
+#
+# この file に足す前に、まず crates/ 配下の構成で直せないかを確認すること。
+
+common_max_file_lines apps/
+common_max_file_lines client/
+common_max_file_lines external-extensions/
+common_max_file_lines host/
+common_max_file_lines protocol/
+
+common_no_deep_super apps/
+common_no_deep_super client/
+common_no_deep_super external-extensions/
+common_no_deep_super host/
+common_no_deep_super protocol/
+
+common_no_orphan_file_dir apps/
+common_no_orphan_file_dir client/
+common_no_orphan_file_dir external-extensions/
+common_no_orphan_file_dir host/
+common_no_orphan_file_dir protocol/

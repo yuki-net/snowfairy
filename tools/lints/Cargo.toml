@@ -1,0 +1,22 @@
+[workspace]
+# arch-checker は本体 workspace から切り離した独立 workspace にする。
+# 本体の toolchain（stable）で動き、nightly が要る dylint とは依存を共有しない。
+members = ["arch-checker"]
+exclude = ["dylint"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+dbg_macro = "deny"
+todo = "deny"
+unimplemented = "deny"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
