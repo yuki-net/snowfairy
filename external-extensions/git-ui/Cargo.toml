@@ -7,12 +7,10 @@ license.workspace = true
 
 [dependencies]
 sf-protocol = { path = "../../crates/sf-protocol" }
-client-state = { path = "../../client/state" }
+sf-workspace = { path = "../../crates/sf-workspace" }
 ext-git-contract = { package = "ext-git-contract", path = "../git-contract" }
 ext-git-state = { path = "../git-state" }
 sf-ui-kit = { path = "../../crates/sf-ui-kit" }
-client-runtime = { path = "../../client/runtime" }
-sf-workspace = { path = "../../crates/sf-workspace" }
 
 [dev-dependencies]
 gpui = { workspace = true, features = ["test-support"] }

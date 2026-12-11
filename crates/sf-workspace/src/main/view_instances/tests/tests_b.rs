@@ -51,7 +51,7 @@ fn extension_view_title_tracks_the_selected_language(cx: &mut gpui::TestAppConte
             Ok(())
         }
     }
-    let settings = client_state::SettingsSession::load(std::sync::Arc::new(Memory)).unwrap();
+    let settings = crate::client_state::SettingsSession::load(std::sync::Arc::new(Memory)).unwrap();
     let contributions = settings.extension_contributions();
     let generation = contributions.begin_reload();
     contributions.apply(generation, serde_json::from_value(serde_json::json!({

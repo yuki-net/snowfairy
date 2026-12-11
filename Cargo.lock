@@ -1165,104 +1165,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "client-runtime"
-version = "0.1.0"
-dependencies = [
- "client-state",
- "client-terminal-state",
- "gpui",
- "gpui-pre",
- "serde_json",
- "sf-protocol",
- "sf-ui-kit",
-]
-
-[[package]]
-name = "client-state"
-version = "0.1.0"
-dependencies = [
- "client-terminal-state",
- "futures-channel",
- "futures-util",
- "getrandom 0.3.4",
- "gloo-timers",
- "serde",
- "serde_json",
- "sf-client",
- "sf-protocol",
- "tempfile",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
- "zeroize",
-]
-
-[[package]]
-name = "client-terminal-state"
-version = "0.1.0"
-dependencies = [
- "futures",
- "futures-channel",
- "futures-util",
- "serde",
- "sf-protocol",
-]
-
-[[package]]
-name = "client-terminal-ui"
-version = "0.1.0"
-dependencies = [
- "client-runtime",
- "client-state",
- "client-terminal-state",
- "futures-util",
- "gpui",
- "gpui-pre",
- "serde_json",
- "sf-protocol",
- "sf-ui-kit",
- "sf-workspace",
- "tracing",
-]
-
-[[package]]
-name = "client-ui"
-version = "0.1.0"
-dependencies = [
- "async-channel 2.5.0",
- "chrono",
- "client-runtime",
- "client-state",
- "client-terminal-state",
- "client-terminal-ui",
- "console_error_panic_hook",
- "dioxus-devtools",
- "futures-util",
- "getrandom 0.3.4",
- "gloo-timers",
- "gpui",
- "gpui-pre",
- "gpui-pre-platform",
- "gpui-pre-web",
- "raw-window-handle",
- "serde",
- "serde_json",
- "sf-protocol",
- "sf-ui-kit",
- "sf-workspace",
- "subsecond",
- "syntect",
- "tracing",
- "tracing-subscriber",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
- "web-time",
- "windows 0.61.3",
- "zeroize",
-]
-
-[[package]]
 name = "cmake"
 version = "0.1.58"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2534,11 +2436,11 @@ dependencies = [
 name = "ext-git-state"
 version = "0.1.0"
 dependencies = [
- "client-state",
  "ext-git-contract",
  "serde",
  "serde_json",
  "sf-protocol",
+ "sf-workspace",
  "web-time",
 ]
 
@@ -2546,8 +2448,6 @@ dependencies = [
 name = "ext-git-ui"
 version = "0.1.0"
 dependencies = [
- "client-runtime",
- "client-state",
  "ext-git-contract",
  "ext-git-state",
  "gpui",
@@ -7551,26 +7451,42 @@ dependencies = [
 name = "sf-app"
 version = "0.1.0"
 dependencies = [
- "client-state",
- "client-terminal-state",
- "client-ui",
- "futures-channel",
+ "async-channel 2.5.0",
+ "console_error_panic_hook",
+ "dioxus-devtools",
+ "getrandom 0.3.4",
+ "gloo-timers",
  "gpui",
+ "gpui-pre",
+ "gpui-pre-platform",
+ "gpui-pre-web",
  "raw-window-handle",
  "reqwest",
  "rfd",
+ "serde",
+ "serde_json",
  "sf-app-extensions",
  "sf-app-launcher",
  "sf-app-persistence",
+ "sf-editor",
+ "sf-files",
  "sf-host",
  "sf-host-local-process",
  "sf-host-platform",
  "sf-host-remote",
  "sf-host-runtime",
  "sf-protocol",
+ "sf-terminal",
+ "sf-ui-kit",
  "sf-workspace",
+ "subsecond",
  "sysinfo",
  "tempfile",
+ "tracing",
+ "tracing-subscriber",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
  "windows 0.61.3",
  "winresource",
  "zeroize",
@@ -7580,8 +7496,6 @@ dependencies = [
 name = "sf-app-extensions"
 version = "0.1.0"
 dependencies = [
- "client-state",
- "client-ui",
  "ext-git-contract",
  "ext-git-state",
  "ext-git-ui",
@@ -7615,11 +7529,10 @@ dependencies = [
 name = "sf-app-persistence"
 version = "0.1.0"
 dependencies = [
- "client-state",
- "client-terminal-state",
  "serde",
  "serde_json",
  "sf-protocol",
+ "sf-workspace",
  "tempfile",
 ]
 
@@ -7627,12 +7540,10 @@ dependencies = [
 name = "sf-app-web-wasm"
 version = "0.1.0"
 dependencies = [
- "client-state",
- "client-terminal-state",
- "client-ui",
  "console_error_panic_hook",
  "futures-channel",
  "futures-util",
+ "getrandom 0.3.4",
  "gloo-timers",
  "gpui-pre",
  "gpui-pre-platform",
@@ -7640,9 +7551,13 @@ dependencies = [
  "js-sys",
  "serde",
  "serde_json",
+ "sf-app",
  "sf-app-extensions",
  "sf-client",
+ "sf-editor",
  "sf-protocol",
+ "sf-terminal",
+ "sf-workspace",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
@@ -7674,11 +7589,36 @@ dependencies = [
 ]
 
 [[package]]
+name = "sf-editor"
+version = "0.1.0"
+dependencies = [
+ "gpui",
+ "gpui-pre",
+ "serde_json",
+ "sf-protocol",
+ "sf-ui-kit",
+ "sf-workspace",
+ "syntect",
+]
+
+[[package]]
 name = "sf-extension-api"
 version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "sf-files"
+version = "0.1.0"
+dependencies = [
+ "gpui",
+ "gpui-pre",
+ "serde_json",
+ "sf-protocol",
+ "sf-ui-kit",
+ "sf-workspace",
 ]
 
 [[package]]
@@ -7866,6 +7806,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "sf-terminal"
+version = "0.1.0"
+dependencies = [
+ "futures",
+ "futures-channel",
+ "futures-util",
+ "gpui",
+ "gpui-pre",
+ "serde",
+ "serde_json",
+ "sf-protocol",
+ "sf-ui-kit",
+ "sf-workspace",
+ "tracing",
+]
+
+[[package]]
 name = "sf-ui-kit"
 version = "0.1.0"
 dependencies = [
@@ -7886,14 +7843,23 @@ dependencies = [
 name = "sf-workspace"
 version = "0.1.0"
 dependencies = [
- "client-state",
+ "futures-channel",
+ "futures-util",
  "getrandom 0.3.4",
+ "gloo-timers",
  "gpui",
  "gpui-pre",
+ "serde",
  "serde_json",
+ "sf-client",
  "sf-protocol",
  "sf-ui-kit",
+ "tempfile",
  "tracing",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "zeroize",
 ]
 
 [[package]]

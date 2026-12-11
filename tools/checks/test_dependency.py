@@ -49,7 +49,7 @@ class DependencyTests(unittest.TestCase):
         self.metadata = {"workspace_members": ["model", "runtime", "ui"], "packages": [
             package("model", "crates/sf-protocol"),
             package("runtime", "crates/sf-host-runtime", ["model"]),
-            package("ui", "client/ui", ["model"]),
+            package("ui", "crates/sf-editor", ["model"]),
         ]}
 
     def test_allowed_dependencies(self):
@@ -207,23 +207,20 @@ class DependencyTests(unittest.TestCase):
         self.assertIn("未登録の拡張ディレクトリ", errors[0])
         self.assertIn("external-extensions/example-mystery", errors[0])
 
-    def test_client_terminal_crates_keep_the_extension_role_layers(self):
-        """client/terminal-state/ と client/terminal-ui/ の client 側 crate は元の役割ディレクトリと同じ層を持つ（#461）。"""
+    def test_feature_crates_share_the_ui_layer_and_depend_on_workspace(self):
+        """sf-terminal / sf-editor は ui 層で、状態の土台である sf-workspace を参照できる。"""
         metadata = {
-            "workspace_members": [
-                "terminal-types", "terminal-state", "terminal-ui", "client-state",
-            ],
+            "workspace_members": ["types", "state", "terminal", "editor"],
             "packages": [
-                package("terminal-types", "crates/sf-protocol"),
-                package("terminal-state", "client/terminal-state", ["terminal-types"]),
-                package("terminal-ui", "client/terminal-ui",
-                        ["terminal-state", "client-state"]),
-                package("client-state", "client/state", ["terminal-state", "terminal-types"]),
+                package("types", "crates/sf-protocol"),
+                package("state", "crates/sf-workspace", ["types"]),
+                package("terminal", "crates/sf-terminal", ["state", "types"]),
+                package("editor", "crates/sf-editor", ["state", "types"]),
             ],
         }
         self.assertEqual(check(metadata, {}), [])
 
-    def test_client_ui_cannot_depend_on_infrastructure(self):
+    def test_ui_cannot_depend_on_infrastructure(self):
         self.metadata["workspace_members"].append("infra")
         self.metadata["packages"].append(package("infra", "crates/sf-host-platform"))
         self.metadata["packages"][2]["dependencies"].append({"name": "infra"})
@@ -250,7 +247,7 @@ class DependencyTests(unittest.TestCase):
         self.metadata["workspace_members"].extend(["desktop", "adapter", "store", "infra"])
         self.metadata["packages"].extend([
             package("desktop", "crates/sf-app", ["ui", "adapter", "store"]),
-            package("adapter", "client/state", ["model"]),
+            package("adapter", "crates/sf-workspace", ["model"]),
             package("store", "crates/sf-app-persistence", ["adapter", "model"]),
             package("infra", "crates/sf-host-platform", ["runtime"]),
         ])
@@ -264,8 +261,8 @@ class DependencyTests(unittest.TestCase):
                 package_source["dependencies"].append({"name": target, "kind": "dev", "target": "cfg(windows)"})
                 self.assertIn(f"{source} -> {target}", "\n".join(check(metadata, {})))
 
-    def test_client_adapter_and_store_cannot_import_gpui_or_native_dialog(self):
-        for path in ("client/state", "crates/sf-app-persistence"):
+    def test_persistence_cannot_import_gpui_or_native_dialog(self):
+        for path in ("crates/sf-app-persistence",):
             for dependency in ("gpui", "rfd"):
                 with self.subTest(path=path, dependency=dependency):
                     metadata = copy.deepcopy(self.metadata)
@@ -275,7 +272,7 @@ class DependencyTests(unittest.TestCase):
 
     def test_client_common_layers_cannot_depend_on_os_window_crates(self):
         """client 共通層は windows / raw-window-handle を直接持たない（#495）。"""
-        for path in ("crates/sf-workspace", "client/runtime", "client/state", "crates/sf-ui-kit"):
+        for path in ("crates/sf-workspace", "crates/sf-ui-kit"):
             for dependency in ("windows", "raw-window-handle"):
                 with self.subTest(path=path, dependency=dependency):
                     metadata = copy.deepcopy(self.metadata)

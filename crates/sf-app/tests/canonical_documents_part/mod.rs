@@ -2,7 +2,8 @@ use super::*;
 
 #[test]
 fn group_close_refreshes_the_other_attachment_after_shared_save_or_discard() {
-    use client_state::{DocumentCloseDisposition as Close, EditorSession};
+    use sf_editor::state::EditorSession;
+    use sf_workspace::client_state::DocumentCloseDisposition as Close;
     for save in [true, false] {
         let root = tempfile::tempdir().unwrap();
         let path = root.path().join("shared-close.md");
@@ -71,7 +72,7 @@ fn desktop_sessions_share_runtime_resources_across_close_restore_and_workspace_s
     let host = BackendHost::start().unwrap();
     let documents = host.documents();
     let make_editor = || {
-        client_state::EditorSession::new_empty(
+        sf_editor::state::EditorSession::new_empty(
             host.workspaces(),
             std::sync::Arc::new(NoDialog),
             std::sync::Arc::new(ViewStore::default()),
@@ -116,12 +117,13 @@ fn recovered_selection_survives_persistence_and_runtime_id_reallocation() {
     let root = tempfile::tempdir().unwrap();
     let path = root.path().join("original.txt");
     std::fs::write(&path, "saved").unwrap();
-    let store: std::sync::Arc<dyn client_state::WorkspaceStateRepository> = std::sync::Arc::new(
-        sf_app_persistence::LocalWorkspaceStateRepository::new(root.path().join("session.txt")),
-    );
+    let store: std::sync::Arc<dyn sf_workspace::client_state::WorkspaceStateRepository> =
+        std::sync::Arc::new(sf_app_persistence::LocalWorkspaceStateRepository::new(
+            root.path().join("session.txt"),
+        ));
     let previous_id = {
         let host = BackendHost::start().unwrap();
-        let mut editor = client_state::EditorSession::new_empty(
+        let mut editor = sf_editor::state::EditorSession::new_empty(
             host.workspaces(),
             std::sync::Arc::new(NoDialog),
             store.clone(),
@@ -132,7 +134,7 @@ fn recovered_selection_survives_persistence_and_runtime_id_reallocation() {
         editor.active_document_id().unwrap().clone()
     };
     let host = BackendHost::start().unwrap();
-    let mut editor = client_state::EditorSession::new_empty(
+    let mut editor = sf_editor::state::EditorSession::new_empty(
         host.workspaces(),
         std::sync::Arc::new(NoDialog),
         store.clone(),

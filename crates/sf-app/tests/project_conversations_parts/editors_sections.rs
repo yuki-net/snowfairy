@@ -1,5 +1,5 @@
-use client_state::{ConversationSession, EditorSession};
 use sf_app_persistence::{LocalConversationRepository, LocalWorkspaceStateRepository};
+use sf_editor::state::{ConversationSession, EditorSession};
 use sf_host::BackendHost;
 use std::sync::Arc;
 

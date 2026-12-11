@@ -1,8 +1,10 @@
 use std::{path::Path, sync::Mutex};
 
-use client_state::{ConversationRecord, ConversationViewState, WorkbenchWatch, WorkspaceViewState};
 use sf_protocol::editor_core::{ConversationId, DocumentId, WorkspaceId};
 use sf_protocol::workbench::{VersionedViewState, ZoneLayoutViewState};
+use sf_workspace::client_state::{
+    ConversationRecord, ConversationViewState, WorkbenchWatch, WorkspaceViewState,
+};
 
 mod tracked;
 
@@ -161,7 +163,7 @@ pub(super) fn conversation_record(root: &Path) -> ConversationRecord {
         terminals: Vec::new(),
         sub_root: None,
         active_worktree: None,
-        source_role: client_state::SourceRole::Primary,
+        source_role: sf_workspace::client_state::SourceRole::Primary,
         other_workspace: None,
         other_terminals: Vec::new(),
         parked_sources: Vec::new(),

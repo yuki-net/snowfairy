@@ -1,0 +1,11 @@
+//! 本体が持つ Feature のうち、機能 crate へ分けないもの。
+
+pub(crate) mod command_search;
+pub(crate) mod conversation;
+pub(crate) mod settings;
+pub(crate) use sf_workspace::runtime::{settings_coordinator, settings_sources};
+pub(crate) mod update;
+
+pub mod id {
+    pub use sf_workspace::ids::*;
+}

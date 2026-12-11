@@ -43,13 +43,13 @@ impl Zone {
     }
 
     /// 遷移中の空Panelは永続状態から除く。閉鎖中の見た目は実行時状態のみ。
-    pub(crate) fn capture(&self) -> client_state::ZoneViewState {
+    pub(crate) fn capture(&self) -> crate::client_state::ZoneViewState {
         let mut stable = self.clone();
         let closing = stable.closing.keys().cloned().collect::<Vec<_>>();
         for id in closing {
             stable.finish_empty_close(&id);
         }
-        client_state::ZoneViewState {
+        crate::client_state::ZoneViewState {
             position: crate::layout::zone_position_name(stable.position).to_owned(),
             open: stable.open,
             extent_ratio: stable.extent_ratio,
@@ -57,7 +57,7 @@ impl Zone {
             panels: stable
                 .panels
                 .iter()
-                .map(|(id, panel)| client_state::ZonePanelViewState {
+                .map(|(id, panel)| crate::client_state::ZonePanelViewState {
                     id: id.as_str(),
                     tabs: panel
                         .tabs
@@ -78,9 +78,12 @@ impl Zone {
     }
 
     /// 不正な配置は候補全体を拒否し、利用できないTabだけを取り除く。
-    pub(crate) fn restore<F>(saved: &client_state::ZoneViewState, parse_tab: &mut F) -> Option<Self>
+    pub(crate) fn restore<F>(
+        saved: &crate::client_state::ZoneViewState,
+        parse_tab: &mut F,
+    ) -> Option<Self>
     where
-        F: FnMut(&client_state::TabRef) -> Option<PanelTab>,
+        F: FnMut(&crate::client_state::TabRef) -> Option<PanelTab>,
     {
         let position = crate::layout::zone_position(&saved.position)?;
         if crate::layout::zone_position_name(position) != saved.position

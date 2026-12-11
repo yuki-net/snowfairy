@@ -14,6 +14,8 @@ mod prototype;
 mod session;
 #[cfg(target_arch = "wasm32")]
 mod startup;
+#[cfg(target_arch = "wasm32")]
+mod terminal_backend;
 
 #[cfg(target_arch = "wasm32")]
 pub use entry::{connection_info, is_ready, start};

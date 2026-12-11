@@ -1,8 +1,10 @@
 //! Workbench shell: layout, panel state and window presentation shared by clients.
 //!
 //! The shell owns panel/layout state and the GPUI presentation around it. Feature
-//! implementations (views and their domain binding) live in `client-ui` and are
-//! supplied through the feature registry.
+//! implementations (views and their domain binding) live in the feature crates
+//! (`sf-editor` / `sf-files` / `sf-terminal`) and are supplied through the feature
+//! registry. Client state and runtime that the shell itself owns live in
+//! `client_state` and `runtime`.
 
 // edition 2024 では `mod main;` の special_module_name 警告が crate 単位で出るため、
 // crate 全体で許可する（item への #[allow] では間に合わない）。`mod main;` を持てるのは
@@ -14,10 +16,12 @@ extern crate gpui_preview as gpui;
 
 pub mod actions;
 pub mod chrome;
+pub mod client_state;
 pub mod command_search;
 pub mod commands;
 mod dock_geometry;
 pub mod drag_preview;
+pub mod extension_seam;
 pub mod extension_ui;
 pub mod file_display;
 pub mod ids;
@@ -27,6 +31,7 @@ mod panel;
 mod panel_layout;
 pub mod panel_transition;
 pub mod platform;
+pub mod runtime;
 pub mod screen;
 mod state;
 mod tab_state;
@@ -39,6 +44,7 @@ mod zone;
 mod zone_policy;
 
 pub use commands::InvokeCommand;
+pub use extension_seam::{ClientExtension, ExtensionActions, ExtensionInput, ExtensionViews};
 pub use layout::{DockLayout, PanelDrop};
 pub use panel::PanelHost;
 pub use panel_layout::PanelEdge;
@@ -73,7 +79,7 @@ pub struct ConnectionIdentity {
 /// Shortcut label lookup supplied by the client keymap implementation.
 pub type ShortcutLabelFn = fn(&gpui::App, &sf_protocol::extension_ui::CommandId) -> String;
 
-/// Keymap adapter registered by `client-ui`. The shell must not depend on the
+/// Keymap adapter registered by `sf-app`. The shell must not depend on the
 /// keymap crate because the keymap binds desktop-only actions.
 #[derive(Clone, Copy, Default)]
 pub struct ShortcutLabels(pub Option<ShortcutLabelFn>);
@@ -90,7 +96,7 @@ pub fn shortcut_label(cx: &gpui::App, command: &sf_protocol::extension_ui::Comma
 }
 
 /// DevTool toggle supplied by the native client. The shell must not depend on
-/// `devtools` (client/ui/src/devtools) directly because devtools inspects the desktop root.
+/// `devtools` (sf-app/src/ui/devtools) directly because devtools inspects the desktop root.
 pub type DevtoolsToggleFn = fn(&mut gpui::Window, &mut gpui::App) -> Result<bool, String>;
 
 #[derive(Clone, Copy, Default)]

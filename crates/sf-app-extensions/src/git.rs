@@ -5,12 +5,14 @@
 
 use std::sync::Arc;
 
-use client_state::{ExtensionDispatch, WorktreeEnvironments};
-use client_ui::composition::{ClientExtension, ExtensionActions, ExtensionInput, ExtensionViews};
 use ext_git_ui::{BranchPicker, ChangesFeature, GitEvent, GitFeature};
 use gpui::{App, AppContext, Entity, Subscription, Window};
 use sf_protocol::editor_core::WorkspaceId;
 use sf_protocol::extension_ui::{FeatureDescriptor, ViewId};
+use sf_workspace::client_state::{ExtensionDispatch, WorktreeEnvironments};
+use sf_workspace::extension_seam::{
+    ClientExtension, ExtensionActions, ExtensionInput, ExtensionViews,
+};
 use sf_workspace::ids as id;
 
 /// Git 拡張の Client 実装を作る。Window ごとに 1 度呼ぶ。

@@ -254,7 +254,7 @@ body[data-snowfairy="ready"] .loading {
 
 /*
  * Web 専用の Host 切替。GPUI が描くヘッダーの右上へ重ねる。
- * 位置は client/ui-kit の tokens（TITLE_BAR_HEIGHT 40 / HEADER_BUTTON 28 /
+ * 位置は sf-ui-kit の tokens（TITLE_BAR_HEIGHT 40 / HEADER_BUTTON 28 /
  * spacing GAP 8・XS 4）と、右上の並び（検索・通知・設定の 3 つ）から決まる。
  * 検索アイコンの左端は右から 100px なので、その 4px 左へ置く。
  */

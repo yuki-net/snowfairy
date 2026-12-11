@@ -8,7 +8,7 @@ use sf_protocol::editor_core::{TaskId, WorkspaceId};
 /// `WorktreeEnvironments` を Git 接続へ橋渡しする拡張内部の adapter。
 struct WorktreeAdapter(Arc<dyn ext_git_contract::GitConnection>);
 
-impl client_state::WorktreeEnvironments for WorktreeAdapter {
+impl sf_workspace::client_state::WorktreeEnvironments for WorktreeAdapter {
     fn open_worktree(
         &self,
         workspace: &WorkspaceId,
@@ -338,7 +338,9 @@ impl GitSession {
     }
 
     /// 会話の作業環境切替と破棄に使う port。Git の型を本体へ出さない。
-    pub fn worktree_environments(&self) -> Arc<dyn client_state::WorktreeEnvironments> {
+    pub fn worktree_environments(
+        &self,
+    ) -> Arc<dyn sf_workspace::client_state::WorktreeEnvironments> {
         Arc::new(WorktreeAdapter(self.backend.clone()))
     }
 

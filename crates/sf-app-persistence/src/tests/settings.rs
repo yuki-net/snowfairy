@@ -34,8 +34,8 @@ fn user_settings_repository_round_trips_values() {
 
 #[test]
 fn legacy_settings_file_is_read_and_rewritten_in_the_new_format() {
-    use client_state::SettingsSession;
     use sf_protocol::settings::SyntaxTheme;
+    use sf_workspace::client_state::SettingsSession;
     let directory = tempfile::tempdir().unwrap();
     fs::write(
             directory.path().join("settings-v1.json"),

@@ -5,11 +5,11 @@
 
 use std::{cell::RefCell, rc::Rc};
 
-use client_state::web_host;
-use client_ui::composition::ClientExtension;
 use futures_channel::mpsc;
 use sf_protocol::editor_core::WorkspaceId;
 use sf_protocol::wire::{EventEnvelope, HostExtensionDispatchRequest};
+use sf_workspace::client_state::web_host;
+use sf_workspace::extension_seam::ClientExtension;
 
 use super::bridge::{BoxFuture, WebGitBridge, WebGitEvents, WebGitStream, WebGitWire};
 
@@ -94,22 +94,24 @@ fn ensure_bridge(workspace: &WorkspaceId) -> Result<Rc<WebGitBridge>, String> {
     Ok(bridge)
 }
 
-impl client_state::ExtensionDispatch for WebGitHost {
+impl sf_workspace::client_state::ExtensionDispatch for WebGitHost {
     fn dispatch(
         &self,
         workspace: &WorkspaceId,
         _: &str,
         operation: &str,
         payload: String,
-    ) -> Result<String, client_state::ExtensionDispatchError> {
+    ) -> Result<String, sf_workspace::client_state::ExtensionDispatchError> {
         ensure_bridge(workspace)
-            .map_err(client_state::ExtensionDispatchError::unavailable)?
+            .map_err(sf_workspace::client_state::ExtensionDispatchError::unavailable)?
             .dispatch(operation, &payload)
             .map_err(|error| match error.kind() {
                 ext_git_contract::GitErrorKind::Unavailable => {
-                    client_state::ExtensionDispatchError::unavailable(error.to_string())
+                    sf_workspace::client_state::ExtensionDispatchError::unavailable(
+                        error.to_string(),
+                    )
                 }
-                _ => client_state::ExtensionDispatchError::failed(error.to_string()),
+                _ => sf_workspace::client_state::ExtensionDispatchError::failed(error.to_string()),
             })
     }
 
@@ -117,7 +119,7 @@ impl client_state::ExtensionDispatch for WebGitHost {
         &self,
         workspace: &WorkspaceId,
         _: &str,
-    ) -> Result<Box<dyn client_state::ExtensionEventStream>, String> {
+    ) -> Result<Box<dyn sf_workspace::client_state::ExtensionEventStream>, String> {
         let bridge = ensure_bridge(workspace)?;
         let (events, resync) = bridge.subscribe();
         Ok(Box::new(WebGitStream::new(events, resync)))

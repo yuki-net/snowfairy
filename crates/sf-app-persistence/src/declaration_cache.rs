@@ -4,7 +4,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use client_state::{DeclarationCacheRecord, DeclarationCacheRepository};
+use sf_workspace::client_state::{DeclarationCacheRecord, DeclarationCacheRepository};
 
 /// 宣言キャッシュのファイル実装。壊れた file は捨てずにエラーを返し、
 /// 呼び出し側が「宣言なし・配置なし」で起動できるようにする。

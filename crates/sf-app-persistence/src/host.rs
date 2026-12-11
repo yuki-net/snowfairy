@@ -4,12 +4,12 @@ use std::sync::{
 };
 
 use ::sf_protocol::workspace::WorkspaceError;
-use client_state::{
+use sf_protocol::editor_core::{ConversationId, WorkspaceId};
+use sf_protocol::workbench::WorkbenchConnection;
+use sf_workspace::client_state::{
     ConversationRecord, ConversationRepository, ConversationState, ConversationViewState, Project,
     WorkbenchSync, WorkbenchSyncResult, WorkbenchWatch, WorkspaceViewState,
 };
-use sf_protocol::editor_core::{ConversationId, WorkspaceId};
-use sf_protocol::workbench::WorkbenchConnection;
 
 /// ローカル保存に加えて、現在開いている Workspace の Workbench を Host へ公開する。
 /// Workspace を持たない間は共有せず、後から開いた Workspace でも同期を開始する。

@@ -213,13 +213,13 @@ impl Shell {
             .map(|(tab, _)| tab)
     }
 
-    pub fn view_state(&self) -> client_state::ConversationViewState {
+    pub fn view_state(&self) -> crate::client_state::ConversationViewState {
         crate::view_state::capture_view_state(&self.shell)
     }
 
     pub fn restore_view(
         &mut self,
-        view: client_state::ConversationViewState,
+        view: crate::client_state::ConversationViewState,
         cx: &mut Context<Self>,
     ) {
         crate::view_state::apply_view_state(

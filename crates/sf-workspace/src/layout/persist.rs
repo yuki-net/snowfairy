@@ -1,9 +1,9 @@
 use super::*;
 
 impl DockLayout {
-    pub fn capture(&self) -> client_state::ZoneLayoutViewState {
-        client_state::ZoneLayoutViewState {
-            version: client_state::ZONE_LAYOUT_VERSION,
+    pub fn capture(&self) -> crate::client_state::ZoneLayoutViewState {
+        crate::client_state::ZoneLayoutViewState {
+            version: crate::client_state::ZONE_LAYOUT_VERSION,
             bottom_span_left: self.bottom_span_left,
             bottom_span_right: self.bottom_span_right,
             zones: POSITIONS
@@ -13,11 +13,14 @@ impl DockLayout {
         }
     }
 
-    pub fn restore<F>(saved: &client_state::ZoneLayoutViewState, mut parse_tab: F) -> Option<Self>
+    pub fn restore<F>(
+        saved: &crate::client_state::ZoneLayoutViewState,
+        mut parse_tab: F,
+    ) -> Option<Self>
     where
-        F: FnMut(&client_state::TabRef) -> Option<PanelTab>,
+        F: FnMut(&crate::client_state::TabRef) -> Option<PanelTab>,
     {
-        if saved.version != client_state::ZONE_LAYOUT_VERSION {
+        if saved.version != crate::client_state::ZONE_LAYOUT_VERSION {
             return None;
         }
         let mut zones = BTreeMap::new();

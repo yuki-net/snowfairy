@@ -17,7 +17,7 @@ impl WebGitStream {
     }
 }
 
-impl client_state::ExtensionEventStream for WebGitStream {
+impl sf_workspace::client_state::ExtensionEventStream for WebGitStream {
     fn recv_timeout(&mut self, _: Duration) -> Result<Option<EventEnvelope>, String> {
         match self.events.try_recv() {
             Ok(event) => Ok(Some(event)),

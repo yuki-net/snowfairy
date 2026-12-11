@@ -1,4 +1,6 @@
-use client_state::{ConversationViewState, ViewBindingState, ViewScopeState, WorkbenchViewState};
+use crate::client_state::{
+    ConversationViewState, ViewBindingState, ViewScopeState, WorkbenchViewState,
+};
 use std::collections::BTreeMap;
 
 /// 表示上のView所属です。Resourceの所有権や実行中Sessionを表しません。

@@ -17,7 +17,10 @@ pub use backend::TerminalBackend;
 pub use delta::{TerminalDelta, TerminalRevision, TerminalRowUpdate, TerminalSnapshot};
 pub use error::TerminalError;
 pub use input::{TerminalEvent, TerminalInput, TerminalKey, TerminalKeyEvent, TerminalModifiers};
-pub use model::{TerminalId, TerminalProfile, TerminalProfileId, TerminalProfiles, TerminalStatus};
+pub use model::{
+    RestoredTerminal, TerminalId, TerminalProfile, TerminalProfileId, TerminalProfiles,
+    TerminalStatus,
+};
 pub use pty_output::{
     Exit, MAX_READ_BYTES, MAX_READ_WAIT_MS, PtyFlavor, ReadRequest, ReadResponse,
 };

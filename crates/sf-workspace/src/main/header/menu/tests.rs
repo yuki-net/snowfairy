@@ -266,7 +266,7 @@ fn workspace_menu_lists_switch_candidates_only_when_the_connection_allows_it(
 #[gpui::test]
 fn settings_menu_lists_settings_keymap_plugins_and_the_connection_host(cx: &mut TestAppContext) {
     let (shell, visual) = setup(cx);
-    // 接続中は Host 名と接続先を同じ行へ出す。値の整形は client-state で試験する。
+    // 接続中は Host 名と接続先を同じ行へ出す。値の整形は sf-workspace で試験する。
     shell.update(visual, |shell, _| {
         shell.session.connection = Some(crate::ConnectionIdentity {
             host_name: Some("Local Host".into()),

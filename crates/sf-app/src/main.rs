@@ -14,14 +14,14 @@ mod workspace_dialog;
 use std::sync::Arc;
 use std::time::Duration;
 
-use client_state::{
-    ConversationRepository, ConversationSession, EditorSession, ProcessSession, SettingsSession,
-};
-use client_terminal_state::TerminalSession;
 use sf_app_persistence::{
     HostConversationRepository, LocalConversationRepository, LocalUserSettingsRepository,
     LocalWorkspaceStateRepository,
 };
+use sf_editor::state::{ConversationSession, EditorSession};
+use sf_files::ProcessSession;
+use sf_terminal::state::TerminalSession;
+use sf_workspace::client_state::{ConversationRepository, SettingsSession};
 
 /// Starts the Desktop Client. Host関連のモード (--managed-host / --task-worker) は
 /// `snowfairy-host.exe` が担当するため、このbinaryでは処理しない。
@@ -56,7 +56,7 @@ fn main() {
         startup.directory.join("session-v1.txt"),
     ));
     let mut session = if let Some(root) = startup.root.as_ref() {
-        use client_state::WorkspaceStateRepository;
+        use sf_workspace::client_state::WorkspaceStateRepository;
         let mut session = EditorSession::new_empty(
             host.workspaces(),
             Arc::new(workspace_dialog::RemoteWorkspaceDialog(root.clone())),
@@ -109,13 +109,13 @@ fn main() {
     let local_conversations = Arc::new(LocalConversationRepository::new(
         startup.directory.join("conversations-v1.json"),
     ));
-    let workbench_watch = client_state::WorkbenchWatch::new();
+    let workbench_watch = sf_workspace::client_state::WorkbenchWatch::new();
     // Workspace view の共有は接続時に遅延して購読する。Workspace を持たない Window でも
     // 後から Workspace を開いたときに同じ SessionViewSync を使えるよう常に作る。
-    let session_view = client_state::SessionViewHandle::new(std::sync::Arc::new(
-        client_state::SessionViewSync::new(
+    let session_view = sf_workspace::client_state::SessionViewHandle::new(std::sync::Arc::new(
+        sf_workspace::client_state::SessionViewSync::new(
             host.session_view(),
-            client_state::SessionViewWatch::new(),
+            sf_workspace::client_state::SessionViewWatch::new(),
         ),
     ));
     // Workbench 共有は起動時の Workspace に依存させない。Workspace を持たない Window でも
@@ -195,11 +195,11 @@ fn main() {
                 }
             }),
     );
-    let declaration_cache = client_state::DeclarationCache::scoped(
+    let declaration_cache = sf_workspace::client_state::DeclarationCache::scoped(
         std::sync::Arc::new(sf_app_persistence::LocalDeclarationCacheRepository::user_default()),
         cache_scope,
     );
-    let extension_dispatch: std::sync::Arc<dyn client_state::ExtensionDispatch> =
+    let extension_dispatch: std::sync::Arc<dyn sf_workspace::client_state::ExtensionDispatch> =
         std::sync::Arc::new(extension_dispatch::DesktopExtensionDispatch::new(
             host.clone(),
             !is_remote,
@@ -211,26 +211,26 @@ fn main() {
     let terminal_session = TerminalSession::new(terminal_backend);
 
     let show_terminal = arguments.iter().any(|value| value == "--show-terminal");
-    let initial_view = client_ui::InitialView {
+    let initial_view = sf_app::ui::InitialView {
         empty_window: false,
         native_window_smoke: arguments.iter().any(|value| value == "--window-host-smoke"),
         show_terminal,
     };
     let connection_identity = host_profile
-        .map(|info| client_ui::ConnectionIdentity {
+        .map(|info| sf_app::ui::ConnectionIdentity {
             host_name: Some(info.name),
             host_id: info.host_id,
             address: info.address,
             ..Default::default()
         })
         .or_else(|| {
-            (!is_remote).then(|| client_ui::ConnectionIdentity {
+            (!is_remote).then(|| sf_app::ui::ConnectionIdentity {
                 host_name: Some("Local Host".to_owned()),
                 ..Default::default()
             })
         });
     let poll_cache = declaration_cache.clone();
-    let mut desktop_services = client_ui::DesktopServices::new(
+    let mut desktop_services = sf_app::ui::DesktopServices::new(
         terminal_session,
         conversation_session,
         settings_session.clone(),
@@ -311,7 +311,7 @@ fn main() {
             move || updater.settings_changed()
         };
         desktop_services = desktop_services.with_updater(
-            client_ui::UpdaterHandle::new(
+            sf_app::ui::UpdaterHandle::new(
                 updater.clone(),
                 updater.watch(),
                 updater::CHECK_INTERVAL,

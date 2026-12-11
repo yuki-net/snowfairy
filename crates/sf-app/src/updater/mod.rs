@@ -15,9 +15,9 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-use client_state::{SettingsSession, UpdateController, UpdateStatus, UpdateWatch};
 use sf_app_launcher::{StageOptions, Verifier};
 use sf_protocol::settings::{UpdateMode, UpdateSource};
+use sf_workspace::client_state::{SettingsSession, UpdateController, UpdateStatus, UpdateWatch};
 
 use crate::update_fetch::{ManifestSource, RemoteManifest, fetch_and_stage, fetch_manifest};
 

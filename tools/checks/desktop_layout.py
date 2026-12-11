@@ -32,7 +32,7 @@ def rust_identifiers(text):
 
 
 def is_feature_path(path, root=ROOT):
-    """Feature 実装の path か。external-extensions/<name>-ui/ と client/terminal-ui/ も Feature として扱う。"""
+    """Feature 実装の path か。external-extensions/<name>-ui/ と機能 crate の view 層も Feature として扱う。"""
     if "/features/" in path.as_posix():
         return True
     try:
@@ -42,14 +42,20 @@ def is_feature_path(path, root=ROOT):
     parts = relative.split("/")
     if len(parts) >= 2 and parts[0] == "external-extensions" and parts[1].endswith("-ui"):
         return True
-    # バンドル拡張 Terminal の client 側 ui は client/terminal-ui/ へ移した（#461）。
-    return len(parts) >= 3 and parts[:2] == ["client", "terminal-ui"]
+    # ビルトイン機能は sf-editor / sf-files / sf-terminal の view 層へ移した（#654）。
+    return (
+        len(parts) >= 4
+        and parts[0] == "crates"
+        and parts[1] in {"sf-editor", "sf-files", "sf-terminal"}
+        and parts[2] == "src"
+        and "view" in parts[3:]
+    )
 
 
 def check_desktop_layout(root=ROOT):
     errors = []
     # Desktop の entry は apps/ 側にもあるため、Layout の旧識別子は両方から検査する。
-    sources = [root / "apps", root / "crates", root / "client", root / "tools", root / "external-extensions"]
+    sources = [root / "apps", root / "crates", root / "tools", root / "external-extensions"]
     for path in (path for source in sources if source.exists() for path in source.rglob("*.rs")):
         text = path.read_text(encoding="utf-8")
         identifiers = set(rust_identifiers(text))
@@ -83,7 +89,7 @@ def check_desktop_layout(root=ROOT):
             errors.append(f"{path.relative_to(root)}: 描画・操作からLayout内部表現へ依存")
         posix = path.as_posix()
         if ((("/shell/" in posix or "/sf-workspace/" in posix)
-                and "/main/header/" not in posix) or posix.endswith("/state/src/lib.rs")):
+                and "/main/header/" not in posix) or posix.endswith("/client_state/mod.rs")):
             for name in ("main-panel", "left-panel", "right-panel", "bottom-panel"):
                 if re.search(rf'"{name}"', code_text):
                     errors.append(f"{path.relative_to(root)}: 旧Zone保存識別子 {name}")

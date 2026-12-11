@@ -9,7 +9,10 @@ import unittest
 from tools.ci.routes import extensions, git_extensions
 
 # これらを Git route がビルドすると、本体アプリのフルビルドに引きずられる。
-DESKTOP_CRATES = ("sf-app", "sf-app-extensions", "client-ui", "sf-workspace", "gpui")
+DESKTOP_CRATES = (
+    "sf-app", "sf-app-extensions", "sf-editor", "sf-files", "sf-terminal", "sf-workspace",
+    "gpui",
+)
 
 
 class GitExtensionsRouteTests(unittest.TestCase):

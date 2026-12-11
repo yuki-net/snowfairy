@@ -1,15 +1,15 @@
 //! Web クライアントの Workspace view state 共有。
 //!
-//! Web の接続層（`client_state::SessionViewReplica`）と Editor の適用順を、
+//! Web の接続層（`sf_workspace::client_state::SessionViewReplica`）と Editor の適用順を、
 //! 実際の Host に対して確かめる。event は本番の Web と同じく購読 port から受け取る。
 
 use std::sync::Arc;
 
-use client_state::{
-    EditorSession, SessionViewReplica, SessionViewWatch, WorkspaceStateRepository,
-    WorkspaceViewState,
-};
+use sf_editor::state::EditorSession;
 use sf_host::BackendHost;
+use sf_workspace::client_state::{
+    SessionViewReplica, SessionViewWatch, WorkspaceStateRepository, WorkspaceViewState,
+};
 
 /// Web の DocumentClient と同じ順序で、購読 → snapshot 適用 → delta 適用 → 送信を回す。
 struct Client {
@@ -20,7 +20,7 @@ struct Client {
     /// 接続の event pump が受け取る `workspace.view_changed`。
     events: Option<Box<dyn sf_protocol::workbench::SessionViewEvents>>,
     applied: u64,
-    published: Option<client_state::WorkspaceView>,
+    published: Option<sf_workspace::client_state::WorkspaceView>,
 }
 
 impl Client {
@@ -218,7 +218,10 @@ fn web_client_shares_tabs_with_a_client_state_on_the_same_workspace() {
     // Web 側のタブ削除も共有される。
     let id = web.editor.tabs()[1].id.clone();
     web.editor
-        .close_document(&id, client_state::DocumentCloseDisposition::DiscardChanges)
+        .close_document(
+            &id,
+            sf_workspace::client_state::DocumentCloseDisposition::DiscardChanges,
+        )
         .unwrap();
     web.publish();
     wait_until(|| {
@@ -267,7 +270,7 @@ impl WorkspaceStateRepository for ViewStore {
 
 struct NoDialog;
 
-impl client_state::WorkspaceDialog for NoDialog {
+impl sf_workspace::client_state::WorkspaceDialog for NoDialog {
     fn choose_workspace_path(&self) -> Option<std::path::PathBuf> {
         None
     }

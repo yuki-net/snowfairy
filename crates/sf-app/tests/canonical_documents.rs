@@ -11,7 +11,7 @@ fn relative_file_requests_follow_the_current_root_and_reject_a_stale_source() {
     let primary = primary.canonicalize().unwrap();
     let sub = sub.canonicalize().unwrap();
     let host = BackendHost::start().unwrap();
-    let mut editor = client_state::EditorSession::new_empty(
+    let mut editor = sf_editor::state::EditorSession::new_empty(
         host.workspaces(),
         Arc::new(NoDialog),
         Arc::new(ViewStore::default()),
@@ -38,9 +38,9 @@ fn relative_file_requests_follow_the_current_root_and_reject_a_stale_source() {
 fn deleted_workspace_keeps_recovered_drafts_in_an_untitled_document() {
     let root = tempfile::tempdir().unwrap();
     let path = root.path().join("deleted.md");
-    let snapshot = client_state::WorkspaceViewState {
+    let snapshot = sf_workspace::client_state::WorkspaceViewState {
         root: Some(root.path().to_owned()),
-        open_documents: vec![client_state::DocumentViewState {
+        open_documents: vec![sf_workspace::client_state::DocumentViewState {
             path,
             draft_content: Some("unsaved workspace draft 😀".into()),
             ..Default::default()
@@ -51,7 +51,7 @@ fn deleted_workspace_keeps_recovered_drafts_in_an_untitled_document() {
     root.close().unwrap();
     let host = BackendHost::start().unwrap();
     let store = std::sync::Arc::new(ViewStore::default());
-    let mut editor = client_state::EditorSession::new_empty(
+    let mut editor = sf_editor::state::EditorSession::new_empty(
         host.workspaces(),
         std::sync::Arc::new(NoDialog),
         store.clone(),
@@ -64,7 +64,7 @@ fn deleted_workspace_keeps_recovered_drafts_in_an_untitled_document() {
     assert!(editor.is_dirty());
     assert!(editor.restore_warning().is_some());
     editor.update_active_view(0..0, 0, 0.0, 0.0);
-    let saved = client_state::WorkspaceStateRepository::load(&*store)
+    let saved = sf_workspace::client_state::WorkspaceStateRepository::load(&*store)
         .unwrap()
         .unwrap();
     assert_eq!(saved.root, Some(retained_root));
@@ -78,7 +78,8 @@ fn deleted_workspace_keeps_recovered_drafts_in_an_untitled_document() {
 
 #[test]
 fn restoring_an_older_draft_keeps_both_live_host_content_and_backup() {
-    use client_state::{EditorSession, WorkspaceStateRepository};
+    use sf_editor::state::EditorSession;
+    use sf_workspace::client_state::WorkspaceStateRepository;
     use std::sync::Arc;
     let root = tempfile::tempdir().unwrap();
     let host = BackendHost::start().unwrap();
@@ -125,7 +126,8 @@ fn restoring_an_older_draft_keeps_both_live_host_content_and_backup() {
 
 #[test]
 fn shared_workbench_document_view_restores_another_client_without_losing_edits() {
-    use client_state::{ConversationViewState, EditorSession, WorkbenchSync, WorkbenchSyncResult};
+    use sf_editor::state::EditorSession;
+    use sf_workspace::client_state::{ConversationViewState, WorkbenchSync, WorkbenchSyncResult};
     use std::sync::Arc;
     let root = tempfile::tempdir().unwrap();
     let host = BackendHost::start().unwrap();
@@ -164,9 +166,12 @@ fn shared_workbench_document_view_restores_another_client_without_losing_edits()
         .unwrap()
         .workspace
         .unwrap();
-    let local =
-        client_state::WorkspaceViewState::from_shared(&shared, &workspace, root.path().to_owned())
-            .unwrap();
+    let local = sf_workspace::client_state::WorkspaceViewState::from_shared(
+        &shared,
+        &workspace,
+        root.path().to_owned(),
+    )
+    .unwrap();
     let mut second = make_editor();
     second.restore_snapshot(local).unwrap();
     assert_eq!(second.active_document_id(), Some(&id));
@@ -178,18 +183,20 @@ fn shared_workbench_document_view_restores_another_client_without_losing_edits()
 }
 
 #[derive(Default)]
-struct ViewStore(std::sync::Mutex<Option<client_state::WorkspaceViewState>>);
+struct ViewStore(std::sync::Mutex<Option<sf_workspace::client_state::WorkspaceViewState>>);
 
-impl client_state::WorkspaceStateRepository for ViewStore {
+impl sf_workspace::client_state::WorkspaceStateRepository for ViewStore {
     fn load(
         &self,
-    ) -> Result<Option<client_state::WorkspaceViewState>, sf_protocol::workspace::WorkspaceError>
-    {
+    ) -> Result<
+        Option<sf_workspace::client_state::WorkspaceViewState>,
+        sf_protocol::workspace::WorkspaceError,
+    > {
         Ok(self.0.lock().unwrap().clone())
     }
     fn save(
         &self,
-        snapshot: &client_state::WorkspaceViewState,
+        snapshot: &sf_workspace::client_state::WorkspaceViewState,
     ) -> Result<(), sf_protocol::workspace::WorkspaceError> {
         *self.0.lock().unwrap() = Some(snapshot.clone());
         Ok(())
@@ -198,7 +205,7 @@ impl client_state::WorkspaceStateRepository for ViewStore {
 
 struct NoDialog;
 
-impl client_state::WorkspaceDialog for NoDialog {
+impl sf_workspace::client_state::WorkspaceDialog for NoDialog {
     fn choose_workspace_path(&self) -> Option<std::path::PathBuf> {
         None
     }

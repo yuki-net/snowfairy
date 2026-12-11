@@ -35,16 +35,6 @@ CRATE_LAYERS = {
         "persistence": "desktop_persistence",
         "web-wasm": "web_entry",
     },
-    "client": {
-        "core": "sf_client",
-        "runtime": "client_runtime",
-        "shell": "sf_workspace",
-        "state": "client_state",
-        "terminal-state": "client_state",
-        "terminal-ui": "ui",
-        "ui": "ui",
-        "ui-kit": "ui_kit",
-    },
     # Host の正規状態は runtime、拡張の実行と OS に触れる実装は infrastructure、
     # 認証・wire・ページ配信は transport。
     "host": {
@@ -62,6 +52,9 @@ CRATE_LAYERS = {
     # crates/ 配下は 1 階層フラット構成で、ディレクトリ名がそのまま package 名になる。
     "crates": {
         "sf-app": "desktop_entry",
+        "sf-editor": "ui",
+        "sf-files": "ui",
+        "sf-terminal": "ui",
         "sf-app-extensions": "sf_app_extensions",
         "sf-app-launcher": "desktop_launcher",
         "sf-app-persistence": "desktop_persistence",
@@ -101,24 +94,23 @@ ALLOWED = {
     "infrastructure": {"infrastructure", "application", "runtime", "models", "extension_contract"},
     "transport": {"transport", "runtime", "protocol", "models", "sf_client"},
     "host": {"host", "runtime", "application", "infrastructure", "transport", "models", "protocol"},
-    "ui": {"ui", "sf_workspace", "client_runtime", "ui_kit", "client_state", "models", "protocol", "extension_contract"},
-    "client_state": {"client_state", "models", "protocol", "sf_client", "extension_contract"},
-    "desktop_persistence": {"desktop_persistence", "client_state", "models"},
-    "desktop_entry": {"desktop_entry", "sf_app_extensions", "ui", "client_state", "client_runtime", "sf_workspace", "ui_kit", "desktop_persistence", "desktop_launcher", "host", "runtime", "application", "infrastructure", "transport", "models", "protocol", "extension_contract"},
+    "ui": {"ui", "sf_workspace", "ui_kit", "client_state", "models", "protocol", "extension_contract"},
+    "client_state": {"client_state", "sf_workspace", "models", "protocol", "sf_client", "extension_contract"},
+    "desktop_persistence": {"desktop_persistence", "client_state", "sf_workspace", "models"},
+    "desktop_entry": {"desktop_entry", "sf_app_extensions", "ui", "client_state", "sf_workspace", "ui_kit", "desktop_persistence", "desktop_launcher", "host", "runtime", "application", "infrastructure", "transport", "models", "protocol", "extension_contract"},
     "desktop_launcher": {"desktop_launcher"},
     # 外部拡張の Client 実装の組み立て。UI の継ぎ目と拡張の契約だけを参照し、
     # Host の実装や wire 契約へは依存しない（#576）。
-    "sf_app_extensions": {"sf_app_extensions", "ui", "client_state", "client_runtime", "sf_workspace", "ui_kit", "models", "protocol", "extension_contract"},
-    "web_entry": {"web_entry", "sf_app_extensions", "ui", "client_state", "models", "protocol", "sf_client", "extension_contract"},
+    "sf_app_extensions": {"sf_app_extensions", "ui", "client_state", "sf_workspace", "ui_kit", "models", "protocol", "extension_contract"},
+    "web_entry": {"web_entry", "sf_app_extensions", "ui", "desktop_entry", "client_state", "sf_workspace", "models", "protocol", "sf_client", "extension_contract"},
     "sf_client": {"sf_client", "models", "protocol"},
     "ui_kit": {"ui_kit", "models", "protocol"},
-    "client_runtime": {"client_runtime", "client_state", "ui_kit", "models", "protocol", "extension_contract"},
-    "sf_workspace": {"sf_workspace", "ui_kit", "client_state", "models", "protocol", "extension_contract"},
+    "sf_workspace": {"sf_workspace", "ui_kit", "client_state", "sf_client", "models", "protocol", "extension_contract"},
 }
 
 # OS API を直接持たない Client 共通層。ネイティブ window 操作は Desktop entry
 # （crates/sf-app）が所有し、sf-workspace は adapter 経由でだけ使う（#495）。
-CLIENT_OS_FREE_LAYERS = {"sf_workspace", "client_runtime", "client_state", "sf_client", "ui_kit"}
+CLIENT_OS_FREE_LAYERS = {"sf_workspace", "client_state", "sf_client", "ui_kit"}
 CLIENT_OS_DEPENDENCIES = {"windows", "raw-window-handle"}
 
 # 共通型領域（protocol/）は表示言語データを所有しない（#521）。

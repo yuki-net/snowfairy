@@ -50,14 +50,14 @@ fn task_worktree_json(state: &str) -> serde_json::Value {
     })
 }
 
-impl client_state::ExtensionDispatch for FakeHost {
+impl sf_workspace::client_state::ExtensionDispatch for FakeHost {
     fn dispatch(
         &self,
         _: &sf_protocol::editor_core::WorkspaceId,
         _: &str,
         operation: &str,
         payload: String,
-    ) -> Result<String, client_state::ExtensionDispatchError> {
+    ) -> Result<String, sf_workspace::client_state::ExtensionDispatchError> {
         self.calls
             .lock()
             .unwrap()
@@ -94,7 +94,7 @@ impl client_state::ExtensionDispatch for FakeHost {
         &self,
         _: &sf_protocol::editor_core::WorkspaceId,
         _: &str,
-    ) -> Result<Box<dyn client_state::ExtensionEventStream>, String> {
+    ) -> Result<Box<dyn sf_workspace::client_state::ExtensionEventStream>, String> {
         Ok(Box::new(FakeStream {
             events: std::mem::take(&mut *self.events.lock().unwrap()),
         }))
@@ -105,7 +105,7 @@ struct FakeStream {
     events: VecDeque<EventEnvelope>,
 }
 
-impl client_state::ExtensionEventStream for FakeStream {
+impl sf_workspace::client_state::ExtensionEventStream for FakeStream {
     fn recv_timeout(&mut self, _: Duration) -> Result<Option<EventEnvelope>, String> {
         Ok(self.events.pop_front())
     }

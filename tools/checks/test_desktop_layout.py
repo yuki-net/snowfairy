@@ -11,7 +11,7 @@ class DesktopLayoutTests(unittest.TestCase):
     def test_desktop_layout_contract_rejects_old_identifiers_and_feature_internals(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            source = root / "client/ui/src/features/example.rs"
+            source = root / "crates/sf-editor/src/view/example.rs"
             source.parent.mkdir(parents=True)
             source.write_text('// TabGroupId was removed\nconst TEXT: &str = "DropZone";\n', encoding="utf-8")
             self.assertEqual(check_desktop_layout(root), [])
@@ -36,7 +36,7 @@ class DesktopLayoutTests(unittest.TestCase):
     def test_feature_viewport_and_user_agent_access_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            source = root / "client/ui/src/features/example.rs"
+            source = root / "crates/sf-editor/src/view/example.rs"
             source.parent.mkdir(parents=True)
             source.write_text('// viewport_size() は共通 wrapper を使う\n', encoding="utf-8")
             self.assertEqual(check_desktop_layout(root), [])
@@ -52,7 +52,7 @@ class DesktopLayoutTests(unittest.TestCase):
     def test_dialog_access_from_feature_and_root_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            feature = root / "client/ui/src/features/example.rs"
+            feature = root / "crates/sf-editor/src/view/example.rs"
             feature.parent.mkdir(parents=True)
             feature.write_text(
                 '// file_dialog() は client wrapper を使う\n', encoding="utf-8"
@@ -68,7 +68,8 @@ class DesktopLayoutTests(unittest.TestCase):
             )
 
             feature.unlink()
-            root_file = root / "client/ui/src/root.rs"
+            root_file = root / "crates/sf-app/src/ui/root.rs"
+            root_file.parent.mkdir(parents=True, exist_ok=True)
             root_file.write_text(
                 'fn f(client: &Client) { client.editor.file_dialog().choose_workspace_path(); }\n',
                 encoding="utf-8",
@@ -80,7 +81,7 @@ class DesktopLayoutTests(unittest.TestCase):
     def test_feature_manual_scroll_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            feature = root / "client/ui/src/features/example.rs"
+            feature = root / "crates/sf-editor/src/view/example.rs"
             feature.parent.mkdir(parents=True)
             feature.write_text(
                 '// overflow_y_scroll() は scroll_viewport を使う\n', encoding="utf-8"
@@ -122,11 +123,11 @@ class DesktopLayoutTests(unittest.TestCase):
             source.write_text("struct PanelHost { position: ZonePosition }", encoding="utf-8")
             self.assertTrue(any("二重保持" in error for error in check_desktop_layout(root)))
 
-    def test_client_terminal_ui_is_a_feature_path(self):
-        """client/terminal-ui/ も Feature として扱い、viewport への直接依存を拒否する（#461）。"""
+    def test_terminal_view_is_a_feature_path(self):
+        """sf-terminal の view 層も Feature として扱い、viewport への直接依存を拒否する。"""
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            source = root / "client/terminal-ui/src/view.rs"
+            source = root / "crates/sf-terminal/src/view/mod.rs"
             source.parent.mkdir(parents=True)
             source.write_text('fn f(window: &Window) { window.viewport_size(); }\n', encoding="utf-8")
             self.assertTrue(

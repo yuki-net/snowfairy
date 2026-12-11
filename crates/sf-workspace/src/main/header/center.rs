@@ -12,7 +12,7 @@ impl Shell {
     ) -> impl IntoElement {
         let trigger = header_button(
             "header-workspace",
-            client_state::short_workspace_label(
+            crate::client_state::short_workspace_label(
                 Some(self.session.workspace_name()),
                 self.session.workspace_id.as_deref(),
             ),
