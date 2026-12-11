@@ -9,6 +9,8 @@
 
 # dylint ライブラリ（独立 workspace）のビルド成果物
 /tools/lints/dylint/target/
+# arch-checker（独立 workspace）のビルド成果物
+/tools/lints/target/
 .idea/libraries
 .idea/modules
 

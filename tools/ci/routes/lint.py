@@ -42,6 +42,14 @@ ROUTE = Route(
     cache_key="-build",
     steps=(
         Step(
+            "Run arch-checker",
+            [
+                "cargo", "run", "--locked",
+                "--manifest-path", "tools/lints/Cargo.toml",
+                "-p", "arch-checker", "--", "--root", ".",
+            ],
+        ),
+        Step(
             "Lint backend",
             [
                 "cargo", "clippy", "--locked", *BACKEND_SCOPE,

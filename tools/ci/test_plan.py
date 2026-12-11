@@ -182,13 +182,23 @@ class PlanTests(unittest.TestCase):
         self.assertIn("if: matrix.route.dylint", workflow)
         self.assertIn("cargo-dylint@${{ matrix.route.dylint }}", workflow)
 
-    def test_lint_collects_diagnostics_instead_of_failing_early(self):
-        """lint は -D warnings で止めず、JSON 診断を集めてから失敗させる。"""
-        for step in route_for("lint").steps:
+    def test_lint_collects_clippy_diagnostics_instead_of_failing_early(self):
+        """clippy の step は -D warnings で止めず、JSON 診断を集めてから失敗させる。"""
+        steps = [step for step in route_for("lint").steps if "clippy" in step.command]
+        self.assertTrue(steps, "lint route に clippy の step が無い")
+        for step in steps:
             self.assertTrue(step.json_diagnostics, step.name)
             self.assertIn("--message-format=json", step.command)
             self.assertIn("--keep-going", step.command)
             self.assertNotIn("-D", step.command)
+
+    def test_lint_runs_arch_checker(self):
+        """アーキテクチャ検査は clippy より先に、除外を外さず回す。"""
+        steps = {step.name: step for step in route_for("lint").steps}
+        step = steps["Run arch-checker"]
+        self.assertIn("tools/lints/Cargo.toml", step.command)
+        self.assertIn("--locked", step.command)
+        self.assertNotIn("--no-allowlist", step.command)
 
     def test_matrix_is_json_serializable_with_empty_selection(self):
         self.assertEqual(plan.matrix([]), [])
