@@ -23,7 +23,7 @@ WORKFLOW = ROOT / ".github/workflows/ci.yml"
 class PlanTests(unittest.TestCase):
     def test_route_keys_follow_order(self):
         self.assertEqual(plan.route_keys(None), list(ORDER))
-        keys = plan.route_keys(["apps/desktop/src/main.rs"])
+        keys = plan.route_keys(["crates/sf-app/src/main.rs"])
         self.assertEqual(
             keys, [key for key in ORDER if key in {"desktop", "format", "lint", "dylint"}]
         )

@@ -1,7 +1,7 @@
 //! OS Window と Feature の所有を分離する。Detached は既存 worker を共有する。
 use std::collections::HashMap;
 
-pub(crate) use client_shell::chrome;
+pub(crate) use sf_workspace::chrome;
 mod close;
 mod desktop_root;
 pub(crate) mod drag;

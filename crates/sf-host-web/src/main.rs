@@ -42,7 +42,7 @@ const WATCHED_DIRECTORIES: [&str; 8] = [
     "external-extensions/git-ui",
     "external-extensions/git-state",
     "apps/web/src",
-    "apps/web-wasm/src",
+    "crates/sf-app-web-wasm/src",
 ];
 /// ページ本体。`.ts` や CSS の変更も再ビルドの対象にする。
 const WATCHED_FILES: [&str; 1] = ["apps/web/index.html"];

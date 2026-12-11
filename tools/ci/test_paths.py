@@ -22,7 +22,7 @@ class TestPathRouting(unittest.TestCase):
         self.assertEqual(jobs_for_paths(["client/state/src/lib.rs"]), {"desktop", "rust_core", "web"})
         # 移設前の path も削除差分として同じ面へ割り当てる。
         self.assertEqual(jobs_for_paths(["clients/state/src/lib.rs"]), {"desktop", "rust_core", "web"})
-        self.assertEqual(jobs_for_paths(["apps/persistence/src/lib.rs"]), {"desktop", "rust_core"})
+        self.assertEqual(jobs_for_paths(["crates/sf-app-persistence/src/lib.rs"]), {"desktop", "rust_core"})
         self.assertEqual(jobs_for_paths(["assets/locales/ja-JP/messages/common.json"]), {"repository", "rust_core", "desktop"})
 
     def test_route_names_match_the_workflow(self):
@@ -51,16 +51,16 @@ class TestPathRouting(unittest.TestCase):
         self.assertRegex(ROUTES["format"].rust_components, r"\brustfmt\b")
 
     def test_desktop_path_runs_desktop(self):
-        self.assertIn("desktop", jobs_for_paths(["apps/desktop/src/main.rs"]))
+        self.assertIn("desktop", jobs_for_paths(["crates/sf-app/src/main.rs"]))
 
     def test_dioxus_manifest_runs_the_identity_check(self):
         """Dioxus.toml の表示名は dx が読むため、app-identity の一致 test を走らせる。
 
-        この規則が無いと apps/desktop/ の汎用規則で desktop だけが走り、
+        この規則が無いと crates/sf-app/ の汎用規則で desktop だけが走り、
         Dioxus.toml の name だけを変える改名が CI 緑のまま drift する。
         """
         self.assertEqual(
-            jobs_for_paths(["apps/desktop/Dioxus.toml"]),
+            jobs_for_paths(["crates/sf-app/Dioxus.toml"]),
             {"desktop", "rust_core"},
         )
 
@@ -70,7 +70,7 @@ class TestPathRouting(unittest.TestCase):
         汎用の apps/web/ 規則だけだと Web job しか走らず、これらの path だけを
         変えたときに app-identity の一致 test が CI で動かない。
         """
-        for path in ("apps/web/src/main.ts", "apps/web-wasm/src/prototype.rs"):
+        for path in ("apps/web/src/main.ts", "crates/sf-app-web-wasm/src/prototype.rs"):
             self.assertEqual(
                 jobs_for_paths([path]),
                 {"web", "rust_core"},
@@ -80,7 +80,7 @@ class TestPathRouting(unittest.TestCase):
     def test_app_identity_inputs_run_the_identity_check(self):
         """app-identity が include する manifest と Web の直書きも rust_core を起こす。"""
         for path, expected in [
-            ("apps/desktop/Cargo.toml", {"desktop", "rust_core"}),
+            ("crates/sf-app/Cargo.toml", {"desktop", "rust_core"}),
             ("crates/sf-host/Cargo.toml", {"host", "desktop", "rust_core"}),
             ("apps/web/index.html", {"web", "rust_core"}),
             ("apps/web/src/main.ts", {"web", "rust_core"}),
@@ -144,12 +144,12 @@ class TestPathRouting(unittest.TestCase):
             {"host", "git_extensions"},
         )
         self.assertEqual(
-            jobs_for_paths(["apps/desktop/tests/git_extension_worktrees.rs"]),
+            jobs_for_paths(["crates/sf-app/tests/git_extension_worktrees.rs"]),
             {"desktop"},
         )
         # それ以外の host / desktop の test は拡張の route を起こさない。
         self.assertEqual(jobs_for_paths(["crates/sf-host/tests/extensions.rs"]), {"host"})
-        self.assertEqual(jobs_for_paths(["apps/desktop/tests/project_conversations.rs"]), {"desktop"})
+        self.assertEqual(jobs_for_paths(["crates/sf-app/tests/project_conversations.rs"]), {"desktop"})
 
     def test_new_extension_paths_run_repository_and_all_rust_surfaces(self):
         """拡張の事前登録がなくても、コードと宣言・アセットを検証する。"""
@@ -297,7 +297,7 @@ class TestPathRouting(unittest.TestCase):
 
     def test_client_paths_run_ui_surfaces(self):
         """workbench は Desktop と Web の UI に組み込まれる。"""
-        for path in ("client/shell/src/layout.rs", "crates/sf-ui-kit/assets/themes/dark.json"):
+        for path in ("crates/sf-workspace/src/layout.rs", "crates/sf-ui-kit/assets/themes/dark.json"):
             self.assertEqual(jobs_for_paths([path]), {"rust_core", "desktop", "web"}, path)
 
     def test_state_path_runs_web_for_wasm_build(self):
@@ -312,8 +312,8 @@ class TestPathRouting(unittest.TestCase):
             "client/state/src/terminal_extension/web_projection.rs",
             "clients/state/src/web_host/extension_terminal.rs",
             "clients/state/src/terminal_extension/web_projection.rs",
-            "apps/web-wasm/src/entry.rs",
-            "apps/web-wasm/src/startup.rs",
+            "crates/sf-app-web-wasm/src/entry.rs",
+            "crates/sf-app-web-wasm/src/startup.rs",
         ):
             self.assertIn("web", jobs_for_paths([path]), path)
 
@@ -402,7 +402,7 @@ class TestPathRouting(unittest.TestCase):
         )
 
     def test_web_path_runs_web(self):
-        for path in ("apps/web/package.json", "apps/web-wasm/src/lib.rs"):
+        for path in ("apps/web/package.json", "crates/sf-app-web-wasm/src/lib.rs"):
             self.assertIn("web", jobs_for_paths([path]), path)
 
     def test_removed_web_path_stays_in_web(self):
@@ -474,7 +474,7 @@ class TestPathRouting(unittest.TestCase):
         self.assertEqual(jobs_for_paths(["tools/release/trusted-keys.json"]), {"repository", "desktop"})
 
     def test_launcher_runs_desktop_and_rust_core(self):
-        self.assertEqual(jobs_for_paths(["apps/launcher/src/main.rs"]), {"desktop", "rust_core"})
+        self.assertEqual(jobs_for_paths(["crates/sf-app-launcher/src/main.rs"]), {"desktop", "rust_core"})
 
     def test_ci_workflow_runs_repository(self):
         self.assertIn("repository", jobs_for_paths([".github/workflows/ci.yml"]))
@@ -485,7 +485,7 @@ class TestPathRouting(unittest.TestCase):
     def test_multiple_paths_combine_jobs(self):
         """複数のpathが異なるjobを要求する場合、合体される。"""
         jobs = jobs_for_paths([
-            "apps/desktop/src/main.rs",
+            "crates/sf-app/src/main.rs",
             "crates/sf-host/src/main.rs",
         ])
         self.assertIn("desktop", jobs)
@@ -505,7 +505,7 @@ class TestPathRouting(unittest.TestCase):
         self.assertNotIn("dev_commands", jobs_for_paths(["tools/other.py"]))
 
     def test_gate_checks_mapped_jobs_and_expected_skips(self):
-        for route, path in (("desktop", "apps/desktop/src/main.rs"), ("host", "crates/sf-host/src/main.rs")):
+        for route, path in (("desktop", "crates/sf-app/src/main.rs"), ("host", "crates/sf-host/src/main.rs")):
             selected = sorted(jobs_for_paths([path]))
             needs = {
                 "plan": {"result": "success"},

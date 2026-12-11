@@ -19,7 +19,7 @@ package (zip) + manifest.json (+ Ed25519 署名)
 
 配置先が違うだけで、manifest の形式・検証・適用は共通とする。ローカル用と Releases 用で別の manifest や別の読み込み処理を作らない。実装は `tools/release/` に集約し、`publish.py` が入り口（ローカル / Releases）だけを分岐させる。
 
-`tools/release/` は生成・配置・検証の tool である。launcher（`apps/launcher/`）は同じ manifest schema と検証規則を使い、staging 済み package の適用と本体の起動だけを行う。manifest の取得・download・更新の同意画面といった変わりうる処理はアプリ側に置き、launcher には置かない。アプリ側の取得・検証・staging も `apps/launcher/` の library（`Verifier`）を共用し、署名・SHA-256・layout の規則を 1 か所に保つ。
+`tools/release/` は生成・配置・検証の tool である。launcher（`crates/sf-app-launcher/`）は同じ manifest schema と検証規則を使い、staging 済み package の適用と本体の起動だけを行う。manifest の取得・download・更新の同意画面といった変わりうる処理はアプリ側に置き、launcher には置かない。アプリ側の取得・検証・staging も `crates/sf-app-launcher/` の library（`Verifier`）を共用し、署名・SHA-256・layout の規則を 1 か所に保つ。
 
 ## 署名対象と検証
 
@@ -46,7 +46,7 @@ package (zip) + manifest.json (+ Ed25519 署名)
 
 ## インストール layout
 
-per-user 配置とし、管理者権限を要求しない。初回は package を置いて launcher を起動する形で、インストーラのウィザードを持たない。launcher は `apps/launcher/`。
+per-user 配置とし、管理者権限を要求しない。初回は package を置いて launcher を起動する形で、インストーラのウィザードを持たない。launcher は `crates/sf-app-launcher/`。
 
 ```
 <install root>/
@@ -84,7 +84,7 @@ per-user 配置とし、管理者権限を要求しない。初回は package �
 
 ## アプリ側の更新 UX
 
-`apps/desktop/` が manifest の取得・download・検証・staging と同意画面を持つ。検証と staging は launcher の library（`Verifier`）を共用する。
+`crates/sf-app/` が manifest の取得・download・検証・staging と同意画面を持つ。検証と staging は launcher の library（`Verifier`）を共用する。
 
 - 起動時とセッション中（既定 6 時間間隔）に manifest を確認する。取得元は設定 `update.source`（GitHub Releases / ローカル folder / 自宅サーバー）で切り替え、`update.source-location` に folder の path か https URL を置く。形式・検証・staging は取得元で変えない。
 - `update.mode` は `auto` / `notify` / `off`。`off` は確認しない。`notify` は新しい version を知らせるだけで download しない。`auto` は署名と SHA-256 を検証して `staging/<version>/` まで置き、適用は次回起動の launcher に任せる。
@@ -110,7 +110,7 @@ per-user 配置とし、管理者権限を要求しない。初回は package �
 
 - `python -m tools.release verify --source <dir>` は署名・SHA-256 を検証する。install root を渡した場合は保存済み package に加えて展開済み file も ZIP の内容と照合する。
 - `python tools/check.py repository architecture` が `tools/release/test_release.py` を含めて実行する。Ed25519 は RFC 8032 7.1 のテストベクタで固定する。
-- launcher は `cargo test -p app-launcher` で、`tools.release` が生成・署名した fixture 配布物を検証する。Python 側の正規化 bytes・署名・layout の規則と Rust 実装が食い違うと落ちる。fixture を更新するときは `tools/release` で作り直す。
+- launcher は `cargo test -p sf-app-launcher` で、`tools.release` が生成・署名した fixture 配布物を検証する。Python 側の正規化 bytes・署名・layout の規則と Rust 実装が食い違うと落ちる。fixture を更新するときは `tools/release` で作り直す。
 - 拡張 package は `cargo test -p sf-host-extensions-entry` と `cargo test -p sf-host --test extensions` で、署名済み package の読み込み、非互換・署名不正・改竄の拒否を確認する。
-- アプリ側の更新は `cargo test -p app-desktop` で、署名済み fixture の download・検証・staging、`notify` / `off` の分岐、軸B の同意前後の世代を確認する。実 network は使わず folder の取得元で同じ経路を通す。
+- アプリ側の更新は `cargo test -p sf-app` で、署名済み fixture の download・検証・staging、`notify` / `off` の分岐、軸B の同意前後の世代を確認する。実 network は使わず folder の取得元で同じ経路を通す。
 - Release を実際に作る検証は行わない。GitHub 側は fake remote と runner に差し替える。

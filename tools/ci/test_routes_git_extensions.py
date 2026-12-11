@@ -1,6 +1,6 @@
 """git_extensions route と extensions route の分離（#578）。
 
-route を分けた目的は、Git 拡張の検証を app-desktop（GPUI）のフルビルドから
+route を分けた目的は、Git 拡張の検証を sf-app（GPUI）のフルビルドから
 切り離すこと。step を元へ戻すと目的が消えるため、コマンド列で固定する。
 """
 
@@ -9,7 +9,7 @@ import unittest
 from tools.ci.routes import extensions, git_extensions
 
 # これらを Git route がビルドすると、本体アプリのフルビルドに引きずられる。
-DESKTOP_CRATES = ("app-desktop", "app-extensions", "client-ui", "client-shell", "gpui")
+DESKTOP_CRATES = ("sf-app", "sf-app-extensions", "client-ui", "sf-workspace", "gpui")
 
 
 class GitExtensionsRouteTests(unittest.TestCase):

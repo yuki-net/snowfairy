@@ -23,7 +23,7 @@ class DesktopLayoutTests(unittest.TestCase):
     def test_desktop_layout_scans_apps_entry(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            source = root / "apps/desktop/src/desktop.rs"
+            source = root / "crates/sf-app/src/desktop.rs"
             source.parent.mkdir(parents=True)
             source.write_text(
                 '// TabGroupId was removed\nconst TEXT: &str = "DropZone";\n',
@@ -100,7 +100,7 @@ class DesktopLayoutTests(unittest.TestCase):
     def test_zone_persistence_rejects_legacy_names_and_helpers(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            source = root / "client/shell/src/layout.rs"
+            source = root / "crates/sf-workspace/src/layout.rs"
             source.parent.mkdir(parents=True)
             source.write_text('fn panel_position() {}\nconst ZONE: &str = "left-panel";', encoding="utf-8")
             errors = check_desktop_layout(root)
@@ -112,7 +112,7 @@ class DesktopLayoutTests(unittest.TestCase):
     def test_removed_zone_api_names_are_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            source = root / "client/shell/src/example.rs"
+            source = root / "crates/sf-workspace/src/example.rs"
             source.parent.mkdir(parents=True)
             for name in ("open_panel", "close_panel", "request_panel_open_with_duration", "ToggleBottomPanel", "panel_contributions", "set_panel_active_view"):
                 source.write_text(f"fn {name}(zone: ZonePosition) {{}}", encoding="utf-8")
@@ -137,7 +137,7 @@ class DesktopLayoutTests(unittest.TestCase):
         """コメント内の旧Zone API署名はエラーにしない。"""
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            source = root / "client/shell/src/example.rs"
+            source = root / "crates/sf-workspace/src/example.rs"
             source.parent.mkdir(parents=True)
             source.write_text('// fn close_panel(zone: ZonePosition) {}\n', encoding="utf-8")
             self.assertEqual(check_desktop_layout(root), [])
@@ -146,7 +146,7 @@ class DesktopLayoutTests(unittest.TestCase):
         """実コードの旧Zone API署名はエラーにする。"""
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            source = root / "client/shell/src/example.rs"
+            source = root / "crates/sf-workspace/src/example.rs"
             source.parent.mkdir(parents=True)
             source.write_text('fn close_panel(zone: ZonePosition) {}', encoding="utf-8")
             self.assertTrue(any("close_panel" in error for error in check_desktop_layout(root)))
@@ -155,7 +155,7 @@ class DesktopLayoutTests(unittest.TestCase):
         """コメント内のPanelHost.positionはエラーにしない。"""
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            source = root / "client/shell/src/example.rs"
+            source = root / "crates/sf-workspace/src/example.rs"
             source.parent.mkdir(parents=True)
             source.write_text('// struct PanelHost { position: ZonePosition }', encoding="utf-8")
             self.assertEqual(check_desktop_layout(root), [])
@@ -164,7 +164,7 @@ class DesktopLayoutTests(unittest.TestCase):
         """実コードのPanelHost.positionはエラーにする。"""
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            source = root / "client/shell/src/example.rs"
+            source = root / "crates/sf-workspace/src/example.rs"
             source.parent.mkdir(parents=True)
             source.write_text('struct PanelHost { position: ZonePosition }', encoding="utf-8")
             self.assertTrue(any("二重保持" in error for error in check_desktop_layout(root)))
@@ -173,7 +173,7 @@ class DesktopLayoutTests(unittest.TestCase):
         """コメント内の旧Zone保存名はエラーにしない。"""
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            source = root / "client/shell/src/layout.rs"
+            source = root / "crates/sf-workspace/src/layout.rs"
             source.parent.mkdir(parents=True)
             source.write_text('// legacy value: "left-panel"', encoding="utf-8")
             self.assertEqual(check_desktop_layout(root), [])
@@ -182,7 +182,7 @@ class DesktopLayoutTests(unittest.TestCase):
         """実文字列の旧Zone保存名はエラーにする。"""
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            source = root / "client/shell/src/layout.rs"
+            source = root / "crates/sf-workspace/src/layout.rs"
             source.parent.mkdir(parents=True)
             source.write_text('const VALUE: &str = "left-panel";', encoding="utf-8")
             self.assertTrue(any("left-panel" in error for error in check_desktop_layout(root)))
@@ -191,7 +191,7 @@ class DesktopLayoutTests(unittest.TestCase):
         """ブロックコメント内の旧Zone API署名もエラーにしない。"""
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            source = root / "client/shell/src/example.rs"
+            source = root / "crates/sf-workspace/src/example.rs"
             source.parent.mkdir(parents=True)
             source.write_text('/* fn close_panel(zone: ZonePosition) {} */', encoding="utf-8")
             self.assertEqual(check_desktop_layout(root), [])

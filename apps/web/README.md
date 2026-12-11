@@ -2,7 +2,7 @@
 
 Desktop と同じ Rust/GPUI の UI を WebAssembly でブラウザーに表示します。ページの HTML は GPUI を起動するための最小限のシェルだけです。
 
-`apps/web-wasm` が GPUI の Wasm エントリ（Host 接続とページ起動）を持ち、`client/ui`（`client-ui`）は Desktop と共通の UI を提供します。このディレクトリはその Wasm を読み込んで配信します。Host へ接続した場合は、ファイルの読み込み・編集・保存を Host 経由で行います。
+`crates/sf-app-web-wasm` が GPUI の Wasm エントリ（Host 接続とページ起動）を持ち、`client/ui`（`client-ui`）は Desktop と共通の UI を提供します。このディレクトリはその Wasm を読み込んで配信します。Host へ接続した場合は、ファイルの読み込み・編集・保存を Host 経由で行います。
 
 ## Host へ接続する
 

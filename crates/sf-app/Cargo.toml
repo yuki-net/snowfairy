@@ -1,0 +1,51 @@
+[package]
+name = "sf-app"
+version.workspace = true
+edition.workspace = true
+description.workspace = true
+license.workspace = true
+autobins = false
+
+[[bin]]
+name = "snowfairy"
+path = "src/main.rs"
+
+[features]
+hot-reload = ["client-ui/hot-reload"]
+
+[dependencies]
+sf-protocol = { path = "../sf-protocol" }
+sf-host = { path = "../sf-host" }
+sf-host-runtime = { path = "../sf-host-runtime" }
+zeroize.workspace = true
+client-state = { path = "../../client/state" }
+sf-app-extensions = { path = "../sf-app-extensions" }
+client-ui = { path = "../../client/ui" }
+sf-workspace = { path = "../sf-workspace" }
+client-terminal-state = { path = "../../client/terminal-state" }
+futures-channel = "0.3"
+sf-app-launcher = { path = "../sf-app-launcher" }
+sf-host-platform = { path = "../sf-host-platform" }
+sf-host-local-process = { path = "../sf-host-local-process" }
+sf-app-persistence = { path = "../sf-app-persistence" }
+sf-host-remote = { path = "../sf-host-remote" }
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
+tempfile.workspace = true
+rfd.workspace = true
+sysinfo.workspace = true
+
+[dev-dependencies]
+sf-protocol = { path = "../sf-protocol" }
+tempfile.workspace = true
+
+[build-dependencies]
+sf-protocol = { path = "../sf-protocol" }
+winresource.workspace = true
+
+[target.'cfg(target_os = "windows")'.dependencies]
+gpui.workspace = true
+raw-window-handle = "0.6"
+windows = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging", "Win32_UI_HiDpi"] }
+
+[lints]
+workspace = true

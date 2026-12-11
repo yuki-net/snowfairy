@@ -36,7 +36,7 @@ manifest は `dispatch` で操作ごとの能力と、Host が実行前に予約
 - `git-contract/`（crate `ext-git-contract`）: Git の値・操作・状態 DTO と `GitConnection` port の正本。
 - `git-adapter/`（crate `ext-git-adapter`）: `GitConnection` port の CLI 実装とリポジトリ監視。git 拡張プロセス（`git-native/`）が組み立てる。
 - `git-native/`（crate `ext-git-native`）: native 実行コードと package 宣言。
-- `git-ui/`（crate `ext-git-ui`）: Git / Changes Feature の画面と表示状態。本体はこの crate を参照しない（#576）。組み立ては `apps/extensions`（crate `app-extensions`）が行い、`client-ui` の `composition::ClientExtension` へ Feature の宣言・画面・購読だけを渡す。
+- `git-ui/`（crate `ext-git-ui`）: Git / Changes Feature の画面と表示状態。本体はこの crate を参照しない（#576）。組み立ては `crates/sf-app-extensions`（crate `sf-app-extensions`）が行い、`client-ui` の `composition::ClientExtension` へ Feature の宣言・画面・購読だけを渡す。
 - `git-state/`（crate `ext-git-state`）: Git の Client 状態（`GitSession` と差分選択）と、汎用 `host.extensions.dispatch` / `extension.event` を `GitConnection` へ写す adapter。接続は `client-state` の `ExtensionDispatch` port で受け取る。
 
 ## ディレクトリ規約の判断
@@ -45,11 +45,11 @@ manifest は `dispatch` で操作ごとの能力と、Host が実行前に予約
 
 - `git-contract/` は `crates/sf-protocol/` と同じ「models」層由来だが、本体の wire 契約から参照させないため `extension_contract` 層として `tools/check_architecture.py` が依存を検査する。`git-adapter/` と `git-native/` は `host/*` と同じ「infrastructure」層。
 - `git-ui/` は「ui」層、`git-state/` は `client/state` と同じ「client_state」層として扱う。どちらも本体から参照しない。
-- `git-ui/` は `client-ui` の内部パスを参照せず、`sf_ui_kit::*` / `client_runtime::*` / `client_shell::*` を直接使う。他 crate のソースを `#[path]` で読み込まない。
+- `git-ui/` は `client-ui` の内部パスを参照せず、`sf_ui_kit::*` / `client_runtime::*` / `sf_workspace::*` を直接使う。他 crate のソースを `#[path]` で読み込まない。
 
 ## 検証
 
 - `cargo test -p ext-git-ui -p ext-git-state -p ext-git-native -p ext-git-adapter`
-- `cargo check -p app-web-wasm --target wasm32-unknown-unknown`
+- `cargo check -p sf-app-web-wasm --target wasm32-unknown-unknown`
 - `python tools/check_architecture.py`
-- Host + git 拡張の end-to-end と実 git worktree の統合テストは CI の `git_extensions` route で実行する（`crates/sf-host/tests/git_extension_e2e.rs`。環境変数 `LAPIS_GIT_EXTENSION_DLL` / `LAPIS_DEV_EXTENSION_HOST` で fixture を渡す）。Worktree の UI 接続テスト（`apps/desktop/tests/git_extension_worktrees.rs`）は実拡張を起こさないため Desktop route が持つ
+- Host + git 拡張の end-to-end と実 git worktree の統合テストは CI の `git_extensions` route で実行する（`crates/sf-host/tests/git_extension_e2e.rs`。環境変数 `LAPIS_GIT_EXTENSION_DLL` / `LAPIS_DEV_EXTENSION_HOST` で fixture を渡す）。Worktree の UI 接続テスト（`crates/sf-app/tests/git_extension_worktrees.rs`）は実拡張を起こさないため Desktop route が持つ

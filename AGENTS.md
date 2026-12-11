@@ -60,4 +60,4 @@
 - 変更時は `cargo run --manifest-path tools/lints/Cargo.toml -p arch-checker` を実行し、`crates/sf-*` の違反を allowlist で回避しない（`migration-allowlist.txt` は移設前の旧ディレクトリ専用）。
 - 旧構成の検査は `python tools/check_architecture.py`。移行完了（Issue #655）で arch-checker へ一本化する。
 
-DesktopのLayoutを変更するときは、Panel/Featureごとの独自Tab管理を追加せず、`client/shell/src/layout.rs` の共通Layout APIと、`apps/desktop/README.md` および `docs/specs/architecture.md` の責務分離を先に確認する。
+DesktopのLayoutを変更するときは、Panel/Featureごとの独自Tab管理を追加せず、`crates/sf-workspace/src/layout.rs` の共通Layout APIと、`crates/sf-app/README.md` および `docs/specs/architecture.md` の責務分離を先に確認する。

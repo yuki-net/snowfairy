@@ -104,7 +104,7 @@ class DependencyTests(unittest.TestCase):
     def test_desktop_entry_can_compose_backend(self):
         self.metadata["workspace_members"].extend(["desktop", "infra"])
         self.metadata["packages"].extend([
-            package("desktop", "apps/desktop", ["ui", "runtime", "infra"]),
+            package("desktop", "crates/sf-app", ["ui", "runtime", "infra"]),
             package("infra", "crates/sf-host-platform"),
         ])
         self.assertEqual(check(self.metadata, {}), [])
@@ -112,7 +112,7 @@ class DependencyTests(unittest.TestCase):
     def test_launcher_is_an_independent_entry(self):
         self.metadata["workspace_members"].extend(["launcher", "infra"])
         self.metadata["packages"].extend([
-            package("launcher", "apps/launcher"),
+            package("launcher", "crates/sf-app-launcher"),
             package("infra", "crates/sf-host-platform"),
         ])
         self.assertEqual(check(self.metadata, {}), [])
@@ -124,22 +124,22 @@ class DependencyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             for path, name in (
-                ("apps/launcher", "app-launcher"),
+                ("crates/sf-app-launcher", "sf-app-launcher"),
                 ("crates/sf-protocol", "sf-protocol"),
             ):
                 manifest = root / path / "Cargo.toml"
                 manifest.parent.mkdir(parents=True)
                 manifest.write_text(f'[package]\nname = "{name}"\n', encoding="utf-8")
-            source = root / "apps/launcher/src/lib.rs"
+            source = root / "crates/sf-app-launcher/src/lib.rs"
             source.parent.mkdir(parents=True)
             source.write_text("pub use sf_protocol::app_identity::LAUNCHER;\n", encoding="utf-8")
             metadata = {
-                "workspace_members": ["app-launcher", "sf-protocol"],
+                "workspace_members": ["sf-app-launcher", "sf-protocol"],
                 "packages": [
                     {
-                        "name": "app-launcher",
-                        "id": "app-launcher",
-                        "manifest_path": str(root / "apps/launcher/Cargo.toml"),
+                        "name": "sf-app-launcher",
+                        "id": "sf-app-launcher",
+                        "manifest_path": str(root / "crates/sf-app-launcher/Cargo.toml"),
                         "dependencies": [{"name": "sf-protocol"}],
                     },
                     {
@@ -151,7 +151,7 @@ class DependencyTests(unittest.TestCase):
                 ],
             }
             exceptions = {
-                "app-launcher -> sf-protocol::app_identity":
+                "sf-app-launcher -> sf-protocol::app_identity":
                     "更新対象の Desktop 実行ファイル名と保存先だけを参照する"
             }
             self.assertEqual(check(metadata, exceptions, root=root), [])
@@ -232,7 +232,7 @@ class DependencyTests(unittest.TestCase):
     def test_only_desktop_composition_root_can_depend_on_host(self):
         self.metadata["workspace_members"].extend(["desktop", "cli", "host"])
         self.metadata["packages"].extend([
-            package("desktop", "apps/desktop", ["host"]),
+            package("desktop", "crates/sf-app", ["host"]),
             package("cli", "crates/sf-client"),
             package("host", "crates/sf-host", ["runtime"]),
         ])
@@ -249,9 +249,9 @@ class DependencyTests(unittest.TestCase):
     def test_client_state_and_persistence_are_not_backend_or_ui(self):
         self.metadata["workspace_members"].extend(["desktop", "adapter", "store", "infra"])
         self.metadata["packages"].extend([
-            package("desktop", "apps/desktop", ["ui", "adapter", "store"]),
+            package("desktop", "crates/sf-app", ["ui", "adapter", "store"]),
             package("adapter", "client/state", ["model"]),
-            package("store", "apps/persistence", ["adapter", "model"]),
+            package("store", "crates/sf-app-persistence", ["adapter", "model"]),
             package("infra", "crates/sf-host-platform", ["runtime"]),
         ])
         self.metadata["packages"][2]["dependencies"].append({"name": "adapter"})
@@ -265,7 +265,7 @@ class DependencyTests(unittest.TestCase):
                 self.assertIn(f"{source} -> {target}", "\n".join(check(metadata, {})))
 
     def test_client_adapter_and_store_cannot_import_gpui_or_native_dialog(self):
-        for path in ("client/state", "apps/persistence"):
+        for path in ("client/state", "crates/sf-app-persistence"):
             for dependency in ("gpui", "rfd"):
                 with self.subTest(path=path, dependency=dependency):
                     metadata = copy.deepcopy(self.metadata)
@@ -275,7 +275,7 @@ class DependencyTests(unittest.TestCase):
 
     def test_client_common_layers_cannot_depend_on_os_window_crates(self):
         """client 共通層は windows / raw-window-handle を直接持たない（#495）。"""
-        for path in ("client/shell", "client/runtime", "client/state", "crates/sf-ui-kit"):
+        for path in ("crates/sf-workspace", "client/runtime", "client/state", "crates/sf-ui-kit"):
             for dependency in ("windows", "raw-window-handle"):
                 with self.subTest(path=path, dependency=dependency):
                     metadata = copy.deepcopy(self.metadata)

@@ -162,7 +162,7 @@ impl KeymapRegistry {
 
     pub fn bundled() -> Self {
         // 既定ショートカットはコアコマンド宣言を唯一の正本にする。
-        let builtin = client_shell::chrome::declaration::builtin_chrome();
+        let builtin = sf_workspace::chrome::declaration::builtin_chrome();
         let fallback = KeymapDefinition::new(
             "snowfairy.default-keymap",
             builtin.commands.iter().flat_map(|command| {
@@ -219,7 +219,7 @@ impl KeymapRegistry {
 
     pub fn shortcut_for(&self, command: &CommandId) -> Option<&Shortcut> {
         if self.default_binding(command).is_none()
-            && !client_shell::chrome::declaration::is_invoke_command(command.as_str())
+            && !sf_workspace::chrome::declaration::is_invoke_command(command.as_str())
         {
             return None;
         }

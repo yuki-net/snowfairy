@@ -6,7 +6,7 @@
 #[cfg(target_family = "wasm")]
 extern crate gpui_preview as gpui;
 
-use client_shell::ids as id;
+use sf_workspace::ids as id;
 use sf_protocol::extension_ui::{
     ActivationCondition, FeatureDescriptor, UiContribution, UiSlot, ViewId,
 };

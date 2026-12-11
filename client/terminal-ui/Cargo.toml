@@ -17,7 +17,7 @@ client-terminal-state = { path = "../terminal-state" }
 tracing.workspace = true
 sf-ui-kit = { path = "../../crates/sf-ui-kit" }
 client-runtime = { path = "../runtime" }
-client-shell = { path = "../shell" }
+sf-workspace = { path = "../../crates/sf-workspace" }
 
 [dev-dependencies]
 gpui = { workspace = true, features = ["test-support"] }

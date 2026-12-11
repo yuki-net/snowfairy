@@ -128,7 +128,7 @@ test(
     const wasm = join(REPO_ROOT, "target", "wasm32-unknown-unknown", "web", "web.wasm");
     const built = spawnSync(
       "cargo",
-      ["build", "--locked", "-p", "app-web-wasm", "--target", "wasm32-unknown-unknown", "--profile", "web"],
+      ["build", "--locked", "-p", "sf-app-web-wasm", "--target", "wasm32-unknown-unknown", "--profile", "web"],
       { cwd: REPO_ROOT, stdio: "inherit" },
     );
     assert.equal(built.status, 0, "web wasm をビルドできません");

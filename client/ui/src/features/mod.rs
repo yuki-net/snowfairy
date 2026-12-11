@@ -1,4 +1,4 @@
-use client_shell::extension_ui::FeatureRegistry;
+use sf_workspace::extension_ui::FeatureRegistry;
 use sf_protocol::extension_ui::FeatureDescriptor;
 
 pub(crate) mod command_search;
@@ -12,7 +12,7 @@ pub(crate) use client_terminal_ui as terminal;
 pub(crate) mod update;
 
 pub mod id {
-    pub use client_shell::ids::*;
+    pub use sf_workspace::ids::*;
 }
 
 /// 本体の組み込み宣言だけを登録した目録。
@@ -43,7 +43,7 @@ pub fn registry(extensions: impl IntoIterator<Item = FeatureDescriptor>) -> Feat
             )
             .feature_owned_scroll(),
         );
-    let builtin = client_shell::chrome::declaration::builtin_chrome();
+    let builtin = sf_workspace::chrome::declaration::builtin_chrome();
     let shell = builtin
         .commands
         .iter()
@@ -102,7 +102,7 @@ pub fn registry(extensions: impl IntoIterator<Item = FeatureDescriptor>) -> Feat
 #[cfg(test)]
 mod tests {
     use super::*;
-    use client_shell::extension_ui::ActivationEvent;
+    use sf_workspace::extension_ui::ActivationEvent;
     use sf_protocol::extension_ui::{PanelScrollPolicy, ScrollAxis, UiSlot, ViewId, ZonePosition};
 
     #[test]

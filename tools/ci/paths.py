@@ -27,24 +27,26 @@ PATH_RULES = [
     (["tools/check.py", "tools/test_check.py", "tools/ci/", ".github/workflows/"],
      set(ALL_JOBS)),
     # Desktop 関連。
-    # client/state と client/ui は Web の wasm ビルド（apps/web-wasm）でも
+    # client/state と client/ui は Web の wasm ビルド（crates/sf-app-web-wasm）でも
     # コンパイルされる。clients/state と clients/ui は移設前の path で、削除差分として
     # 現れるため同じ面へ割り当てる。
     (["clients/state/"], {"desktop", "rust_core", "web"}),
-    (["apps/persistence/"], {"desktop", "rust_core"}),
-    (["apps/launcher/"], {"desktop", "rust_core"}),
+    (["crates/sf-app-persistence/"], {"desktop", "rust_core"}),
+    (["crates/sf-app-launcher/"], {"desktop", "rust_core"}),
     # Worktree の UI 接続テスト（#577）。実拡張のプロセス・DLL を起こさず Desktop の
     # 状態と保存先だけを見るため、Desktop のテストとしてだけ実行する（#578）。
-    (["apps/desktop/tests/git_extension_worktrees.rs"], {"desktop"}),
+    (["crates/sf-app/tests/git_extension_worktrees.rs"], {"desktop"}),
     # Dioxus.toml の application.name / bundle.short_description は dx（Hot Reload）が
     # 独立に読む。表示名との一致は app-identity の test が検査するため、Dioxus.toml
-    # だけの変更でも rust_core を起こす。apps/desktop/ の汎用規則より先に置く。
-    (["apps/desktop/Dioxus.toml"], {"desktop", "rust_core"}),
+    # だけの変更でも rust_core を起こす。crates/sf-app/ の汎用規則より先に置く。
+    (["crates/sf-app/Dioxus.toml"], {"desktop", "rust_core"}),
+    # 枠組み（Window / Panel / Tab / Extension UI）は Desktop と Web の両方が組み立てる。
+    (["crates/sf-workspace/"], {"rust_core", "desktop", "web"}),
     # app-identity の test は Cargo manifest と Web の表示名の直書きも include して
     # 検査する。単独の変更でも rust_core を起こさないと、改名の drift が CI 緑のまま残る。
-    (["apps/desktop/Cargo.toml"], {"desktop", "rust_core"}),
+    (["crates/sf-app/Cargo.toml"], {"desktop", "rust_core"}),
     (["apps/web/index.html"], {"web", "rust_core"}),
-    (["apps/desktop/"], {"desktop"}),
+    (["crates/sf-app/"], {"desktop"}),
     (["clients/ui/"], {"desktop", "web"}),
     # Terminal の client 側 crate は client/terminal-state/ と client/terminal-ui/ に平坦化した。
     # wasm でもビルドされるため web 面も検証する。
@@ -159,7 +161,7 @@ PATH_RULES = [
     (["clients/web/"], {"web"}),
     # main.ts と prototype.rs の表示名は app-identity の一致 test が読む。
     # Dioxus.toml と同じく、変更時は Web に加えて rust_core も起こす。
-    (["apps/web/src/main.ts", "apps/web-wasm/src/prototype.rs"], {"web", "rust_core"}),
+    (["apps/web/src/main.ts", "crates/sf-app-web-wasm/src/prototype.rs"], {"web", "rust_core"}),
     (["apps/web/"], {"web"}),
 
     # 運用ツール（tools/）。狭い規則を汎用の tools/ より先に置く。

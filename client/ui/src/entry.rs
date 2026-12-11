@@ -47,7 +47,7 @@ pub fn boot(
     );
     crate::features::settings_coordinator::SettingsCoordinator::init(services.settings.clone(), cx);
     crate::keymap::gpui::bind_keys(cx);
-    cx.set_global(client_shell::ShortcutLabels(Some(
+    cx.set_global(sf_workspace::ShortcutLabels(Some(
         crate::app::shortcut_label,
     )));
     crate::app::open_desktop_window(session, services, initial_view, cx);

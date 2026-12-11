@@ -11,7 +11,7 @@ class CrateLayoutTests(unittest.TestCase):
 
     def test_area_directories_are_accepted(self):
         metadata = workspace(
-            ("app-desktop", "apps/desktop"),
+            ("sf-app", "crates/sf-app"),
             ("sf-ui-kit", "crates/sf-ui-kit"),
             ("sf-host-runtime", "crates/sf-host-runtime"),
             ("sf-protocol", "crates/sf-protocol"),
@@ -34,7 +34,7 @@ class CrateLayoutTests(unittest.TestCase):
         for name, path, expected in (
             ("runtime", "crates/sf-host-runtime", "sf-host-runtime"),
             ("ui_kit", "crates/sf-ui-kit", "sf-ui-kit"),
-            ("client-desktop", "apps/desktop", "app-desktop"),
+            ("client-desktop", "crates/sf-app", "sf-app"),
             ("git-ui", "external-extensions/git-ui", "ext-git-ui"),
         ):
             with self.subTest(path=path):

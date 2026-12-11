@@ -7,9 +7,9 @@ use crate::root::DesktopRoot;
 /// Workspace の view state 共有のハンドル。Desktop は購読 session、Web は watch。
 pub use client_runtime::session_view::SessionViewHandle;
 
-pub(crate) use client_shell::actions::*;
-pub(crate) use client_shell::commands::InvokeCommand;
-pub use client_shell::{ConnectionIdentity, WorkspaceOption};
+pub(crate) use sf_workspace::actions::*;
+pub(crate) use sf_workspace::commands::InvokeCommand;
+pub use sf_workspace::{ConnectionIdentity, WorkspaceOption};
 pub(crate) fn shortcut_label(
     cx: &gpui::App,
     command: &sf_protocol::extension_ui::CommandId,
@@ -330,11 +330,11 @@ pub fn initialize(cx: &mut App, services: &DesktopServices) {
     #[cfg(all(feature = "hot-reload", debug_assertions))]
     crate::hot_reload::init(cx);
     crate::keymap::gpui::bind_keys(cx);
-    cx.set_global(client_shell::ShortcutLabels(Some(shortcut_label)));
+    cx.set_global(sf_workspace::ShortcutLabels(Some(shortcut_label)));
     #[cfg(debug_assertions)]
     crate::devtools::init(cx);
     #[cfg(all(debug_assertions, not(target_family = "wasm")))]
-    cx.set_global(client_shell::DevtoolsToggle(Some(
+    cx.set_global(sf_workspace::DevtoolsToggle(Some(
         crate::devtools::toggle_devtool,
     )));
 }

@@ -24,7 +24,7 @@ client-terminal-state = { path = "../terminal-state" }
 client-terminal-ui = { path = "../terminal-ui" }
 client-runtime = { path = "../runtime" }
 sf-ui-kit = { path = "../../crates/sf-ui-kit" }
-client-shell = { path = "../shell" }
+sf-workspace = { path = "../../crates/sf-workspace" }
 serde_json.workspace = true
 syntect = { version = "5.3", default-features = false, features = ["default-syntaxes", "regex-fancy"] }
 async-channel = { version = "2", optional = true }
