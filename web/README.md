@@ -19,7 +19,7 @@ Desktop と同じ Rust/GPUI の UI を WebAssembly でブラウザーに表示�
 
 ## Host の表示と切替（Web 専用）
 
-ヘッダー中央の Workspace 名・ブランチ表示とは別に、右上の検索アイコンの左へ Host 名（`host_name`）を出す。表示と操作は `apps/web/src/host-switcher.ts`、保存は `apps/web/src/hosts.ts` が持つ。
+ヘッダー中央の Workspace 名・ブランチ表示とは別に、右上の検索アイコンの左へ Host 名（`host_name`）を出す。表示と操作は `web/src/host-switcher.ts`、保存は `web/src/hosts.ts` が持つ。
 
 - ボタンには接続中の `host_name` を出す。値は Host のネゴシエーション応答（`auth.required` / `auth.accepted`）から受け取り、`host_id` は内部識別子としてだけ使う。
 - パネルには接続済み Host の一覧と新規接続の導線を出す。行を選ぶとその Host のページへ移動し、保存済みの端末トークンで再接続する。端末トークンを持たない OIDC の Host は `sessionStorage` の ID Token で再接続し、どちらも無ければログインを求める。
@@ -36,7 +36,7 @@ http://127.0.0.1:4747/?demo=1
 
 旧形式の `?url=` / `?workspace=` / `?token=` や、`#/invite?token=...` の fragment は接続に使いません。Desktop から新しい招待を発行してください。
 
-起動手順・ポート・ログインの詳細は [開発時の起動](../../docs/dev.md) を参照してください。
+起動手順・ポート・ログインの詳細は [開発時の起動](../docs/dev.md) を参照してください。
 
 - 接続すると Workspace のファイルツリーを Host から取得し、`README.md`（無ければ最初のファイル）を開きます。
 - 編集はローカルへ即時反映し、Host へ非同期で送ります。保存は Host の `document.save` を使います。
@@ -44,7 +44,7 @@ http://127.0.0.1:4747/?demo=1
 
 ## Workspace の view state 共有
 
-同じ Workspace を開いている別 Client と、開いているタブの構成とアクティブ文書を共有します。契約の正本は [Workspace の view state 共有](../../docs/specs/remote.md#workspace-の-view-state-共有) です。
+同じ Workspace を開いている別 Client と、開いているタブの構成とアクティブ文書を共有します。契約の正本は [Workspace の view state 共有](../docs/specs/remote.md#workspace-の-view-state-共有) です。
 
 - Workspace へ接続すると `workspace.view.subscribe` で購読し、snapshot をタブ構成へ適用します。以後の `workspace.view_changed` は delta として適用します。
 - 自分のタブ開閉とアクティブ文書の変更は 150ms の debounce で `workspace.view.update` を送ります。直前の snapshot で適用したタブ構成と同じなら送りません。revision / sequence により、自分の更新が event として戻っても再適用・再送しません。`view` が `null` の event は無視します。
@@ -84,11 +84,11 @@ Web の GPUI は空の fontdb から起動し、ブラウザーや OS のフォ�
 ## 開発
 
 ```powershell
-cd apps/web
+cd web
 npm ci
 ```
 
-`npm run build` で `apps/web/dist` を作成してから、`snowfairy-web` を別プロセスで起動してページを配信します（`Run Web`）。Desktop の「この Host 接続」設定では接続先を選んで招待リンクをコピーします。ページ URL は Desktop の設定値として保存しません。Host に接続しないデモの確認は `Run Web` に `?demo=1` を付けて開きます。起動手順は [開発時の起動](../../docs/dev.md) を参照してください。
+`npm run build` で `web/dist` を作成してから、`snowfairy-web` を別プロセスで起動してページを配信します（`Run Web`）。Desktop の「この Host 接続」設定では接続先を選んで招待リンクをコピーします。ページ URL は Desktop の設定値として保存しません。Host に接続しないデモの確認は `Run Web` に `?demo=1` を付けて開きます。起動手順は [開発時の起動](../docs/dev.md) を参照してください。
 
 `npm run build` は Wasm を生成し、`dist` に HTML・JS・CSS・Wasm を揃えます。Node.js 24（`tsc` 用）と `wasm-bindgen-cli` 0.2.129 が必要です。型チェックだけを行う場合は `npm run typecheck` を使います。
 
@@ -102,4 +102,4 @@ WebGPU が使えない環境では `?backend=webgl` を付けてください。
 
 ## 結合検証
 
-ブラウザーは WebSocket で Host へ直接接続します。Host 側の受け入れとセッション処理は `crates/sf-host-remote` のテスト、別プロセスのページからの招待接続は `crates/sf-host/tests/managed_web_auth.rs` の ignored test（`SNOWFAIRY_TEST_WEB_EXECUTABLE`・`SNOWFAIRY_TEST_WEB_DIST` にビルド済み `snowfairy-web` と `dist`、`SNOWFAIRY_TEST_CHROME` に Chrome を指定）で検証します。ブラウザーからの手動確認手順は [開発時の起動](../../docs/dev.md) を参照してください。
+ブラウザーは WebSocket で Host へ直接接続します。Host 側の受け入れとセッション処理は `crates/sf-host-remote` のテスト、別プロセスのページからの招待接続は `crates/sf-host/tests/managed_web_auth.rs` の ignored test（`SNOWFAIRY_TEST_WEB_EXECUTABLE`・`SNOWFAIRY_TEST_WEB_DIST` にビルド済み `snowfairy-web` と `dist`、`SNOWFAIRY_TEST_CHROME` に Chrome を指定）で検証します。ブラウザーからの手動確認手順は [開発時の起動](../docs/dev.md) を参照してください。

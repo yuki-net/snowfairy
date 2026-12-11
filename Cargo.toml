@@ -1,5 +1,5 @@
 [workspace]
-# クレートは各領域の直下 1 階層に置く。`apps/web`・`apps/mobile` は
+# クレートは各領域の直下 1 階層に置く。`web`・`docs/specs/mobile.md` は
 # Cargo package ではないページ資材・設計メモなので、apps は glob にしない。
 members = [
     "crates/sf-app",

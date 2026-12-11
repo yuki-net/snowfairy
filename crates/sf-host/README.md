@@ -23,7 +23,7 @@ Snowfairyの状態・実行・外部環境への接続を扱う実装領域で�
 - `web/`（crate `sf-host-web`）：Web ページサーバー。実行ファイル名は `snowfairy-web`。
 - `app/`（crate `sf-host`）：Runtime と具体実装の組み立て、Desktop向けport、実行リソースの起動・終了。Desktop の接続を破棄しても Host 自体は終了しない。実行ファイル名は `snowfairy-host`。
 
-`host/domains/*` と `host/{credentials,identity,search,workbench,workspace,workspace-store,local,fs}` は #494 で廃止した。
+旧 Host の domain モジュール（credentials / identity / search / workbench / workspace / local / fs など）は #494 で廃止した。
 
 依存方向は [責務と依存方向](../docs/specs/architecture.md) を参照してください。
 

@@ -8,9 +8,9 @@ E2E（`npm run test:e2e`）は実 Host と実ブラウザーで Workbench の同
 from tools.ci.model import Step
 
 E2E_PATHS = (
-    "apps/web/e2e/",
-    "apps/web/package.json",
-    "apps/web/package-lock.json",
+    "web/e2e/",
+    "web/package.json",
+    "web/package-lock.json",
     "crates/sf-protocol/src/workbench/",
     "crates/sf-workspace/src/client_state/workbench_sync/mod.rs",
     "crates/sf-workspace/src/client_state/workbench_sync/",

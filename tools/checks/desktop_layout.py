@@ -54,7 +54,7 @@ def is_feature_path(path, root=ROOT):
 
 def check_desktop_layout(root=ROOT):
     errors = []
-    # Desktop の entry は apps/ 側にもあるため、Layout の旧識別子は両方から検査する。
+    # Desktop の entry は crates/sf-app 側にもあるため、Layout の旧識別子は両方から検査する。
     sources = [root / "apps", root / "crates", root / "tools", root / "external-extensions"]
     for path in (path for source in sources if source.exists() for path in source.rglob("*.rs")):
         text = path.read_text(encoding="utf-8")

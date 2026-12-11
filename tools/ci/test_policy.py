@@ -31,19 +31,19 @@ class BaseResolutionTests(unittest.TestCase):
 
 class MainTests(unittest.TestCase):
     def test_protected_change_is_noticed_without_failing(self):
-        with patch.object(policy, "pr_paths", return_value=["tools/lints/README.md", "apps/web/src/x.ts"]):
+        with patch.object(policy, "pr_paths", return_value=["tools/lints/README.md", "web/src/x.ts"]):
             with patch.object(policy.report, "on_github", return_value=True), \
                  patch.object(policy.report, "write_summary") as summary, \
                  redirect_stdout(io.StringIO()) as output, \
                  redirect_stderr(io.StringIO()) as errors:
                 self.assertEqual(invoke([]), 0)
         self.assertIn("::notice file=tools/lints/README.md", output.getvalue())
-        self.assertNotIn("apps/web", output.getvalue())
+        self.assertNotIn("web", output.getvalue())
         self.assertEqual(errors.getvalue(), "")
         summary.assert_called_once()
 
     def test_unprotected_change_passes(self):
-        with patch.object(policy, "pr_paths", return_value=["apps/web/src/x.ts"]):
+        with patch.object(policy, "pr_paths", return_value=["web/src/x.ts"]):
             with redirect_stdout(io.StringIO()) as output:
                 self.assertEqual(invoke(["--base", "origin/develop"]), 0)
         self.assertIn("変更なし", output.getvalue())

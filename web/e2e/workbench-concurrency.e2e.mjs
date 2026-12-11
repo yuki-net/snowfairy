@@ -29,7 +29,7 @@ import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
 import { chromium } from "playwright-core";
 
-const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const EXE = process.platform === "win32" ? ".exe" : "";
 const HOST_BIN = join(REPO_ROOT, "target", "debug", `snowfairy-host${EXE}`);
 
@@ -138,7 +138,7 @@ test(
       { stdio: "inherit" },
     );
     assert.equal(bound.status, 0, "wasm-bindgen を実行できません");
-    copyFileSync(join(REPO_ROOT, "apps", "web", "e2e", "harness.html"), join(bindingsDir, "harness.html"));
+    copyFileSync(join(REPO_ROOT, "web", "e2e", "harness.html"), join(bindingsDir, "harness.html"));
 
     // harness と bindings を配信する。
     const types = { ".html": "text/html", ".js": "text/javascript", ".wasm": "application/wasm" };

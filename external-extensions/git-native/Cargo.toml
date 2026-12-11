@@ -5,7 +5,7 @@ edition.workspace = true
 description.workspace = true
 license.workspace = true
 
-# native 拡張の実行コード。host/extension-runtime の native ABI v1 を実装し、
+# native 拡張の実行コード。crates/sf-host-extension-runtime の native ABI v1 を実装し、
 # package 化されて `native/windows-x86_64.dll` として配布される（stage.py が再掲名する）。
 [lib]
 name = "git_extension_native"

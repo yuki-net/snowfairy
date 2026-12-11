@@ -297,7 +297,7 @@ class DependencyTests(unittest.TestCase):
 
 
 class LanguageDataTests(unittest.TestCase):
-    """共通型領域（protocol/）が表示言語データを所有しないことのテスト（#521）。"""
+    """共通型領域（crates/sf-protocol）が表示言語データを所有しないことのテスト（#521）。"""
 
     @staticmethod
     def write(root, path, text):

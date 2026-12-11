@@ -54,7 +54,7 @@ WindowsのRustRoverでは `Run Host` と `Run Desktop`、`Run Desktop (Hot Reloa
 
 Web をブラウザーから使う手順は [開発時の起動](../../docs/dev.md) を参照してください。
 
-Web ページは Host とは別プロセスの `snowfairy-web` が配信します。開発ランチャーはページサーバーを Host の session には配置せず、`Run Web`（`snowfairy-web --listen 127.0.0.1:4747 --dist apps/web/dist`）で単独起動します。Desktop の設定の「この Host 接続」では接続先を選んで招待リンクのコピーと端末の失効を行います。ページ URL は設定値としても発行する URL にも持たず、Host も知りません。Web の利用前に `apps/web` で `npm run build` が必要です。
+Web ページは Host とは別プロセスの `snowfairy-web` が配信します。開発ランチャーはページサーバーを Host の session には配置せず、`Run Web`（`snowfairy-web --listen 127.0.0.1:4747 --dist web/dist`）で単独起動します。Desktop の設定の「この Host 接続」では接続先を選んで招待リンクのコピーと端末の失効を行います。ページ URL は設定値としても発行する URL にも持たず、Host も知りません。Web の利用前に `web` で `npm run build` が必要です。
 
 `cargo dev` は `target/debug/` のbinaryを使い、開発用の設定・会話・復元状態・Host接続情報を `target/dev-state/` に保存します。他のworktreeや通常起動の保存先とは共有しません。アプリとHostの処理は通常版と同じで、起動引数だけが異なります。明示的に同じファイルやRemote Hostを開いた場合、その実体の共有まで防ぐ仕組みではありません。新しい保存先に既存の個人設定を自動コピーしません。
 
@@ -78,7 +78,7 @@ Web ページは Host とは別プロセスの `snowfairy-web` が配信しま�
 
 既定の保存先を変更した環境でも、旧保存先にだけdraft・会話・設定がある場合は元の場所を継続使用します。新旧両方に状態がある場合は新しい保存先を使用し、旧保存先を標準エラーへ通知します。自動で混合・上書きせず、必要な保存先は `--state-directory` で選択できます。
 
-Remoteのファイル操作はHostのWorkspaceを使用し、Client上に同じsource folderを必要としません。接続先ごとに画面状態を保存します。Remote向けの検索は未接続です。招待の発行・期限・保護方法は [Host](../../host/README.md) を参照してください。
+Remoteのファイル操作はHostのWorkspaceを使用し、Client上に同じsource folderを必要としません。接続先ごとに画面状態を保存します。Remote向けの検索は未接続です。招待の発行・期限・保護方法は [Host](../../crates/sf-host/README.md) を参照してください。
 
 Remoteの「Open」「Save As」と未保存文書の保存は、Workspaceからの相対pathを入力します。保存先が競合すると変更を保持したまま拒否します。ファイルの通常保存はCtrl+S、名前を付けて保存はCtrl+Shift+Sです。
 

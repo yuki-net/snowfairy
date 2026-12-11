@@ -118,7 +118,7 @@ ALLOWED_MODULES = {
 CLIENT_OS_FREE_LAYERS = {"sf_workspace", "client_state", "sf_client", "ui_kit"}
 CLIENT_OS_DEPENDENCIES = {"windows", "raw-window-handle"}
 
-# 共通型領域（protocol/）は表示言語データを所有しない（#521）。
+# 共通型領域（crates/sf-protocol）は表示言語データを所有しない（#521）。
 # 文言の所有者は `sf-ui-kit` で、外部拡張は自分の pack を持つ。
 COMMON_TYPE_AREA = "sf-protocol"
 # 言語リソース（`assets/locales`）への path リテラル。ディレクトリごと列挙する

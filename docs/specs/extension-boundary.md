@@ -9,7 +9,7 @@
 | 形態 | 例 | 契約の正本 | 実行 | 宣言の置き場 | Client 実装 | 取り外し |
 | --- | --- | --- | --- | --- | --- | --- |
 | 本体機能（core） | Editor / Files / Search / Resource Manager | 各 module の型 | 本体 crate に直結 | `crates/sf-workspace/src/chrome/declaration` の表（binary に埋め込む） | `crates/sf-app/src/ui/features/*` | 不可 |
-| バンドル拡張（bundled） | Terminal | `crates/sf-protocol` の `terminal` / `terminal_session_api`、`crates/sf-protocol` | `crates/sf-host-local-terminal` | `host/bundled/terminal/*.json` | `crates/sf-terminal/src/state` / `crates/sf-terminal/src/view` | 不可（版更新のみ） |
+| バンドル拡張（bundled） | Terminal | `crates/sf-protocol` の `terminal` / `terminal_session_api`、`crates/sf-protocol` | `crates/sf-host-local-terminal` | `crates/sf-host/bundled/terminal/*.json` | `crates/sf-terminal/src/state` / `crates/sf-terminal/src/view` | 不可（版更新のみ） |
 | 切り離し可能な拡張（external） | Git（package id `snowfairy.git`） | `external-extensions/git-contract` | `ext-git-native`（別プロセス） | `ext-git-native/extension.json` | `ext-git-state` / `ext-git-ui` | 可 |
 
 3 形態は「宣言の運び方」だけが違う。宣言スキーマ・検証・描画器は共有する（[パネル外](chrome.md)・[パネル内](panel-ui.md)）。違ってよいのは実行場所と取り外し可否だけである。
@@ -18,11 +18,11 @@
 
 R1〜R10 を、外部拡張を足すときに守る規則とする。
 
-- R1 `protocol/*` は本体の他領域（`apps` / `client` / `host` / `external-extensions`）へ依存しない。
-- R2 `host/*` は `client/*` へ依存しない。例外は `sf-client` だけで、これは R7 で解消する。
+- R1 `crates/sf-protocol` は本体の他領域（`crates/sf-*` / `external-extensions`）へ依存しない。
+- R2 `crates/sf-host*` は UI 側 へ依存しない。例外は `sf-client` だけで、これは R7 で解消する。
 - R3 `client` の共通 crate（`sf-client` / `sf-workspace` / `sf-workspace` / `sf-workspace` / `sf-ui-kit`）は外部拡張の crate へ依存しない。
 - R4 `sf-app` は機能の組み立て（Feature の登録、content renderer の登録、拡張 ID の解決）を持たない。組み立ては `crates/sf-app` / `crates/sf-app-web-wasm` の Composition Root が行う。
-- R5 外部拡張の実装は `protocol/*` と自分の contract crate にだけ依存する。`client/*` の型を直接使わず、公開描画器の API と宣言型だけを使う。
+- R5 外部拡張の実装は `crates/sf-protocol` と自分の contract crate にだけ依存する。UI 側 の型を直接使わず、公開描画器の API と宣言型だけを使う。
 - R6 Host は切り離し可能な拡張の操作名・DTO 形状・拡張 ID を持たない。知るのは capability の割り当てまでとする。割り当ては package の manifest `dispatch` 宣言（`operations` / `payload_capabilities` / `resource_fields` / `default`）から読み、path の解決は `snowfairy.extension.paths` 契約だけを使う。
 - R7 PKCE・credential・接続世代のような Host と Client の両方が使う値は、`client-` を冠さない共有 crate に置く。
 - R8 パネル外の宣言語彙は内部機能と外部拡張で同一型にする。`StaticChrome` を提供元ごとに割らない。
@@ -40,7 +40,7 @@ R1〜R10 を、外部拡張を足すときに守る規則とする。
 | # | 状態 | 内容 |
 | --- | --- | --- |
 | 1 | 解消 | `sf-app` は `ext-git-ui` を参照しない。拡張の Feature 組み立ては `crates/sf-app-extensions`（crate `sf-app-extensions`）が行い、`sf-app` は `composition::ClientExtension` の継ぎ目だけを持つ |
-| 2 | 一部解消 | Terminal の契約は `crates/sf-protocol::terminal` へ一本化し、`crates/sf-terminal/src/view` は `sf-app` から `features::terminal` として登録する本体機能のまま残る。擬似 bundled 宣言（`host/bundled/terminal/`）の廃止と設定キーの本体化は未実施 |
+| 2 | 一部解消 | Terminal の契約は `crates/sf-protocol::terminal` へ一本化し、`crates/sf-terminal/src/view` は `sf-app` から `features::terminal` として登録する本体機能のまま残る。擬似 bundled 宣言（`crates/sf-host/bundled/terminal/`）の廃止と設定キーの本体化は未実施 |
 | 3 | 未解消 | `ext-git-ui` は `sf-workspace` / `sf-workspace` / `sf-workspace` / `sf-ui-kit` を引き続き参照する |
 | 4 | 未解消 | `ext-git-state` は `sf-workspace` を参照する（dispatch port を `sf-workspace` に置いたため） |
 | 5 | 解消 | entry は `ext-git-*` を参照しない。同期 port の能力差（Web は変更操作を `Unavailable`）は `ExtensionDispatchError::Unavailable` として port に載る |
@@ -94,7 +94,7 @@ Terminal には独立した 3 経路があり、所有する状態と寿命が�
 | 経路 | 契約の正本 | Host 実装 | 所有者・寿命 | 現在の利用者 |
 | --- | --- | --- | --- | --- |
 | 本体直結（Terminal 機能） | `crates/sf-protocol` の `RequestBody::Terminal` / `TerminalRequest` と `crates/sf-protocol::terminal`（`TerminalBackend`） | `crates/sf-host-local-terminal` の `TerminalService` | Host の Session と `sf-host-runtime` の実行資源 | Desktop と Web の Terminal タブ |
-| 組み込み宣言（bundled） | `host/bundled/terminal/` の `extension.json` / `contributions.json` / `views.json`（`StaticViews` / `StaticContributions`） | なし（宣言だけ。実行は本体直結の実装） | `crates/sf-host-extensions-entry` の目録 | View・設定・翻訳の宣言。描画は content renderer `snowfairy.content.terminal-grid.v1` |
+| 組み込み宣言（bundled） | `crates/sf-host/bundled/terminal/` の `extension.json` / `contributions.json` / `views.json`（`StaticViews` / `StaticContributions`） | なし（宣言だけ。実行は本体直結の実装） | `crates/sf-host-extensions-entry` の目録 | View・設定・翻訳の宣言。描画は content renderer `snowfairy.content.terminal-grid.v1` |
 | 拡張向け PTY 貸出（`pty-v1`） | `crates/sf-protocol::process::pty` の `PtyService` と `crates/sf-extension-api/wit/pty-v1` | `crates/sf-host/src/extension_pty.rs` の `PtyBroker` と `crates/sf-host-local-process::pty::LocalPtyService` | 呼び出し拡張の owner と attachment | 承認済み拡張の `pty.v1.*` |
 
 整理方針は次の 4 点。
@@ -167,7 +167,7 @@ A を推す根拠は、現行の panel-ui.md の合意（同じ関数を通す�
 
 ### Git を外部拡張に徹するか、本体標準機能に寄せるか
 
-棚卸しの事実は 2 つ。`host/*` から `ext-git-*` への crate 依存は無く、Host は Git の型・状態・実行を持たない。一方で Host は `snowfairy.git` の ID、`git.v1.*` の操作名、`git.v1.worktree` の応答形状を知っている（#6 / #7）。「外部拡張に徹する」を妨げているのはこの 2 点だけである。
+棚卸しの事実は 2 つ。`crates/sf-host*` から `ext-git-*` への crate 依存は無く、Host は Git の型・状態・実行を持たない。一方で Host は `snowfairy.git` の ID、`git.v1.*` の操作名、`git.v1.worktree` の応答形状を知っている（#6 / #7）。「外部拡張に徹する」を妨げているのはこの 2 点だけである。
 
 - 提案（推奨）: 外部拡張に徹する。#446 / #491 で Host から Git を外した決定と、`crates/sf-protocol` に `git.*` を戻さない方針、`extensions` route でのテスト分離（#577）と整合する。#6 / #7 は「Host は拡張固有の知識を持たない」方向で一般化する（capability 対応を package 宣言へ、worktree のパス検証を汎用の解決契約へ）。
 - 代替: 本体標準機能へ寄せる。`crates/sf-host-runtime` に Git の型と状態が戻り、#491 で削除した橋渡し層の復活になる。切り離し可能性と CI 分離を失う。

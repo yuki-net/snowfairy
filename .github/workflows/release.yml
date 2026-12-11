@@ -66,8 +66,8 @@ jobs:
         run: cargo build --locked --release -p sf-app -p sf-host -p sf-app-launcher -p sf-host-extension-runtime --bins
 
       - name: Build bundled extensions
-        # external-extensions/（切り離し可能な拡張）と host/bundled/（バンドル拡張、#462）の宣言を対象にする。
-        run: python -m tools.extensions.stage external-extensions host/bundled target/bundled-extension-input
+        # external-extensions/（切り離し可能な拡張）と crates/sf-host/bundled/（バンドル拡張、#462）の宣言を対象にする。
+        run: python -m tools.extensions.stage external-extensions crates/sf-host/bundled target/bundled-extension-input
 
       - name: Assemble package input
         shell: pwsh

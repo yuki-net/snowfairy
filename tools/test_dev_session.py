@@ -423,7 +423,7 @@ fn main() {
 
     def test_isolated_worktree_without_extensions_skips_extension_preparation(self):
         self.assertFalse((self.root / "external-extensions").exists())
-        self.assertFalse((self.root / "host/bundled").exists())
+        self.assertFalse((self.root / "crates/sf-host/bundled").exists())
         result = self.run_launcher()
         self.assertEqual(result.returncode, 17, result.stderr.decode(errors="replace"))
 

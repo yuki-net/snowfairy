@@ -70,10 +70,10 @@ class TestPathRouting(unittest.TestCase):
     def test_web_identity_sources_run_the_identity_check(self):
         """main.ts と prototype.rs の表示名は app-identity の test が読む。
 
-        汎用の apps/web/ 規則だけだと Web job しか走らず、これらの path だけを
+        汎用の web/ 規則だけだと Web job しか走らず、これらの path だけを
         変えたときに app-identity の一致 test が CI で動かない。
         """
-        for path in ("apps/web/src/main.ts", "crates/sf-app-web-wasm/src/prototype/mod.rs"):
+        for path in ("web/src/main.ts", "crates/sf-app-web-wasm/src/prototype/mod.rs"):
             self.assertEqual(
                 jobs_for_paths([path]),
                 {"web", "rust_core"},
@@ -85,8 +85,8 @@ class TestPathRouting(unittest.TestCase):
         for path, expected in [
             ("crates/sf-app/Cargo.toml", {"desktop", "rust_core"}),
             ("crates/sf-host/Cargo.toml", {"host", "desktop", "rust_core"}),
-            ("apps/web/index.html", {"web", "rust_core"}),
-            ("apps/web/src/main.ts", {"web", "rust_core"}),
+            ("web/index.html", {"web", "rust_core"}),
+            ("web/src/main.ts", {"web", "rust_core"}),
         ]:
             with self.subTest(path=path):
                 self.assertEqual(jobs_for_paths([path]), expected)
@@ -249,14 +249,14 @@ class TestPathRouting(unittest.TestCase):
             jobs_for_paths(["crates/sf-protocol/src/terminal/mod.rs"]),
             {"rust_core", "host", "desktop", "web"},
         )
-        # バンドル拡張の同梱 package 宣言は host/bundled/ へ集約した（#462）。
+        # バンドル拡張の同梱 package 宣言は crates/sf-host/bundled/ へ集約した（#462）。
         # stage/package と Client の宣言 test の両方が参照するため全 surface を検証する。
         self.assertEqual(
-            jobs_for_paths(["host/bundled/terminal/extension.json"]),
+            jobs_for_paths(["crates/sf-host/bundled/terminal/extension.json"]),
             {"repository", "rust_core", "host", "desktop", "web", "extensions"},
         )
         self.assertEqual(
-            jobs_for_paths(["host/bundled/terminal/views.json"]),
+            jobs_for_paths(["crates/sf-host/bundled/terminal/views.json"]),
             {"repository", "rust_core", "host", "desktop", "web", "extensions"},
         )
         self.assertEqual(
@@ -282,9 +282,9 @@ class TestPathRouting(unittest.TestCase):
             self.assertEqual(jobs_for_paths([path]), expected_client, path)
 
     def test_bundled_declaration_paths_run_all_extension_surfaces(self):
-        """host/bundled/ の宣言は stage と Client の test の両方に影響する。"""
+        """crates/sf-host/bundled/ の宣言は stage と Client の test の両方に影響する。"""
         self.assertEqual(
-            jobs_for_paths(["host/bundled/terminal/contributions.json"]),
+            jobs_for_paths(["crates/sf-host/bundled/terminal/contributions.json"]),
             {"repository", "rust_core", "host", "desktop", "web", "extensions"},
         )
 
@@ -344,14 +344,7 @@ class TestPathRouting(unittest.TestCase):
 
     def test_host_readme_runs_only_repository(self):
         """Host の README は記述だけなので、コードの job を起こさない。"""
-        self.assertEqual(jobs_for_paths(["host/README.md"]), {"repository"})
-
-    def test_deleted_host_crate_paths_stay_in_the_rust_surfaces(self):
-        """移動で消えた旧 path でも全 job を起こさない。"""
-        for path in ("host/terminal/src/lib.rs", "host/terminal/src/lib.rs"):
-            self.assertEqual(
-                jobs_for_paths([path]), {"rust_core", "host", "desktop"}, path
-            )
+        self.assertEqual(jobs_for_paths(["crates/sf-host/README.md"]), {"repository"})
 
     def test_host_public_boundary_runs_desktop(self):
         for path in (
@@ -409,7 +402,7 @@ class TestPathRouting(unittest.TestCase):
         )
 
     def test_web_path_runs_web(self):
-        for path in ("apps/web/package.json", "crates/sf-app-web-wasm/src/lib.rs"):
+        for path in ("web/package.json", "crates/sf-app-web-wasm/src/lib.rs"):
             self.assertIn("web", jobs_for_paths([path]), path)
 
     def test_removed_web_path_stays_in_web(self):

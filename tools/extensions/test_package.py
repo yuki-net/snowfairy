@@ -293,9 +293,9 @@ class PackageTests(unittest.TestCase):
 
     def test_repository_bundled_extensions_are_marked_bundled(self):
         root = Path(__file__).resolve().parents[2]
-        # バンドル拡張の宣言は host/bundled/、切り離し可能な拡張は external-extensions/ に置く（#462 / #500）。
+        # バンドル拡張の宣言は crates/sf-host/bundled/、切り離し可能な拡張は external-extensions/ に置く（#462 / #500）。
         discovered = check(*bundled_roots(root))
-        metadata = json.loads((root / "host/bundled/terminal/extension.json").read_text(encoding="utf-8"))
+        metadata = json.loads((root / "crates/sf-host/bundled/terminal/extension.json").read_text(encoding="utf-8"))
         self.assertIs(metadata.get("bundled"), True)
         self.assertIn(metadata["id"], discovered)
         self.assertIn("snowfairy.language.ja", discovered)

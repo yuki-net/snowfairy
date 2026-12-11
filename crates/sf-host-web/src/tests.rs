@@ -4,7 +4,7 @@ use super::*;
 fn defaults_match_the_documented_port_and_dist() {
     let options = Options::parse(&[]).unwrap();
     assert_eq!(options.listen.to_string(), "127.0.0.1:4747");
-    assert_eq!(options.dist, PathBuf::from("apps/web/dist"));
+    assert_eq!(options.dist, PathBuf::from("web/dist"));
     assert!(!options.dev);
 }
 
@@ -37,11 +37,11 @@ fn generated_artifacts_do_not_trigger_rebuilds() {
     )));
     assert!(is_relevant(Path::new("crates/sf-app-web-wasm/src/lib.rs")));
     assert!(!is_relevant(Path::new(
-        "apps/web/src/generated/wasm/snowfairy_ui.js"
+        "web/src/generated/wasm/snowfairy_ui.js"
     )));
-    assert!(!is_relevant(Path::new("apps/web/dist/main.js")));
+    assert!(!is_relevant(Path::new("web/dist/main.js")));
     assert!(!is_relevant(Path::new(
-        "apps/web/node_modules/typescript/lib/tsc.js"
+        "web/node_modules/typescript/lib/tsc.js"
     )));
 }
 

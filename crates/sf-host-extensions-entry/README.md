@@ -180,8 +180,8 @@ Client は宣言を設定画面と翻訳へ適用する。`snowfairy.core` を�
   Git は #446 により Host 非依存へ切り離され、part 3 で `external-extensions/git-native/` の native package
   （id `snowfairy.git`。能力 `workspace.git.read` / `workspace.git.write` を宣言）として導入する。
 - バンドル拡張の `extension.json` / `views.json` / `contributions.json` は、他の拡張と
-  同じスキーマ・同じ登録経路で扱う。宣言は Host 側の `host/bundled/<name>/` に置き（#462）、
-  `host/bundled/terminal/extension.json` は `"bundled": true` を持ち、
+  同じスキーマ・同じ登録経路で扱う。宣言は Host 側の `crates/sf-host/bundled/<name>/` に置き（#462）、
+  `crates/sf-host/bundled/terminal/extension.json` は `"bundled": true` を持ち、
   `tools/extensions/package.py` が署名対象の manifest へ写す。
 
 ## 中断時の回復
