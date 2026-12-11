@@ -4,7 +4,7 @@ impl HostExtensions {
     pub(crate) fn capabilities(
         &self,
         id: &str,
-    ) -> Result<protocol_wire::HostExtensionCapabilitiesResponse, String> {
+    ) -> Result<sf_protocol::wire::HostExtensionCapabilitiesResponse, String> {
         let id = ExtensionPackageId::try_new(id).map_err(|error| error.to_string())?;
         let loader = self.loader()?;
         let mut catalog = self.catalog_mut()?;
@@ -39,7 +39,7 @@ impl HostExtensions {
                 }
                 _ => false,
             };
-            capabilities.push(protocol_wire::HostExtensionCapability {
+            capabilities.push(sf_protocol::wire::HostExtensionCapability {
                 id: capability.id.as_str().to_owned(),
                 version: capability.version.to_string(),
                 approved: approvals
@@ -48,7 +48,7 @@ impl HostExtensions {
                 supported,
             });
         }
-        Ok(protocol_wire::HostExtensionCapabilitiesResponse {
+        Ok(sf_protocol::wire::HostExtensionCapabilitiesResponse {
             id: id.as_str().to_owned(),
             manifest_digest: package.manifest_digest().to_owned(),
             capabilities,

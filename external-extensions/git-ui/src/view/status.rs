@@ -1,6 +1,6 @@
-use client_ui_kit::{theme, tokens};
 use ext_git_contract::ChangeKind;
 use gpui::{App, div, prelude::*, px};
+use sf_ui_kit::{theme, tokens};
 
 use super::widgets::{badge, shrinking_badge};
 use crate::state::GitFeature;

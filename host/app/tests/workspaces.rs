@@ -1,6 +1,6 @@
 use host_app::BackendHost;
-use protocol_types::workspace::FileEntryKind;
-use protocol_wire::{FileTreeRequest, RequestBody, ResponseBody};
+use sf_protocol::wire::{FileTreeRequest, RequestBody, ResponseBody};
+use sf_protocol::workspace::FileEntryKind;
 
 #[test]
 fn desktop_and_wire_directory_creation_share_runtime_scope_and_tree_updates() {
@@ -18,11 +18,11 @@ fn desktop_and_wire_directory_creation_share_runtime_scope_and_tree_updates() {
             .recv_timeout(std::time::Duration::from_secs(2))
             .is_ok()
     );
-    let path = protocol_wire::WorkspaceRelativePath::parse("wire-folder").unwrap();
+    let path = sf_protocol::wire::WorkspaceRelativePath::parse("wire-folder").unwrap();
     assert!(matches!(
         client
             .request(RequestBody::CreateDirectory(
-                protocol_wire::CreateDirectoryRequest {
+                sf_protocol::wire::CreateDirectoryRequest {
                     workspace_id: client.workspace_id().clone(),
                     path: path.clone(),
                 }
@@ -40,7 +40,7 @@ fn desktop_and_wire_directory_creation_share_runtime_scope_and_tree_updates() {
     assert!(matches!(
         client
             .request(RequestBody::CreateDirectory(
-                protocol_wire::CreateDirectoryRequest {
+                sf_protocol::wire::CreateDirectoryRequest {
                     workspace_id: other,
                     path,
                 }
@@ -94,7 +94,7 @@ fn desktop_tree_uses_the_same_workspace_and_file_contract_as_wire_clients() {
 #[test]
 fn persistent_host_restores_registered_workspaces_and_retains_missing_records() {
     use host_runtime::BackendSession;
-    use protocol_wire::{
+    use sf_protocol::wire::{
         RequestBody, RequestEnvelope, RequestId, ResponseBody, SessionId, WorkspaceListRequest,
     };
     let base = tempfile::tempdir().unwrap();

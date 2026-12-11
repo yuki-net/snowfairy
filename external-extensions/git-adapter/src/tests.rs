@@ -52,7 +52,7 @@ fn git_worktree_diff_import_conflict_and_discard() {
         directory.path().join("worktrees"),
     );
     assert!(backend.status(&repository).unwrap().files.is_empty());
-    let task = protocol_types::editor_core::TaskId::new("task-git-1");
+    let task = sf_protocol::editor_core::TaskId::new("task-git-1");
     let worktree = backend.create_worktree(&repository, &task).unwrap();
     fs::write(worktree.path.join("note.txt"), "base\nworktree\n").unwrap();
     let status = backend.status(&worktree.path).unwrap();
@@ -67,7 +67,7 @@ fn git_worktree_diff_import_conflict_and_discard() {
         "base\nworktree\n"
     );
 
-    let task2 = protocol_types::editor_core::TaskId::new("task-git-2");
+    let task2 = sf_protocol::editor_core::TaskId::new("task-git-2");
     let worktree2 = backend.create_worktree(&repository, &task2).unwrap();
     fs::write(worktree2.path.join("note.txt"), "other\n").unwrap();
     let conflict = backend

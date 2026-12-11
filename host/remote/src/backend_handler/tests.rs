@@ -1,9 +1,9 @@
 use std::{path::Path, sync::Arc};
 
 use host_runtime::{BackendState, WorkspaceEntry, WorkspaceFileBackend, WorkspaceRegistration};
-use protocol_types::document::{DocumentError, DocumentRepository, FileData, FileFingerprint};
-use protocol_wire::CapabilityId;
-use protocol_wire::{
+use sf_protocol::document::{DocumentError, DocumentRepository, FileData, FileFingerprint};
+use sf_protocol::wire::CapabilityId;
+use sf_protocol::wire::{
     CapabilitySet, DocumentCreateRequest, DocumentEncoding, EventBody, RequestBody, RequestId,
     ResponseBody, SessionId, SnapshotReason, SnapshotRequest, WorkspaceConnectRequest,
     WorkspaceDocumentView, WorkspaceId, WorkspaceRelativePath, WorkspaceView,
@@ -40,8 +40,8 @@ impl WorkspaceFileBackend for EmptyFiles {
     fn create_directory(
         &self,
         _: &std::path::Path,
-    ) -> Result<(), protocol_types::document::DocumentError> {
-        Err(protocol_types::document::DocumentError::io("Unsupported"))
+    ) -> Result<(), sf_protocol::document::DocumentError> {
+        Err(sf_protocol::document::DocumentError::io("Unsupported"))
     }
     fn list_children(&self, _directory: &Path) -> Result<Vec<WorkspaceEntry>, DocumentError> {
         Ok(Vec::new())
@@ -137,12 +137,12 @@ fn git_extension_events_are_redacted_without_git_read_capability() {
     let (sender, mut receiver) = tokio::sync::mpsc::channel(1);
     let workspace_id = WorkspaceId::try_new("workspace").unwrap();
     let event = EventEnvelope {
-        event_sequence: protocol_wire::EventSequence::new(7),
+        event_sequence: sf_protocol::wire::EventSequence::new(7),
         body: EventBody::ExtensionEvent {
             workspace_id: workspace_id.clone(),
             extension_id: "resolved.git".into(),
             topic: "git.status_changed".into(),
-            payload: protocol_wire::ExtensionEventPayload::try_new(
+            payload: sf_protocol::wire::ExtensionEventPayload::try_new(
                 serde_json::json!({"branch": "secret"}),
             )
             .unwrap(),
@@ -173,12 +173,12 @@ fn git_extension_events_are_redacted_without_git_read_capability() {
     };
     assert!(
         sink.try_send(EventEnvelope {
-            event_sequence: protocol_wire::EventSequence::new(8),
+            event_sequence: sf_protocol::wire::EventSequence::new(8),
             body: EventBody::ExtensionEvent {
                 workspace_id: workspace_id.clone(),
                 extension_id: "other.git".into(),
                 topic: "git.status_changed".into(),
-                payload: protocol_wire::ExtensionEventPayload::try_new(
+                payload: sf_protocol::wire::ExtensionEventPayload::try_new(
                     serde_json::json!({"branch": "secret"}),
                 )
                 .unwrap(),
@@ -201,12 +201,12 @@ fn git_extension_events_are_redacted_without_git_read_capability() {
     };
     assert!(
         sink.try_send(EventEnvelope {
-            event_sequence: protocol_wire::EventSequence::new(11),
+            event_sequence: sf_protocol::wire::EventSequence::new(11),
             body: EventBody::ExtensionEvent {
                 workspace_id: workspace_id.clone(),
                 extension_id: "other.git".into(),
                 topic: "git.status_changed".into(),
-                payload: protocol_wire::ExtensionEventPayload::try_new(
+                payload: sf_protocol::wire::ExtensionEventPayload::try_new(
                     serde_json::json!({"branch": "secret"}),
                 )
                 .unwrap(),
@@ -229,12 +229,12 @@ fn git_extension_events_are_redacted_without_git_read_capability() {
     };
     assert!(
         sink.try_send(EventEnvelope {
-            event_sequence: protocol_wire::EventSequence::new(9),
+            event_sequence: sf_protocol::wire::EventSequence::new(9),
             body: EventBody::ExtensionEvent {
                 workspace_id: workspace_id.clone(),
                 extension_id: "renamed.git".into(),
                 topic: "git.status_changed".into(),
-                payload: protocol_wire::ExtensionEventPayload::try_new(
+                payload: sf_protocol::wire::ExtensionEventPayload::try_new(
                     serde_json::json!({"branch": "secret"}),
                 )
                 .unwrap(),
@@ -259,12 +259,12 @@ fn git_extension_events_are_redacted_without_git_read_capability() {
     };
     assert!(
         sink.try_send(EventEnvelope {
-            event_sequence: protocol_wire::EventSequence::new(10),
+            event_sequence: sf_protocol::wire::EventSequence::new(10),
             body: EventBody::ExtensionEvent {
                 workspace_id: workspace_id.clone(),
                 extension_id: "dev.notes".into(),
                 topic: "notes.changed".into(),
-                payload: protocol_wire::ExtensionEventPayload::try_new(
+                payload: sf_protocol::wire::ExtensionEventPayload::try_new(
                     serde_json::json!({"count": 1}),
                 )
                 .unwrap(),
@@ -293,16 +293,16 @@ fn view_state_content_reaches_only_sessions_with_workspace_sync() {
         "viewer",
         &workspace_id,
         &[
-            protocol_wire::capability::WORKSPACES_CONNECT,
-            protocol_wire::capability::WORKSPACE_SYNC,
-            protocol_wire::capability::WORKBENCH_WRITE,
+            sf_protocol::wire::capability::WORKSPACES_CONNECT,
+            sf_protocol::wire::capability::WORKSPACE_SYNC,
+            sf_protocol::wire::capability::WORKBENCH_WRITE,
         ],
     );
     // 共有を購読できない Session も接続でき、event の連番は同じものを受け取る。
     let blind = session_grant(
         "blind",
         &workspace_id,
-        &[protocol_wire::capability::WORKSPACES_CONNECT],
+        &[sf_protocol::wire::capability::WORKSPACES_CONNECT],
     );
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()

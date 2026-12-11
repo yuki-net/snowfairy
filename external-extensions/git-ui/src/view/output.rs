@@ -1,5 +1,5 @@
-use client_ui_kit::{theme, tokens};
 use gpui::{Context, Window, div, prelude::*, px};
+use sf_ui_kit::{theme, tokens};
 
 use super::widgets::{badge, group_title, muted_text, operation_button};
 use super::{COMMAND_OUTPUT_LINES, MONO_FONT_FAMILY};

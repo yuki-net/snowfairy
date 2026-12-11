@@ -1,9 +1,9 @@
 use super::*;
 use crate::components::{Icon, IconName};
-use client_ui_kit::components::{Popup, PopupPlacement, PopupScope, SurfaceVariant, surface};
-use client_ui_kit::{theme, tokens};
 use gpui::{Context, div, px};
-use protocol_types::settings::{SettingKey, SettingValue};
+use sf_protocol::settings::{SettingKey, SettingValue};
+use sf_ui_kit::components::{Popup, PopupPlacement, PopupScope, SurfaceVariant, surface};
+use sf_ui_kit::{theme, tokens};
 
 impl SettingsFeature {
     /// 選択中の値を出したボタンと、候補を浮かせるパネル。

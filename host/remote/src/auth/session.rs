@@ -71,8 +71,8 @@ impl<C: Clock, R: RandomSource> RemoteAuth<C, R> {
         let may_switch = record.capabilities.iter().any(|capability| {
             matches!(
                 capability.as_str(),
-                protocol_wire::capability::HOST_MANAGE
-                    | protocol_wire::capability::WORKSPACES_SWITCH
+                sf_protocol::wire::capability::HOST_MANAGE
+                    | sf_protocol::wire::capability::WORKSPACES_SWITCH
             )
         });
         let granted_workspace = match workspace_id {

@@ -26,7 +26,7 @@ impl Render for Fixture {
                     shell.render_zone(
                         ZonePosition::Left,
                         &geometry,
-                        client_ui_kit::time::Instant::now(),
+                        sf_ui_kit::time::Instant::now(),
                         cx,
                     )
                 }
@@ -38,8 +38,8 @@ impl Render for Fixture {
 #[gpui::test]
 fn gpui_panels_fit_after_window_shrink_and_restore(cx: &mut gpui::TestAppContext) {
     cx.update(|cx| {
-        client_ui_kit::theme::init(
-            &protocol_types::extension_ui::ThemeId::new("snowfairy.dark"),
+        sf_ui_kit::theme::init(
+            &sf_protocol::extension_ui::ThemeId::new("snowfairy.dark"),
             None,
             cx,
         )
@@ -80,7 +80,7 @@ fn gpui_panels_fit_after_window_shrink_and_restore(cx: &mut gpui::TestAppContext
                         edge: PanelEdge::Right,
                     },
                     (1000.0, 700.0),
-                    client_ui_kit::time::Instant::now(),
+                    sf_ui_kit::time::Instant::now(),
                 )
                 .unwrap();
             shell
@@ -94,7 +94,7 @@ fn gpui_panels_fit_after_window_shrink_and_restore(cx: &mut gpui::TestAppContext
                         edge: PanelEdge::Right,
                     },
                     (1000.0, 700.0),
-                    client_ui_kit::time::Instant::now(),
+                    sf_ui_kit::time::Instant::now(),
                 )
                 .unwrap();
         });
@@ -171,8 +171,8 @@ fn panel_frame_applies_shared_content_padding_to_every_view(cx: &mut gpui::TestA
     }
 
     cx.update(|cx| {
-        client_ui_kit::theme::init(
-            &protocol_types::extension_ui::ThemeId::new("snowfairy.dark"),
+        sf_ui_kit::theme::init(
+            &sf_protocol::extension_ui::ThemeId::new("snowfairy.dark"),
             None,
             cx,
         )
@@ -219,7 +219,7 @@ fn panel_content_keeps_horizontal_padding_and_keeps_wide_content_scrollable(
     use gpui::{IntoElement, div, prelude::*};
 
     struct Content {
-        state: client_ui_kit::components::ScrollState,
+        state: sf_ui_kit::components::ScrollState,
     }
     impl Render for Content {
         fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -228,9 +228,9 @@ fn panel_content_keeps_horizontal_padding_and_keeps_wide_content_scrollable(
                 .debug_selector(|| "panel-content-probe".into())
                 .w(px(2000.0))
                 .h(px(10.0));
-            client_ui_kit::components::panel_content(client_ui_kit::components::scroll_viewport(
+            sf_ui_kit::components::panel_content(sf_ui_kit::components::scroll_viewport(
                 "panel-content-scroll",
-                client_ui_kit::components::ScrollAxis::Both,
+                sf_ui_kit::components::ScrollAxis::Both,
                 &self.state,
                 wide,
                 cx,
@@ -241,14 +241,14 @@ fn panel_content_keeps_horizontal_padding_and_keeps_wide_content_scrollable(
     }
 
     cx.update(|cx| {
-        client_ui_kit::theme::init(
-            &protocol_types::extension_ui::ThemeId::new("snowfairy.dark"),
+        sf_ui_kit::theme::init(
+            &sf_protocol::extension_ui::ThemeId::new("snowfairy.dark"),
             None,
             cx,
         )
     });
     let (view, visual) = cx.add_window_view(|_, _| Content {
-        state: client_ui_kit::components::ScrollState::new(),
+        state: sf_ui_kit::components::ScrollState::new(),
     });
     visual.update(|window, cx| {
         window.refresh();
@@ -258,7 +258,7 @@ fn panel_content_keeps_horizontal_padding_and_keeps_wide_content_scrollable(
     let probe = visual.debug_bounds("panel-content-probe").unwrap();
     assert_eq!(probe.origin.x, padding, "probe={probe:?}");
     view.read_with(visual, |view, _| {
-        let max = client_ui_kit::gpui_compat::max_offset(&view.state.handle());
+        let max = sf_ui_kit::gpui_compat::max_offset(&view.state.handle());
         // 左右の余白を差し引いた表示幅を内容幅から引いた値が最大スクロール量になる。
         // 左余白だけでは右余白の有無を区別できないため、両方をこの値で検証する。
         let expected = px(2000.0) - (px(320.0) - padding * 2.0);
@@ -273,8 +273,8 @@ fn panel_content_keeps_horizontal_padding_and_keeps_wide_content_scrollable(
 #[gpui::test]
 fn preview_rectangle_matches_the_committed_gpui_panel(cx: &mut gpui::TestAppContext) {
     cx.update(|cx| {
-        client_ui_kit::theme::init(
-            &protocol_types::extension_ui::ThemeId::new("snowfairy.dark"),
+        sf_ui_kit::theme::init(
+            &sf_protocol::extension_ui::ThemeId::new("snowfairy.dark"),
             None,
             cx,
         )
@@ -316,7 +316,7 @@ fn preview_rectangle_matches_the_committed_gpui_panel(cx: &mut gpui::TestAppCont
             panel: source.clone(),
             edge: PanelEdge::Right,
         };
-        let now = client_ui_kit::time::Instant::now();
+        let now = sf_ui_kit::time::Instant::now();
         let (preview, id) = shell
             .shell
             .layout

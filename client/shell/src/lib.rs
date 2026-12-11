@@ -71,7 +71,7 @@ pub struct ConnectionIdentity {
 }
 
 /// Shortcut label lookup supplied by the client keymap implementation.
-pub type ShortcutLabelFn = fn(&gpui::App, &protocol_types::extension_ui::CommandId) -> String;
+pub type ShortcutLabelFn = fn(&gpui::App, &sf_protocol::extension_ui::CommandId) -> String;
 
 /// Keymap adapter registered by `client-ui`. The shell must not depend on the
 /// keymap crate because the keymap binds desktop-only actions.
@@ -82,7 +82,7 @@ impl gpui::Global for ShortcutLabels {}
 
 /// Returns the display label for a command, or an empty string when no keymap is
 /// registered (for example in shell unit tests).
-pub fn shortcut_label(cx: &gpui::App, command: &protocol_types::extension_ui::CommandId) -> String {
+pub fn shortcut_label(cx: &gpui::App, command: &sf_protocol::extension_ui::CommandId) -> String {
     cx.try_global::<ShortcutLabels>()
         .and_then(|labels| labels.0)
         .map(|label| label(cx, command))

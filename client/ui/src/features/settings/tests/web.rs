@@ -45,10 +45,10 @@ fn selecting_a_page_with_the_refresh_action_reloads_web_devices(cx: &mut gpui::T
         }
     };
     wait(cx);
-    let page = protocol_types::settings::catalog()
+    let page = sf_protocol::settings::catalog()
         .pages()
         .iter()
-        .find(|page| page.on_open == Some(protocol_types::settings::PageAction::RefreshWeb))
+        .find(|page| page.on_open == Some(sf_protocol::settings::PageAction::RefreshWeb))
         .expect("再取得を宣言したページがある");
     let page = page.id;
     let before = control.0.load(std::sync::atomic::Ordering::SeqCst);

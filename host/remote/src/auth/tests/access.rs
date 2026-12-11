@@ -18,7 +18,7 @@ fn workspace_switch_needs_both_the_capability_and_a_closed_attachment() {
     assert!(matches!(
         auth.authorize_request(
             &normal,
-            &RequestBody::WorkspaceConnect(protocol_wire::WorkspaceConnectRequest {
+            &RequestBody::WorkspaceConnect(sf_protocol::wire::WorkspaceConnectRequest {
                 workspace_id: other.clone(),
             })
         ),
@@ -31,7 +31,7 @@ fn workspace_switch_needs_both_the_capability_and_a_closed_attachment() {
     let user = auth.begin_user_session_pairing(workspace.clone()).unwrap();
     let user = auth.complete_pairing(&user, &client, &requested).unwrap();
     let grant = auth.authenticate(&user, &client, &workspace).unwrap();
-    let switching = RequestBody::WorkspaceConnect(protocol_wire::WorkspaceConnectRequest {
+    let switching = RequestBody::WorkspaceConnect(sf_protocol::wire::WorkspaceConnectRequest {
         workspace_id: other.clone(),
     });
     assert!(auth.authorize_request(&grant, &switching).is_ok());
@@ -40,7 +40,7 @@ fn workspace_switch_needs_both_the_capability_and_a_closed_attachment() {
     assert!(matches!(
         auth.authorize_request(
             &grant,
-            &RequestBody::FileTree(protocol_wire::FileTreeRequest {
+            &RequestBody::FileTree(sf_protocol::wire::FileTreeRequest {
                 workspace_id: other.clone(),
                 path: None,
             })
@@ -126,12 +126,12 @@ fn requested_capabilities_are_intersected_with_backend_policy() {
         grant.require_capability(&extension),
         Err(crate::AuthorizationError::CapabilityDenied(_))
     ));
-    let files_request = RequestBody::FileTree(protocol_wire::FileTreeRequest {
+    let files_request = RequestBody::FileTree(sf_protocol::wire::FileTreeRequest {
         workspace_id: workspace.clone(),
         path: None,
     });
     let extension_request =
-        RequestBody::HostExtensionDispatch(protocol_wire::HostExtensionDispatchRequest {
+        RequestBody::HostExtensionDispatch(sf_protocol::wire::HostExtensionDispatchRequest {
             id: "test.extension".into(),
             operation: "test.v1.run".into(),
             payload: "{}".into(),
@@ -141,7 +141,7 @@ fn requested_capabilities_are_intersected_with_backend_policy() {
         auth.authorize_request(&grant, &extension_request),
         Err(AccessError::Authorization(_))
     ));
-    let other_workspace_request = RequestBody::FileTree(protocol_wire::FileTreeRequest {
+    let other_workspace_request = RequestBody::FileTree(sf_protocol::wire::FileTreeRequest {
         workspace_id: WorkspaceId::try_new("workspace-2").unwrap(),
         path: None,
     });

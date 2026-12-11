@@ -13,11 +13,11 @@ use std::pin::Pin;
 use std::rc::Rc;
 
 use futures_channel::mpsc;
-use protocol_types::terminal::{
+use sf_protocol::terminal::{
     TerminalEvent, TerminalId, TerminalInput, TerminalProfileId, TerminalProfiles, TerminalSize,
     TerminalSnapshot, TerminalStatus,
 };
-use protocol_wire::{
+use sf_protocol::wire::{
     TerminalRequest, TerminalResponse, WorkspaceId as ApiWorkspaceId, WorkspaceRelativePath,
 };
 

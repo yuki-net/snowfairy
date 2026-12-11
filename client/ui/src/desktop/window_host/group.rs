@@ -13,7 +13,7 @@ pub(crate) struct WindowGroup {
     pub latest: Option<ClientSnapshot>,
     pub closing: bool,
     pub synchronization_required: bool,
-    pub locale: protocol_types::localization::LocaleId,
+    pub locale: sf_protocol::localization::LocaleId,
     pub status: String,
 }
 
@@ -23,7 +23,7 @@ impl WindowGroup {
         window: &Window,
         editor: Entity<Editor>,
         shell: Entity<Shell>,
-        locale: protocol_types::localization::LocaleId,
+        locale: sf_protocol::localization::LocaleId,
     ) -> Self {
         Self {
             layout: GroupLayout::new(),

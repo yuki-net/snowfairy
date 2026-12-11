@@ -7,10 +7,10 @@
 extern crate gpui_preview as gpui;
 
 use client_shell::ids as id;
-use protocol_types::extension_ui::{
+use sf_protocol::extension_ui::{
     ActivationCondition, FeatureDescriptor, UiContribution, UiSlot, ViewId,
 };
-use protocol_types::settings::{SettingKey, SettingValue, SettingsSourceProvider};
+use sf_protocol::settings::{SettingKey, SettingValue, SettingsSourceProvider};
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -36,7 +36,7 @@ pub const PERSISTED_RESOURCE_KIND: &str = "terminal";
 /// 設定 UI が既定プロファイルを選ぶための、Host が公開した profile 一覧。
 ///
 /// Terminal Feature が Host から取得した内容をここへ写し、設定の供給元として
-/// [`protocol_types::settings::SettingsSourceProvider`] 経由で公開する。設定画面は Feature の
+/// [`sf_protocol::settings::SettingsSourceProvider`] 経由で公開する。設定画面は Feature の
 /// entity に依存せず、登録された供給元だけを読む。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct TerminalProfileCatalog {
@@ -55,24 +55,24 @@ pub(crate) struct TerminalSettingsSource {
 impl SettingsSourceProvider for TerminalSettingsSource {
     fn keys(&self) -> &'static [SettingKey] {
         &[
-            protocol_types::settings::TERMINAL_FONT_FAMILY,
-            protocol_types::settings::TERMINAL_FONT_SIZE,
-            protocol_types::settings::TERMINAL_LINE_HEIGHT,
-            protocol_types::settings::TERMINAL_DEFAULT_PROFILE,
+            sf_protocol::settings::TERMINAL_FONT_FAMILY,
+            sf_protocol::settings::TERMINAL_FONT_SIZE,
+            sf_protocol::settings::TERMINAL_LINE_HEIGHT,
+            sf_protocol::settings::TERMINAL_DEFAULT_PROFILE,
         ]
     }
 
     fn options(&self, key: SettingKey) -> Vec<(SettingValue, String)> {
         match key {
-            protocol_types::settings::TERMINAL_FONT_FAMILY => font_choices()
+            sf_protocol::settings::TERMINAL_FONT_FAMILY => font_choices()
                 .iter()
                 .map(|family| (SettingValue::text(*family), (*family).to_owned()))
                 .collect(),
-            protocol_types::settings::TERMINAL_FONT_SIZE => font_size_choices()
+            sf_protocol::settings::TERMINAL_FONT_SIZE => font_size_choices()
                 .iter()
                 .map(|size| (SettingValue::integer(i64::from(*size)), size.to_string()))
                 .collect(),
-            protocol_types::settings::TERMINAL_LINE_HEIGHT => line_height_choices()
+            sf_protocol::settings::TERMINAL_LINE_HEIGHT => line_height_choices()
                 .iter()
                 .map(|percent| {
                     (
@@ -81,7 +81,7 @@ impl SettingsSourceProvider for TerminalSettingsSource {
                     )
                 })
                 .collect(),
-            protocol_types::settings::TERMINAL_DEFAULT_PROFILE => self
+            sf_protocol::settings::TERMINAL_DEFAULT_PROFILE => self
                 .profiles
                 .borrow()
                 .profiles
@@ -94,16 +94,16 @@ impl SettingsSourceProvider for TerminalSettingsSource {
 
     fn default_value(&self, key: SettingKey) -> Option<SettingValue> {
         match key {
-            protocol_types::settings::TERMINAL_FONT_FAMILY => {
+            sf_protocol::settings::TERMINAL_FONT_FAMILY => {
                 Some(SettingValue::text(default_font_family()))
             }
-            protocol_types::settings::TERMINAL_FONT_SIZE => {
+            sf_protocol::settings::TERMINAL_FONT_SIZE => {
                 Some(SettingValue::integer(i64::from(default_font_size())))
             }
-            protocol_types::settings::TERMINAL_LINE_HEIGHT => Some(SettingValue::integer(
-                i64::from(default_line_height_percent()),
-            )),
-            protocol_types::settings::TERMINAL_DEFAULT_PROFILE => self
+            sf_protocol::settings::TERMINAL_LINE_HEIGHT => Some(SettingValue::integer(i64::from(
+                default_line_height_percent(),
+            ))),
+            sf_protocol::settings::TERMINAL_DEFAULT_PROFILE => self
                 .profiles
                 .borrow()
                 .default
@@ -131,7 +131,7 @@ pub fn register_settings_source(cx: &mut gpui::App) -> Rc<RefCell<TerminalProfil
 /// テスト用: profile 一覧を供給元へ公開する。
 #[cfg(any(test, feature = "testing"))]
 pub fn publish_test_profile_catalog(
-    profiles: &protocol_types::terminal::TerminalProfiles,
+    profiles: &sf_protocol::terminal::TerminalProfiles,
     catalog: &Rc<RefCell<TerminalProfileCatalog>>,
     cx: &mut gpui::App,
 ) {
@@ -142,7 +142,7 @@ pub fn publish_test_profile_catalog(
 ///
 /// 内容が変わったときだけ登録し直し、設定画面へ通知する。
 pub(crate) fn publish_profile_catalog(
-    profiles: &protocol_types::terminal::TerminalProfiles,
+    profiles: &sf_protocol::terminal::TerminalProfiles,
     catalog: &Rc<RefCell<TerminalProfileCatalog>>,
     cx: &mut gpui::App,
 ) {
@@ -172,7 +172,7 @@ pub(crate) fn publish_profile_catalog(
 /// `monospace` のような総称名は解決できないため、Web だけは同梱した family 名を返す。
 pub(crate) fn default_font_family() -> &'static str {
     #[cfg(target_family = "wasm")]
-    const DEFAULT: &str = client_ui_kit::bundled_font::FAMILY;
+    const DEFAULT: &str = sf_ui_kit::bundled_font::FAMILY;
     #[cfg(windows)]
     const DEFAULT: &str = "Cascadia Mono";
     #[cfg(target_os = "macos")]
@@ -201,7 +201,7 @@ pub(crate) fn line_height_choices() -> &'static [u8] {
 /// 選んだ瞬間に別フォントへ落ちるため、Web は同梱 family だけを候補にする。
 pub(crate) fn font_choices() -> &'static [&'static str] {
     #[cfg(target_family = "wasm")]
-    const FONTS: &[&str] = &[client_ui_kit::bundled_font::FAMILY];
+    const FONTS: &[&str] = &[sf_ui_kit::bundled_font::FAMILY];
     #[cfg(windows)]
     const FONTS: &[&str] = &["Cascadia Mono", "Consolas", "Courier New"];
     #[cfg(target_os = "macos")]

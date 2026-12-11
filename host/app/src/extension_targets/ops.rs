@@ -9,8 +9,8 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use protocol_extension_api::v2::target::{TargetDescriptor, TargetStatus};
-use protocol_wire::{
+use sf_extension_api::v2::target::{TargetDescriptor, TargetStatus};
+use sf_protocol::wire::{
     ErrorCode, ProtocolError, ResponseBody, WorkspaceId, WorkspaceTarget, WorkspaceTargetPort,
     WorkspaceTargetStatus, WorkspaceTargetsCreateRequest, WorkspaceTargetsCreateResponse,
     WorkspaceTargetsDestroyRequest, WorkspaceTargetsDestroyResponse, WorkspaceTargetsFsReadRequest,
@@ -34,14 +34,14 @@ pub(crate) fn create(
     request: WorkspaceTargetsCreateRequest,
 ) -> ResponseBody {
     if &request.workspace_id != workspace {
-        return error(protocol_wire::WORKSPACE_MISMATCH);
+        return error(sf_protocol::wire::WORKSPACE_MISMATCH);
     }
     if request.kind.is_empty() {
         return invalid_request("kind is required".to_owned());
     }
     let mut router = match targets.lock() {
         Ok(router) => router,
-        Err(_) => return error(protocol_wire::INTERNAL),
+        Err(_) => return error(sf_protocol::wire::INTERNAL),
     };
     router.purge_closed();
     match router.create(&request.kind, request.label.as_deref()) {
@@ -64,14 +64,14 @@ pub(crate) fn destroy(
     request: WorkspaceTargetsDestroyRequest,
 ) -> ResponseBody {
     if &request.workspace_id != workspace {
-        return error(protocol_wire::WORKSPACE_MISMATCH);
+        return error(sf_protocol::wire::WORKSPACE_MISMATCH);
     }
     if request.target_id == super::LOCAL_TARGET_ID {
         return invalid_request("the local target cannot be destroyed".to_owned());
     }
     let mut router = match targets.lock() {
         Ok(router) => router,
-        Err(_) => return error(protocol_wire::INTERNAL),
+        Err(_) => return error(sf_protocol::wire::INTERNAL),
     };
     router.purge_closed();
     match router.destroy(&request.target_id) {
@@ -90,15 +90,15 @@ pub(crate) fn fs_read(
     request: WorkspaceTargetsFsReadRequest,
 ) -> ResponseBody {
     if &request.workspace_id != workspace {
-        return error(protocol_wire::WORKSPACE_MISMATCH);
+        return error(sf_protocol::wire::WORKSPACE_MISMATCH);
     }
     let (route, target_id) = match selected_route(targets, workspace) {
         Ok(selection) => selection,
-        Err(()) => return error(protocol_wire::INTERNAL),
+        Err(()) => return error(sf_protocol::wire::INTERNAL),
     };
     if route == TargetRoute::Local {
         let Some(root) = root else {
-            return error(protocol_wire::WORKSPACE_UNAVAILABLE);
+            return error(sf_protocol::wire::WORKSPACE_UNAVAILABLE);
         };
         return match read_local_file(root, &request.path) {
             Ok(bytes) => ResponseBody::WorkspaceTargetsFsRead(WorkspaceTargetsFsReadResponse {
@@ -111,7 +111,7 @@ pub(crate) fn fs_read(
     }
     let mut router = match targets.lock() {
         Ok(router) => router,
-        Err(_) => return error(protocol_wire::INTERNAL),
+        Err(_) => return error(sf_protocol::wire::INTERNAL),
     };
     match router.fs_read(&target_id, &request.path) {
         Ok(result) => ResponseBody::WorkspaceTargetsFsRead(WorkspaceTargetsFsReadResponse {
@@ -131,7 +131,7 @@ pub(crate) fn fs_write(
     request: WorkspaceTargetsFsWriteRequest,
 ) -> ResponseBody {
     if &request.workspace_id != workspace {
-        return error(protocol_wire::WORKSPACE_MISMATCH);
+        return error(sf_protocol::wire::WORKSPACE_MISMATCH);
     }
     let bytes = match decode_base64(&request.bytes_base64) {
         Ok(bytes) => bytes,
@@ -139,11 +139,11 @@ pub(crate) fn fs_write(
     };
     let (route, target_id) = match selected_route(targets, workspace) {
         Ok(selection) => selection,
-        Err(()) => return error(protocol_wire::INTERNAL),
+        Err(()) => return error(sf_protocol::wire::INTERNAL),
     };
     if route == TargetRoute::Local {
         let Some(root) = root else {
-            return error(protocol_wire::WORKSPACE_UNAVAILABLE);
+            return error(sf_protocol::wire::WORKSPACE_UNAVAILABLE);
         };
         return match write_local_file(root, &request.path, &bytes) {
             Ok(()) => ResponseBody::WorkspaceTargetsFsWrite(WorkspaceTargetsFsWriteResponse {
@@ -154,7 +154,7 @@ pub(crate) fn fs_write(
     }
     let mut router = match targets.lock() {
         Ok(router) => router,
-        Err(_) => return error(protocol_wire::INTERNAL),
+        Err(_) => return error(sf_protocol::wire::INTERNAL),
     };
     match router.fs_write(&target_id, &request.path, &request.bytes_base64) {
         Ok(()) => ResponseBody::WorkspaceTargetsFsWrite(WorkspaceTargetsFsWriteResponse {
@@ -171,11 +171,11 @@ pub(crate) fn ports(
     request: WorkspaceTargetsPortsRequest,
 ) -> ResponseBody {
     if &request.workspace_id != workspace {
-        return error(protocol_wire::WORKSPACE_MISMATCH);
+        return error(sf_protocol::wire::WORKSPACE_MISMATCH);
     }
     let (route, target_id) = match selected_route(targets, workspace) {
         Ok(selection) => selection,
-        Err(()) => return error(protocol_wire::INTERNAL),
+        Err(()) => return error(sf_protocol::wire::INTERNAL),
     };
     if route == TargetRoute::Local {
         return ResponseBody::WorkspaceTargetsPorts(WorkspaceTargetsPortsResponse {
@@ -185,7 +185,7 @@ pub(crate) fn ports(
     }
     let mut router = match targets.lock() {
         Ok(router) => router,
-        Err(_) => return error(protocol_wire::INTERNAL),
+        Err(_) => return error(sf_protocol::wire::INTERNAL),
     };
     match router.ports(&target_id) {
         Ok(ports) => ResponseBody::WorkspaceTargetsPorts(WorkspaceTargetsPortsResponse {
@@ -290,7 +290,7 @@ fn error(code: &str) -> ResponseBody {
 fn invalid_request(message: String) -> ResponseBody {
     ResponseBody::Error(
         ProtocolError::new(
-            ErrorCode::try_new(protocol_wire::INVALID_REQUEST).expect("built-in error code"),
+            ErrorCode::try_new(sf_protocol::wire::INVALID_REQUEST).expect("built-in error code"),
         )
         .with_detail(message),
     )

@@ -49,7 +49,7 @@ impl BackendState {
     /// Host の起動時に 1 度だけ渡す。受信口が無い Host は Terminal を持たない。
     pub fn set_terminal_outputs(
         &mut self,
-        outputs: std::sync::mpsc::Receiver<protocol_types::terminal::TerminalOutput>,
+        outputs: std::sync::mpsc::Receiver<sf_protocol::terminal::TerminalOutput>,
     ) {
         self.terminal_outputs = Some(outputs);
     }
@@ -72,7 +72,7 @@ impl BackendState {
         workspace_id: &WorkspaceId,
         extension_id: &str,
         topic: &str,
-        payload: protocol_wire::ExtensionEventPayload,
+        payload: sf_protocol::wire::ExtensionEventPayload,
     ) -> Result<(Vec<PublishedEvent>, EventSequence), BackendStateError> {
         if !self.extension_publishers.contains(extension_id) {
             return Err(BackendStateError::UnknownExtension);
@@ -202,21 +202,21 @@ impl BackendState {
                         })?;
                         Ok((
                             ResponseBody::WorkbenchPut(
-                                protocol_wire::WorkbenchPutResponse::Updated(snapshot),
+                                sf_protocol::wire::WorkbenchPutResponse::Updated(snapshot),
                             ),
                             vec![event],
                         ))
                     }
-                    Err(protocol_types::workbench::ViewUpdateError::Conflict { .. }) => {
+                    Err(sf_protocol::workbench::ViewUpdateError::Conflict { .. }) => {
                         let snapshot = workbench_state::snapshot(&workspace.workbench)?;
                         Ok((
                             ResponseBody::WorkbenchPut(
-                                protocol_wire::WorkbenchPutResponse::Conflict(snapshot),
+                                sf_protocol::wire::WorkbenchPutResponse::Conflict(snapshot),
                             ),
                             Vec::new(),
                         ))
                     }
-                    Err(protocol_types::workbench::ViewUpdateError::RevisionOverflow) => {
+                    Err(sf_protocol::workbench::ViewUpdateError::RevisionOverflow) => {
                         Err(BackendStateError::CounterOverflow)
                     }
                 }
@@ -231,7 +231,7 @@ impl BackendState {
                     workspace_id: request.workspace_id,
                 })?;
                 Ok((
-                    ResponseBody::CreateDirectory(protocol_wire::CreateDirectoryResponse {
+                    ResponseBody::CreateDirectory(sf_protocol::wire::CreateDirectoryResponse {
                         path: request.path,
                     }),
                     vec![event],
@@ -248,12 +248,14 @@ impl BackendState {
                     request.payload,
                 )?;
                 Ok((
-                    ResponseBody::HostExtensionEvent(protocol_wire::HostExtensionEventResponse {
-                        workspace_id,
-                        extension_id: request.extension_id,
-                        topic: request.topic,
-                        event_sequence: sequence,
-                    }),
+                    ResponseBody::HostExtensionEvent(
+                        sf_protocol::wire::HostExtensionEventResponse {
+                            workspace_id,
+                            extension_id: request.extension_id,
+                            topic: request.topic,
+                            event_sequence: sequence,
+                        },
+                    ),
                     events,
                 ))
             }
@@ -312,7 +314,7 @@ impl BackendState {
                 workspace.view.unsubscribe(&session.session_id);
                 Ok((
                     ResponseBody::WorkspaceViewUnsubscribe(
-                        protocol_wire::WorkspaceViewUnsubscribeResponse {
+                        sf_protocol::wire::WorkspaceViewUnsubscribeResponse {
                             workspace_id: request.workspace_id,
                         },
                     ),
@@ -325,10 +327,11 @@ impl BackendState {
                 workbench_state::validate_session_view(&request.view)?;
                 let workspace = self.workspace_mut(session)?;
                 let update = workspace.view.update(request.view)?;
-                let response =
-                    ResponseBody::WorkspaceViewUpdate(protocol_wire::WorkspaceViewUpdateResponse {
+                let response = ResponseBody::WorkspaceViewUpdate(
+                    sf_protocol::wire::WorkspaceViewUpdateResponse {
                         revision: update.revision,
-                    });
+                    },
+                );
                 let events = match update.broadcast {
                     Some(view) => vec![workspace.publish(EventBody::WorkspaceViewChanged {
                         workspace_id: request.workspace_id,

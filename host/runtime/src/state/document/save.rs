@@ -4,7 +4,7 @@ impl BackendState {
     pub(in crate::state) fn document_save_as(
         &mut self,
         session: &BackendSession,
-        request: protocol_wire::DocumentSaveAsRequest,
+        request: sf_protocol::wire::DocumentSaveAsRequest,
     ) -> Result<(ResponseBody, Vec<PublishedEvent>), BackendStateError> {
         let absolute = self.document_target(&session.workspace_id, &request.path)?;
         let workspace = self.workspace_mut(session)?;
@@ -26,14 +26,14 @@ impl BackendState {
             return Ok((ResponseBody::DocumentSaveAs(snapshot), events));
         }
         if workspace.documents.contains_path(&absolute) {
-            return Err(::protocol_types::document::DocumentError::conflict(
+            return Err(::sf_protocol::document::DocumentError::conflict(
                 "保存先は開いている文書と重複しています",
             )
             .into());
         }
         if workspace.files.fingerprint(&absolute)?.is_some() {
             return Err(BackendStateError::Document(
-                ::protocol_types::document::DocumentError::conflict("保存先は既に存在します"),
+                ::sf_protocol::document::DocumentError::conflict("保存先は既に存在します"),
             ));
         }
         let resource = workspace
@@ -74,7 +74,7 @@ impl BackendState {
         require_revision(&document_id, base_revision, resource.revision())?;
         if resource.document.is_dirty() {
             return Err(BackendStateError::Document(
-                ::protocol_types::document::DocumentError::conflict(
+                ::sf_protocol::document::DocumentError::conflict(
                     "未保存変更がある文書は再読み込みできません",
                 ),
             ));
@@ -103,7 +103,7 @@ impl BackendState {
     pub(in crate::state) fn document_discard(
         &mut self,
         session: &BackendSession,
-        request: protocol_wire::DocumentDiscardRequest,
+        request: sf_protocol::wire::DocumentDiscardRequest,
     ) -> Result<(ResponseBody, Vec<PublishedEvent>), BackendStateError> {
         let workspace = self.workspace_mut(session)?;
         let workspace_id = workspace.summary.workspace_id.clone();
@@ -128,12 +128,12 @@ impl BackendState {
         let saved = saved_path
             .map(|path| {
                 let absolute = workspace.resolver.resolve_existing(&path).map_err(|_| {
-                    ::protocol_types::document::DocumentError::conflict(
+                    ::sf_protocol::document::DocumentError::conflict(
                         "保存済み内容を読み込めないため未保存変更を保持します",
                     )
                 })?;
                 workspace.files.read_file(&absolute).map_err(|_| {
-                    ::protocol_types::document::DocumentError::conflict(
+                    ::sf_protocol::document::DocumentError::conflict(
                         "保存済み内容を読み込めないため未保存変更を保持します",
                     )
                 })
@@ -154,7 +154,7 @@ impl BackendState {
             document: snapshot.clone(),
         })?;
         Ok((
-            ResponseBody::DocumentDiscard(protocol_wire::DocumentDiscardResponse {
+            ResponseBody::DocumentDiscard(sf_protocol::wire::DocumentDiscardResponse {
                 document: snapshot,
             }),
             vec![event],

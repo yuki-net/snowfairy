@@ -19,10 +19,10 @@ use super::settings_coordinator::SettingsCoordinator;
 use crate::client_adapter::ClientWorker;
 use crate::components::ScrollState;
 use client_state::{ResolvedSettings, WebAccessControl};
-use client_ui_kit::localization::Localizer;
-use client_ui_kit::theme;
 use gpui::{Context, Render, Window, div, px};
-use protocol_types::settings::{SettingKey, SettingValue, SettingsScope};
+use sf_protocol::settings::{SettingKey, SettingValue, SettingsScope};
+use sf_ui_kit::localization::Localizer;
+use sf_ui_kit::theme;
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
@@ -99,7 +99,7 @@ pub(crate) struct SettingsFeature {
 
 struct ExtensionTextEdit {
     key: String,
-    kind: protocol_types::settings::ValueKind,
+    kind: sf_protocol::settings::ValueKind,
     input: gpui::Entity<crate::components::SearchInput>,
     draft: String,
     _subscription: gpui::Subscription,
@@ -109,7 +109,7 @@ type ExtensionRow = (
     String,
     String,
     String,
-    protocol_types::settings::ExtensionSettingDefinition,
+    sf_protocol::settings::ExtensionSettingDefinition,
 );
 
 /// 単一行の値編集。IME 対応は共通の入力部品に任せる。
@@ -138,7 +138,7 @@ impl SettingsFeature {
         let values = coordinator.read(cx).values.clone();
         let mut locale = Localizer::bundled();
         let _ = locale.set_active(&values.locale());
-        let placeholder = locale.resolve(&protocol_types::localization::MessageId::new(
+        let placeholder = locale.resolve(&sf_protocol::localization::MessageId::new(
             "settings.search.placeholder",
         ));
         let search = cx.new(|cx| crate::components::SearchInput::new(&placeholder, cx));
@@ -267,7 +267,7 @@ impl SettingsFeature {
 
     fn t(&self, key: &str) -> String {
         self.locale
-            .resolve(&protocol_types::localization::MessageId::new(key))
+            .resolve(&sf_protocol::localization::MessageId::new(key))
     }
 
     fn render_workspace_info(&self, cx: &mut Context<Self>) -> gpui::Div {
@@ -309,7 +309,7 @@ impl SettingsFeature {
 }
 
 fn default_page() -> &'static str {
-    protocol_types::settings::catalog()
+    sf_protocol::settings::catalog()
         .first_page()
         .map_or("", |page| page.id)
 }

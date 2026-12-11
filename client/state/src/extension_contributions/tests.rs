@@ -1,7 +1,7 @@
 use super::*;
 use crate::SettingsSession;
-use protocol_types::settings::{SettingsDocument, SettingsRepository};
 use serde_json::json;
+use sf_protocol::settings::{SettingsDocument, SettingsRepository};
 
 struct Memory(Mutex<SettingsDocument>);
 impl SettingsRepository for Memory {
@@ -48,7 +48,7 @@ fn view_availability_uses_running_state_and_matching_declaration() {
     assert_eq!(view.id, "dev.example.terminal.view");
     assert_eq!(
         view.default_zone,
-        protocol_types::extension_ui::ContributedZone::Bottom
+        sf_protocol::extension_ui::ContributedZone::Bottom
     );
     assert_eq!(
         snapshot.resolve_text(
@@ -315,7 +315,7 @@ fn scope_validation_and_persistent_values_survive_disconnect() {
         source
             .update(
                 SettingsScope::Host {
-                    id: protocol_types::settings::HostId::new("other")
+                    id: sf_protocol::settings::HostId::new("other")
                 },
                 &[(key, Some(SettingValue::integer(19)))]
             )

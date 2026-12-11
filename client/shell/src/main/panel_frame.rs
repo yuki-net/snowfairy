@@ -113,7 +113,7 @@ impl Shell {
             .min_w(px(0.0))
             .overflow_hidden()
             .child(
-                client_ui_kit::components::panel_surface(cx)
+                sf_ui_kit::components::panel_surface(cx)
                     .when(cfg!(test), |surface| {
                         surface.child(
                             gpui::canvas(

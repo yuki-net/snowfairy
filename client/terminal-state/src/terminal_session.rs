@@ -1,8 +1,8 @@
-use protocol_types::terminal::{
+use serde::{Deserialize, Serialize};
+use sf_protocol::terminal::{
     TerminalBackend, TerminalError, TerminalId, TerminalInput, TerminalSnapshot, TerminalStatus,
 };
-use protocol_types::terminal::{TerminalEvent, TerminalSize};
-use serde::{Deserialize, Serialize};
+use sf_protocol::terminal::{TerminalEvent, TerminalSize};
 use std::{path::Path, path::PathBuf, sync::Arc};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -67,7 +67,7 @@ impl TerminalSession {
                     TerminalStatus::Exited
                 },
                 revision: 0,
-                screen: protocol_types::terminal::TerminalScreen::empty(TerminalSize::new(
+                screen: sf_protocol::terminal::TerminalScreen::empty(TerminalSize::new(
                     terminal.columns,
                     terminal.rows,
                 )),
@@ -103,7 +103,7 @@ impl TerminalSession {
         cwd: &Path,
         columns: u16,
         rows: u16,
-        profile: Option<protocol_types::terminal::TerminalProfileId>,
+        profile: Option<sf_protocol::terminal::TerminalProfileId>,
     ) -> Result<TerminalId, TerminalError> {
         let id = self
             .backend
@@ -117,9 +117,7 @@ impl TerminalSession {
             cwd: cwd.to_owned(),
             status: TerminalStatus::Running,
             revision: 0,
-            screen: protocol_types::terminal::TerminalScreen::empty(TerminalSize::new(
-                columns, rows,
-            )),
+            screen: sf_protocol::terminal::TerminalScreen::empty(TerminalSize::new(columns, rows)),
         });
         Ok(id)
     }
@@ -128,7 +126,7 @@ impl TerminalSession {
     pub fn profiles(
         &self,
         cwd: &Path,
-    ) -> Result<protocol_types::terminal::TerminalProfiles, TerminalError> {
+    ) -> Result<sf_protocol::terminal::TerminalProfiles, TerminalError> {
         self.backend.profiles(cwd)
     }
 

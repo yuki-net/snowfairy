@@ -63,7 +63,7 @@ impl DeclarationCacheRepository for LocalDeclarationCacheRepository {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use protocol_types::extension_ui::ChromeLayout;
+    use sf_protocol::extension_ui::ChromeLayout;
 
     #[test]
     fn record_round_trips_and_malformed_data_is_reported() {

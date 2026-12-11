@@ -1,6 +1,6 @@
 use super::*;
 use crate::chrome::declaration;
-use client_ui_kit::components::{Menu, MenuEntry, MenuItemSpec};
+use sf_ui_kit::components::{Menu, MenuEntry, MenuItemSpec};
 
 impl Shell {
     pub fn render_settings_menu(&self, cx: &mut Context<Self>) -> Menu {
@@ -8,9 +8,7 @@ impl Shell {
             .iter()
             .map(|item| {
                 let id = item.id;
-                let command = item
-                    .command
-                    .map(protocol_types::extension_ui::CommandId::new);
+                let command = item.command.map(sf_protocol::extension_ui::CommandId::new);
                 let enabled = item.enabled && command.is_some();
                 let connection = self.session.connection.as_ref();
                 let value = item

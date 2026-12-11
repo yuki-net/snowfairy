@@ -201,7 +201,7 @@ impl BackendHost {
             let _ = watch_slot.set(supervisor.watch_events());
         }
         let processes = host_local_process::LocalProcessRegistry::new(
-            protocol_types::process::ProcessOrigin::Host,
+            sf_protocol::process::ProcessOrigin::Host,
         );
         let host = Self {
             inner: Arc::new(HostInner {

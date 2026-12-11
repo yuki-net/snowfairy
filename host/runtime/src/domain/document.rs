@@ -7,8 +7,8 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use protocol_types::document::Document;
-use protocol_wire::{
+use sf_protocol::document::Document;
+use sf_protocol::wire::{
     DocumentId, DocumentSnapshot, Revision, SessionId, WorkspaceId, WorkspaceRelativePath,
 };
 
@@ -148,7 +148,7 @@ impl DocumentResource {
             dirty: self.document.is_dirty(),
             can_undo: self.document.can_undo(),
             can_redo: self.document.can_redo(),
-            external_change: protocol_wire::DocumentExternalChange::Unchanged,
+            external_change: sf_protocol::wire::DocumentExternalChange::Unchanged,
             owner: self.owner.clone(),
         }
     }

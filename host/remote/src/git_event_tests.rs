@@ -5,8 +5,8 @@ use std::{path::Path, sync::Arc};
 use host_runtime::{
     BackendService, BackendState, WorkspaceEntry, WorkspaceFileBackend, WorkspaceRegistration,
 };
-use protocol_types::document::{DocumentError, DocumentRepository, FileData, FileFingerprint};
-use protocol_wire::{
+use sf_protocol::document::{DocumentError, DocumentRepository, FileData, FileFingerprint};
+use sf_protocol::wire::{
     CapabilityId, CapabilitySet, EventBody, RequestBody, RequestEnvelope, RequestId, ResponseBody,
     SessionId, WorkspaceConnectRequest, WorkspaceId,
 };
@@ -62,7 +62,7 @@ fn git_extension_events_reach_sessions_with_git_read_capability() {
         SessionId::try_new("reader").unwrap(),
         workspace_id.clone(),
         CapabilitySet::try_new([
-            CapabilityId::try_new(protocol_wire::capability::WORKSPACES_CONNECT).unwrap(),
+            CapabilityId::try_new(sf_protocol::wire::capability::WORKSPACES_CONNECT).unwrap(),
             CapabilityId::try_new("workspace.git.read").unwrap(),
         ])
         .unwrap(),
@@ -92,7 +92,7 @@ fn git_extension_events_reach_sessions_with_git_read_capability() {
             workspace_id.clone(),
             "snowfairy.git".to_owned(),
             "git.status_changed".to_owned(),
-            protocol_wire::ExtensionEventPayload::try_new(serde_json::json!({
+            sf_protocol::wire::ExtensionEventPayload::try_new(serde_json::json!({
                 "repository_id": "root",
                 "status": {"branch": "main"},
             }))

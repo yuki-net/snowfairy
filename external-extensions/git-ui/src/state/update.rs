@@ -1,8 +1,8 @@
 use std::time::Duration;
 
-use client_ui_kit::timer::Timer;
 use gpui::Context;
-use protocol_types::editor_core::WorkspaceId;
+use sf_protocol::editor_core::WorkspaceId;
+use sf_ui_kit::timer::Timer;
 
 use super::{GitEvent, GitFeature, GitOperation, Snapshot, merge_repository_statuses};
 

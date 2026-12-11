@@ -14,10 +14,10 @@ use std::{
 };
 
 use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64};
-use protocol_extension_api::v2::target::{
+use sf_extension_api::v2::target::{
     self, TargetExecStartParams, TargetExitedNotification, TargetOutputNotification, TargetStream,
 };
-use protocol_wire::{
+use sf_protocol::wire::{
     ResponseBody, WorkspaceId, WorkspaceTargetsExecCancelRequest,
     WorkspaceTargetsExecCancelResponse, WorkspaceTargetsExecPollRequest,
     WorkspaceTargetsExecPollResponse, WorkspaceTargetsExecStartRequest,
@@ -249,7 +249,7 @@ fn spawn_reader(stream: impl Read + Send + 'static, buffer: Arc<Mutex<OutputBuff
 
 fn apply_notification(
     session: &mut RemoteExec,
-    notification: &protocol_extension_api::v2::RpcNotification,
+    notification: &sf_extension_api::v2::RpcNotification,
 ) {
     let Some(params) = notification.params.as_ref() else {
         return;
@@ -331,18 +331,18 @@ pub(crate) fn wire_start(
     request: WorkspaceTargetsExecStartRequest,
 ) -> ResponseBody {
     if &request.workspace_id != workspace {
-        return error(protocol_wire::WORKSPACE_MISMATCH);
+        return error(sf_protocol::wire::WORKSPACE_MISMATCH);
     }
     if request.program.is_empty() {
         return invalid_request("program is required".to_owned());
     }
     let (route, target_id) = match selected_route(targets, workspace) {
         Ok(selection) => selection,
-        Err(()) => return error(protocol_wire::INTERNAL),
+        Err(()) => return error(sf_protocol::wire::INTERNAL),
     };
     if route == TargetRoute::Local {
         let Some(root) = root else {
-            return error(protocol_wire::WORKSPACE_UNAVAILABLE);
+            return error(sf_protocol::wire::WORKSPACE_UNAVAILABLE);
         };
         let cwd = match request.cwd.as_deref() {
             Some(cwd) => match resolve_within(root, cwd) {
@@ -353,7 +353,7 @@ pub(crate) fn wire_start(
         };
         let mut sessions = match sessions.lock() {
             Ok(sessions) => sessions,
-            Err(_) => return error(protocol_wire::INTERNAL),
+            Err(_) => return error(sf_protocol::wire::INTERNAL),
         };
         return match sessions.start_local(&request.program, &request.args, &cwd) {
             Ok(exec_id) => {
@@ -367,12 +367,12 @@ pub(crate) fn wire_start(
     }
     let mut router = match targets.lock() {
         Ok(router) => router,
-        Err(_) => return error(protocol_wire::INTERNAL),
+        Err(_) => return error(sf_protocol::wire::INTERNAL),
     };
     let cwd = request.cwd.clone();
     let mut sessions = match sessions.lock() {
         Ok(sessions) => sessions,
-        Err(_) => return error(protocol_wire::INTERNAL),
+        Err(_) => return error(sf_protocol::wire::INTERNAL),
     };
     match sessions.start_remote(&mut router, target_id, request.program, request.args, cwd) {
         Ok(exec_id) => ResponseBody::WorkspaceTargetsExecStart(WorkspaceTargetsExecStartResponse {
@@ -391,15 +391,15 @@ pub(crate) fn wire_poll(
     request: WorkspaceTargetsExecPollRequest,
 ) -> ResponseBody {
     if &request.workspace_id != workspace {
-        return error(protocol_wire::WORKSPACE_MISMATCH);
+        return error(sf_protocol::wire::WORKSPACE_MISMATCH);
     }
     let mut router = match targets.lock() {
         Ok(router) => router,
-        Err(_) => return error(protocol_wire::INTERNAL),
+        Err(_) => return error(sf_protocol::wire::INTERNAL),
     };
     let mut sessions = match sessions.lock() {
         Ok(sessions) => sessions,
-        Err(_) => return error(protocol_wire::INTERNAL),
+        Err(_) => return error(sf_protocol::wire::INTERNAL),
     };
     match sessions.poll(
         &mut router,
@@ -428,15 +428,15 @@ pub(crate) fn wire_cancel(
     request: WorkspaceTargetsExecCancelRequest,
 ) -> ResponseBody {
     if &request.workspace_id != workspace {
-        return error(protocol_wire::WORKSPACE_MISMATCH);
+        return error(sf_protocol::wire::WORKSPACE_MISMATCH);
     }
     let mut router = match targets.lock() {
         Ok(router) => router,
-        Err(_) => return error(protocol_wire::INTERNAL),
+        Err(_) => return error(sf_protocol::wire::INTERNAL),
     };
     let mut sessions = match sessions.lock() {
         Ok(sessions) => sessions,
-        Err(_) => return error(protocol_wire::INTERNAL),
+        Err(_) => return error(sf_protocol::wire::INTERNAL),
     };
     match sessions.cancel(&mut router, &request.exec_id) {
         Ok(()) => ResponseBody::WorkspaceTargetsExecCancel(WorkspaceTargetsExecCancelResponse {
@@ -447,15 +447,15 @@ pub(crate) fn wire_cancel(
 }
 
 fn error(code: &str) -> ResponseBody {
-    ResponseBody::Error(protocol_wire::ProtocolError::new(
-        protocol_wire::ErrorCode::try_new(code).expect("built-in error code"),
+    ResponseBody::Error(sf_protocol::wire::ProtocolError::new(
+        sf_protocol::wire::ErrorCode::try_new(code).expect("built-in error code"),
     ))
 }
 
 fn invalid_request(message: String) -> ResponseBody {
     ResponseBody::Error(
-        protocol_wire::ProtocolError::new(
-            protocol_wire::ErrorCode::try_new(protocol_wire::INVALID_REQUEST)
+        sf_protocol::wire::ProtocolError::new(
+            sf_protocol::wire::ErrorCode::try_new(sf_protocol::wire::INVALID_REQUEST)
                 .expect("built-in error code"),
         )
         .with_detail(message),

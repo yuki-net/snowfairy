@@ -1,6 +1,6 @@
 //! メニュー宣言。
 
-use protocol_types::extension_ui::{MenuDeclaration, MenuItemDeclaration};
+use sf_protocol::extension_ui::{MenuDeclaration, MenuItemDeclaration};
 
 use crate::HeaderMenuSection;
 

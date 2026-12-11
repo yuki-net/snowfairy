@@ -15,7 +15,7 @@ use std::{
 };
 
 use host_extension_runtime::v2::JsonRpcExtension;
-use protocol_extension_api::v2::{CapabilityVersions, MethodCatalog, MethodEffect};
+use sf_extension_api::v2::{CapabilityVersions, MethodCatalog, MethodEffect};
 
 use super::extension_targets::{
     JsonRpcTargetTransport, TargetHostRoutes, TargetRouter, TargetTransport,

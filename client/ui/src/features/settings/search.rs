@@ -1,9 +1,9 @@
 use super::*;
-use protocol_types::settings::{OptionSource, SettingControl, SettingDefinition, SettingPage};
+use sf_protocol::settings::{OptionSource, SettingControl, SettingDefinition, SettingPage};
 
 impl SettingsFeature {
     pub(super) fn visible_pages(&self) -> Vec<&'static str> {
-        let catalog = protocol_types::settings::catalog();
+        let catalog = sf_protocol::settings::catalog();
         let mut pages = catalog
             .nav_pages()
             .into_iter()
@@ -18,11 +18,11 @@ impl SettingsFeature {
         pages
     }
 
-    fn page_matches_search(&self, page: &protocol_types::settings::SettingPage) -> bool {
+    fn page_matches_search(&self, page: &sf_protocol::settings::SettingPage) -> bool {
         if matches!(
             page.content,
-            protocol_types::settings::SettingPageContent::Feature(
-                protocol_types::settings::FeaturePage::WebDevices
+            sf_protocol::settings::SettingPageContent::Feature(
+                sf_protocol::settings::FeaturePage::WebDevices
             )
         ) {
             // #612 で改名したため title だけでは「web」等で見つからない。
@@ -35,15 +35,15 @@ impl SettingsFeature {
             ]);
         }
         if self.page_heading_matches_search(page)
-            || protocol_types::settings::catalog()
+            || sf_protocol::settings::catalog()
                 .settings_of(page.id)
                 .any(|field| self.field_matches_search(field))
         {
             return true;
         }
         match page.content {
-            protocol_types::settings::SettingPageContent::Feature(
-                protocol_types::settings::FeaturePage::Extensions,
+            sf_protocol::settings::SettingPageContent::Feature(
+                sf_protocol::settings::FeaturePage::Extensions,
             ) => self.extension_page_matches_search(),
             _ => false,
         }
@@ -78,7 +78,7 @@ impl SettingsFeature {
     }
 
     pub(super) fn field_matches_search(&self, definition: &SettingDefinition) -> bool {
-        let catalog = protocol_types::settings::catalog();
+        let catalog = sf_protocol::settings::catalog();
         let mut fields = catalog
             .nav_path(definition.page)
             .iter()
@@ -105,7 +105,7 @@ impl SettingsFeature {
     }
 
     pub(super) fn page_heading_matches_search(&self, page: &SettingPage) -> bool {
-        let mut fields = protocol_types::settings::catalog()
+        let mut fields = sf_protocol::settings::catalog()
             .nav_path(page.id)
             .iter()
             .filter_map(|node| node.label().map(|label| self.t(label)))

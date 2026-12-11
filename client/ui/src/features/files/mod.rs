@@ -1,7 +1,5 @@
 use crate::features::id;
-use protocol_types::extension_ui::{
-    ActivationCondition, FeatureDescriptor, UiContribution, UiSlot,
-};
+use sf_protocol::extension_ui::{ActivationCondition, FeatureDescriptor, UiContribution, UiSlot};
 
 mod view;
 
@@ -19,9 +17,9 @@ pub(super) fn descriptor() -> FeatureDescriptor {
         .requires("workspace.files.read")
 }
 use crate::{client_adapter::ClientSnapshot, commands::UiCommand};
-use client_ui_kit::theme;
 use gpui::{Context, Render, Window, div, prelude::*, px};
-use protocol_types::workspace::{FileEntry, FileEntryKind};
+use sf_protocol::workspace::{FileEntry, FileEntryKind};
+use sf_ui_kit::theme;
 use std::{collections::HashSet, path::PathBuf};
 
 pub(crate) struct FilesFeature {
@@ -30,7 +28,7 @@ pub(crate) struct FilesFeature {
     active_path: Option<PathBuf>,
     root: Option<PathBuf>,
     expanded_directories: HashSet<PathBuf>,
-    languages: protocol_types::language::LanguageRegistry,
+    languages: sf_protocol::language::LanguageRegistry,
 }
 impl gpui::EventEmitter<UiCommand> for FilesFeature {}
 impl FilesFeature {
@@ -41,7 +39,7 @@ impl FilesFeature {
             active_path: None,
             root: None,
             expanded_directories: HashSet::new(),
-            languages: protocol_types::language::LanguageRegistry::bundled(),
+            languages: sf_protocol::language::LanguageRegistry::bundled(),
         }
     }
     pub(crate) fn update(&mut self, snapshot: &ClientSnapshot, cx: &mut Context<Self>) {

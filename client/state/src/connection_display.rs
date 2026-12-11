@@ -3,7 +3,7 @@
 //! Web の接続情報と Desktop のワークスペースメニューで同じ内容を出すため、
 //! 整形だけをここに置き、表示先ごとの組み立てを持たない。
 
-use protocol_types::workspace::WorkspaceIdentity;
+use sf_protocol::workspace::WorkspaceIdentity;
 
 /// Host URL から利用者へ見せる Host 名を取り出す。
 ///
@@ -103,7 +103,7 @@ pub fn window_title(workspace_name: Option<&str>, workspace_id: Option<&str>) ->
     format!(
         "{} - {}",
         short_workspace_label(workspace_name, workspace_id),
-        protocol_types::app_identity::DESKTOP.display_name
+        sf_protocol::app_identity::DESKTOP.display_name
     )
 }
 
@@ -184,7 +184,7 @@ mod tests {
     fn connected_name_does_not_depend_on_switch_candidates() {
         let candidates = Vec::<WorkspaceIdentity>::new();
         let identity = WorkspaceIdentity {
-            id: protocol_types::editor_core::WorkspaceId::new("workspace-1"),
+            id: sf_protocol::editor_core::WorkspaceId::new("workspace-1"),
             name: "repo".to_owned(),
             root_name: "checkout".to_owned(),
         };
@@ -202,7 +202,7 @@ mod tests {
     #[test]
     fn connected_name_falls_back_to_the_root_name_when_the_name_is_empty() {
         let identity = WorkspaceIdentity {
-            id: protocol_types::editor_core::WorkspaceId::new("workspace-1"),
+            id: sf_protocol::editor_core::WorkspaceId::new("workspace-1"),
             name: "  ".to_owned(),
             root_name: "checkout".to_owned(),
         };
@@ -219,7 +219,7 @@ mod tests {
     #[test]
     fn missing_names_do_not_repeat_the_workspace_id() {
         let identity = WorkspaceIdentity {
-            id: protocol_types::editor_core::WorkspaceId::new("workspace-1"),
+            id: sf_protocol::editor_core::WorkspaceId::new("workspace-1"),
             name: String::new(),
             root_name: String::new(),
         };

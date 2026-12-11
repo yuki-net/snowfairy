@@ -3,8 +3,8 @@ use super::*;
 #[gpui::test]
 fn long_session_list_menu_stays_within_the_window(cx: &mut gpui::TestAppContext) {
     cx.update(|cx| {
-        client_ui_kit::theme::init(
-            &protocol_types::extension_ui::ThemeId::new("snowfairy.dark"),
+        sf_ui_kit::theme::init(
+            &sf_protocol::extension_ui::ThemeId::new("snowfairy.dark"),
             None,
             cx,
         )
@@ -22,8 +22,8 @@ fn long_session_list_menu_stays_within_the_window(cx: &mut gpui::TestAppContext)
         // 1 行 30px では Window の高さに収まらない件数のセッション一覧を開く。
         feature.terminals = (0..40)
             .map(|index| {
-                protocol_types::terminal::TerminalSnapshot::empty(
-                    protocol_types::terminal::TerminalId::new(format!("terminal-{index:02}")),
+                sf_protocol::terminal::TerminalSnapshot::empty(
+                    sf_protocol::terminal::TerminalId::new(format!("terminal-{index:02}")),
                     "workspace".into(),
                     TerminalStatus::Running,
                     TerminalSize::new(80, 24),
@@ -68,13 +68,13 @@ fn every_window_types_and_the_last_one_drives_the_width(cx: &mut gpui::TestAppCo
         entity.update(cx, |feature, cx| {
             feature
                 .terminals
-                .push(protocol_types::terminal::TerminalSnapshot::empty(
-                    protocol_types::terminal::TerminalId::new("terminal-0"),
+                .push(sf_protocol::terminal::TerminalSnapshot::empty(
+                    sf_protocol::terminal::TerminalId::new("terminal-0"),
                     "workspace".into(),
                     TerminalStatus::Running,
                     TerminalSize::new(80, 24),
                 ));
-            feature.selected = Some(protocol_types::terminal::TerminalId::new("terminal-0"));
+            feature.selected = Some(sf_protocol::terminal::TerminalId::new("terminal-0"));
 
             // 別の Client が優先権を持つ間も入力は送れる。
             let owners =
@@ -120,8 +120,8 @@ fn every_window_types_and_the_last_one_drives_the_width(cx: &mut gpui::TestAppCo
 #[gpui::test]
 fn clicking_the_terminal_takes_the_width_priority(cx: &mut gpui::TestAppContext) {
     cx.update(|cx| {
-        client_ui_kit::theme::init(
-            &protocol_types::extension_ui::ThemeId::new("snowfairy.dark"),
+        sf_ui_kit::theme::init(
+            &sf_protocol::extension_ui::ThemeId::new("snowfairy.dark"),
             None,
             cx,
         );
@@ -138,13 +138,13 @@ fn clicking_the_terminal_takes_the_width_priority(cx: &mut gpui::TestAppContext)
     feature.update(visual, |feature, cx| {
         feature
             .terminals
-            .push(protocol_types::terminal::TerminalSnapshot::empty(
-                protocol_types::terminal::TerminalId::new("terminal-0"),
+            .push(sf_protocol::terminal::TerminalSnapshot::empty(
+                sf_protocol::terminal::TerminalId::new("terminal-0"),
                 "workspace".into(),
                 TerminalStatus::Running,
                 TerminalSize::new(80, 24),
             ));
-        feature.selected = Some(protocol_types::terminal::TerminalId::new("terminal-0"));
+        feature.selected = Some(sf_protocol::terminal::TerminalId::new("terminal-0"));
         let owners = HashMap::from([("terminal-0".to_owned(), Some("other-client".to_owned()))]);
         feature.apply_projection(1, feature.terminals.clone(), owners);
         feature.tab_visible = true;
@@ -159,7 +159,7 @@ fn clicking_the_terminal_takes_the_width_priority(cx: &mut gpui::TestAppContext)
     visual.run_until_parked();
     assert_eq!(
         backend.claims.lock().unwrap().as_slice(),
-        &[protocol_types::terminal::TerminalId::new("terminal-0")]
+        &[sf_protocol::terminal::TerminalId::new("terminal-0")]
     );
     // claim 後の Owner 通知で自分が優先ウィンドウになる。
     feature.update(visual, |feature, cx| feature.note_change(cx));
@@ -187,13 +187,13 @@ fn failed_takeover_reports_the_error_as_status_message(cx: &mut gpui::TestAppCon
         entity.update(cx, |feature, cx| {
             feature
                 .terminals
-                .push(protocol_types::terminal::TerminalSnapshot::empty(
-                    protocol_types::terminal::TerminalId::new("terminal-0"),
+                .push(sf_protocol::terminal::TerminalSnapshot::empty(
+                    sf_protocol::terminal::TerminalId::new("terminal-0"),
                     "workspace".into(),
                     TerminalStatus::Running,
                     TerminalSize::new(80, 24),
                 ));
-            feature.selected = Some(protocol_types::terminal::TerminalId::new("terminal-0"));
+            feature.selected = Some(sf_protocol::terminal::TerminalId::new("terminal-0"));
             let owners =
                 HashMap::from([("terminal-0".to_owned(), Some("other-client".to_owned()))]);
             feature.apply_projection(1, feature.terminals.clone(), owners);

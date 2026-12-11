@@ -1,8 +1,8 @@
 //! Terminal の確認ダイアログ。PanelUi 共通ダイアログへ移行した終了確認を持つ。
 
-use client_ui_kit::components::PanelDialog;
 use gpui::{AppContext, Context};
-use protocol_types::extension_ui::{DialogOutcome, DialogRequest, DialogResult, DialogTone};
+use sf_protocol::extension_ui::{DialogOutcome, DialogRequest, DialogResult, DialogTone};
+use sf_ui_kit::components::PanelDialog;
 
 use super::TerminalFeature;
 

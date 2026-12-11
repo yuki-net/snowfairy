@@ -1,5 +1,5 @@
 use super::*;
-use protocol_types::workspace::WorkspaceError;
+use sf_protocol::workspace::WorkspaceError;
 
 impl EditorSession {
     pub(super) fn restore(&mut self) -> Result<(), WorkspaceError> {

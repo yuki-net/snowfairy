@@ -2,10 +2,10 @@
 
 use std::path::{Path, PathBuf};
 
-use protocol_types::editor_core::WorkspaceId;
-use protocol_types::workbench::ConversationViewState;
-use protocol_types::workspace::WorkspaceError;
-use protocol_wire::WorkspaceRelativePath;
+use sf_protocol::editor_core::WorkspaceId;
+use sf_protocol::wire::WorkspaceRelativePath;
+use sf_protocol::workbench::ConversationViewState;
+use sf_protocol::workspace::WorkspaceError;
 
 use super::ROOT;
 use super::backend::{WebBackend, ensure_mutation_allowed};
@@ -14,7 +14,7 @@ use crate::web_switch::Command;
 use crate::{ConversationRecord, Project, WorkspaceViewState};
 
 fn workspace_from_shared(
-    shared: &protocol_types::workbench::SharedWorkspaceView,
+    shared: &sf_protocol::workbench::SharedWorkspaceView,
     expected: &WorkspaceId,
     root: PathBuf,
 ) -> Result<crate::WorkspaceViewState, WorkspaceError> {
@@ -53,7 +53,7 @@ fn workspace_from_shared(
 fn shared_workspace(
     snapshot: &crate::WorkspaceViewState,
     workspace_id: WorkspaceId,
-) -> Result<protocol_types::workbench::SharedWorkspaceView, WorkspaceError> {
+) -> Result<sf_protocol::workbench::SharedWorkspaceView, WorkspaceError> {
     // wasmにはOSのpath意味論が無いため、絶対path検証を通さず同じ変換だけを行う。
     let root = snapshot
         .root
@@ -70,7 +70,7 @@ fn shared_workspace(
         .open_documents
         .iter()
         .map(|view| {
-            Ok(protocol_types::workbench::SharedDocumentView {
+            Ok(sf_protocol::workbench::SharedDocumentView {
                 document_id: view.document_id.clone(),
                 path: (!view.path.as_os_str().is_empty())
                     .then(|| relative(&view.path))
@@ -87,7 +87,7 @@ fn shared_workspace(
             })
         })
         .collect::<Result<Vec<_>, WorkspaceError>>()?;
-    Ok(protocol_types::workbench::SharedWorkspaceView {
+    Ok(sf_protocol::workbench::SharedWorkspaceView {
         workspace_id,
         open_documents: documents,
         active_path: snapshot.active_path.as_deref().map(relative).transpose()?,
@@ -96,7 +96,7 @@ fn shared_workspace(
 }
 
 /// 接続時に取得したHostのWorkbenchから、UIへ復元するレイアウト。
-pub fn restore_view() -> Option<protocol_types::workbench::ConversationViewState> {
+pub fn restore_view() -> Option<sf_protocol::workbench::ConversationViewState> {
     BACKEND.with(|backend| {
         let backend = backend.borrow();
         let state = backend.as_ref()?;
@@ -106,7 +106,7 @@ pub fn restore_view() -> Option<protocol_types::workbench::ConversationViewState
             .confirmed()
             .and_then(|versioned| versioned.view.as_ref())?
             .clone();
-        Some(protocol_types::workbench::ConversationViewState {
+        Some(sf_protocol::workbench::ConversationViewState {
             workspace: None,
             ..view
         })
@@ -144,7 +144,7 @@ impl crate::ConversationRepository for WebBackend {
             }) else {
                 return Ok((Vec::new(), Vec::new(), None));
             };
-            let id = protocol_types::editor_core::ConversationId::new("web-conversation");
+            let id = sf_protocol::editor_core::ConversationId::new("web-conversation");
             let record = ConversationRecord {
                 id: id.clone(),
                 title: "Web".to_owned(),
@@ -171,7 +171,7 @@ impl crate::ConversationRepository for WebBackend {
         _: &crate::ConversationState,
         _: &[Project],
         records: &[ConversationRecord],
-        active: &protocol_types::editor_core::ConversationId,
+        active: &sf_protocol::editor_core::ConversationId,
     ) -> Result<(), WorkspaceError> {
         self.with(|state| {
             ensure_mutation_allowed().map_err(|error| WorkspaceError::new(error.to_string()))?;
@@ -199,7 +199,7 @@ impl crate::ConversationRepository for WebBackend {
             }
             let _ = state.commands.unbounded_send(Command::SaveWorkbench {
                 view,
-                intent: protocol_types::workbench::WorkbenchSaveIntent::Autosave,
+                intent: sf_protocol::workbench::WorkbenchSaveIntent::Autosave,
             });
             Ok(())
         })
@@ -228,7 +228,7 @@ impl crate::ConversationRepository for WebBackend {
             }
             let _ = state.commands.unbounded_send(Command::SaveWorkbench {
                 view: shared,
-                intent: protocol_types::workbench::WorkbenchSaveIntent::Explicit,
+                intent: sf_protocol::workbench::WorkbenchSaveIntent::Explicit,
             });
             Ok(())
         })

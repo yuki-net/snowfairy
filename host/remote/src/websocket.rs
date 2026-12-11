@@ -11,7 +11,7 @@ use std::{io, net::SocketAddr, sync::Arc, time::Duration};
 
 use bytes::Bytes;
 use futures_util::{Sink, SinkExt, StreamExt, stream::SplitStream};
-use protocol_wire::{WEB_SOCKET_KIND_CONTINUATION, WEB_SOCKET_KIND_WHOLE};
+use sf_protocol::wire::{WEB_SOCKET_KIND_CONTINUATION, WEB_SOCKET_KIND_WHOLE};
 use tokio::{
     net::{TcpListener, TcpStream},
     sync::mpsc,

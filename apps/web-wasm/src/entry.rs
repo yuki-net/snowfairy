@@ -11,9 +11,9 @@ use client_state::{
     WorkspaceRepository, WorkspaceStateRepository,
 };
 use client_terminal_state::TerminalSession;
-use protocol_types::document::DocumentConnection;
-use protocol_types::settings::SettingsRepository;
-use protocol_types::terminal::TerminalBackend;
+use sf_protocol::document::DocumentConnection;
+use sf_protocol::settings::SettingsRepository;
+use sf_protocol::terminal::TerminalBackend;
 use wasm_bindgen::prelude::*;
 
 use client_ui::{DesktopServices, InitialView};

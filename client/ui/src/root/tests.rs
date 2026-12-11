@@ -2,12 +2,12 @@ use super::*;
 use crate::features::id;
 use crate::workbench::{ViewInstanceKey, ViewScope, WorkbenchState};
 use client_state::ConversationViewState;
-use protocol_types::editor_core::ConversationId;
-use protocol_types::extension_ui::ZonePosition;
+use sf_protocol::editor_core::ConversationId;
+use sf_protocol::extension_ui::ZonePosition;
 
 #[test]
 fn extension_view_default_zone_is_preserved() {
-    use protocol_types::extension_ui::ContributedZone;
+    use sf_protocol::extension_ui::ContributedZone;
     assert_eq!(contributed_zone(ContributedZone::Main), ZonePosition::Main);
     assert_eq!(contributed_zone(ContributedZone::Left), ZonePosition::Left);
     assert_eq!(
@@ -23,21 +23,19 @@ fn extension_view_default_zone_is_preserved() {
 #[test]
 fn view_visibility_waits_for_a_definitive_host_state() {
     struct Memory;
-    impl protocol_types::settings::SettingsRepository for Memory {
+    impl sf_protocol::settings::SettingsRepository for Memory {
         fn load(
             &self,
-        ) -> Result<
-            protocol_types::settings::SettingsDocument,
-            protocol_types::settings::SettingsError,
-        > {
-            Ok(protocol_types::settings::SettingsDocument::empty(
-                protocol_types::settings::SettingsScope::User,
+        ) -> Result<sf_protocol::settings::SettingsDocument, sf_protocol::settings::SettingsError>
+        {
+            Ok(sf_protocol::settings::SettingsDocument::empty(
+                sf_protocol::settings::SettingsScope::User,
             ))
         }
         fn save(
             &self,
-            _: &protocol_types::settings::SettingsDocument,
-        ) -> Result<(), protocol_types::settings::SettingsError> {
+            _: &sf_protocol::settings::SettingsDocument,
+        ) -> Result<(), sf_protocol::settings::SettingsError> {
             Ok(())
         }
     }
@@ -84,7 +82,7 @@ fn view_visibility_waits_for_a_definitive_host_state() {
 fn workbench_publication_ignores_client_private_workspace_details() {
     let private = ConversationViewState {
         workspace: Some(client_state::SharedWorkspaceView {
-            workspace_id: protocol_types::editor_core::WorkspaceId::new("workspace-1"),
+            workspace_id: sf_protocol::editor_core::WorkspaceId::new("workspace-1"),
             open_documents: Vec::new(),
             active_path: None,
             active_document_id: None,
@@ -109,7 +107,7 @@ fn workbench_publication_ignores_client_private_workspace_details() {
 #[test]
 fn workbench_publication_excludes_client_active_tabs() {
     let tab = client_state::TabRef::Document {
-        id: protocol_types::editor_core::DocumentId::new("doc"),
+        id: sf_protocol::editor_core::DocumentId::new("doc"),
     };
     let view = ConversationViewState {
         layout: Some(client_state::ZoneLayoutViewState {
@@ -152,9 +150,9 @@ fn missing_terminal_resource_owner_never_falls_back_to_current_conversation_reco
         workspace: client_state::WorkspaceViewState::default(),
         view: Default::default(),
         terminals: vec![RestoredTerminal {
-            id: Some(protocol_types::terminal::TerminalId::new(resource)),
+            id: Some(sf_protocol::terminal::TerminalId::new(resource)),
             cwd: "workspace".into(),
-            status: protocol_types::terminal::TerminalStatus::Running,
+            status: sf_protocol::terminal::TerminalStatus::Running,
             columns: 80,
             rows: 24,
         }],
@@ -194,12 +192,12 @@ fn missing_terminal_resource_owner_never_falls_back_to_current_conversation_reco
 #[test]
 fn terminal_resources_round_trip_and_report_corruption() {
     use super::workbench::terminal_summaries;
-    use protocol_types::extension_ui::PersistedResource;
+    use sf_protocol::extension_ui::PersistedResource;
     let kind = crate::features::terminal::PERSISTED_RESOURCE_KIND;
     let saved = client_terminal_state::RestoredTerminal {
-        id: Some(protocol_types::terminal::TerminalId::new("terminal-a")),
+        id: Some(sf_protocol::terminal::TerminalId::new("terminal-a")),
         cwd: "workspace".into(),
-        status: protocol_types::terminal::TerminalStatus::Running,
+        status: sf_protocol::terminal::TerminalStatus::Running,
         columns: 80,
         rows: 24,
     };

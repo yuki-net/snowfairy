@@ -4,7 +4,7 @@
 
 ## 宣言と配置データ
 
-- 宣言は `protocol/types/src/extension_ui/chrome.rs` の型を正本とする。コマンドは ID・ラベル・**必須アイコン**・既定ショートカット・Command Palette 表示可否・`InvokeCommand` 実行可否を持つ。`CommandDeclaration::validate` は空の ID・ラベル・アイコンを拒否する。
+- 宣言は `crates/sf-protocol/src/extension_ui/chrome.rs` の型を正本とする。コマンドは ID・ラベル・**必須アイコン**・既定ショートカット・Command Palette 表示可否・`InvokeCommand` 実行可否を持つ。`CommandDeclaration::validate` は空の ID・ラベル・アイコンを拒否する。
 - バー項目は供給元（コマンド・組み込みウィジェット・利用者作成ショートカット）を参照し、面（上下左右）・領域（Start/Center/End）・推奨順だけを持つ。ラベルとアイコンは参照先から解決し、二重定義しない。
 - メニューはルート宣言と項目宣言に分ける。項目はコマンド参照を持ち、参照が無い項目だけを明示的な無効項目として扱う。ショートカット表示は Keymap の解決結果を使い、Keymap に無い場合だけ `shortcut_hint` を表示する。
 - 利用者データ `ChromeLayout` は上下バーの表示・フッター高さ・タブ表示形式・サイドバーの列数・全バー項目の配置（`slots`）・カスタムショートカットを持つ。`ShellState` が 1 Window の実行時状態として所有し、会話の ViewState や共有 Workbench には含めない。永続化は後続 Stage でウィンドウ状態へ接続する。

@@ -5,20 +5,20 @@
 
 use std::{sync::Mutex, time::Duration};
 
-use protocol_types::editor_core::WorkspaceId;
-use protocol_types::workbench::{
-    SessionViewConnection, SessionViewEvent, SessionViewEvents, SessionViewSnapshot, WorkspaceView,
-};
-use protocol_wire::{
+use sf_protocol::editor_core::WorkspaceId;
+use sf_protocol::wire::{
     EventBody, RequestBody, ResponseBody, WorkspaceViewSubscribeRequest,
     WorkspaceViewUnsubscribeRequest, WorkspaceViewUpdateRequest,
+};
+use sf_protocol::workbench::{
+    SessionViewConnection, SessionViewEvent, SessionViewEvents, SessionViewSnapshot, WorkspaceView,
 };
 
 use crate::{BackendClient, client::Client};
 
 pub(super) struct HostSessionView {
     host: BackendClient,
-    client: Mutex<Option<(protocol_wire::WorkspaceId, Client)>>,
+    client: Mutex<Option<(sf_protocol::wire::WorkspaceId, Client)>>,
 }
 
 impl HostSessionView {
@@ -32,9 +32,9 @@ impl HostSessionView {
     fn client(
         &self,
         workspace: &WorkspaceId,
-    ) -> Result<(Client, protocol_wire::WorkspaceId), String> {
-        let id =
-            protocol_wire::WorkspaceId::try_from(workspace).map_err(|error| error.to_string())?;
+    ) -> Result<(Client, sf_protocol::wire::WorkspaceId), String> {
+        let id = sf_protocol::wire::WorkspaceId::try_from(workspace)
+            .map_err(|error| error.to_string())?;
         let mut slot = self
             .client
             .lock()
@@ -122,7 +122,7 @@ impl SessionViewConnection for HostSessionView {
 
 struct HostSessionViewEvents {
     _client: Client,
-    workspace: protocol_wire::WorkspaceId,
+    workspace: sf_protocol::wire::WorkspaceId,
     receiver: host_runtime::BackendEventReceiver,
     watermark: Option<u64>,
 }

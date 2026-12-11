@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
-pub use protocol_types::document::Encoding;
-pub use protocol_wire::{
+pub use sf_protocol::document::Encoding;
+pub use sf_protocol::wire::{
     HostExtension, HostExtensionCapabilitiesResponse, HostExtensionCapability,
     HostExtensionSetCapabilityRequest,
 };
@@ -34,12 +34,12 @@ pub use extension_contributions::{ExtensionContributionSession, ExtensionContrib
 pub use extension_dispatch::{ExtensionDispatch, ExtensionDispatchError, ExtensionEventStream};
 pub use notifications::{SessionViewHandle, SyncEvent, SyncNotifications};
 pub use process::ProcessSession;
-pub use protocol_wire::{INVITE_FRAGMENT_PREFIX, INVITE_SCHEME};
 pub use session_view::{SessionViewCursor, SessionViewReplica, SessionViewWatch};
 #[cfg(not(target_arch = "wasm32"))]
 pub use session_view::{SessionViewSession, SessionViewSync};
 pub use settings_resolve::{ResolvedSetting, ResolvedSettings};
 pub use settings_store::{SettingsModel, SettingsWatch};
+pub use sf_protocol::wire::{INVITE_FRAGMENT_PREFIX, INVITE_SCHEME};
 pub use update::{UpdateController, UpdateStatus, UpdateWatch};
 pub use view_state::{DocumentViewState, WorkspaceStateRepository, WorkspaceViewState};
 pub use web_control::{HostDevice, WebAccessControl};
@@ -89,17 +89,17 @@ pub trait WorkspaceDialog: Send + Sync {
 pub trait WorktreeEnvironments: Send + Sync {
     fn open_worktree(
         &self,
-        workspace: &protocol_types::editor_core::WorkspaceId,
-        worktree: &protocol_types::editor_core::TaskId,
+        workspace: &sf_protocol::editor_core::WorkspaceId,
+        worktree: &sf_protocol::editor_core::TaskId,
     ) -> Result<PathBuf, String>;
     fn discard_worktree(
         &self,
-        workspace: &protocol_types::editor_core::WorkspaceId,
-        worktree: &protocol_types::editor_core::TaskId,
+        workspace: &sf_protocol::editor_core::WorkspaceId,
+        worktree: &sf_protocol::editor_core::TaskId,
     ) -> Result<(), String>;
 }
 
-pub use protocol_types::workspace::WorkspaceRepository;
+pub use sf_protocol::workspace::WorkspaceRepository;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DocumentAction {
@@ -113,7 +113,7 @@ pub enum DocumentCloseDisposition {
     DiscardChanges,
 }
 
-pub use protocol_types::workbench::{
+pub use sf_protocol::workbench::{
     ConversationViewState, ExplicitResolution, MAX_EXPLICIT_RESENDS, PanelLayoutViewState,
     SharedDocumentView, SharedWorkspaceView, TabRef, ViewBindingState, ViewScopeState,
     WorkbenchSaveIntent, WorkbenchViewState, WorkspaceView, ZONE_LAYOUT_VERSION,
@@ -124,4 +124,4 @@ mod conversation;
 pub use conversation::{
     ConversationRecord, ConversationRepository, ConversationSession, ConversationState,
 };
-pub use protocol_types::project::{Project, SourceRole};
+pub use sf_protocol::project::{Project, SourceRole};

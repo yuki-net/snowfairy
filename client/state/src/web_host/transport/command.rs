@@ -5,8 +5,8 @@ use std::{
 
 use client_core::browser::BrowserConnection;
 use futures_channel::mpsc;
-use protocol_types::document::{ExternalChange, FileFingerprint};
-use protocol_wire::{
+use sf_protocol::document::{ExternalChange, FileFingerprint};
+use sf_protocol::wire::{
     DocumentClaimRequest, DocumentEditRequest, DocumentOpenRequest, DocumentReleaseRequest,
     DocumentSaveRequest, DocumentTextEdit, DocumentTransaction, RequestBody, ResponseBody,
     Revision as ApiRevision, WorkspaceRelativePath, WorkspaceViewSubscribeRequest,
@@ -208,7 +208,7 @@ pub(super) async fn handle(
             if let Some(host) = host {
                 let _ = request(
                     connection,
-                    RequestBody::DocumentDiscard(protocol_wire::DocumentDiscardRequest {
+                    RequestBody::DocumentDiscard(sf_protocol::wire::DocumentDiscardRequest {
                         document_id: host,
                         base_revision: base,
                     }),
@@ -228,7 +228,7 @@ pub(super) async fn handle(
             if let Some(host) = host {
                 let _ = request(
                     connection,
-                    RequestBody::DocumentClose(protocol_wire::DocumentCloseRequest {
+                    RequestBody::DocumentClose(sf_protocol::wire::DocumentCloseRequest {
                         document_id: host,
                     }),
                 )
@@ -258,7 +258,7 @@ pub(super) async fn handle(
                 connection,
                 replica,
                 plan,
-                protocol_types::workbench::WorkbenchSaveIntent::Explicit,
+                sf_protocol::workbench::WorkbenchSaveIntent::Explicit,
             )
             .await?;
         }
@@ -333,7 +333,7 @@ pub(super) async fn handle(
             let _ = request(
                 connection,
                 RequestBody::WorkspaceViewUnsubscribe(
-                    protocol_wire::WorkspaceViewUnsubscribeRequest {
+                    sf_protocol::wire::WorkspaceViewUnsubscribeRequest {
                         workspace_id: api_workspace(&workspace),
                     },
                 ),

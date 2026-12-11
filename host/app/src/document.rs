@@ -1,10 +1,10 @@
 use crate::BackendClient;
 use crate::client::Client;
-use ::protocol_types::document::{
+use ::sf_protocol::document::{
     Document, DocumentCache, DocumentError, DocumentSubscription, Encoding, ExternalChange,
     Revision,
 };
-use protocol_types::editor_core::DocumentId;
+use sf_protocol::editor_core::DocumentId;
 use std::{
     collections::HashMap,
     path::{Path, PathBuf},
@@ -65,7 +65,7 @@ impl DocumentSubscription for HostDocumentSubscription {
 
 pub(super) struct HostDocuments {
     host: BackendClient,
-    connections: Mutex<HashMap<protocol_wire::WorkspaceId, Client>>,
+    connections: Mutex<HashMap<sf_protocol::wire::WorkspaceId, Client>>,
     resources: Mutex<HashMap<DocumentId, (Client, PathBuf)>>,
     changes: Arc<DocumentChanges>,
 }
@@ -80,7 +80,10 @@ impl HostDocuments {
         }
     }
 
-    fn connection(&self, workspace: protocol_wire::WorkspaceId) -> Result<Client, DocumentError> {
+    fn connection(
+        &self,
+        workspace: sf_protocol::wire::WorkspaceId,
+    ) -> Result<Client, DocumentError> {
         let mut connections = self
             .connections
             .lock()
@@ -106,14 +109,14 @@ impl HostDocuments {
 
     fn request(
         client: &Client,
-        body: protocol_wire::RequestBody,
-    ) -> Result<protocol_wire::ResponseBody, DocumentError> {
+        body: sf_protocol::wire::RequestBody,
+    ) -> Result<sf_protocol::wire::ResponseBody, DocumentError> {
         match client
             .request(body)
             .map_err(|error| DocumentError::io(error.to_string()))?
         {
-            protocol_wire::ResponseBody::Error(error) => {
-                if error.code.as_str() == protocol_wire::REVISION_CONFLICT
+            sf_protocol::wire::ResponseBody::Error(error) => {
+                if error.code.as_str() == sf_protocol::wire::REVISION_CONFLICT
                     || error.revision_conflict.is_some()
                 {
                     Err(DocumentError::conflict(error.code.as_str()))
@@ -132,7 +135,7 @@ impl HostDocuments {
     fn resource(
         &self,
         id: &DocumentId,
-    ) -> Result<(Client, PathBuf, protocol_wire::DocumentId), DocumentError> {
+    ) -> Result<(Client, PathBuf, sf_protocol::wire::DocumentId), DocumentError> {
         let (client, root) = self
             .resources
             .lock()
@@ -140,7 +143,7 @@ impl HostDocuments {
             .get(id)
             .cloned()
             .ok_or_else(|| DocumentError::io("Document 接続がありません"))?;
-        let id = protocol_wire::DocumentId::try_new(id.as_str())
+        let id = sf_protocol::wire::DocumentId::try_new(id.as_str())
             .map_err(|_| DocumentError::io("Document ID が不正です"))?;
         Ok((client, root, id))
     }
@@ -149,13 +152,13 @@ impl HostDocuments {
         &self,
         client: Client,
         root: PathBuf,
-        snapshot: protocol_wire::DocumentSnapshot,
+        snapshot: sf_protocol::wire::DocumentSnapshot,
     ) -> Result<DocumentCache, DocumentError> {
         let id = DocumentId::new(snapshot.document_id.as_str());
         let owner = snapshot
             .owner
             .as_ref()
-            .map(|owner| protocol_types::editor_core::SessionId::new(owner.as_str()));
+            .map(|owner| sf_protocol::editor_core::SessionId::new(owner.as_str()));
         let is_owner = owner.as_ref().is_some_and(|owner| {
             client
                 .session_id()
@@ -166,10 +169,10 @@ impl HostDocuments {
             path,
             snapshot.content,
             match snapshot.encoding {
-                protocol_wire::DocumentEncoding::Utf8 => Encoding::Utf8,
-                protocol_wire::DocumentEncoding::Utf8Bom => Encoding::Utf8Bom,
-                protocol_wire::DocumentEncoding::Utf16Le => Encoding::Utf16Le,
-                protocol_wire::DocumentEncoding::Utf16Be => Encoding::Utf16Be,
+                sf_protocol::wire::DocumentEncoding::Utf8 => Encoding::Utf8,
+                sf_protocol::wire::DocumentEncoding::Utf8Bom => Encoding::Utf8Bom,
+                sf_protocol::wire::DocumentEncoding::Utf16Le => Encoding::Utf16Le,
+                sf_protocol::wire::DocumentEncoding::Utf16Be => Encoding::Utf16Be,
             },
             Revision::new(snapshot.revision.number()),
             snapshot.dirty,
@@ -185,9 +188,9 @@ impl HostDocuments {
             can_undo: snapshot.can_undo,
             can_redo: snapshot.can_redo,
             external_change: match snapshot.external_change {
-                protocol_wire::DocumentExternalChange::Unchanged => ExternalChange::Unchanged,
-                protocol_wire::DocumentExternalChange::Modified => ExternalChange::Modified,
-                protocol_wire::DocumentExternalChange::Deleted => ExternalChange::Deleted,
+                sf_protocol::wire::DocumentExternalChange::Unchanged => ExternalChange::Unchanged,
+                sf_protocol::wire::DocumentExternalChange::Modified => ExternalChange::Modified,
+                sf_protocol::wire::DocumentExternalChange::Deleted => ExternalChange::Deleted,
             },
             owner,
             is_owner,
@@ -198,11 +201,11 @@ impl HostDocuments {
         let (client, root, document_id) = self.resource(id)?;
         let response = Self::request(
             &client,
-            protocol_wire::RequestBody::DocumentInspect(protocol_wire::DocumentInspectRequest {
-                document_id,
-            }),
+            sf_protocol::wire::RequestBody::DocumentInspect(
+                sf_protocol::wire::DocumentInspectRequest { document_id },
+            ),
         )?;
-        let protocol_wire::ResponseBody::DocumentInspect(response) = response else {
+        let sf_protocol::wire::ResponseBody::DocumentInspect(response) = response else {
             return Err(DocumentError::io("Document 応答が不正です"));
         };
         self.cache(client, root, response.document)

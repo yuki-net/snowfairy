@@ -2,7 +2,7 @@ use client_runtime::client_adapter::{ClientWorker, ResponseGate};
 use ext_git_contract::{GitActionRequest, GitDiffSnapshot, GitSnapshot};
 use ext_git_state::GitSession;
 use gpui::Context;
-use protocol_types::editor_core::{TaskId, WorkspaceId};
+use sf_protocol::editor_core::{TaskId, WorkspaceId};
 
 fn merge_repository_statuses(
     mut base: Vec<(ext_git_contract::GitRepositorySnapshot, GitSnapshot)>,

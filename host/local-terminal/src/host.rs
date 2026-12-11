@@ -1,13 +1,13 @@
 //! Host 所有の PTY を `TerminalHost` port へ接続する。
 //!
-//! PTY の生成・読み書き・終了は `local-protocol_types::process::pty::LocalPtyService` に任せ、
+//! PTY の生成・読み書き・終了は `local-sf_protocol::process::pty::LocalPtyService` に任せ、
 //! この adapter は port の文字列 ID と所有権・attachment の対応だけを持つ。
 
 use std::sync::Arc;
 
 use crate::session::{TerminalHost, process_info, sessions};
 use host_local_process::pty::LocalPtyService;
-use protocol_types::process::pty::{
+use sf_protocol::process::pty::{
     PtyAttachmentId, PtyOwnerId, PtyService, PtySessionId, PtySize, PtySpawn,
 };
 

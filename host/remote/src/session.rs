@@ -4,7 +4,7 @@ use std::{
     time::Duration,
 };
 
-use protocol_wire::{
+use sf_protocol::wire::{
     AcceptedResponse, AuthProof, AuthRequest, CREDENTIAL_EXPIRED, CURRENT_PROTOCOL, ClientMessage,
     ErrorCode, FORBIDDEN, HOST_MISMATCH, HelloRequest, HelloResponse, INTERNAL, INVALID_REQUEST,
     IssuedCredential, PROTOCOL_ERROR, ProtocolError, ProtocolRange, RATE_LIMITED, RequestBody,
@@ -158,7 +158,7 @@ impl ConnectionSession {
     /// 初回ペアリング。発行した端末トークンを応答に含める。
     async fn complete_pairing(
         &mut self,
-        protocol: protocol_wire::ProtocolVersion,
+        protocol: sf_protocol::wire::ProtocolVersion,
         hello: HelloRequest,
         workspace_id: Option<WorkspaceId>,
         mut token_bytes: [u8; SECRET_BYTES],
@@ -200,7 +200,7 @@ impl ConnectionSession {
     /// 登録済み端末トークン。発行済みの credential を使う。
     async fn complete_device_token(
         &mut self,
-        protocol: protocol_wire::ProtocolVersion,
+        protocol: sf_protocol::wire::ProtocolVersion,
         hello: HelloRequest,
         credential: CredentialHandle,
         workspace_id: Option<WorkspaceId>,
@@ -321,8 +321,8 @@ impl ConnectionSession {
 }
 
 fn negotiate(
-    hello: &protocol_wire::HelloRequest,
-) -> Result<protocol_wire::ProtocolVersion, protocol_wire::VersionMismatch> {
+    hello: &sf_protocol::wire::HelloRequest,
+) -> Result<sf_protocol::wire::ProtocolVersion, sf_protocol::wire::VersionMismatch> {
     ProtocolRange::exact(CURRENT_PROTOCOL).negotiate(hello.protocol)
 }
 
@@ -341,7 +341,7 @@ fn protocol_rejected() -> SessionReply {
 }
 
 fn server_hello(
-    protocol: protocol_wire::ProtocolVersion,
+    protocol: sf_protocol::wire::ProtocolVersion,
     grant: &SessionGrant,
     auth: &SharedRemoteAuth,
 ) -> HelloResponse {

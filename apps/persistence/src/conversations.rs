@@ -1,11 +1,11 @@
 use std::{fs, path::PathBuf};
 
-use ::protocol_types::workspace::WorkspaceError;
+use ::sf_protocol::workspace::WorkspaceError;
 use client_state::{
     ConversationRecord, ConversationRepository, ConversationState, Project, ZoneLayoutViewState,
 };
-use protocol_types::editor_core::ConversationId;
 use serde::{Deserialize, Serialize};
+use sf_protocol::editor_core::ConversationId;
 
 use crate::storage::{atomic_json_write, user_data_directory};
 

@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use gpui::{AnyView, App, Subscription};
-use protocol_types::extension_ui::ViewInstanceId;
+use sf_protocol::extension_ui::ViewInstanceId;
 
 use super::{TerminalFeature, TerminalFeatureEvent, TerminalProfileCatalog};
 use client_shell::extension_ui::{ViewLifecycle, ViewNotifier, ViewRequest};
@@ -19,7 +19,7 @@ use client_shell::extension_ui::{ViewLifecycle, ViewNotifier, ViewRequest};
 #[derive(Clone, Debug)]
 pub struct TerminalContext {
     pub root: Option<std::path::PathBuf>,
-    pub conversation: protocol_types::editor_core::ConversationId,
+    pub conversation: sf_protocol::editor_core::ConversationId,
 }
 
 /// ターミナルタブの実体を作るための情報。
@@ -29,7 +29,7 @@ pub struct TerminalContext {
 /// Task 切替後に開いたタブも現在のコンテキストで起動する。
 #[derive(Clone)]
 pub struct TerminalTabSource {
-    pub backend: std::sync::Arc<dyn protocol_types::terminal::TerminalBackend>,
+    pub backend: std::sync::Arc<dyn sf_protocol::terminal::TerminalBackend>,
     pub context: Rc<RefCell<TerminalContext>>,
     /// Host から取得した profile 一覧を設定の供給元へ公開するため。
     pub settings: Rc<RefCell<TerminalProfileCatalog>>,
@@ -177,7 +177,7 @@ impl ViewLifecycle for TerminalLifecycle {
             return;
         };
         if let Some(resource) = resource {
-            let resource = protocol_types::terminal::TerminalId::new(resource);
+            let resource = sf_protocol::terminal::TerminalId::new(resource);
             view.update(cx, |tab, cx| tab.show_resource(resource, cx));
         }
         view.update(cx, |tab, cx| tab.sync_tab_presence(visible, cx));
@@ -210,12 +210,12 @@ impl ViewLifecycle for TerminalLifecycle {
     fn persisted_resources(
         &self,
         cx: &gpui::App,
-    ) -> Vec<protocol_types::extension_ui::PersistedResource> {
+    ) -> Vec<sf_protocol::extension_ui::PersistedResource> {
         self.instances
             .values()
             .flat_map(|tab| tab.read(cx).persistence_summaries())
             .filter_map(|summary| {
-                match protocol_types::extension_ui::PersistedResource::new(
+                match sf_protocol::extension_ui::PersistedResource::new(
                     crate::PERSISTED_RESOURCE_KIND,
                     &summary,
                 ) {
@@ -234,10 +234,7 @@ impl ViewLifecycle for TerminalLifecycle {
             .collect()
     }
 
-    fn resource_owner(
-        &self,
-        cx: &gpui::App,
-    ) -> Option<protocol_types::editor_core::ConversationId> {
+    fn resource_owner(&self, cx: &gpui::App) -> Option<sf_protocol::editor_core::ConversationId> {
         self.instances
             .values()
             .find_map(|tab| tab.read(cx).persistence_owner())
@@ -252,7 +249,7 @@ pub fn terminal_lifecycle(source: TerminalTabSource) -> Rc<RefCell<TerminalLifec
 #[cfg(test)]
 mod tests {
     use super::*;
-    use protocol_types::extension_ui::ViewInstanceId;
+    use sf_protocol::extension_ui::ViewInstanceId;
     use std::sync::Arc;
 
     #[derive(Default)]
@@ -261,13 +258,13 @@ mod tests {
         terminated: std::sync::Mutex<Vec<String>>,
     }
 
-    impl protocol_types::terminal::TerminalBackend for Backend {
+    impl sf_protocol::terminal::TerminalBackend for Backend {
         fn start(
             &self,
             cwd: &std::path::Path,
             columns: u16,
             rows: u16,
-        ) -> Result<protocol_types::terminal::TerminalId, protocol_types::terminal::TerminalError>
+        ) -> Result<sf_protocol::terminal::TerminalId, sf_protocol::terminal::TerminalError>
         {
             self.start_profile(cwd, columns, rows, None)
         }
@@ -276,42 +273,40 @@ mod tests {
             _: &std::path::Path,
             _: u16,
             _: u16,
-            _: Option<&protocol_types::terminal::TerminalProfileId>,
-        ) -> Result<protocol_types::terminal::TerminalId, protocol_types::terminal::TerminalError>
+            _: Option<&sf_protocol::terminal::TerminalProfileId>,
+        ) -> Result<sf_protocol::terminal::TerminalId, sf_protocol::terminal::TerminalError>
         {
-            Ok(protocol_types::terminal::TerminalId::new(format!(
+            Ok(sf_protocol::terminal::TerminalId::new(format!(
                 "terminal-{}",
                 self.next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
             )))
         }
         fn input(
             &self,
-            _: &protocol_types::terminal::TerminalId,
-            _: &protocol_types::terminal::TerminalInput,
-        ) -> Result<(), protocol_types::terminal::TerminalError> {
+            _: &sf_protocol::terminal::TerminalId,
+            _: &sf_protocol::terminal::TerminalInput,
+        ) -> Result<(), sf_protocol::terminal::TerminalError> {
             Ok(())
         }
         fn resize(
             &self,
-            _: &protocol_types::terminal::TerminalId,
+            _: &sf_protocol::terminal::TerminalId,
             _: u16,
             _: u16,
-        ) -> Result<(), protocol_types::terminal::TerminalError> {
+        ) -> Result<(), sf_protocol::terminal::TerminalError> {
             Ok(())
         }
         fn drain(
             &self,
-            _: &protocol_types::terminal::TerminalId,
-        ) -> Result<
-            Vec<protocol_types::terminal::TerminalEvent>,
-            protocol_types::terminal::TerminalError,
-        > {
+            _: &sf_protocol::terminal::TerminalId,
+        ) -> Result<Vec<sf_protocol::terminal::TerminalEvent>, sf_protocol::terminal::TerminalError>
+        {
             Ok(Vec::new())
         }
         fn terminate(
             &self,
-            id: &protocol_types::terminal::TerminalId,
-        ) -> Result<(), protocol_types::terminal::TerminalError> {
+            id: &sf_protocol::terminal::TerminalId,
+        ) -> Result<(), sf_protocol::terminal::TerminalError> {
             self.terminated.lock().unwrap().push(id.as_str().to_owned());
             Ok(())
         }
@@ -322,7 +317,7 @@ mod tests {
             backend: Arc::new(Backend::default()),
             context: Rc::new(RefCell::new(TerminalContext {
                 root: Some("workspace".into()),
-                conversation: protocol_types::editor_core::ConversationId::new("task-a"),
+                conversation: sf_protocol::editor_core::ConversationId::new("task-a"),
             })),
             settings: Rc::new(RefCell::new(TerminalProfileCatalog::default())),
             extension_settings: None,

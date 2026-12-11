@@ -11,7 +11,7 @@ use host_remote::{
     AuthConfig, AuthPolicy, CredentialLifetime, PairingLifetime, RemoteAuth, RemoteLimits,
     RemoteServers, tls13_server_config,
 };
-use protocol_wire::{CapabilityId, CapabilitySet, ClientId, capability};
+use sf_protocol::wire::{CapabilityId, CapabilitySet, ClientId, capability};
 
 use super::process::process_started_at;
 use super::{Error, LOCAL_KEY, ManagedAuthPersistence, Record, hello};

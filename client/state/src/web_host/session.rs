@@ -9,9 +9,11 @@ use std::{
 use crate::{SessionViewReplica, SessionViewWatch, WorkbenchWatch};
 use client_core::browser::BrowserConnection;
 use futures_channel::mpsc;
-use protocol_types::editor_core::WorkspaceId;
-use protocol_types::workspace::WorkspaceIdentity;
-use protocol_wire::{HostExtensionsListResponse, WorkspaceId as ApiWorkspaceId, WorkspaceSummary};
+use sf_protocol::editor_core::WorkspaceId;
+use sf_protocol::wire::{
+    HostExtensionsListResponse, WorkspaceId as ApiWorkspaceId, WorkspaceSummary,
+};
+use sf_protocol::workspace::WorkspaceIdentity;
 
 use super::config::{ConnectionInfo, WorkspaceChoice};
 use crate::web_cache::WorkspaceCache;
@@ -186,7 +188,7 @@ pub fn resync_session_view() {
 
 /// 自分のタブ構成を共有へ送る。null 相当の view は送らない。
 /// キューへ渡せたときだけ `true` を返し、呼び出し側は成功時だけ署名を確定する。
-pub fn publish_session_view(view: protocol_types::workbench::WorkspaceView) -> bool {
+pub fn publish_session_view(view: sf_protocol::workbench::WorkspaceView) -> bool {
     SESSION_VIEW.with(|session| session.borrow().begin_local(&view));
     if send_view(view) {
         return true;
@@ -197,7 +199,7 @@ pub fn publish_session_view(view: protocol_types::workbench::WorkspaceView) -> b
 }
 
 /// キューへ渡せたときだけ `true`。
-fn send_view(view: protocol_types::workbench::WorkspaceView) -> bool {
+fn send_view(view: sf_protocol::workbench::WorkspaceView) -> bool {
     BACKEND.with(|backend| match backend.borrow().as_ref() {
         Some(state) => state
             .commands
@@ -209,7 +211,7 @@ fn send_view(view: protocol_types::workbench::WorkspaceView) -> bool {
 
 /// 送信する view を先に記録し、自分の更新が event で戻っても再適用しない。
 /// `publish_session_view` が記録するため、通常は UI から直接呼ばない。
-pub fn begin_local_session_view(view: &protocol_types::workbench::WorkspaceView) {
+pub fn begin_local_session_view(view: &sf_protocol::workbench::WorkspaceView) {
     SESSION_VIEW.with(|session| session.borrow().begin_local(view));
 }
 

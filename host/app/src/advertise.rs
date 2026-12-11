@@ -28,7 +28,7 @@ pub(super) fn resolve_advertise_with(
     }
     // Tailscale を優先し、次に名前順で安定させる。同じ IP は 1 つに畳む。
     // 並び順と候補の絞り込みは Host と Client で共通の基準を使う。
-    let interfaces = protocol_types::network::ordered_addresses(interfaces);
+    let interfaces = sf_protocol::network::ordered_addresses(interfaces);
     if interfaces.is_empty() {
         return Err("wildcard 待受の接続先を選べません。--advertise を指定してください".into());
     }

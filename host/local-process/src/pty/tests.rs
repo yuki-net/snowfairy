@@ -1,4 +1,4 @@
-use protocol_types::process::pty::{
+use sf_protocol::process::pty::{
     PtyAttachmentId, PtyOwnerId, PtyService, PtySessionId, PtySize, PtySpawn,
 };
 

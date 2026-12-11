@@ -6,9 +6,7 @@ use gpui::{App, Bounds, TitlebarOptions, WindowBounds, WindowOptions, size};
 pub(crate) fn window_options(cx: &App) -> WindowOptions {
     window_options_with_title(
         cx,
-        protocol_types::app_identity::DESKTOP
-            .display_name
-            .to_owned(),
+        sf_protocol::app_identity::DESKTOP.display_name.to_owned(),
     )
 }
 
@@ -17,8 +15,8 @@ pub(crate) fn window_options_with_title(cx: &App, title: String) -> WindowOption
     let bounds = Bounds::centered(
         None,
         size(
-            client_ui_kit::tokens::size::DEFAULT_WINDOW_WIDTH,
-            client_ui_kit::tokens::size::DEFAULT_WINDOW_HEIGHT,
+            sf_ui_kit::tokens::size::DEFAULT_WINDOW_WIDTH,
+            sf_ui_kit::tokens::size::DEFAULT_WINDOW_HEIGHT,
         ),
         cx,
     );

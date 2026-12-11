@@ -4,8 +4,8 @@ use std::{
 };
 
 use client_state::{ConversationRecord, ConversationViewState, WorkbenchWatch, WorkspaceViewState};
-use protocol_types::editor_core::{ConversationId, DocumentId, WorkspaceId};
-use protocol_types::workbench::{VersionedViewState, ZoneLayoutViewState};
+use sf_protocol::editor_core::{ConversationId, DocumentId, WorkspaceId};
+use sf_protocol::workbench::{VersionedViewState, ZoneLayoutViewState};
 
 use crate::{HostConversationRepository, LocalConversationRepository};
 
@@ -25,7 +25,7 @@ impl Default for SharedWorkbench {
     }
 }
 
-impl protocol_types::workbench::WorkbenchConnection for SharedWorkbench {
+impl sf_protocol::workbench::WorkbenchConnection for SharedWorkbench {
     fn get(&self, _: &WorkspaceId) -> Result<VersionedViewState, String> {
         Ok(self.state.lock().unwrap().clone())
     }
@@ -35,20 +35,20 @@ impl protocol_types::workbench::WorkbenchConnection for SharedWorkbench {
         _: &WorkspaceId,
         expected: u64,
         view: ConversationViewState,
-    ) -> Result<protocol_types::workbench::WorkbenchUpdate, String> {
+    ) -> Result<sf_protocol::workbench::WorkbenchUpdate, String> {
         let result = {
             let mut state = self.state.lock().unwrap();
             match state.update(expected, view) {
-                Ok(_) => Ok(protocol_types::workbench::WorkbenchUpdate::Updated(
+                Ok(_) => Ok(sf_protocol::workbench::WorkbenchUpdate::Updated(
                     state.clone(),
                 )),
-                Err(protocol_types::workbench::ViewUpdateError::Conflict { .. }) => Ok(
-                    protocol_types::workbench::WorkbenchUpdate::Conflict(state.clone()),
+                Err(sf_protocol::workbench::ViewUpdateError::Conflict { .. }) => Ok(
+                    sf_protocol::workbench::WorkbenchUpdate::Conflict(state.clone()),
                 ),
                 Err(_) => Err("overflow".into()),
             }
         };
-        if let Ok(protocol_types::workbench::WorkbenchUpdate::Updated(state)) = &result {
+        if let Ok(sf_protocol::workbench::WorkbenchUpdate::Updated(state)) = &result {
             self.subscribers
                 .lock()
                 .unwrap()
@@ -60,7 +60,7 @@ impl protocol_types::workbench::WorkbenchConnection for SharedWorkbench {
     fn subscribe(
         &self,
         _: &WorkspaceId,
-    ) -> Result<Box<dyn protocol_types::workbench::WorkbenchSubscription>, String> {
+    ) -> Result<Box<dyn sf_protocol::workbench::WorkbenchSubscription>, String> {
         let (sender, receiver) = std::sync::mpsc::channel();
         self.subscribers.lock().unwrap().push(sender);
         if let Some(observer) = self.subscription_observer.lock().unwrap().take() {
@@ -72,7 +72,7 @@ impl protocol_types::workbench::WorkbenchConnection for SharedWorkbench {
 
 struct SharedSubscription(std::sync::mpsc::Receiver<u64>);
 
-impl protocol_types::workbench::WorkbenchSubscription for SharedSubscription {
+impl sf_protocol::workbench::WorkbenchSubscription for SharedSubscription {
     fn recv_timeout(&mut self, timeout: std::time::Duration) -> Result<Option<u64>, String> {
         match self.0.recv_timeout(timeout) {
             Ok(revision) => Ok(Some(revision)),
@@ -85,9 +85,7 @@ impl protocol_types::workbench::WorkbenchSubscription for SharedSubscription {
 }
 
 pub(super) fn tabs_view(tabs: &[&str]) -> ConversationViewState {
-    use protocol_types::workbench::{
-        TabRef, ZoneLayoutViewState, ZonePanelViewState, ZoneViewState,
-    };
+    use sf_protocol::workbench::{TabRef, ZoneLayoutViewState, ZonePanelViewState, ZoneViewState};
     let tabs = tabs
         .iter()
         .map(|id| TabRef::Document {
@@ -96,7 +94,7 @@ pub(super) fn tabs_view(tabs: &[&str]) -> ConversationViewState {
         .collect::<Vec<_>>();
     ConversationViewState {
         layout: Some(ZoneLayoutViewState {
-            version: protocol_types::workbench::ZONE_LAYOUT_VERSION,
+            version: sf_protocol::workbench::ZONE_LAYOUT_VERSION,
             zones: vec![ZoneViewState {
                 position: "main".to_owned(),
                 open: true,
@@ -118,7 +116,7 @@ pub(super) fn tabs_view(tabs: &[&str]) -> ConversationViewState {
 }
 
 pub(super) fn tab_ids(view: &ConversationViewState) -> Vec<&str> {
-    use protocol_types::workbench::TabRef;
+    use sf_protocol::workbench::TabRef;
     view.layout
         .as_ref()
         .and_then(|layout| layout.zones.first())
@@ -176,7 +174,7 @@ pub(super) fn view_with_active_tabs() -> ConversationViewState {
 }
 
 pub(super) fn active_tab_id(view: &ZoneLayoutViewState) -> Option<&str> {
-    use protocol_types::workbench::TabRef;
+    use sf_protocol::workbench::TabRef;
     match view.zones[0].panels[0].active_tab.as_ref() {
         Some(TabRef::Document { id }) => Some(id.as_str()),
         _ => None,
@@ -285,7 +283,7 @@ impl TrackedWorkbench {
     }
 }
 
-impl protocol_types::workbench::WorkbenchConnection for TrackedWorkbench {
+impl sf_protocol::workbench::WorkbenchConnection for TrackedWorkbench {
     fn get(&self, workspace: &WorkspaceId) -> Result<VersionedViewState, String> {
         let mut state = self.state.lock().unwrap();
         state.calls.push(TrackedCall::Get(workspace.clone()));
@@ -297,14 +295,14 @@ impl protocol_types::workbench::WorkbenchConnection for TrackedWorkbench {
         workspace: &WorkspaceId,
         expected: u64,
         view: ConversationViewState,
-    ) -> Result<protocol_types::workbench::WorkbenchUpdate, String> {
+    ) -> Result<sf_protocol::workbench::WorkbenchUpdate, String> {
         let mut state = self.state.lock().unwrap();
         state.calls.push(TrackedCall::Update(workspace.clone()));
         let (snapshot, updated) = {
             let entry = state.views.entry(workspace.clone()).or_default();
             match entry.update(expected, view) {
                 Ok(_) => (entry.clone(), true),
-                Err(protocol_types::workbench::ViewUpdateError::Conflict { .. }) => {
+                Err(sf_protocol::workbench::ViewUpdateError::Conflict { .. }) => {
                     (entry.clone(), false)
                 }
                 Err(_) => return Err("overflow".into()),
@@ -314,16 +312,16 @@ impl protocol_types::workbench::WorkbenchConnection for TrackedWorkbench {
             subscribers.retain(|sender| sender.send(snapshot.revision).is_ok());
         }
         Ok(if updated {
-            protocol_types::workbench::WorkbenchUpdate::Updated(snapshot)
+            sf_protocol::workbench::WorkbenchUpdate::Updated(snapshot)
         } else {
-            protocol_types::workbench::WorkbenchUpdate::Conflict(snapshot)
+            sf_protocol::workbench::WorkbenchUpdate::Conflict(snapshot)
         })
     }
 
     fn subscribe(
         &self,
         workspace: &WorkspaceId,
-    ) -> Result<Box<dyn protocol_types::workbench::WorkbenchSubscription>, String> {
+    ) -> Result<Box<dyn sf_protocol::workbench::WorkbenchSubscription>, String> {
         let (sender, receiver) = std::sync::mpsc::channel();
         {
             let mut state = self.state.lock().unwrap();

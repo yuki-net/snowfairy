@@ -6,7 +6,7 @@ description.workspace = true
 license.workspace = true
 
 [dependencies]
-protocol-types = { path = "../../protocol/types" }
+sf-protocol = { path = "../../crates/sf-protocol" }
 ext-git-contract = { package = "ext-git-contract", path = "../git-contract" }
 notify = "8.2.0"
 serde.workspace = true

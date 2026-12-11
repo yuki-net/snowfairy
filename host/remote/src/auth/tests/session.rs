@@ -288,7 +288,7 @@ fn web_invitation_never_grants_host_capabilities() {
     assert!(
         auth.authorize_request(
             &grant,
-            &RequestBody::HostInvite(protocol_wire::HostInviteRequest::default())
+            &RequestBody::HostInvite(sf_protocol::wire::HostInviteRequest::default())
         )
         .is_ok()
     );
@@ -296,7 +296,7 @@ fn web_invitation_never_grants_host_capabilities() {
     assert!(matches!(
         auth.authorize_request(
             &grant,
-            &RequestBody::HostDeviceList(protocol_wire::HostDeviceListRequest {})
+            &RequestBody::HostDeviceList(sf_protocol::wire::HostDeviceListRequest {})
         ),
         Err(AccessError::Authorization(_))
     ));

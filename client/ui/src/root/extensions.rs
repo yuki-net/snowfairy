@@ -6,7 +6,7 @@
 use super::*;
 use crate::composition::{ExtensionActions, ExtensionInput};
 use gpui::{App, WeakEntity, Window};
-use protocol_types::editor_core::{TaskId, WorkspaceId};
+use sf_protocol::editor_core::{TaskId, WorkspaceId};
 
 pub(super) struct RootActions {
     root: WeakEntity<DesktopRoot>,

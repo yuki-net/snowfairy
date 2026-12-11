@@ -13,7 +13,7 @@ use client_state::{HostDevice, WebAccessControl};
 pub(super) struct HostWebAccess(pub host_app::BackendClient);
 
 impl HostWebAccess {
-    fn workspace(&self, root: &Path) -> Result<protocol_wire::WorkspaceId, String> {
+    fn workspace(&self, root: &Path) -> Result<sf_protocol::wire::WorkspaceId, String> {
         self.0
             .register_workspace(root)
             .map_err(|error| error.to_string())

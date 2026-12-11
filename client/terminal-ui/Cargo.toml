@@ -10,12 +10,12 @@ license.workspace = true
 testing = []
 
 [dependencies]
-protocol-types = { path = "../../protocol/types" }
+sf-protocol = { path = "../../crates/sf-protocol" }
 futures-util.workspace = true
 client-state = { path = "../state" }
 client-terminal-state = { path = "../terminal-state" }
 tracing.workspace = true
-client-ui-kit = { path = "../ui-kit" }
+sf-ui-kit = { path = "../../crates/sf-ui-kit" }
 client-runtime = { path = "../runtime" }
 client-shell = { path = "../shell" }
 

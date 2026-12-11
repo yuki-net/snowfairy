@@ -1,11 +1,11 @@
 use super::state::GitOperation;
 use super::{GitFeature, change_color, change_label};
-use client_ui_kit::{
+use ext_git_contract::GitAction;
+use gpui::{Context, Entity, Render, Subscription, Window, div, prelude::*, px};
+use sf_ui_kit::{
     components::{action_button, panel_empty_state},
     theme,
 };
-use ext_git_contract::GitAction;
-use gpui::{Context, Entity, Render, Subscription, Window, div, prelude::*, px};
 use std::collections::{BTreeMap, HashSet};
 
 #[derive(Default)]

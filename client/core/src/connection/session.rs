@@ -3,7 +3,7 @@ use super::*;
 use crate::ClientCore;
 use bytes::BytesMut;
 use futures_util::StreamExt;
-use protocol_wire::{
+use sf_protocol::wire::{
     EventBody, EventEnvelope, SnapshotReason, SnapshotRequest, WorkspaceConnectRequest,
     WorkspaceListRequest,
 };

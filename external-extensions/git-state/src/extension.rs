@@ -8,9 +8,9 @@
 use std::time::Duration;
 
 use ext_git_contract::{GitDiffSnapshot, GitError, GitErrorKind, GitSnapshot, WorktreeSnapshot};
-use protocol_types::editor_core::{TaskId, WorkspaceId};
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
+use sf_protocol::editor_core::{TaskId, WorkspaceId};
 
 /// 拡張が公開する operation 名。Web の同期 cache も同じ名前で呼ぶ。
 pub const OP_REPOSITORIES: &str = "git.v1.repositories";
@@ -271,7 +271,7 @@ impl ext_git_contract::GitSubscription for ExtensionGitSubscription {
             }
             self.watermark = Some(sequence);
             match event.body {
-                protocol_wire::EventBody::ExtensionEvent {
+                sf_protocol::wire::EventBody::ExtensionEvent {
                     extension_id,
                     topic,
                     payload,
@@ -290,7 +290,7 @@ impl ext_git_contract::GitSubscription for ExtensionGitSubscription {
                     }
                     _ => {}
                 },
-                protocol_wire::EventBody::SnapshotRequired { .. } => {
+                sf_protocol::wire::EventBody::SnapshotRequired { .. } => {
                     return Err(error("Git snapshot required"));
                 }
                 _ => {}

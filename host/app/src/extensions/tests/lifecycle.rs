@@ -3,11 +3,11 @@ use super::support::*;
 #[test]
 fn runtime_contributions_require_a_successfully_active_instance() {
     let contribution = StartupContribution {
-        payload: protocol_wire::HostExtensionContributions {
+        payload: sf_protocol::wire::HostExtensionContributions {
             extension_id: "dev.example.extension".into(),
             views: None,
             chrome: None,
-            declaration: protocol_types::extension_ui::StaticContributions {
+            declaration: sf_protocol::extension_ui::StaticContributions {
                 schema: 1,
                 default_locale: "en-US".into(),
                 settings: Vec::new(),

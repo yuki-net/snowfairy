@@ -14,8 +14,7 @@ path = "src/main.rs"
 hot-reload = ["client-ui/hot-reload"]
 
 [dependencies]
-protocol-wire = { path = "../../protocol/wire" }
-protocol-types = { path = "../../protocol/types" }
+sf-protocol = { path = "../../crates/sf-protocol" }
 host-app = { path = "../../host/app" }
 host-runtime = { path = "../../host/runtime" }
 zeroize.workspace = true
@@ -36,11 +35,11 @@ rfd.workspace = true
 sysinfo.workspace = true
 
 [dev-dependencies]
-protocol-types = { path = "../../protocol/types" }
+sf-protocol = { path = "../../crates/sf-protocol" }
 tempfile.workspace = true
 
 [build-dependencies]
-protocol-types = { path = "../../protocol/types" }
+sf-protocol = { path = "../../crates/sf-protocol" }
 winresource.workspace = true
 
 [target.'cfg(target_os = "windows")'.dependencies]

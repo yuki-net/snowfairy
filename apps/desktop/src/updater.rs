@@ -17,7 +17,7 @@ use std::sync::{Arc, Mutex};
 
 use app_launcher::{StageOptions, Verifier};
 use client_state::{SettingsSession, UpdateController, UpdateStatus, UpdateWatch};
-use protocol_types::settings::{UpdateMode, UpdateSource};
+use sf_protocol::settings::{UpdateMode, UpdateSource};
 
 use crate::update_fetch::{ManifestSource, RemoteManifest, fetch_and_stage, fetch_manifest};
 

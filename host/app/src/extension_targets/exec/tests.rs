@@ -3,7 +3,7 @@
 //! ローカル実行は実プロセスを起動する。拡張側は共有の [`MockTarget`] で
 //! 応答を固定し、振り分けの規則だけを見る。
 
-use protocol_extension_api::v2::target::TargetStatus;
+use sf_extension_api::v2::target::TargetStatus;
 
 use super::*;
 use crate::extension_targets::mock::MockTarget;
@@ -126,10 +126,10 @@ fn wire_setup_local() -> (
     Arc<Mutex<TargetRouter>>,
     Arc<Mutex<ExecSessions>>,
     tempfile::TempDir,
-    protocol_wire::WorkspaceId,
+    sf_protocol::wire::WorkspaceId,
 ) {
     let dir = tempfile::tempdir().unwrap();
-    let workspace = protocol_wire::WorkspaceId::try_new("workspace-1").unwrap();
+    let workspace = sf_protocol::wire::WorkspaceId::try_new("workspace-1").unwrap();
     (
         Arc::new(Mutex::new(TargetRouter::new())),
         Arc::new(Mutex::new(ExecSessions::new())),

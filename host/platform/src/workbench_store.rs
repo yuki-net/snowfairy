@@ -1,7 +1,7 @@
 //! HostのWorkspaceごとの作業画面状態を原子的に保存する。
 
 use host_runtime::{WorkbenchPersistence, WorkbenchStoreResult};
-use protocol_types::workbench::{ConversationViewState, VersionedViewState, ViewUpdateError};
+use sf_protocol::workbench::{ConversationViewState, VersionedViewState, ViewUpdateError};
 use std::{
     fs,
     io::{self, Read, Write},
@@ -222,9 +222,9 @@ mod tests {
         let store = LocalWorkbenchStore::new(path.clone());
         let draft = "x".repeat(3 * 1024 * 1024);
         let view = ConversationViewState {
-            workspace: Some(protocol_types::workbench::SharedWorkspaceView {
-                workspace_id: protocol_types::editor_core::WorkspaceId::new("workspace-1"),
-                open_documents: vec![protocol_types::workbench::SharedDocumentView {
+            workspace: Some(sf_protocol::workbench::SharedWorkspaceView {
+                workspace_id: sf_protocol::editor_core::WorkspaceId::new("workspace-1"),
+                open_documents: vec![sf_protocol::workbench::SharedDocumentView {
                     document_id: None,
                     path: None,
                     cursor_char: 0,
@@ -264,9 +264,9 @@ mod tests {
         large
             .workbench
             .bindings
-            .push(protocol_types::workbench::ViewBindingState {
+            .push(sf_protocol::workbench::ViewBindingState {
                 view: "x".repeat(MAX_FILE_BYTES as usize),
-                scope: protocol_types::workbench::ViewScopeState::SharedWorkbench,
+                scope: sf_protocol::workbench::ViewScopeState::SharedWorkbench,
             });
         assert!(store.compare_and_save(saved.revision, large).is_err());
         assert_eq!(store.load().unwrap(), saved);

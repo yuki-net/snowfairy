@@ -1,13 +1,13 @@
 use super::*;
 use crate::components::{Icon, IconName};
 use crate::features::settings_coordinator::Change;
-use client_ui_kit::components::{Popup, PopupPlacement, PopupScope, SurfaceVariant, surface};
-use client_ui_kit::{theme, tokens};
 use gpui::{Context, Focusable, Window, div, px};
-use protocol_types::settings::{
+use sf_protocol::settings::{
     Label, OptionSource, SettingControl, SettingDefinition, SettingKey, SettingOption,
     SettingValue, ValueKind,
 };
+use sf_ui_kit::components::{Popup, PopupPlacement, PopupScope, SurfaceVariant, surface};
+use sf_ui_kit::{theme, tokens};
 
 impl SettingsFeature {
     /// 候補枠と入力欄の高さ。見出しと上下中央で揃える。
@@ -24,7 +24,7 @@ impl SettingsFeature {
             return;
         }
         // 未保存でも画面に出ている実効値をそのまま編集の出発点にする。
-        let current = protocol_types::settings::catalog()
+        let current = sf_protocol::settings::catalog()
             .definition(key)
             .and_then(|definition| self.effective_value(definition, cx))
             .map(|value| match value {
@@ -57,7 +57,7 @@ impl SettingsFeature {
         let Some(edit) = self.editing.take() else {
             return;
         };
-        let kind = protocol_types::settings::catalog()
+        let kind = sf_protocol::settings::catalog()
             .definition(edit.key)
             .map(|definition| definition.value_kind);
         let draft = edit.draft.trim().to_owned();
@@ -89,12 +89,12 @@ impl SettingsFeature {
     /// ごとに変わるため、別の取得元へ古い path/URL を流用しない。同じ取得元の再選択では
     /// 保存済みの場所を残す。
     pub(crate) fn choose(&mut self, key: SettingKey, value: SettingValue, cx: &mut Context<Self>) {
-        let source_changed = key == protocol_types::settings::UPDATE_SOURCE
-            && self.values.text(protocol_types::settings::UPDATE_SOURCE) != value.as_text();
+        let source_changed = key == sf_protocol::settings::UPDATE_SOURCE
+            && self.values.text(sf_protocol::settings::UPDATE_SOURCE) != value.as_text();
         let changes = if source_changed {
             Change::update(vec![
                 (key, Some(value)),
-                (protocol_types::settings::UPDATE_SOURCE_LOCATION, None),
+                (sf_protocol::settings::UPDATE_SOURCE_LOCATION, None),
             ])
         } else {
             Change::set(key, value)
@@ -353,8 +353,8 @@ impl SettingsFeature {
         {
             return Some(value);
         }
-        if definition.key == protocol_types::settings::TERMINAL_CARET_SHAPE {
-            let default = protocol_types::settings::TerminalCaretShape::default();
+        if definition.key == sf_protocol::settings::TERMINAL_CARET_SHAPE {
+            let default = sf_protocol::settings::TerminalCaretShape::default();
             return Some(SettingValue::text(default.as_id()));
         }
         None

@@ -1,6 +1,6 @@
 use super::*;
 use gpui::ScrollHandle;
-use protocol_types::terminal::{TerminalCursor, TerminalId};
+use sf_protocol::terminal::{TerminalCursor, TerminalId};
 
 #[test]
 fn visible_row_range_clamps_old_offsets_and_keeps_overscan() {
@@ -30,21 +30,21 @@ fn caret_shape_changes_only_the_painted_rectangle() {
         cursor,
         cell_width,
         row_height,
-        protocol_types::settings::TerminalCaretShape::Block,
+        sf_protocol::settings::TerminalCaretShape::Block,
     );
     let bar = caret_bounds(
         origin,
         cursor,
         cell_width,
         row_height,
-        protocol_types::settings::TerminalCaretShape::Bar,
+        sf_protocol::settings::TerminalCaretShape::Bar,
     );
     let underline = caret_bounds(
         origin,
         cursor,
         cell_width,
         row_height,
-        protocol_types::settings::TerminalCaretShape::Underline,
+        sf_protocol::settings::TerminalCaretShape::Underline,
     );
 
     assert_eq!(block.origin, gpui::point(px(34.0), px(60.0)));
@@ -185,8 +185,8 @@ fn fit_scale_fits_the_whole_screen_and_stops_at_the_width() {
         font_size: px(13.0),
     };
     // 800x480 の画面を、横 800・縦 100 の表示領域で見る。
-    let screen = protocol_types::terminal::TerminalScreen::empty(
-        protocol_types::terminal::TerminalSize::new(80, 24),
+    let screen = sf_protocol::terminal::TerminalScreen::empty(
+        sf_protocol::terminal::TerminalSize::new(80, 24),
     );
     let viewport = gpui::size(px(800.0), px(100.0));
     let fit = fit_scale(&metrics, viewport, &screen, 0);

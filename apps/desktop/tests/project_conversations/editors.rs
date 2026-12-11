@@ -232,7 +232,7 @@ fn independently_started_clients_keep_both_initial_conversations_when_saving() {
 #[test]
 fn existing_sequential_conversation_id_is_preserved_when_reopened() {
     use client_state::ConversationRepository;
-    use protocol_types::editor_core::ConversationId;
+    use sf_protocol::editor_core::ConversationId;
 
     let directory = tempfile::tempdir().unwrap();
     let repository = Arc::new(LocalConversationRepository::new(

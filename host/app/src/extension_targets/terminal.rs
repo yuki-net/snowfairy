@@ -17,7 +17,7 @@ use std::{
 };
 
 use host_local_terminal::{TerminalHost, process_info, sessions};
-use protocol_extension_api::v2::{
+use sf_extension_api::v2::{
     RpcNotification,
     target::{
         self, TargetExitedNotification, TargetOutputNotification, TargetStream,

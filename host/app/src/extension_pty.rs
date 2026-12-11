@@ -7,12 +7,12 @@ use std::{
 
 use host_extension_runtime::InvocationContext;
 use host_extension_runtime::supervisor::HostCallHandler;
-use protocol_types::process::pty::{
-    PtyAttachmentId, PtyOwnerId, PtyService, PtySessionId, PtySize, PtySpawn,
-};
-use protocol_wire::WorkspaceId;
 use serde::Deserialize;
 use serde_json::{Value, json};
+use sf_protocol::process::pty::{
+    PtyAttachmentId, PtyOwnerId, PtyService, PtySessionId, PtySize, PtySpawn,
+};
+use sf_protocol::wire::WorkspaceId;
 
 use crate::extensions::HostExtensions;
 

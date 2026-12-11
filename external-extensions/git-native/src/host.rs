@@ -1,7 +1,7 @@
 //! native ABI の Host 側関数表を安全に包む呼び出し口。
 
-use protocol_extension_api::{ByteView, HostApiV1, MAX_MESSAGE_BYTES, OwnedBytes, STATUS_OK};
 use serde_json::Value;
+use sf_extension_api::{ByteView, HostApiV1, MAX_MESSAGE_BYTES, OwnedBytes, STATUS_OK};
 
 /// Host の能力呼び出し。dispatch と同じスレッドから同期で呼ぶ。
 #[derive(Clone, Copy)]

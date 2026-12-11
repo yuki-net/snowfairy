@@ -1,13 +1,13 @@
 //! 保存済みの比率とWindow寸法から、描画・操作で共有する矩形を計算する。
 
-use client_ui_kit::time::Instant;
+use sf_ui_kit::time::Instant;
 use std::collections::BTreeMap;
 
 use super::PanelDrop;
 use super::panel_layout::Axis;
 use super::panel_layout::{EdgeCandidate, PanelEdge, insertion_edges, nearest_edge};
 use super::{DockLayout, PanelId};
-use protocol_types::extension_ui::ZonePosition;
+use sf_protocol::extension_ui::ZonePosition;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct DockRect {
@@ -39,13 +39,13 @@ pub struct ChromeMetrics {
 impl Default for ChromeMetrics {
     fn default() -> Self {
         Self {
-            frame_top: (f32::from(client_ui_kit::tokens::size::TITLE_BAR_HEIGHT)
-                + f32::from(client_ui_kit::tokens::size::HEADER_BUTTON))
+            frame_top: (f32::from(sf_ui_kit::tokens::size::TITLE_BAR_HEIGHT)
+                + f32::from(sf_ui_kit::tokens::size::HEADER_BUTTON))
                 / 2.0
-                + f32::from(client_ui_kit::tokens::spacing::XS),
-            top_height: f32::from(client_ui_kit::tokens::size::TITLE_BAR_HEIGHT),
-            footer_height: f32::from(client_ui_kit::tokens::size::STATUS_BAR_HEIGHT),
-            padding: f32::from(client_ui_kit::tokens::spacing::GAP),
+                + f32::from(sf_ui_kit::tokens::spacing::XS),
+            top_height: f32::from(sf_ui_kit::tokens::size::TITLE_BAR_HEIGHT),
+            footer_height: f32::from(sf_ui_kit::tokens::size::STATUS_BAR_HEIGHT),
+            padding: f32::from(sf_ui_kit::tokens::spacing::GAP),
         }
     }
 }
@@ -122,7 +122,7 @@ impl DockGeometry {
         nearest_edge(
             &edges,
             point,
-            f32::from(client_ui_kit::tokens::spacing::GAP) * 2.5,
+            f32::from(sf_ui_kit::tokens::spacing::GAP) * 2.5,
         )
         .map(|candidate| PanelDrop::Edge {
             panel: candidate.panel.clone(),
@@ -195,7 +195,7 @@ impl DockGeometry {
             height: (height - header - footer).max(0.0),
         };
         let padding = chrome.padding.max(0.0).min(width / 2.0);
-        let gap = f32::from(client_ui_kit::tokens::spacing::GAP);
+        let gap = f32::from(sf_ui_kit::tokens::spacing::GAP);
         let inner_x = padding;
         let inner_width = (width - padding * 2.0).max(0.0);
         let factor = |position| {
@@ -341,7 +341,7 @@ impl DockGeometry {
             layout,
             frame,
             BTreeMap::from([(position, frame)]),
-            f32::from(client_ui_kit::tokens::spacing::GAP),
+            f32::from(sf_ui_kit::tokens::spacing::GAP),
         )
     }
 

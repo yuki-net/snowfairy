@@ -11,7 +11,7 @@ use std::{
     time::Duration,
 };
 
-use protocol_wire::{EventEnvelope, RequestEnvelope, ResponseEnvelope, SessionId, WorkspaceId};
+use sf_protocol::wire::{EventEnvelope, RequestEnvelope, ResponseEnvelope, SessionId, WorkspaceId};
 
 use crate::{
     BackendEventReceiver, BackendEventSink, BackendSession, BackendStateError,
@@ -76,7 +76,7 @@ enum Command {
     CommitWorkbench {
         workspace_id: WorkspaceId,
         expected: u64,
-        saved: protocol_types::workbench::VersionedViewState,
+        saved: sf_protocol::workbench::VersionedViewState,
         respond: mpsc::SyncSender<Result<(), BackendStateError>>,
     },
     ReserveWorktreeRemoval {
@@ -89,24 +89,24 @@ enum Command {
     },
     PrepareWorkspaceOperation {
         session: BackendSession,
-        request: protocol_wire::WorkspaceOperationRequest,
+        request: sf_protocol::wire::WorkspaceOperationRequest,
         respond:
             mpsc::SyncSender<Result<crate::state::PreparedWorkspaceOperation, BackendStateError>>,
     },
     CompleteWorkspaceOperation {
         workspace_id: WorkspaceId,
         changed: bool,
-        request_id: protocol_wire::RequestId,
-        result: Result<protocol_wire::WorkspaceOperationResponse, BackendStateError>,
+        request_id: sf_protocol::wire::RequestId,
+        result: Result<sf_protocol::wire::WorkspaceOperationResponse, BackendStateError>,
         admitted: bool,
         respond: mpsc::SyncSender<ResponseEnvelope>,
     },
     RelocateDocument {
         source: WorkspaceId,
         destination: WorkspaceId,
-        document_id: protocol_wire::DocumentId,
-        revision: protocol_wire::Revision,
-        path: protocol_wire::WorkspaceRelativePath,
+        document_id: sf_protocol::wire::DocumentId,
+        revision: sf_protocol::wire::Revision,
+        path: sf_protocol::wire::WorkspaceRelativePath,
         respond: mpsc::SyncSender<Result<(), BackendStateError>>,
     },
     RegisterWorkspace {
@@ -115,7 +115,7 @@ enum Command {
     },
     PrepareWorkspaceSearch {
         session: BackendSession,
-        request: protocol_wire::WorkspaceSearchRequest,
+        request: sf_protocol::wire::WorkspaceSearchRequest,
         respond: mpsc::SyncSender<Result<crate::state::PreparedWorkspaceSearch, BackendStateError>>,
     },
     Dispatch {
@@ -137,8 +137,8 @@ enum Command {
         workspace_id: WorkspaceId,
         extension_id: String,
         topic: String,
-        payload: protocol_wire::ExtensionEventPayload,
-        respond: mpsc::SyncSender<Result<protocol_wire::EventSequence, BackendStateError>>,
+        payload: sf_protocol::wire::ExtensionEventPayload,
+        respond: mpsc::SyncSender<Result<sf_protocol::wire::EventSequence, BackendStateError>>,
     },
     ExtensionWatchSubscribe {
         extension_id: String,
@@ -176,7 +176,7 @@ use worker::is_watch_event;
 #[cfg(test)]
 mod tests {
     use super::is_watch_event;
-    use protocol_wire::{DocumentId, EventBody, Revision, WorkspaceId};
+    use sf_protocol::wire::{DocumentId, EventBody, Revision, WorkspaceId};
 
     #[test]
     fn watch_events_are_the_existing_workspace_notification_kinds() {
@@ -196,10 +196,11 @@ mod tests {
             revision: 1,
         }));
         assert!(!is_watch_event(&EventBody::ExtensionEvent {
-            workspace_id: protocol_wire::WorkspaceId::try_new("workspace-1").unwrap(),
+            workspace_id: sf_protocol::wire::WorkspaceId::try_new("workspace-1").unwrap(),
             extension_id: "dev.example.git".into(),
             topic: "status.changed".into(),
-            payload: protocol_wire::ExtensionEventPayload::try_new(serde_json::json!({})).unwrap(),
+            payload: sf_protocol::wire::ExtensionEventPayload::try_new(serde_json::json!({}))
+                .unwrap(),
         }));
     }
 }
@@ -208,7 +209,7 @@ mod tests {
 pub enum BackendServiceError {
     ThreadSpawn(std::io::Error),
     State(BackendStateError),
-    Rejected(protocol_wire::ProtocolError),
+    Rejected(sf_protocol::wire::ProtocolError),
     Connection(String),
     Unavailable,
 }

@@ -20,13 +20,13 @@ use std::{
     time::Duration,
 };
 
-use protocol_extension_api::v2::{
+use serde_json::{Value, json};
+use sf_extension_api::v2::{
     MethodEffect, MethodSpec, PROTOCOL_VERSION, RpcError, RpcId, RpcMessage, RpcNotification,
     RpcRequest, RpcResponse,
     lifecycle::{INIT_METHOD, SHUTDOWN_METHOD},
     target::LIST_METHOD,
 };
-use serde_json::{Value, json};
 
 const DEFAULT_ID: &str = "dev.example.echo";
 const PING_METHOD: &str = "dev.example.echo.ping";

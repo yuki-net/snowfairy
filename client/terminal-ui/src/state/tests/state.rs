@@ -19,14 +19,13 @@ fn close_confirmation_covers_running_and_inactive_sessions(cx: &mut gpui::TestAp
             feature.pending_auto_start = true;
             assert!(feature.requires_close_confirmation());
             feature.pending_auto_start = false;
-            feature.bound_resource =
-                Some(protocol_types::terminal::TerminalId::new("reconnecting"));
+            feature.bound_resource = Some(sf_protocol::terminal::TerminalId::new("reconnecting"));
             assert!(feature.requires_close_confirmation());
             feature.bound_resource = None;
             feature
                 .terminals
-                .push(protocol_types::terminal::TerminalSnapshot::empty(
-                    protocol_types::terminal::TerminalId::new("terminal-a"),
+                .push(sf_protocol::terminal::TerminalSnapshot::empty(
+                    sf_protocol::terminal::TerminalId::new("terminal-a"),
                     "workspace".into(),
                     TerminalStatus::Exited,
                     TerminalSize::new(80, 24),
@@ -62,8 +61,8 @@ fn persistence_summary_ignores_output_and_tracks_restore_metadata(cx: &mut gpui:
         entity.update(cx, |feature, _| {
             feature
                 .terminals
-                .push(protocol_types::terminal::TerminalSnapshot::empty(
-                    protocol_types::terminal::TerminalId::new("terminal-a"),
+                .push(sf_protocol::terminal::TerminalSnapshot::empty(
+                    sf_protocol::terminal::TerminalId::new("terminal-a"),
                     "workspace".into(),
                     TerminalStatus::Running,
                     TerminalSize::new(80, 24),
@@ -73,10 +72,10 @@ fn persistence_summary_ignores_output_and_tracks_restore_metadata(cx: &mut gpui:
             feature.terminals[0]
                 .screen
                 .scrollback
-                .extend((0..1024).map(|_| protocol_types::terminal::TerminalRow::empty(80)));
+                .extend((0..1024).map(|_| sf_protocol::terminal::TerminalRow::empty(80)));
             assert_eq!(feature.persistence_summaries(), before);
             feature.terminals[0].screen =
-                protocol_types::terminal::TerminalScreen::empty(TerminalSize::new(120, 40));
+                sf_protocol::terminal::TerminalScreen::empty(TerminalSize::new(120, 40));
             feature.terminals[0].status = TerminalStatus::Exited;
             let after = feature.persistence_summaries();
             assert_eq!(after[0].id, before[0].id);
@@ -106,13 +105,13 @@ fn fixed_terminal_never_falls_back_and_pending_context_is_not_persistable(
         entity.update(cx, |feature, _| {
             feature
                 .terminals
-                .push(protocol_types::terminal::TerminalSnapshot::empty(
-                    protocol_types::terminal::TerminalId::new("first"),
+                .push(sf_protocol::terminal::TerminalSnapshot::empty(
+                    sf_protocol::terminal::TerminalId::new("first"),
                     "workspace".into(),
-                    protocol_types::terminal::TerminalStatus::Running,
-                    protocol_types::terminal::TerminalSize::new(80, 24),
+                    sf_protocol::terminal::TerminalStatus::Running,
+                    sf_protocol::terminal::TerminalSize::new(80, 24),
                 ));
-            feature.bind_resource(Some(protocol_types::terminal::TerminalId::new("missing")));
+            feature.bind_resource(Some(sf_protocol::terminal::TerminalId::new("missing")));
             assert!(feature.active_id().is_none());
             assert!(
                 feature
@@ -122,7 +121,7 @@ fn fixed_terminal_never_falls_back_and_pending_context_is_not_persistable(
                     )
                     .is_none()
             );
-            feature.bind_resource(Some(protocol_types::terminal::TerminalId::new("first")));
+            feature.bind_resource(Some(sf_protocol::terminal::TerminalId::new("first")));
             assert_eq!(feature.active_id().unwrap().as_str(), "first");
             // 作成直後で保存一覧にまだないIDも、実際の接続先が確定していれば保存できる。
             assert_eq!(
@@ -167,30 +166,27 @@ fn terminal_uses_declared_settings_and_falls_back_to_previous_values(
     cx: &mut gpui::TestAppContext,
 ) {
     use gpui::AppContext;
-    struct Memory(Mutex<protocol_types::settings::SettingsDocument>);
-    impl protocol_types::settings::SettingsRepository for Memory {
+    struct Memory(Mutex<sf_protocol::settings::SettingsDocument>);
+    impl sf_protocol::settings::SettingsRepository for Memory {
         fn load(
             &self,
-        ) -> Result<
-            protocol_types::settings::SettingsDocument,
-            protocol_types::settings::SettingsError,
-        > {
+        ) -> Result<sf_protocol::settings::SettingsDocument, sf_protocol::settings::SettingsError>
+        {
             Ok(self.0.lock().unwrap().clone())
         }
         fn save(
             &self,
-            value: &protocol_types::settings::SettingsDocument,
-        ) -> Result<(), protocol_types::settings::SettingsError> {
+            value: &sf_protocol::settings::SettingsDocument,
+        ) -> Result<(), sf_protocol::settings::SettingsError> {
             *self.0.lock().unwrap() = value.clone();
             Ok(())
         }
     }
-    let mut document = protocol_types::settings::SettingsDocument::empty(
-        protocol_types::settings::SettingsScope::User,
-    );
+    let mut document =
+        sf_protocol::settings::SettingsDocument::empty(sf_protocol::settings::SettingsScope::User);
     document.insert(
-        protocol_types::settings::TERMINAL_FONT_SIZE,
-        protocol_types::settings::SettingValue::integer(14),
+        sf_protocol::settings::TERMINAL_FONT_SIZE,
+        sf_protocol::settings::SettingValue::integer(14),
     );
     let settings =
         client_state::SettingsSession::load(Arc::new(Memory(Mutex::new(document)))).unwrap();
@@ -229,27 +225,27 @@ fn terminal_uses_declared_settings_and_falls_back_to_previous_values(
         assert_eq!(entity.read(cx).font_size, 14.0);
         extensions
             .update(
-                protocol_types::settings::SettingsScope::User,
+                sf_protocol::settings::SettingsScope::User,
                 &[
                     (
                         "extensions/snowfairy.terminal/font-size",
-                        Some(protocol_types::settings::SettingValue::integer(18)),
+                        Some(sf_protocol::settings::SettingValue::integer(18)),
                     ),
                     (
                         "extensions/snowfairy.terminal/font-family",
-                        Some(protocol_types::settings::SettingValue::text("Example Mono")),
+                        Some(sf_protocol::settings::SettingValue::text("Example Mono")),
                     ),
                     (
                         "extensions/snowfairy.terminal/line-height-percent",
-                        Some(protocol_types::settings::SettingValue::integer(140)),
+                        Some(sf_protocol::settings::SettingValue::integer(140)),
                     ),
                     (
                         "extensions/snowfairy.terminal/caret-shape",
-                        Some(protocol_types::settings::SettingValue::text("bar")),
+                        Some(sf_protocol::settings::SettingValue::text("bar")),
                     ),
                     (
                         "extensions/snowfairy.terminal/default-profile",
-                        Some(protocol_types::settings::SettingValue::text("cmd")),
+                        Some(sf_protocol::settings::SettingValue::text("cmd")),
                     ),
                 ],
             )
@@ -270,7 +266,7 @@ fn terminal_uses_declared_settings_and_falls_back_to_previous_values(
         assert_eq!(entity.read(cx).line_height_percent, 140);
         assert_eq!(
             entity.read(cx).caret_shape,
-            protocol_types::settings::TerminalCaretShape::Bar
+            sf_protocol::settings::TerminalCaretShape::Bar
         );
         assert_eq!(
             entity
@@ -282,7 +278,7 @@ fn terminal_uses_declared_settings_and_falls_back_to_previous_values(
         );
         extensions
             .update(
-                protocol_types::settings::SettingsScope::User,
+                sf_protocol::settings::SettingsScope::User,
                 &[("extensions/snowfairy.terminal/font-size", None)],
             )
             .unwrap();

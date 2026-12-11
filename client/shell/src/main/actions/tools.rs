@@ -15,7 +15,7 @@ impl Shell {
         self.shell.tool_picker = Some(PickerTarget::Panel(panel_id));
         self.shell.tool_picker_anchor = anchor;
         self.shell.set_tool_picker_query(String::new());
-        client_ui_kit::gpui_compat::focus(window, &self.focus_handle, cx);
+        sf_ui_kit::gpui_compat::focus(window, &self.focus_handle, cx);
         cx.notify();
     }
 
@@ -32,7 +32,7 @@ impl Shell {
         self.shell.tool_picker = Some(PickerTarget::Zone(position));
         self.shell.tool_picker_anchor = anchor;
         self.shell.set_tool_picker_query(String::new());
-        client_ui_kit::gpui_compat::focus(window, &self.focus_handle, cx);
+        sf_ui_kit::gpui_compat::focus(window, &self.focus_handle, cx);
         cx.notify();
     }
 
@@ -145,7 +145,7 @@ impl Shell {
         }
         self.shell
             .layout
-            .remove_tab(panel_id, tab, client_ui_kit::time::Instant::now());
+            .remove_tab(panel_id, tab, sf_ui_kit::time::Instant::now());
         self.schedule_empty_close(panel_id.clone(), cx);
         self.feature_registry
             .close_view_instance(&tab.instance_id());
@@ -177,7 +177,7 @@ impl Shell {
     pub fn close_tool_picker(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.shell.tool_picker.take().is_some() {
             self.shell.set_tool_picker_query(String::new());
-            client_ui_kit::gpui_compat::focus(window, &self.focus_handle, cx);
+            sf_ui_kit::gpui_compat::focus(window, &self.focus_handle, cx);
             cx.notify();
         }
     }
@@ -205,10 +205,10 @@ impl Shell {
         // 宣言に従ってタブを作る。個体化する View は新しい個体、外部 Resource を
         // 参照する View は Resource 未確定の新しいタブになる。
         let tab = match instance_policy {
-            protocol_types::extension_ui::ToolInstancePolicy::Shared => {
+            sf_protocol::extension_ui::ToolInstancePolicy::Shared => {
                 self.shared_tab_for_view(&view)
             }
-            protocol_types::extension_ui::ToolInstancePolicy::Multiple => {
+            sf_protocol::extension_ui::ToolInstancePolicy::Multiple => {
                 let Ok(instance) = self.shell.next_tool_instance(&view) else {
                     return;
                 };
@@ -226,7 +226,7 @@ impl Shell {
             PickerTarget::Zone(position) => self
                 .shell
                 .layout
-                .move_tab_to_zone(position, tab, client_ui_kit::time::Instant::now())
+                .move_tab_to_zone(position, tab, sf_ui_kit::time::Instant::now())
                 .map(|id| {
                     self.shell.focused_panel = Some(id);
                 })
@@ -238,7 +238,7 @@ impl Shell {
         self.synchronize_view_instances(cx);
         self.shell.tool_picker = None;
         self.shell.set_tool_picker_query(String::new());
-        client_ui_kit::gpui_compat::focus(window, &self.focus_handle, cx);
+        sf_ui_kit::gpui_compat::focus(window, &self.focus_handle, cx);
         self.refresh_feature_activation(cx);
         cx.notify();
     }
@@ -316,7 +316,7 @@ impl Shell {
 
     pub(super) fn tool_matches(
         &self,
-        contribution: &protocol_types::extension_ui::UiContribution,
+        contribution: &sf_protocol::extension_ui::UiContribution,
     ) -> bool {
         let query = self.shell.tool_picker_query.trim().to_lowercase();
         if query.is_empty() {
@@ -335,7 +335,7 @@ impl Shell {
     pub(super) fn picker_views(
         &self,
         target: &PickerTarget,
-    ) -> Vec<(ViewId, protocol_types::extension_ui::ToolInstancePolicy)> {
+    ) -> Vec<(ViewId, sf_protocol::extension_ui::ToolInstancePolicy)> {
         self.picker_contributions(target)
             .into_iter()
             .filter_map(|contribution| {
@@ -347,7 +347,7 @@ impl Shell {
     pub(in crate::main) fn picker_contributions(
         &self,
         target: &PickerTarget,
-    ) -> Vec<&protocol_types::extension_ui::UiContribution> {
+    ) -> Vec<&sf_protocol::extension_ui::UiContribution> {
         let Some(position) = self.picker_position(target) else {
             return Vec::new();
         };
@@ -427,7 +427,7 @@ impl Shell {
             &tab,
             &target,
             size,
-            client_ui_kit::time::Instant::now(),
+            sf_ui_kit::time::Instant::now(),
         ) {
             Ok(destination) => {
                 self.shell.focused_panel = Some(destination);

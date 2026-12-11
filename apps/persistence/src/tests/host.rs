@@ -1,12 +1,12 @@
 use std::sync::{Arc, Mutex};
 
-use ::protocol_types::workspace::WorkspaceError;
+use ::sf_protocol::workspace::WorkspaceError;
 use client_state::{
     ConversationRecord, ConversationRepository, ConversationState, Project, WorkbenchSync,
     WorkbenchWatch,
 };
-use protocol_types::editor_core::{ConversationId, WorkspaceId};
-use protocol_types::workbench::WorkbenchConnection;
+use sf_protocol::editor_core::{ConversationId, WorkspaceId};
+use sf_protocol::workbench::WorkbenchConnection;
 
 use crate::{HostConversationRepository, LocalConversationRepository};
 

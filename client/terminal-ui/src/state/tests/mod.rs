@@ -1,6 +1,6 @@
 use self::helpers::*;
 use super::*;
-use protocol_types::terminal::{TerminalEvent, TerminalInput, TerminalSize, TerminalStatus};
+use sf_protocol::terminal::{TerminalEvent, TerminalInput, TerminalSize, TerminalStatus};
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 

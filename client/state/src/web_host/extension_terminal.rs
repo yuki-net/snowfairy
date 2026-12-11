@@ -10,12 +10,12 @@ use client_terminal_state::terminal_extension::web_channel::{
     BoxFuture, WebChannelConfig, WebChannelDriver, WebTerminalChannel, WebTerminalWire,
 };
 use futures_channel::mpsc;
-use protocol_types::editor_core::WorkspaceId;
-use protocol_types::terminal::{
+use sf_protocol::editor_core::WorkspaceId;
+use sf_protocol::terminal::{
     TerminalBackend, TerminalError, TerminalEvent, TerminalId, TerminalInput, TerminalProfileId,
     TerminalProfiles, TerminalSize, TerminalSnapshot,
 };
-use protocol_wire::{
+use sf_protocol::wire::{
     RequestBody, ResponseBody, TerminalRequest, TerminalResponse,
     WorkspaceRelativePath as ApiWorkspaceRelativePath,
 };
@@ -130,7 +130,7 @@ fn channel() -> Result<Rc<WebTerminalChannel>, TerminalError> {
 ///
 /// 認証済み接続に 1 本だけある channel へ配るため、接続が変わった後の遅れた
 /// 通知は宛先が見つからずに捨てられる。
-pub fn terminal_output(terminal_id: &protocol_wire::TerminalId, event: TerminalEvent) {
+pub fn terminal_output(terminal_id: &sf_protocol::wire::TerminalId, event: TerminalEvent) {
     CHANNEL.with(|slot| {
         if let Some(channel) = slot.borrow().as_ref() {
             channel.push(terminal_id.as_str(), event);

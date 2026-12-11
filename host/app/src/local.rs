@@ -3,8 +3,8 @@ use host_remote::{
     AuthPersistence, AuthPersistenceError, CredentialHandle, CredentialId, QuicConnectionConfig,
     StoredCredential, StoredDevice,
 };
-use protocol_wire::*;
 use serde::{Deserialize, Serialize};
+use sf_protocol::wire::*;
 use std::{
     collections::HashMap,
     fs,
@@ -91,7 +91,7 @@ fn hello(client: &str) -> Result<HelloRequest, Error> {
     Ok(HelloRequest {
         protocol: ProtocolRange::exact(CURRENT_PROTOCOL),
         client_id: ClientId::try_new(client)?,
-        client_name: protocol_types::app_identity::DESKTOP
+        client_name: sf_protocol::app_identity::DESKTOP
             .hello_client_name()
             .to_owned(),
         client_kind: ClientKind::Desktop,

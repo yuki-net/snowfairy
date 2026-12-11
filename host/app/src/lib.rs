@@ -35,8 +35,8 @@ mod session_view;
 mod workbench;
 mod workspace;
 /// Hostが提供する操作だけをペアリングで許可する。
-pub fn supported_capabilities() -> protocol_wire::CapabilitySet {
-    use protocol_wire::{CapabilityId, CapabilitySet, capability::*};
+pub fn supported_capabilities() -> sf_protocol::wire::CapabilitySet {
+    use sf_protocol::wire::{CapabilityId, CapabilitySet, capability::*};
     CapabilitySet::try_new(
         [
             WORKSPACES,
@@ -50,8 +50,8 @@ pub fn supported_capabilities() -> protocol_wire::CapabilitySet {
             DOCUMENTS_READ,
             DOCUMENTS_WRITE,
             // 拡張イベントの配信可否（redaction）と Git 操作の承認を判断する wire capability。
-            protocol_wire::capability::WORKSPACE_GIT_READ,
-            protocol_wire::capability::WORKSPACE_GIT_WRITE,
+            sf_protocol::wire::capability::WORKSPACE_GIT_READ,
+            sf_protocol::wire::capability::WORKSPACE_GIT_WRITE,
             "workspace.process.read",
             "workspace.process.control",
             "workspace.terminal",
@@ -68,7 +68,7 @@ use host_platform::LocalWorkspaceRepository;
 use host_runtime::{
     BackendService, BackendServiceError, BackendState, EmbeddedClient, WorkspaceRegistration,
 };
-use protocol_wire::{SessionId, WorkspaceId};
+use sf_protocol::wire::{SessionId, WorkspaceId};
 use std::{
     collections::HashMap,
     path::{Path, PathBuf},
@@ -104,7 +104,7 @@ pub(crate) struct HostInner {
     extension_runtime_ids: Vec<String>,
     extension_startup_errors: std::collections::BTreeMap<String, String>,
     /// Host 自身と Host が spawn したプロセスのレジストリ。
-    processes: Arc<dyn protocol_types::process::ProcessRegistry>,
+    processes: Arc<dyn sf_protocol::process::ProcessRegistry>,
     /// Host が直接所有する Terminal。拡張 PTY とは別のレジストリで、Host の
     /// `TerminalService` だけが保持する。session の終了と Workspace の破棄で回収する。
     terminals: Arc<host_local_terminal::TerminalService>,
@@ -157,15 +157,15 @@ impl host_remote::WorkspaceResolver for BackendHost {
 }
 
 impl BackendHost {
-    pub fn workspaces(&self) -> Arc<dyn ::protocol_types::workspace::WorkspaceRepository> {
+    pub fn workspaces(&self) -> Arc<dyn ::sf_protocol::workspace::WorkspaceRepository> {
         BackendClient::from(self.clone()).workspaces()
     }
-    pub fn documents(&self) -> Arc<dyn ::protocol_types::document::DocumentConnection> {
+    pub fn documents(&self) -> Arc<dyn ::sf_protocol::document::DocumentConnection> {
         BackendClient::from(self.clone()).documents()
     }
     /// Workspace の view state を Session 間で共有する接続。
     #[cfg(not(target_arch = "wasm32"))]
-    pub fn session_view(&self) -> Arc<dyn ::protocol_types::workbench::SessionViewConnection> {
+    pub fn session_view(&self) -> Arc<dyn ::sf_protocol::workbench::SessionViewConnection> {
         BackendClient::from(self.clone()).session_view()
     }
     pub fn service(&self) -> BackendService {
@@ -182,17 +182,17 @@ impl BackendHost {
     /// 呼び出し元の認可は transport が行う。実行中の契約宣言を必ず確認する。
     pub fn dispatch_extension(
         &self,
-        request: &protocol_wire::HostExtensionDispatchRequest,
-        session: &protocol_wire::SessionId,
-        workspace: &protocol_wire::WorkspaceId,
-    ) -> Result<protocol_wire::HostExtensionDispatchResponse, String> {
+        request: &sf_protocol::wire::HostExtensionDispatchRequest,
+        session: &sf_protocol::wire::SessionId,
+        workspace: &sf_protocol::wire::WorkspaceId,
+    ) -> Result<sf_protocol::wire::HostExtensionDispatchResponse, String> {
         self.inner.dispatch_extension(request, session, workspace)
     }
 
     fn extension_session_disconnected(
         &self,
-        session: &protocol_wire::SessionId,
-        workspace: &protocol_wire::WorkspaceId,
+        session: &sf_protocol::wire::SessionId,
+        workspace: &sf_protocol::wire::WorkspaceId,
     ) {
         if let Some(host) = &self.inner.extension_host {
             host.session_disconnected(host_extension_runtime::InvocationContext {
@@ -290,7 +290,7 @@ impl BackendHost {
     /// 操作が必要とする能力。承認の照合は dispatch 側で行う。
     pub(crate) fn dispatch_capability(
         &self,
-        request: &protocol_wire::HostExtensionDispatchRequest,
+        request: &sf_protocol::wire::HostExtensionDispatchRequest,
     ) -> Result<Option<String>, String> {
         self.inner.extensions.required_capability(request)
     }
@@ -302,9 +302,9 @@ impl BackendHost {
     /// すり抜けることはできない。
     pub(crate) fn normalize_dispatch_request(
         &self,
-        request: &protocol_wire::HostExtensionDispatchRequest,
+        request: &sf_protocol::wire::HostExtensionDispatchRequest,
         workspace: &WorkspaceId,
-    ) -> Result<protocol_wire::HostExtensionDispatchRequest, String> {
+    ) -> Result<sf_protocol::wire::HostExtensionDispatchRequest, String> {
         self.inner.workspace_dispatch_request(request, workspace)
     }
 
@@ -346,11 +346,11 @@ impl BackendHost {
         EmbeddedClient::connect(self.service(), session_id, workspace_id)
     }
 
-    pub fn processes(&self) -> Arc<dyn protocol_types::process::ProcessConnection> {
+    pub fn processes(&self) -> Arc<dyn sf_protocol::process::ProcessConnection> {
         BackendClient::from(self.clone()).processes()
     }
     /// Host が所有する Terminal。Desktop の in-process 接続とリモート接続で共有する。
-    pub fn terminals(&self) -> Arc<dyn protocol_types::terminal::TerminalBackend> {
+    pub fn terminals(&self) -> Arc<dyn sf_protocol::terminal::TerminalBackend> {
         BackendClient::from(self.clone()).terminals()
     }
 
@@ -370,7 +370,7 @@ impl BackendHost {
     }
 
     /// 導入済み拡張の目録を宣言として返す。Host の state directory が正本。
-    pub fn extensions(&self) -> Result<protocol_wire::HostExtensionsListResponse, String> {
+    pub fn extensions(&self) -> Result<sf_protocol::wire::HostExtensionsListResponse, String> {
         let mut response = self.inner.extensions.list()?;
         let status = self.extension_host_status();
         let active = match &status {
@@ -441,14 +441,14 @@ impl BackendHost {
     pub fn extension_capabilities(
         &self,
         id: &str,
-    ) -> Result<protocol_wire::HostExtensionCapabilitiesResponse, String> {
+    ) -> Result<sf_protocol::wire::HostExtensionCapabilitiesResponse, String> {
         self.inner.extensions.capabilities(id)
     }
 
     pub fn set_extension_capability(
         &self,
-        request: &protocol_wire::HostExtensionSetCapabilityRequest,
-    ) -> Result<protocol_wire::HostExtensionSetCapabilityResponse, String> {
+        request: &sf_protocol::wire::HostExtensionSetCapabilityRequest,
+    ) -> Result<sf_protocol::wire::HostExtensionSetCapabilityResponse, String> {
         match request.capability.as_str() {
             "process.pty" if request.version == "1.0.0" => {
                 #[cfg(windows)]
@@ -480,7 +480,7 @@ impl BackendHost {
                 &request.manifest_digest,
             )?,
         }
-        Ok(protocol_wire::HostExtensionSetCapabilityResponse {
+        Ok(sf_protocol::wire::HostExtensionSetCapabilityResponse {
             id: request.id.clone(),
             manifest_digest: request.manifest_digest.clone(),
             capability: request.capability.clone(),

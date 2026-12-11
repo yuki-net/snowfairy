@@ -207,7 +207,7 @@ Terminal とワークスペース検索は対象外で、Host 内部の実装の
 
 Host は git を実行せず、Git の型・状態・UI を知らない。Git は切り離し可能な native 拡張
 （id `snowfairy.git`）が所有し、本体との境界は汎用の `host.extensions.dispatch` と
-`extension.event` だけとする。`protocol/wire` に `git.*` の操作・DTO・event は無い。
+`extension.event` だけとする。`crates/sf-protocol` に `git.*` の操作・DTO・event は無い。
 
 ### 要求（Client → Git 拡張）
 
@@ -328,7 +328,7 @@ Terminal のセッション操作は専用の `terminal` request（`TerminalRequ
 - 優先権を持たない Session は `terminal.resize` を送らず、受け取った画面を全体フィットで表示する。拡大は表示だけに適用する。
 - 優先権は無操作時間で失効しない。切断した Session の優先権だけを Host が解放する。
 
-接続断はセッションの終了を意味しない。再接続時は `terminal.list` と `terminal.attach` で復帰し、タブの明示的な終了では `terminal.terminate` を送る。`attach` は現在の画面を返すため、切断中の出力はこの snapshot で置き換える（差分は重ねない）。詳細な操作と DTO は `protocol/types` を参照する。
+接続断はセッションの終了を意味しない。再接続時は `terminal.list` と `terminal.attach` で復帰し、タブの明示的な終了では `terminal.terminate` を送る。`attach` は現在の画面を返すため、切断中の出力はこの snapshot で置き換える（差分は重ねない）。詳細な操作と DTO は `crates/sf-protocol` を参照する。
 
 ## Document の編集権
 

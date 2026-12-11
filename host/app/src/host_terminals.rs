@@ -16,7 +16,7 @@ use std::{
 };
 
 use host_local_terminal::TerminalService;
-use protocol_wire::{
+use sf_protocol::wire::{
     RequestBody, ResponseBody, TerminalEvent, TerminalId, TerminalInput, TerminalProfileId,
     TerminalProfiles, TerminalRequest, TerminalResponse, TerminalSnapshot, WorkspaceId,
     WorkspaceRelativePath,
@@ -70,15 +70,15 @@ impl HostTerminals {
     }
 
     /// `cwd` から Workspace と Workspace 相対 path を解決する。
-    fn locate(&self, cwd: &Path) -> Result<Located, protocol_types::terminal::TerminalError> {
+    fn locate(&self, cwd: &Path) -> Result<Located, sf_protocol::terminal::TerminalError> {
         let cwd = self
             .host
             .normalize_path(cwd)
-            .map_err(|error| protocol_types::terminal::TerminalError::new(error.to_string()))?;
+            .map_err(|error| sf_protocol::terminal::TerminalError::new(error.to_string()))?;
         let roots = self
             .host
             .roots()
-            .map_err(|error| protocol_types::terminal::TerminalError::new(error.to_string()))?;
+            .map_err(|error| sf_protocol::terminal::TerminalError::new(error.to_string()))?;
         let found = roots
             .into_iter()
             .filter(|(root, _)| cwd.starts_with(root))
@@ -88,7 +88,7 @@ impl HostTerminals {
             None => self
                 .host
                 .workspace_for_directory(&cwd)
-                .map_err(|error| protocol_types::terminal::TerminalError::new(error.to_string()))?,
+                .map_err(|error| sf_protocol::terminal::TerminalError::new(error.to_string()))?,
         };
         let relative = cwd
             .strip_prefix(&root)
@@ -105,10 +105,11 @@ impl HostTerminals {
         &self,
         id: &TerminalId,
         located: &Located,
-    ) -> Result<(), protocol_types::terminal::TerminalError> {
-        let mut sessions = self.pushed.sessions.lock().map_err(|_| {
-            protocol_types::terminal::TerminalError::new("Terminal state lock failed")
-        })?;
+    ) -> Result<(), sf_protocol::terminal::TerminalError> {
+        let mut sessions =
+            self.pushed.sessions.lock().map_err(|_| {
+                sf_protocol::terminal::TerminalError::new("Terminal state lock failed")
+            })?;
         sessions.insert(
             id.as_str().to_owned(),
             Located {
@@ -120,37 +121,35 @@ impl HostTerminals {
         Ok(())
     }
 
-    fn session(&self, id: &TerminalId) -> Result<Located, protocol_types::terminal::TerminalError> {
+    fn session(&self, id: &TerminalId) -> Result<Located, sf_protocol::terminal::TerminalError> {
         self.pushed
             .sessions
             .lock()
-            .map_err(|_| {
-                protocol_types::terminal::TerminalError::new("Terminal state lock failed")
-            })?
+            .map_err(|_| sf_protocol::terminal::TerminalError::new("Terminal state lock failed"))?
             .get(id.as_str())
             .map(|located| Located {
                 workspace: located.workspace.clone(),
                 root: located.root.clone(),
                 relative: None,
             })
-            .ok_or_else(|| protocol_types::terminal::TerminalError::new("Terminal is not attached"))
+            .ok_or_else(|| sf_protocol::terminal::TerminalError::new("Terminal is not attached"))
     }
 
     fn request(
         &self,
         workspace: &WorkspaceId,
         request: TerminalRequest,
-    ) -> Result<TerminalResponse, protocol_types::terminal::TerminalError> {
+    ) -> Result<TerminalResponse, sf_protocol::terminal::TerminalError> {
         let client = self
             .connections
             .connect(workspace.clone())
-            .map_err(protocol_types::terminal::TerminalError::new)?;
+            .map_err(sf_protocol::terminal::TerminalError::new)?;
         match client
             .request(RequestBody::Terminal(request))
-            .map_err(|error| protocol_types::terminal::TerminalError::new(error.to_string()))?
+            .map_err(|error| sf_protocol::terminal::TerminalError::new(error.to_string()))?
         {
             ResponseBody::Terminal(response) => Ok(response),
-            ResponseBody::Error(error) => Err(protocol_types::terminal::TerminalError::new(
+            ResponseBody::Error(error) => Err(sf_protocol::terminal::TerminalError::new(
                 error
                     .detail
                     .unwrap_or_else(|| error.code.as_str().to_owned()),
@@ -160,13 +159,13 @@ impl HostTerminals {
     }
 }
 
-impl protocol_types::terminal::TerminalBackend for HostTerminals {
+impl sf_protocol::terminal::TerminalBackend for HostTerminals {
     fn start(
         &self,
         cwd: &Path,
         columns: u16,
         rows: u16,
-    ) -> Result<TerminalId, protocol_types::terminal::TerminalError> {
+    ) -> Result<TerminalId, sf_protocol::terminal::TerminalError> {
         self.start_profile(cwd, columns, rows, None)
     }
 
@@ -176,7 +175,7 @@ impl protocol_types::terminal::TerminalBackend for HostTerminals {
         columns: u16,
         rows: u16,
         profile: Option<&TerminalProfileId>,
-    ) -> Result<TerminalId, protocol_types::terminal::TerminalError> {
+    ) -> Result<TerminalId, sf_protocol::terminal::TerminalError> {
         let located = self.locate(cwd)?;
         let id = match &self.embedded {
             Some(service) => service.start(
@@ -212,7 +211,7 @@ impl protocol_types::terminal::TerminalBackend for HostTerminals {
     fn profiles(
         &self,
         cwd: &Path,
-    ) -> Result<TerminalProfiles, protocol_types::terminal::TerminalError> {
+    ) -> Result<TerminalProfiles, sf_protocol::terminal::TerminalError> {
         let located = self.locate(cwd)?;
         match &self.embedded {
             Some(service) => service.profiles_for(located.workspace.as_str(), cwd),
@@ -235,7 +234,7 @@ impl protocol_types::terminal::TerminalBackend for HostTerminals {
     fn list(
         &self,
         cwd: &Path,
-    ) -> Result<Vec<TerminalSnapshot>, protocol_types::terminal::TerminalError> {
+    ) -> Result<Vec<TerminalSnapshot>, sf_protocol::terminal::TerminalError> {
         let located = self.locate(cwd)?;
         match &self.embedded {
             Some(service) => service.list(located.workspace.as_str(), cwd),
@@ -266,7 +265,7 @@ impl protocol_types::terminal::TerminalBackend for HostTerminals {
         &self,
         cwd: &Path,
         id: &TerminalId,
-    ) -> Result<TerminalSnapshot, protocol_types::terminal::TerminalError> {
+    ) -> Result<TerminalSnapshot, sf_protocol::terminal::TerminalError> {
         let located = self.locate(cwd)?;
         let snapshot = match &self.embedded {
             Some(service) => service.attach(located.workspace.as_str(), id)?,
@@ -294,7 +293,7 @@ impl protocol_types::terminal::TerminalBackend for HostTerminals {
         &self,
         id: &TerminalId,
         input: &TerminalInput,
-    ) -> Result<(), protocol_types::terminal::TerminalError> {
+    ) -> Result<(), sf_protocol::terminal::TerminalError> {
         let located = self.session(id)?;
         match &self.embedded {
             Some(service) => service.input(located.workspace.as_str(), EMBEDDED, id, input),
@@ -311,7 +310,7 @@ impl protocol_types::terminal::TerminalBackend for HostTerminals {
         id: &TerminalId,
         columns: u16,
         rows: u16,
-    ) -> Result<(), protocol_types::terminal::TerminalError> {
+    ) -> Result<(), sf_protocol::terminal::TerminalError> {
         let located = self.session(id)?;
         match &self.embedded {
             Some(service) => {
@@ -329,17 +328,18 @@ impl protocol_types::terminal::TerminalBackend for HostTerminals {
     fn drain(
         &self,
         id: &TerminalId,
-    ) -> Result<Vec<TerminalEvent>, protocol_types::terminal::TerminalError> {
-        let mut outputs = self.pushed.outputs.lock().map_err(|_| {
-            protocol_types::terminal::TerminalError::new("Terminal state lock failed")
-        })?;
+    ) -> Result<Vec<TerminalEvent>, sf_protocol::terminal::TerminalError> {
+        let mut outputs =
+            self.pushed.outputs.lock().map_err(|_| {
+                sf_protocol::terminal::TerminalError::new("Terminal state lock failed")
+            })?;
         Ok(outputs
             .get_mut(id.as_str())
             .map(std::mem::take)
             .unwrap_or_default())
     }
 
-    fn terminate(&self, id: &TerminalId) -> Result<(), protocol_types::terminal::TerminalError> {
+    fn terminate(&self, id: &TerminalId) -> Result<(), sf_protocol::terminal::TerminalError> {
         let located = self.session(id)?;
         match &self.embedded {
             Some(service) => service.terminate(located.workspace.as_str(), EMBEDDED, id),
@@ -362,7 +362,7 @@ impl protocol_types::terminal::TerminalBackend for HostTerminals {
             .map(|session| session.as_str().to_owned())
     }
 
-    fn claim(&self, id: &TerminalId) -> Result<(), protocol_types::terminal::TerminalError> {
+    fn claim(&self, id: &TerminalId) -> Result<(), sf_protocol::terminal::TerminalError> {
         let located = self.session(id)?;
         match &self.embedded {
             Some(service) => service.claim(located.workspace.as_str(), EMBEDDED, id),
@@ -373,7 +373,7 @@ impl protocol_types::terminal::TerminalBackend for HostTerminals {
         }
     }
 
-    fn release(&self, id: &TerminalId) -> Result<(), protocol_types::terminal::TerminalError> {
+    fn release(&self, id: &TerminalId) -> Result<(), sf_protocol::terminal::TerminalError> {
         let located = self.session(id)?;
         match &self.embedded {
             Some(service) => service.release(located.workspace.as_str(), EMBEDDED, id),
@@ -393,7 +393,7 @@ impl HostTerminals {
     fn complete(
         &self,
         request: TerminalRequest,
-    ) -> Result<(), protocol_types::terminal::TerminalError> {
+    ) -> Result<(), sf_protocol::terminal::TerminalError> {
         let workspace = request.workspace_id().clone();
         match self.request(&workspace, request)? {
             TerminalResponse::Completed => Ok(()),

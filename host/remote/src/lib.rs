@@ -44,15 +44,15 @@ pub use limits::{
     MaxMessageSize, RemoteLimits, RequestTimeout,
 };
 pub use pairing::PairingToken;
-pub use protocol_wire::{
-    AcceptedResponse, AuthMethod, AuthProof, AuthRequest, AuthRequired, ClientMessage,
-    HelloRequest, InvalidSecretHex, IssuedCredential, ServerMessage,
-};
 pub use quic::{QUIC_PROTOCOL, QuicServer};
 pub use random::{OsRandom, RandomError, RandomSource};
 pub use rate_limit::{AuthenticationRateLimit, AuthenticationRateLimitError};
 pub use servers::RemoteServers;
 pub use session::SharedRemoteAuth;
+pub use sf_protocol::wire::{
+    AcceptedResponse, AuthMethod, AuthProof, AuthRequest, AuthRequired, ClientMessage,
+    HelloRequest, InvalidSecretHex, IssuedCredential, ServerMessage,
+};
 pub use tls::{Tls13ServerConfig, tls13_server_config};
 pub use websocket::WebSocketServer;
 
@@ -68,7 +68,7 @@ impl From<RemoteLimits> for ClientLimits {
 }
 
 pub(crate) fn protocol_error(code: &str) -> ServerMessage {
-    let code = protocol_wire::ErrorCode::try_new(code)
+    let code = sf_protocol::wire::ErrorCode::try_new(code)
         .expect("built-in protocol error code must be valid");
-    ServerMessage::Error(protocol_wire::ProtocolError::new(code))
+    ServerMessage::Error(sf_protocol::wire::ProtocolError::new(code))
 }

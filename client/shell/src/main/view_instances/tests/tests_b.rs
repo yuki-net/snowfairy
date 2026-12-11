@@ -3,8 +3,8 @@ use super::*;
 #[gpui::test]
 fn persistence_can_read_owner_while_feature_is_read(cx: &mut gpui::TestAppContext) {
     cx.update(|cx| {
-        client_ui_kit::theme::init(
-            &protocol_types::extension_ui::ThemeId::new("snowfairy.dark"),
+        sf_ui_kit::theme::init(
+            &sf_protocol::extension_ui::ThemeId::new("snowfairy.dark"),
             None,
             cx,
         )
@@ -35,21 +35,19 @@ fn persistence_can_read_owner_while_feature_is_read(cx: &mut gpui::TestAppContex
 #[gpui::test]
 fn extension_view_title_tracks_the_selected_language(cx: &mut gpui::TestAppContext) {
     struct Memory;
-    impl protocol_types::settings::SettingsRepository for Memory {
+    impl sf_protocol::settings::SettingsRepository for Memory {
         fn load(
             &self,
-        ) -> Result<
-            protocol_types::settings::SettingsDocument,
-            protocol_types::settings::SettingsError,
-        > {
-            Ok(protocol_types::settings::SettingsDocument::empty(
-                protocol_types::settings::SettingsScope::User,
+        ) -> Result<sf_protocol::settings::SettingsDocument, sf_protocol::settings::SettingsError>
+        {
+            Ok(sf_protocol::settings::SettingsDocument::empty(
+                sf_protocol::settings::SettingsScope::User,
             ))
         }
         fn save(
             &self,
-            _: &protocol_types::settings::SettingsDocument,
-        ) -> Result<(), protocol_types::settings::SettingsError> {
+            _: &sf_protocol::settings::SettingsDocument,
+        ) -> Result<(), sf_protocol::settings::SettingsError> {
             Ok(())
         }
     }
@@ -67,8 +65,8 @@ fn extension_view_title_tracks_the_selected_language(cx: &mut gpui::TestAppConte
         })).unwrap()).unwrap();
     let snapshot = contributions.snapshot().unwrap();
     cx.update(|cx| {
-        client_ui_kit::theme::init(
-            &protocol_types::extension_ui::ThemeId::new("snowfairy.dark"),
+        sf_ui_kit::theme::init(
+            &sf_protocol::extension_ui::ThemeId::new("snowfairy.dark"),
             None,
             cx,
         )
@@ -102,8 +100,8 @@ fn extension_view_title_tracks_the_selected_language(cx: &mut gpui::TestAppConte
 #[gpui::test]
 fn a_declared_tab_gets_its_instance_from_the_owning_feature(cx: &mut gpui::TestAppContext) {
     cx.update(|cx| {
-        client_ui_kit::theme::init(
-            &protocol_types::extension_ui::ThemeId::new("snowfairy.dark"),
+        sf_ui_kit::theme::init(
+            &sf_protocol::extension_ui::ThemeId::new("snowfairy.dark"),
             None,
             cx,
         )
@@ -153,8 +151,8 @@ fn external_declaration_uses_the_shared_content_renderer_without_provider_bindin
     cx: &mut gpui::TestAppContext,
 ) {
     cx.update(|cx| {
-        client_ui_kit::theme::init(
-            &protocol_types::extension_ui::ThemeId::new("snowfairy.dark"),
+        sf_ui_kit::theme::init(
+            &sf_protocol::extension_ui::ThemeId::new("snowfairy.dark"),
             None,
             cx,
         )
@@ -172,15 +170,15 @@ fn external_declaration_uses_the_shared_content_renderer_without_provider_bindin
         shell
     });
     shell.update(cx, |shell, cx| {
-        let contributed = protocol_types::extension_ui::ContributedView {
+        let contributed = sf_protocol::extension_ui::ContributedView {
             id: "example.extension.view".into(),
             content_type: "example.grid.v1".into(),
             title: "view.title".into(),
-            default_zone: protocol_types::extension_ui::ContributedZone::Bottom,
+            default_zone: sf_protocol::extension_ui::ContributedZone::Bottom,
             multiple_instances: true,
             open_command: Some("example.extension.open".into()),
         };
-        let contribution = protocol_types::extension_ui::UiContribution::view(
+        let contribution = sf_protocol::extension_ui::UiContribution::view(
             contributed.id.clone(),
             UiSlot::BottomDock,
             contributed.title.clone(),
@@ -227,8 +225,8 @@ fn external_declaration_uses_the_shared_content_renderer_without_provider_bindin
 #[gpui::test]
 fn opening_the_same_declared_view_twice_creates_two_instances(cx: &mut gpui::TestAppContext) {
     cx.update(|cx| {
-        client_ui_kit::theme::init(
-            &protocol_types::extension_ui::ThemeId::new("snowfairy.dark"),
+        sf_ui_kit::theme::init(
+            &sf_protocol::extension_ui::ThemeId::new("snowfairy.dark"),
             None,
             cx,
         )
@@ -270,8 +268,8 @@ fn opening_the_same_declared_view_twice_creates_two_instances(cx: &mut gpui::Tes
 #[gpui::test]
 fn closing_one_tab_only_deactivates_that_instance(cx: &mut gpui::TestAppContext) {
     cx.update(|cx| {
-        client_ui_kit::theme::init(
-            &protocol_types::extension_ui::ThemeId::new("snowfairy.dark"),
+        sf_ui_kit::theme::init(
+            &sf_protocol::extension_ui::ThemeId::new("snowfairy.dark"),
             None,
             cx,
         )
@@ -318,8 +316,8 @@ fn closing_one_tab_only_deactivates_that_instance(cx: &mut gpui::TestAppContext)
 #[gpui::test]
 fn a_resource_request_rebinds_the_tab_without_changing_the_instance(cx: &mut gpui::TestAppContext) {
     cx.update(|cx| {
-        client_ui_kit::theme::init(
-            &protocol_types::extension_ui::ThemeId::new("snowfairy.dark"),
+        sf_ui_kit::theme::init(
+            &sf_protocol::extension_ui::ThemeId::new("snowfairy.dark"),
             None,
             cx,
         )
@@ -363,8 +361,8 @@ fn a_resource_request_rebinds_the_tab_without_changing_the_instance(cx: &mut gpu
 #[gpui::test]
 fn a_disappearing_tab_is_released_without_terminating_the_session(cx: &mut gpui::TestAppContext) {
     cx.update(|cx| {
-        client_ui_kit::theme::init(
-            &protocol_types::extension_ui::ThemeId::new("snowfairy.dark"),
+        sf_ui_kit::theme::init(
+            &sf_protocol::extension_ui::ThemeId::new("snowfairy.dark"),
             None,
             cx,
         )
@@ -400,7 +398,7 @@ fn a_disappearing_tab_is_released_without_terminating_the_session(cx: &mut gpui:
         shell
             .shell
             .layout
-            .remove_tab(&panel, &tab, client_ui_kit::time::Instant::now());
+            .remove_tab(&panel, &tab, sf_ui_kit::time::Instant::now());
         shell.refresh_feature_activation(cx);
         assert_eq!(lifecycle.borrow().closed, Vec::<ViewInstanceId>::new());
         assert_eq!(lifecycle.borrow().released, vec![instance]);

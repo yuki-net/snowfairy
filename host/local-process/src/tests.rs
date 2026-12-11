@@ -4,7 +4,7 @@ use sysinfo::{Pid, ProcessesToUpdate, System};
 use super::sampling::{identity_of, parse_proc_stat, parse_starttime_ticks};
 
 use super::*;
-use protocol_types::process::ProcessKind;
+use sf_protocol::process::ProcessKind;
 use std::{process::Command, time::Instant};
 
 fn spawn_sleeper() -> std::process::Child {

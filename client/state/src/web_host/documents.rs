@@ -6,11 +6,11 @@ use std::{
     sync::Arc,
 };
 
-use protocol_types::document::{
+use sf_protocol::document::{
     Document, DocumentCache, DocumentConnection, DocumentError, Encoding, ExternalChange, Revision,
 };
-use protocol_types::editor_core::{DocumentId, WorkspaceId};
-use protocol_wire::Revision as ApiRevision;
+use sf_protocol::editor_core::{DocumentId, WorkspaceId};
+use sf_protocol::wire::Revision as ApiRevision;
 
 use super::backend::{WebBackend, ensure_mutation_allowed};
 use crate::web_replica::{DocumentState, cache_of, local_id};

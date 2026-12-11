@@ -9,11 +9,11 @@ use std::{
     thread::{self, ThreadId},
 };
 
-use protocol_extension_api::{
+use serde_json::Value;
+use sf_extension_api::{
     ABI_VERSION, ByteView, ENTRY_SYMBOL, EntryV1, ExtensionApiV1, HostApiV1, MAX_MESSAGE_BYTES,
     OwnedBytes, STATUS_ERROR, STATUS_OK,
 };
-use serde_json::Value;
 
 use crate::InvocationContext;
 

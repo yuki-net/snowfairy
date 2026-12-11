@@ -13,7 +13,7 @@ struct SmokeRecordingConversation {
 impl client_state::ConversationRepository for SmokeRecordingConversation {
     fn load(
         &self,
-    ) -> Result<client_state::ConversationState, protocol_types::workspace::WorkspaceError> {
+    ) -> Result<client_state::ConversationState, sf_protocol::workspace::WorkspaceError> {
         self.inner.load()
     }
 
@@ -22,8 +22,8 @@ impl client_state::ConversationRepository for SmokeRecordingConversation {
         expected: &client_state::ConversationState,
         projects: &[client_state::Project],
         records: &[client_state::ConversationRecord],
-        active: &protocol_types::editor_core::ConversationId,
-    ) -> Result<(), protocol_types::workspace::WorkspaceError> {
+        active: &sf_protocol::editor_core::ConversationId,
+    ) -> Result<(), sf_protocol::workspace::WorkspaceError> {
         self.inner.save(expected, projects, records, active)?;
         *self.saved.lock().unwrap() =
             Some((projects.to_vec(), records.to_vec(), Some(active.clone())));
@@ -34,7 +34,7 @@ impl client_state::ConversationRepository for SmokeRecordingConversation {
 impl client_state::ConversationRepository for SmokeFailConversation {
     fn load(
         &self,
-    ) -> Result<client_state::ConversationState, protocol_types::workspace::WorkspaceError> {
+    ) -> Result<client_state::ConversationState, sf_protocol::workspace::WorkspaceError> {
         Ok(Default::default())
     }
 
@@ -43,9 +43,9 @@ impl client_state::ConversationRepository for SmokeFailConversation {
         _: &client_state::ConversationState,
         _: &[client_state::Project],
         _: &[client_state::ConversationRecord],
-        _: &protocol_types::editor_core::ConversationId,
-    ) -> Result<(), protocol_types::workspace::WorkspaceError> {
-        Err(protocol_types::workspace::WorkspaceError::new(
+        _: &sf_protocol::editor_core::ConversationId,
+    ) -> Result<(), sf_protocol::workspace::WorkspaceError> {
+        Err(sf_protocol::workspace::WorkspaceError::new(
             "smoke view persistence failure",
         ))
     }

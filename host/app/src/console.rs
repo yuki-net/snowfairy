@@ -9,7 +9,7 @@ use crate::Error;
 
 pub(super) struct Console<'a> {
     pub(super) host: &'a BackendHost,
-    pub(super) workspace: &'a protocol_wire::WorkspaceId,
+    pub(super) workspace: &'a sf_protocol::wire::WorkspaceId,
     pub(super) invitation: &'a host_app::InvitationMaterial,
     pub(super) auth: &'a std::sync::Mutex<RemoteAuth>,
 }

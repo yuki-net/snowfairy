@@ -94,7 +94,7 @@ fn main() {
         let Some(root) = arguments.get(index + 1).map(std::path::PathBuf::from) else {
             eprintln!(
                 "Usage: {} --workspace <directory>",
-                protocol_types::app_identity::DESKTOP.binary_name
+                sf_protocol::app_identity::DESKTOP.binary_name
             );
             std::process::exit(2);
         };
@@ -155,7 +155,7 @@ fn main() {
         let Some(path) = arguments.get(index + 1).map(std::path::PathBuf::from) else {
             eprintln!(
                 "Usage: {} --open-file <path>",
-                protocol_types::app_identity::DESKTOP.binary_name
+                sf_protocol::app_identity::DESKTOP.binary_name
             );
             std::process::exit(2);
         };
@@ -205,10 +205,9 @@ fn main() {
             host.clone(),
             !is_remote,
         ));
-    let local_processes = host_local_process::LocalProcessRegistry::new(
-        protocol_types::process::ProcessOrigin::Desktop,
-    );
-    let terminal_backend: Arc<dyn protocol_types::terminal::TerminalBackend> = host.terminals();
+    let local_processes =
+        host_local_process::LocalProcessRegistry::new(sf_protocol::process::ProcessOrigin::Desktop);
+    let terminal_backend: Arc<dyn sf_protocol::terminal::TerminalBackend> = host.terminals();
     let terminal_session = TerminalSession::new(terminal_backend);
 
     let show_terminal = arguments.iter().any(|value| value == "--show-terminal");
@@ -257,7 +256,7 @@ fn main() {
                     Duration::from_secs(2),
                     Some(declaration_cache),
                     || {
-                        protocol_wire::WorkspaceId::try_from(&workspace)
+                        sf_protocol::wire::WorkspaceId::try_from(&workspace)
                             .map_err(|error| error.to_string())
                             .and_then(|workspace| {
                                 host.extensions(workspace)
@@ -271,7 +270,7 @@ fn main() {
     .with_extension_manager({
         let host = host.clone();
         move |workspace, id, enabled| {
-            let workspace = protocol_wire::WorkspaceId::try_from(&workspace)
+            let workspace = sf_protocol::wire::WorkspaceId::try_from(&workspace)
                 .map_err(|error| error.to_string())?;
             host.set_extension_enabled(workspace, id, enabled)
                 .map(|_| ())
@@ -281,7 +280,7 @@ fn main() {
     .with_extension_capability_manager({
         let host = host.clone();
         move |workspace, id, action| {
-            let workspace = protocol_wire::WorkspaceId::try_from(&workspace)
+            let workspace = sf_protocol::wire::WorkspaceId::try_from(&workspace)
                 .map_err(|error| error.to_string())?;
             if let Some(action) = action {
                 host.set_extension_capability(workspace.clone(), action)
@@ -292,7 +291,7 @@ fn main() {
         }
     })
     .with_process_session(ProcessSession::new(host.processes(), {
-        let local: Arc<dyn protocol_types::process::ProcessRegistry> = local_processes;
+        let local: Arc<dyn sf_protocol::process::ProcessRegistry> = local_processes;
         Some(local)
     }))
     .with_host_connector(move || connection::open_picker(startup.connector_directory.clone()))

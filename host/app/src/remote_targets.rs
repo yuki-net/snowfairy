@@ -5,7 +5,7 @@
 //! Workspace 相対 path だけを運び、応答に Host の絶対 path は載せない。
 
 use host_remote::SessionGrant;
-use protocol_wire::{RequestBody, ResponseBody, WorkspaceId, capability};
+use sf_protocol::wire::{RequestBody, ResponseBody, WorkspaceId, capability};
 
 use crate::BackendHost;
 

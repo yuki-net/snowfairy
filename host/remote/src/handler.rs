@@ -1,6 +1,6 @@
 use std::{error::Error, fmt, future::Future, pin::Pin};
 
-use protocol_wire::{EventEnvelope, RequestEnvelope, ResponseEnvelope};
+use sf_protocol::wire::{EventEnvelope, RequestEnvelope, ResponseEnvelope};
 
 use crate::SessionGrant;
 

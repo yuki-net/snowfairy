@@ -11,7 +11,7 @@ E2E_PATHS = (
     "apps/web/e2e/",
     "apps/web/package.json",
     "apps/web/package-lock.json",
-    "protocol/types/src/workbench/",
+    "crates/sf-protocol/src/workbench/",
     "client/state/src/workbench_sync.rs",
     "client/state/src/workbench_sync/",
     "client/state/src/web_host/",

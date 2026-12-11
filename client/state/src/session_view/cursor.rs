@@ -4,8 +4,8 @@ use std::sync::{
     atomic::{AtomicU64, Ordering},
 };
 
-use protocol_types::editor_core::WorkspaceId;
-use protocol_types::workbench::WorkspaceView;
+use sf_protocol::editor_core::WorkspaceId;
+use sf_protocol::workbench::WorkspaceView;
 
 /// Workspace 単位の購読で共有された view の適用判定。
 ///

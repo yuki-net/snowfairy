@@ -2,7 +2,7 @@
 use std::{sync::mpsc, time::Duration};
 
 use client_state::ExtensionContributionSession;
-use protocol_wire::HostExtensionsListResponse;
+use sf_protocol::wire::HostExtensionsListResponse;
 
 /// 内容が変わらない取得でも、この間隔で宣言キャッシュの有効期限を更新する。
 const CACHE_TOUCH_INTERVAL: Duration = Duration::from_secs(60 * 60);
@@ -82,7 +82,7 @@ pub(crate) fn run(
 mod tests {
     use super::*;
     use client_state::SettingsSession;
-    use protocol_types::settings::{
+    use sf_protocol::settings::{
         SettingsDocument, SettingsError, SettingsRepository, SettingsScope,
     };
     use std::{sync::Arc, thread};

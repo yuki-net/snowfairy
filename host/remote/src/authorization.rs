@@ -1,6 +1,6 @@
 use std::{error::Error, fmt};
 
-use protocol_wire::{CapabilityId, CapabilitySet, RequestBody, SessionId, WorkspaceId};
+use sf_protocol::wire::{CapabilityId, CapabilitySet, RequestBody, SessionId, WorkspaceId};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SessionGrant {
@@ -46,7 +46,7 @@ impl SessionGrant {
     /// 接続中の Workspace を離れて別の Workspace へ付け替えられる。
     pub fn require_workspace_switch(&self) -> Result<(), AuthorizationError> {
         self.require_capability(
-            &CapabilityId::try_new(protocol_wire::capability::WORKSPACES_SWITCH)
+            &CapabilityId::try_new(sf_protocol::wire::capability::WORKSPACES_SWITCH)
                 .expect("built-in capability must be valid"),
         )
     }
@@ -76,7 +76,7 @@ impl SessionGrant {
         // 発行は Host の管理権限を持つ Session に限る。拡張自身は broker 経由で
         // 発行するので、拡張機能は影響を受けない (#491)。
         if matches!(request, RequestBody::HostExtensionEvent(_)) {
-            let manage = CapabilityId::try_new(protocol_wire::capability::HOST_MANAGE)
+            let manage = CapabilityId::try_new(sf_protocol::wire::capability::HOST_MANAGE)
                 .expect("built-in capability must be valid");
             return self.require_capability(&manage);
         }
@@ -89,7 +89,7 @@ impl SessionGrant {
         ) && self
             .capabilities
             .iter()
-            .any(|value| value.as_str() == protocol_wire::capability::HOST_MANAGE);
+            .any(|value| value.as_str() == sf_protocol::wire::capability::HOST_MANAGE);
         // capability を要求しない要求は、接続済みの Session なら誰でも使える。
         if let Some(capability) = request.required_capability()
             && !owner_override
@@ -100,7 +100,7 @@ impl SessionGrant {
             )?;
         }
         if matches!(request, RequestBody::WorkbenchPut(_)) {
-            let read = CapabilityId::try_new(protocol_wire::capability::WORKSPACE_SYNC)
+            let read = CapabilityId::try_new(sf_protocol::wire::capability::WORKSPACE_SYNC)
                 .expect("built-in capability must be valid");
             self.require_capability(&read)?;
         }
@@ -132,7 +132,7 @@ impl Error for AuthorizationError {}
 #[cfg(test)]
 mod tests {
     use super::*;
-    use protocol_wire::capability;
+    use sf_protocol::wire::capability;
 
     #[test]
     fn workspace_registration_is_separate_from_other_host_management() {
@@ -149,11 +149,10 @@ mod tests {
                 .unwrap(),
             )
         };
-        let register = RequestBody::HostRegister(protocol_wire::HostRegisterRequest {
+        let register = RequestBody::HostRegister(sf_protocol::wire::HostRegisterRequest {
             root: "absolute".into(),
         });
-        let worktree =
-            RequestBody::HostWorktree(protocol_types::editor_core::TaskId::new("task-1"));
+        let worktree = RequestBody::HostWorktree(sf_protocol::editor_core::TaskId::new("task-1"));
         let user = make_grant(&[capability::WORKSPACES_REGISTER]);
         assert!(user.require_request(&register).is_ok());
         assert!(user.require_request(&worktree).is_err());
@@ -172,7 +171,7 @@ mod tests {
             CapabilitySet::try_new([CapabilityId::try_new(capability::WORKBENCH_WRITE).unwrap()])
                 .unwrap(),
         );
-        let request = RequestBody::WorkbenchPut(protocol_wire::WorkbenchPutRequest {
+        let request = RequestBody::WorkbenchPut(sf_protocol::wire::WorkbenchPutRequest {
             workspace_id: workspace,
             expected_revision: 0,
             view: serde_json::json!({}),
@@ -209,26 +208,26 @@ mod tests {
             Err(AuthorizationError::CapabilityDenied(_))
         ));
 
-        let file_tree = RequestBody::FileTree(protocol_wire::FileTreeRequest {
+        let file_tree = RequestBody::FileTree(sf_protocol::wire::FileTreeRequest {
             workspace_id: WorkspaceId::try_new("workspace-1").unwrap(),
             path: None,
         });
         let extension_dispatch =
-            RequestBody::HostExtensionDispatch(protocol_wire::HostExtensionDispatchRequest {
+            RequestBody::HostExtensionDispatch(sf_protocol::wire::HostExtensionDispatchRequest {
                 id: "test.extension".into(),
                 operation: "test.v1.run".into(),
                 payload: "{}".into(),
             });
         let extension_event =
-            RequestBody::HostExtensionEvent(protocol_wire::HostExtensionEventRequest {
+            RequestBody::HostExtensionEvent(sf_protocol::wire::HostExtensionEventRequest {
                 workspace_id: WorkspaceId::try_new("workspace-1").unwrap(),
                 extension_id: "test.extension".into(),
                 topic: "status.changed".into(),
-                payload: protocol_wire::ExtensionEventPayload::try_new(serde_json::json!({}))
+                payload: sf_protocol::wire::ExtensionEventPayload::try_new(serde_json::json!({}))
                     .unwrap(),
             });
         assert_eq!(grant.require_request(&file_tree), Ok(()));
-        let search = RequestBody::WorkspaceSearch(protocol_wire::WorkspaceSearchRequest {
+        let search = RequestBody::WorkspaceSearch(sf_protocol::wire::WorkspaceSearchRequest {
             workspace_id: WorkspaceId::try_new("workspace-1").unwrap(),
             query: "needle".to_owned(),
         });
@@ -245,9 +244,9 @@ mod tests {
             ))
         );
         let create_directory =
-            RequestBody::CreateDirectory(protocol_wire::CreateDirectoryRequest {
+            RequestBody::CreateDirectory(sf_protocol::wire::CreateDirectoryRequest {
                 workspace_id: WorkspaceId::try_new("workspace-1").unwrap(),
-                path: protocol_wire::WorkspaceRelativePath::parse("new-folder").unwrap(),
+                path: sf_protocol::wire::WorkspaceRelativePath::parse("new-folder").unwrap(),
             });
         assert!(matches!(
             grant.require_request(&create_directory),
@@ -256,9 +255,10 @@ mod tests {
         let write_grant = SessionGrant::from_authenticated(
             SessionId::try_new("writer").unwrap(),
             WorkspaceId::try_new("workspace-1").unwrap(),
-            CapabilitySet::try_new([
-                CapabilityId::try_new(protocol_wire::capability::FILES_WRITE).unwrap(),
-            ])
+            CapabilitySet::try_new([CapabilityId::try_new(
+                sf_protocol::wire::capability::FILES_WRITE,
+            )
+            .unwrap()])
             .unwrap(),
         );
         assert_eq!(write_grant.require_request(&create_directory), Ok(()));
@@ -322,7 +322,7 @@ mod tests {
         // 接続先の候補は、接続済みなら誰でも要求できる。
         assert_eq!(
             reader.require_request(&RequestBody::HostAddressList(
-                protocol_wire::HostAddressListRequest {}
+                sf_protocol::wire::HostAddressListRequest {}
             )),
             Ok(())
         );
@@ -331,7 +331,7 @@ mod tests {
         assert!(
             reader
                 .require_request(&RequestBody::HostInvite(
-                    protocol_wire::HostInviteRequest::default()
+                    sf_protocol::wire::HostInviteRequest::default()
                 ))
                 .is_err(),
             "workspace-limited session must not mint an invitation"
@@ -339,21 +339,21 @@ mod tests {
         let switcher = make_grant(&[capability::WORKSPACES, capability::WORKSPACES_SWITCH]);
         assert_eq!(
             switcher.require_request(&RequestBody::HostInvite(
-                protocol_wire::HostInviteRequest::default()
+                sf_protocol::wire::HostInviteRequest::default()
             )),
             Ok(())
         );
         let requests = [
-            RequestBody::HostDeviceList(protocol_wire::HostDeviceListRequest {}),
-            RequestBody::HostDeviceRevoke(protocol_wire::HostDeviceRevokeRequest {
+            RequestBody::HostDeviceList(sf_protocol::wire::HostDeviceListRequest {}),
+            RequestBody::HostDeviceRevoke(sf_protocol::wire::HostDeviceRevokeRequest {
                 device_id: "device-1".into(),
             }),
-            RequestBody::HostWorktree(protocol_types::editor_core::TaskId::new("task-1")),
-            RequestBody::DocumentRelocate(protocol_wire::DocumentRelocateRequest {
-                document_id: protocol_wire::DocumentId::try_new("doc-1").unwrap(),
+            RequestBody::HostWorktree(sf_protocol::editor_core::TaskId::new("task-1")),
+            RequestBody::DocumentRelocate(sf_protocol::wire::DocumentRelocateRequest {
+                document_id: sf_protocol::wire::DocumentId::try_new("doc-1").unwrap(),
                 destination_workspace: workspace.clone(),
-                base_revision: protocol_wire::Revision::new(1),
-                path: protocol_wire::WorkspaceRelativePath::parse("new.ts").unwrap(),
+                base_revision: sf_protocol::wire::Revision::new(1),
+                path: sf_protocol::wire::WorkspaceRelativePath::parse("new.ts").unwrap(),
             }),
         ];
         for request in &requests {

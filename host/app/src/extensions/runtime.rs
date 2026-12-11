@@ -46,7 +46,7 @@ impl HostExtensions {
     /// 操作が必要とする能力。Host は操作名を持たず、宣言だけを読む。
     pub(crate) fn required_capability(
         &self,
-        request: &protocol_wire::HostExtensionDispatchRequest,
+        request: &sf_protocol::wire::HostExtensionDispatchRequest,
     ) -> Result<Option<String>, String> {
         let policy = self.dispatch_policy(&request.id)?;
         Ok(policy.and_then(|policy| {

@@ -12,9 +12,9 @@ class CrateLayoutTests(unittest.TestCase):
     def test_area_directories_are_accepted(self):
         metadata = workspace(
             ("app-desktop", "apps/desktop"),
-            ("client-ui-kit", "client/ui-kit"),
+            ("sf-ui-kit", "crates/sf-ui-kit"),
             ("host-runtime", "host/runtime"),
-            ("protocol-wire", "protocol/wire"),
+            ("sf-protocol", "crates/sf-protocol"),
             ("ext-git-ui", "external-extensions/git-ui"),
             ("tool-dev-session", "tools/dev-session"),
         )
@@ -22,7 +22,7 @@ class CrateLayoutTests(unittest.TestCase):
 
     def test_nested_and_intermediate_directories_are_rejected(self):
         for name, path in (
-            ("protocol-terminal-state", "protocol/types/terminal"),
+            ("protocol-terminal-state", "crates/sf-protocol/terminal"),
             ("ext-pty-extension", "external-extensions/examples/pty-extension"),
         ):
             with self.subTest(path=path):
@@ -33,7 +33,7 @@ class CrateLayoutTests(unittest.TestCase):
     def test_names_must_follow_area_prefix_and_folder(self):
         for name, path, expected in (
             ("runtime", "host/runtime", "host-runtime"),
-            ("ui_kit", "client/ui-kit", "client-ui-kit"),
+            ("ui_kit", "crates/sf-ui-kit", "sf-ui-kit"),
             ("client-desktop", "apps/desktop", "app-desktop"),
             ("git-ui", "external-extensions/git-ui", "ext-git-ui"),
         ):

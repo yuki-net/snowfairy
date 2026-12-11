@@ -13,9 +13,9 @@
 use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use protocol_types::extension_ui::ChromeLayout;
-use protocol_wire::HostExtensionsListResponse;
 use serde::{Deserialize, Serialize};
+use sf_protocol::extension_ui::ChromeLayout;
+use sf_protocol::wire::HostExtensionsListResponse;
 
 pub const DECLARATION_CACHE_VERSION: u32 = 1;
 pub const DECLARATION_CACHE_TTL_SECONDS: u64 = 7 * 24 * 60 * 60;

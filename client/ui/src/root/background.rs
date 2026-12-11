@@ -146,9 +146,9 @@ pub(super) fn start_background(
                                                 if view.content_type != "snowfairy.content.terminal-grid.v1" {
                                                     return None;
                                                 }
-                                                let contribution = protocol_types::extension_ui::UiContribution::view(
+                                                let contribution = sf_protocol::extension_ui::UiContribution::view(
                                                     view.id.clone(),
-                                                    protocol_types::extension_ui::UiSlot::BottomDock,
+                                                    sf_protocol::extension_ui::UiSlot::BottomDock,
                                                     view.title.clone(),
                                                     owner,
                                                     100,
@@ -190,7 +190,7 @@ pub(super) fn start_background(
                                                     terminal_view.clone(),
                                                     snapshot.clone(),
                                                     "snowfairy.terminal".to_owned(),
-                                                    protocol_types::localization::MessageId::new(view.title.clone()),
+                                                    sf_protocol::localization::MessageId::new(view.title.clone()),
                                                     cx,
                                                 );
                                             }
@@ -213,7 +213,7 @@ pub(super) fn start_background(
                                     snapshot.contributions().iter()
                                         .flat_map(|contribution| contribution.declaration.themes.iter())
                                         .map(|theme| {
-                                            let parsed = client_ui_kit::theme::ThemeDefinition::from_json(&theme.definition.to_string())?;
+                                            let parsed = sf_ui_kit::theme::ThemeDefinition::from_json(&theme.definition.to_string())?;
                                             if parsed.id.as_str() != theme.id { return Err("theme id mismatch".to_owned()); }
                                             Ok(parsed)
                                         })
@@ -222,9 +222,9 @@ pub(super) fn start_background(
                                 match definitions {
                                     Ok(definitions) => {
                                         let selected = crate::features::settings_coordinator::SettingsCoordinator::try_shared(cx)
-                                            .map(|settings| protocol_types::extension_ui::ThemeId::new(settings.read(cx).values.theme().to_owned()))
-                                            .unwrap_or_else(|| client_ui_kit::theme::active_id(cx));
-                                        if let Err(id) = client_ui_kit::theme::replace_source(theme_source, definitions, &selected, cx) {
+                                            .map(|settings| sf_protocol::extension_ui::ThemeId::new(settings.read(cx).values.theme().to_owned()))
+                                            .unwrap_or_else(|| sf_ui_kit::theme::active_id(cx));
+                                        if let Err(id) = sf_ui_kit::theme::replace_source(theme_source, definitions, &selected, cx) {
                                             tracing::warn!(target: "snowfairy::theme", "テーマ ID が重複しています: {}", id.as_str());
                                         }
                                     }

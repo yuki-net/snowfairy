@@ -15,6 +15,7 @@ from tools.checks.common import ROOT, crate_directory, crate_location
 AREA_PREFIXES = {
     "apps": "app",
     "client": "client",
+    "crates": "",
     "host": "host",
     "protocol": "protocol",
     "external-extensions": "ext",
@@ -47,7 +48,7 @@ def check_crate_layout(metadata, exceptions=None, root=ROOT):
                 f"{relative}: 未登録の領域 {area}（AREA_PREFIXES に crate 名プレフィックスを登録する）"
             )
             continue
-        expected = f"{prefix}-{folder}"
+        expected = f"{prefix}-{folder}" if prefix else folder
         if package["name"] == expected:
             continue
         if exceptions.get(relative, "").strip():

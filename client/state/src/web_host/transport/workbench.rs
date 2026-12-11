@@ -2,12 +2,12 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use client_core::browser::BrowserConnection;
-use protocol_types::editor_core::DocumentId;
-use protocol_types::workbench::{
-    ExplicitResolution, WorkbenchSaveIntent, WorkbenchUpdate, WorkbenchWritePlan,
-};
-use protocol_wire::{
+use sf_protocol::editor_core::DocumentId;
+use sf_protocol::wire::{
     DocumentInspectRequest, RequestBody, ResponseBody, WorkbenchPutRequest, WorkbenchPutResponse,
+};
+use sf_protocol::workbench::{
+    ExplicitResolution, WorkbenchSaveIntent, WorkbenchUpdate, WorkbenchWritePlan,
 };
 
 use super::super::api_workspace;
@@ -51,7 +51,7 @@ pub(super) async fn write_workbench(
             },
         };
         let encoded =
-            protocol_wire::encode_workbench_view(&view).map_err(|error| error.to_string())?;
+            sf_protocol::wire::encode_workbench_view(&view).map_err(|error| error.to_string())?;
         let body = request(
             connection,
             RequestBody::WorkbenchPut(WorkbenchPutRequest {

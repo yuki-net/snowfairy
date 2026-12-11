@@ -2,8 +2,8 @@ use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
 use client_terminal_state::RestoredTerminal;
-use protocol_types::editor_core::{ConversationId, TaskId, WorkspaceId};
-use protocol_types::workspace::WorkspaceError;
+use sf_protocol::editor_core::{ConversationId, TaskId, WorkspaceId};
+use sf_protocol::workspace::WorkspaceError;
 
 use crate::{ConversationViewState, Project, SourceRole, WorkspaceViewState};
 

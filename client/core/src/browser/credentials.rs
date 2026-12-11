@@ -1,4 +1,4 @@
-use protocol_wire::{
+use sf_protocol::wire::{
     AuthRequest, CREDENTIAL_EXPIRED, CURRENT_PROTOCOL, CapabilityId, CapabilitySet, ClientId,
     ClientKind, ClientMessage, CredentialId, HOST_MISMATCH, HelloRequest, ProtocolRange,
     ServerMessage, WORKSPACE_MISMATCH, WORKSPACE_UNAVAILABLE, WorkspaceId,

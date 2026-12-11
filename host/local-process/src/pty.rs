@@ -12,7 +12,7 @@ use std::{
 };
 
 use portable_pty::{Child, MasterPty};
-use protocol_types::process::pty::{
+use sf_protocol::process::pty::{
     PtyAttachmentId, PtyError, PtyExit, PtyOutput, PtyOwnerId, PtySessionId, PtySize,
 };
 

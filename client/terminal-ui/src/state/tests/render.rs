@@ -7,8 +7,8 @@ fn terminal_view_draws_rows_reuses_shaped_lines_and_coalesces_notifies(
     use gpui::AppContext;
 
     cx.update(|cx| {
-        client_ui_kit::theme::init(
-            &protocol_types::extension_ui::ThemeId::new("snowfairy.dark"),
+        sf_ui_kit::theme::init(
+            &sf_protocol::extension_ui::ThemeId::new("snowfairy.dark"),
             None,
             cx,
         );
@@ -21,8 +21,8 @@ fn terminal_view_draws_rows_reuses_shaped_lines_and_coalesces_notifies(
             ConversationId::new("task-a"),
             cx,
         );
-        let mut snapshot = protocol_types::terminal::TerminalSnapshot::empty(
-            protocol_types::terminal::TerminalId::new("first"),
+        let mut snapshot = sf_protocol::terminal::TerminalSnapshot::empty(
+            sf_protocol::terminal::TerminalId::new("first"),
             "workspace".into(),
             TerminalStatus::Running,
             TerminalSize::new(80, 24),

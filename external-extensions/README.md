@@ -11,7 +11,7 @@
 - `git-native/`（crate `ext-git-native`）: native ABI v1 の実行コードと package 宣言（package id `snowfairy.git`）。
 - `git-ui/`（crate `ext-git-ui`）・`git-state/`（crate `ext-git-state`）: Git の Client 実装。
 - `language-ja/`: 日本語翻訳の拡張宣言（リリース時に同梱 package として扱う）。
-- `examples/`: 外部拡張のサンプル（`external-extension/`、`native-extension/`、`pty-extension/`）。それぞれ独立した Cargo workspace であり、本体の workspace メンバーではない。`native-extension/` だけは公開 native ABI の crate `protocol/extension-api` を参照し、他の本体 crate には依存しない。
+- `examples/`: 外部拡張のサンプル（`external-extension/`、`native-extension/`、`pty-extension/`）。それぞれ独立した Cargo workspace であり、本体の workspace メンバーではない。`native-extension/` だけは公開 native ABI の crate `crates/sf-extension-api` を参照し、他の本体 crate には依存しない。
 
 `host/bundled/` は Host と一緒にコンパイルされる bundled 拡張の宣言であり、この領域の切り離し可能な拡張とは区別します。
 
@@ -19,8 +19,8 @@
 
 拡張ホストと拡張が共有する公開契約は、この領域ではなく `protocol/` に置きます。
 
-- WIT と native ABI v1: `protocol/extension-api/`
-- UI 宣言契約: `protocol/types/src/extension_ui/`
+- WIT と native ABI v1: `crates/sf-extension-api/`
+- UI 宣言契約: `crates/sf-protocol/src/extension_ui/`
 
 本体の Host / Client が契約を参照するため、契約を `external-extensions/` の下へ移すと本体から外部拡張領域への依存が生まれ、境界が逆転します。契約は 1 箇所を正本とし、拡張のサンプルは `wit/deps/` に写したコピーが現在の公開契約と一致することを test で確認します。
 

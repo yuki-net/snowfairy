@@ -1,8 +1,6 @@
 //! 実行方式に依存しない Terminal セッションの判断。
 
-use protocol_types::terminal::{
-    TerminalError, TerminalProfile, TerminalProfileId, TerminalProfiles,
-};
+use sf_protocol::terminal::{TerminalError, TerminalProfile, TerminalProfileId, TerminalProfiles};
 
 /// 実行アダプターが公開された Host 能力へ接続する。
 pub trait TerminalHost {

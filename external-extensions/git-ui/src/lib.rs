@@ -7,11 +7,11 @@
 extern crate gpui_preview as gpui;
 
 use client_shell::ids as id;
-use client_ui_kit::theme;
 use ext_git_contract::ChangeKind;
-use protocol_types::extension_ui::{
+use sf_protocol::extension_ui::{
     ActivationCondition, FeatureDescriptor, UiContribution, UiSlot, ViewId,
 };
+use sf_ui_kit::theme;
 
 mod branch_picker;
 mod changes;

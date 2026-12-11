@@ -1,8 +1,8 @@
 use super::*;
 use crate::components::{Icon, IconName, selectable_row};
-use client_ui_kit::{theme, tokens};
 use gpui::{Animation, AnimationExt, AnyElement, Context, div, px};
-use protocol_types::settings::{SettingNode, SettingNodeKind, SettingPage};
+use sf_protocol::settings::{SettingNode, SettingNodeKind, SettingPage};
+use sf_ui_kit::{theme, tokens};
 
 /// 行の下にある、最初に表示できる葉。無ければ行ごと描かない。
 fn first_visible_page(node: &SettingNode, visible: &[&'static str]) -> Option<&'static str> {
@@ -51,10 +51,10 @@ impl SettingsFeature {
         }
         self.page = page;
         self.nav_selected = None;
-        if protocol_types::settings::catalog()
+        if sf_protocol::settings::catalog()
             .page(page)
             .and_then(|page| page.on_open)
-            == Some(protocol_types::settings::PageAction::RefreshWeb)
+            == Some(sf_protocol::settings::PageAction::RefreshWeb)
         {
             self.web_request(WebOperation::Refresh, cx);
         }
@@ -110,7 +110,7 @@ impl SettingsFeature {
         let visible = self.visible_pages();
         let mut rows: Vec<AnyElement> = Vec::new();
         self.render_nav_nodes(
-            protocol_types::settings::catalog().nav(),
+            sf_protocol::settings::catalog().nav(),
             0.0,
             &visible,
             &mut rows,
@@ -173,7 +173,7 @@ impl SettingsFeature {
                     }
                 }
                 SettingNodeKind::Page { page } => {
-                    if let Some(page) = protocol_types::settings::catalog().page(page) {
+                    if let Some(page) = sf_protocol::settings::catalog().page(page) {
                         rows.push(self.nav_leaf_row(page, depth, cx).into_any_element());
                     }
                 }
@@ -348,11 +348,11 @@ impl SettingsFeature {
         let selected = self.nav_selected.is_none() && page.id == self.page;
         let id = page.id;
         let debug = match page.content {
-            protocol_types::settings::SettingPageContent::Feature(
-                protocol_types::settings::FeaturePage::WebDevices,
+            sf_protocol::settings::SettingPageContent::Feature(
+                sf_protocol::settings::FeaturePage::WebDevices,
             ) => Some("settings-host-web"),
-            protocol_types::settings::SettingPageContent::Feature(
-                protocol_types::settings::FeaturePage::Extensions,
+            sf_protocol::settings::SettingPageContent::Feature(
+                sf_protocol::settings::FeaturePage::Extensions,
             ) => Some("settings-extensions"),
             _ => None,
         };
@@ -389,7 +389,7 @@ impl SettingsFeature {
 
     /// 右の現在ページが変わったとき、左の該当する見出しを開く。
     pub(super) fn reveal_page(&mut self, page: &'static str) {
-        for node in protocol_types::settings::catalog().nav_path(page) {
+        for node in sf_protocol::settings::catalog().nav_path(page) {
             if let Some(id) = node.branch_id() {
                 self.collapsed.remove(id);
                 self.nav_motion.borrow_mut().remove(id);

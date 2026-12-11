@@ -1,7 +1,7 @@
 use std::{error::Error, fmt};
 
-use protocol_types::document::DocumentError;
-use protocol_wire::RevisionConflict;
+use sf_protocol::document::DocumentError;
+use sf_protocol::wire::RevisionConflict;
 
 use crate::PathSecurityError;
 

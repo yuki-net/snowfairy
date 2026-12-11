@@ -88,7 +88,7 @@ fn marked_text_is_drawn_on_the_cursor_cell_without_changing_the_layout(cx: &mut 
     let (feature, visual) = open_terminal(
         cx,
         &["prompt> ", "output"],
-        protocol_types::terminal::TerminalCursor {
+        sf_protocol::terminal::TerminalCursor {
             row: 0,
             column: 8,
             visible: true,
@@ -131,7 +131,7 @@ fn ime_candidate_bounds_follow_the_cursor_cell(cx: &mut TestAppContext) {
     let (feature, visual) = open_terminal(
         cx,
         &["prompt> ", "output"],
-        protocol_types::terminal::TerminalCursor {
+        sf_protocol::terminal::TerminalCursor {
             row: 1,
             column: 3,
             visible: true,

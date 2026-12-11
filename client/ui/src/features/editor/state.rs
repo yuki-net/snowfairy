@@ -30,7 +30,7 @@ impl Editor {
 
     pub(super) fn line_start_char(&self, line: usize) -> Result<usize, DocumentError> {
         self.session
-            .position_to_char(protocol_types::document::Position {
+            .position_to_char(sf_protocol::document::Position {
                 line: line as u32,
                 utf16_column: 0,
             })

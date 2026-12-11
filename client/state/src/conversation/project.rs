@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
-use protocol_types::editor_core::{ConversationId, ProjectId};
-use protocol_types::workspace::WorkspaceError;
+use sf_protocol::editor_core::{ConversationId, ProjectId};
+use sf_protocol::workspace::WorkspaceError;
 
 use crate::{ConversationViewState, EditorSession, Project, SourceRole};
 

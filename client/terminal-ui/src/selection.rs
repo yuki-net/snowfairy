@@ -1,6 +1,6 @@
 use gpui::{Pixels, Point, point};
 
-use protocol_types::terminal::{TerminalRow, TerminalScreen};
+use sf_protocol::terminal::{TerminalRow, TerminalScreen};
 
 use crate::TerminalFeature;
 use crate::view::TerminalMetrics;
@@ -202,7 +202,7 @@ impl TerminalFeature {
 mod tests {
     use super::*;
 
-    use protocol_types::terminal::TerminalSize;
+    use sf_protocol::terminal::TerminalSize;
 
     fn metrics() -> TerminalMetrics {
         TerminalMetrics {

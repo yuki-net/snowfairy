@@ -1,17 +1,17 @@
 use super::GitFeature;
-use client_ui_kit::{
+use ext_git_contract::GitAction;
+use gpui::{
+    Context, Entity, FocusHandle, Focusable, KeyDownEvent, Render, Subscription, Window, div,
+    prelude::*, px,
+};
+use sf_protocol::editor_core::WorkspaceId;
+use sf_ui_kit::{
     components::{
         Icon, IconName, Popup, PopupPlacement, PopupScope, SearchInput, SearchInputEvent,
         header_button,
     },
     theme,
 };
-use ext_git_contract::GitAction;
-use gpui::{
-    Context, Entity, FocusHandle, Focusable, KeyDownEvent, Render, Subscription, Window, div,
-    prelude::*, px,
-};
-use protocol_types::editor_core::WorkspaceId;
 use std::collections::HashSet;
 
 use model::{Branch, BranchRow, branch_rows, parse_branches};
@@ -99,7 +99,7 @@ impl BranchPicker {
         self.loading = false;
         self.pending_selection = None;
         if let Some(focus) = self.previous_focus.take() {
-            client_ui_kit::gpui_compat::focus(window, &focus, cx);
+            sf_ui_kit::gpui_compat::focus(window, &focus, cx);
         }
         cx.notify();
     }
@@ -119,7 +119,7 @@ impl BranchPicker {
         self.input
             .update(cx, |input, cx| input.set_text(String::new(), cx));
         self.reload(cx);
-        client_ui_kit::gpui_compat::focus(window, &self.input.focus_handle(cx), cx);
+        sf_ui_kit::gpui_compat::focus(window, &self.input.focus_handle(cx), cx);
         cx.notify();
     }
     fn reload(&mut self, cx: &mut Context<Self>) {

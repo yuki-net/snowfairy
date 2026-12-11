@@ -15,8 +15,8 @@
 use client_state::{
     ConversationViewState, SharedWorkspaceView, WorkbenchSync, WorkbenchSyncResult,
 };
-use protocol_types::editor_core::{DocumentId, WorkspaceId};
-use protocol_types::workbench::{
+use sf_protocol::editor_core::{DocumentId, WorkspaceId};
+use sf_protocol::workbench::{
     SharedDocumentView, TabRef, WorkbenchSaveIntent, ZoneLayoutViewState, ZonePanelViewState,
     ZoneViewState,
 };
@@ -87,7 +87,7 @@ fn shared_workspace(workspace: &WorkspaceId) -> SharedWorkspaceView {
     }
 }
 
-fn updated(result: WorkbenchSyncResult) -> protocol_types::workbench::VersionedViewState {
+fn updated(result: WorkbenchSyncResult) -> sf_protocol::workbench::VersionedViewState {
     match result {
         WorkbenchSyncResult::Updated(snapshot) => snapshot,
         WorkbenchSyncResult::Conflict(snapshot) => {
@@ -224,14 +224,14 @@ struct ViewStore(std::sync::Mutex<Option<client_state::WorkspaceViewState>>);
 impl client_state::WorkspaceStateRepository for ViewStore {
     fn load(
         &self,
-    ) -> Result<Option<client_state::WorkspaceViewState>, protocol_types::workspace::WorkspaceError>
+    ) -> Result<Option<client_state::WorkspaceViewState>, sf_protocol::workspace::WorkspaceError>
     {
         Ok(self.0.lock().unwrap().clone())
     }
     fn save(
         &self,
         snapshot: &client_state::WorkspaceViewState,
-    ) -> Result<(), protocol_types::workspace::WorkspaceError> {
+    ) -> Result<(), sf_protocol::workspace::WorkspaceError> {
         *self.0.lock().unwrap() = Some(snapshot.clone());
         Ok(())
     }

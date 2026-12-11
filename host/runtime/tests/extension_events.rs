@@ -10,8 +10,8 @@ use host_runtime::{
     BackendEventReceiver, BackendService, BackendSession, BackendState, WorkspaceEntry,
     WorkspaceFileBackend, WorkspaceRegistration,
 };
-use protocol_types::document::{DocumentError, DocumentRepository, FileData, FileFingerprint};
-use protocol_wire::{
+use sf_protocol::document::{DocumentError, DocumentRepository, FileData, FileFingerprint};
+use sf_protocol::wire::{
     CreateDirectoryRequest, EventBody, ExtensionEventPayload, FORBIDDEN, HostExtensionEventRequest,
     INVALID_REQUEST, NOT_FOUND, RequestBody, RequestEnvelope, RequestId, ResponseBody, SessionId,
     WorkspaceConnectRequest, WorkspaceId, WorkspaceRelativePath,

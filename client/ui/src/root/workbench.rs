@@ -4,14 +4,14 @@ use crate::commands::UiCommand;
 use crate::features::id;
 use crate::workbench::{ViewInstanceKey, ViewScope};
 use gpui::{Context, Window};
-use protocol_types::extension_ui::ViewId;
+use sf_protocol::extension_ui::ViewId;
 
 /// 保存された Resource のうち Terminal 種別のものだけをサマリーへ戻す。
 ///
 /// 他機能の Resource は中身を解釈せずに飛ばす。Terminal 種別の payload を読めない
 /// ときだけエラーを返し、種別と破損を取り違えない。
 pub(super) fn terminal_summaries(
-    resources: Vec<protocol_types::extension_ui::PersistedResource>,
+    resources: Vec<sf_protocol::extension_ui::PersistedResource>,
 ) -> Result<Vec<client_terminal_state::RestoredTerminal>, String> {
     let kind = crate::features::terminal::PERSISTED_RESOURCE_KIND;
     let mut summaries = Vec::new();
@@ -153,7 +153,7 @@ impl DesktopRoot {
     fn terminal_owner_for_persistence(
         &self,
         cx: &gpui::App,
-    ) -> Option<protocol_types::editor_core::ConversationId> {
+    ) -> Option<sf_protocol::editor_core::ConversationId> {
         self.shell
             .read(cx)
             .view_resource_owner(&self.terminal_view, cx)
@@ -320,7 +320,7 @@ impl DesktopRoot {
                     |root, result, cx| {
                         if let Err(error) = result {
                             let title = root.shell.read(cx).t("notification.error.persistence");
-                            client_ui_kit::notification::publish_error(
+                            sf_ui_kit::notification::publish_error(
                                 cx,
                                 "workspace.persistence_failed",
                                 &title,

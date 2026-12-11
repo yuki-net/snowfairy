@@ -2,8 +2,8 @@
 
 use std::sync::{Arc, Mutex};
 
-use protocol_extension_api::v2::target::TargetStatus;
-use protocol_wire::{
+use sf_extension_api::v2::target::TargetStatus;
+use sf_protocol::wire::{
     ResponseBody, WorkspaceId, WorkspaceTargetStatus, WorkspaceTargetsListRequest,
     WorkspaceTargetsResponse, WorkspaceTargetsSelectRequest,
 };
@@ -100,7 +100,7 @@ fn selecting_an_unknown_or_stopped_target_is_rejected() {
             ResponseBody::Error(error) => {
                 assert_eq!(
                     error.code.as_str(),
-                    protocol_wire::INVALID_REQUEST,
+                    sf_protocol::wire::INVALID_REQUEST,
                     "{target_id}"
                 );
                 assert!(
@@ -144,7 +144,7 @@ fn a_request_for_another_workspace_is_refused() {
     ] {
         match body {
             ResponseBody::Error(error) => {
-                assert_eq!(error.code.as_str(), protocol_wire::WORKSPACE_MISMATCH)
+                assert_eq!(error.code.as_str(), sf_protocol::wire::WORKSPACE_MISMATCH)
             }
             other => panic!("unexpected response: {other:?}"),
         }

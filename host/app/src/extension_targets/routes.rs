@@ -3,11 +3,11 @@
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use host_extension_runtime::v2::HostMethodHandler;
-use protocol_extension_api::v2::{
+use serde_json::{Value, json};
+use sf_extension_api::v2::{
     INTERNAL_ERROR, INVALID_PARAMS, METHOD_NOT_FOUND, RpcError,
     target::{self, TargetDescriptor},
 };
-use serde_json::{Value, json};
 
 use super::router::{TargetCallError, TargetRouter};
 

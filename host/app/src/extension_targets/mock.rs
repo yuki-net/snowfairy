@@ -6,11 +6,11 @@
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use protocol_extension_api::v2::{
+use serde_json::{Value, json};
+use sf_extension_api::v2::{
     RpcNotification,
     target::{self, TargetDescriptor, TargetStatus},
 };
-use serde_json::{Value, json};
 
 use super::TargetTransport;
 

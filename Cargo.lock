@@ -177,11 +177,10 @@ dependencies = [
  "host-platform",
  "host-remote",
  "host-runtime",
- "protocol-types",
- "protocol-wire",
  "raw-window-handle",
  "reqwest",
  "rfd",
+ "sf-protocol",
  "sysinfo",
  "tempfile",
  "windows 0.61.3",
@@ -203,9 +202,8 @@ dependencies = [
  "futures-util",
  "gpui",
  "gpui-pre",
- "protocol-types",
- "protocol-wire",
  "serde_json",
+ "sf-protocol",
  "wasm-bindgen-futures",
 ]
 
@@ -216,9 +214,9 @@ dependencies = [
  "base64",
  "ed25519-dalek",
  "flate2",
- "protocol-types",
  "semver",
  "serde_json",
+ "sf-protocol",
  "sha2 0.10.9",
  "tempfile",
  "winresource",
@@ -231,9 +229,9 @@ version = "0.1.0"
 dependencies = [
  "client-state",
  "client-terminal-state",
- "protocol-types",
  "serde",
  "serde_json",
+ "sf-protocol",
  "tempfile",
 ]
 
@@ -254,10 +252,9 @@ dependencies = [
  "gpui-pre-platform",
  "gpui-pre-web",
  "js-sys",
- "protocol-types",
- "protocol-wire",
  "serde",
  "serde_json",
+ "sf-protocol",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
@@ -1279,12 +1276,11 @@ dependencies = [
  "futures-util",
  "gloo-timers",
  "js-sys",
- "protocol-types",
- "protocol-wire",
  "quinn",
  "rustls",
  "serde",
  "serde_json",
+ "sf-protocol",
  "sha2 0.10.9",
  "tokio",
  "tokio-util",
@@ -1300,11 +1296,11 @@ version = "0.1.0"
 dependencies = [
  "client-state",
  "client-terminal-state",
- "client-ui-kit",
  "gpui",
  "gpui-pre",
- "protocol-types",
  "serde_json",
+ "sf-protocol",
+ "sf-ui-kit",
 ]
 
 [[package]]
@@ -1312,12 +1308,12 @@ name = "client-shell"
 version = "0.1.0"
 dependencies = [
  "client-state",
- "client-ui-kit",
  "getrandom 0.3.4",
  "gpui",
  "gpui-pre",
- "protocol-types",
  "serde_json",
+ "sf-protocol",
+ "sf-ui-kit",
  "tracing",
 ]
 
@@ -1331,10 +1327,9 @@ dependencies = [
  "futures-util",
  "getrandom 0.3.4",
  "gloo-timers",
- "protocol-types",
- "protocol-wire",
  "serde",
  "serde_json",
+ "sf-protocol",
  "tempfile",
  "wasm-bindgen",
  "wasm-bindgen-futures",
@@ -1349,10 +1344,8 @@ dependencies = [
  "futures",
  "futures-channel",
  "futures-util",
- "protocol-terminal-renderer",
- "protocol-types",
- "protocol-wire",
  "serde",
+ "sf-protocol",
 ]
 
 [[package]]
@@ -1363,12 +1356,12 @@ dependencies = [
  "client-shell",
  "client-state",
  "client-terminal-state",
- "client-ui-kit",
  "futures-util",
  "gpui",
  "gpui-pre",
- "protocol-types",
  "serde_json",
+ "sf-protocol",
+ "sf-ui-kit",
  "tracing",
 ]
 
@@ -1383,7 +1376,6 @@ dependencies = [
  "client-state",
  "client-terminal-state",
  "client-terminal-ui",
- "client-ui-kit",
  "console_error_panic_hook",
  "dioxus-devtools",
  "futures-util",
@@ -1393,11 +1385,11 @@ dependencies = [
  "gpui-pre",
  "gpui-pre-platform",
  "gpui-pre-web",
- "protocol-types",
- "protocol-wire",
  "raw-window-handle",
  "serde",
  "serde_json",
+ "sf-protocol",
+ "sf-ui-kit",
  "subsecond",
  "syntect",
  "tracing",
@@ -1408,23 +1400,6 @@ dependencies = [
  "web-time",
  "windows 0.61.3",
  "zeroize",
-]
-
-[[package]]
-name = "client-ui-kit"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "gloo-timers",
- "gpui",
- "gpui-pre",
- "protocol-types",
- "serde",
- "serde_json",
- "syntect",
- "tracing",
- "ttf-parser 0.25.1",
- "web-time",
 ]
 
 [[package]]
@@ -2668,9 +2643,9 @@ version = "0.1.0"
 dependencies = [
  "ext-git-contract",
  "notify",
- "protocol-types",
  "serde",
  "serde_json",
+ "sf-protocol",
  "tempfile",
 ]
 
@@ -2678,8 +2653,8 @@ dependencies = [
 name = "ext-git-contract"
 version = "0.1.0"
 dependencies = [
- "protocol-types",
  "serde",
+ "sf-protocol",
 ]
 
 [[package]]
@@ -2688,10 +2663,10 @@ version = "0.1.0"
 dependencies = [
  "ext-git-adapter",
  "ext-git-contract",
- "protocol-extension-api",
- "protocol-types",
  "serde",
  "serde_json",
+ "sf-extension-api",
+ "sf-protocol",
  "tempfile",
 ]
 
@@ -2701,10 +2676,9 @@ version = "0.1.0"
 dependencies = [
  "client-state",
  "ext-git-contract",
- "protocol-types",
- "protocol-wire",
  "serde",
  "serde_json",
+ "sf-protocol",
  "web-time",
 ]
 
@@ -2715,12 +2689,12 @@ dependencies = [
  "client-runtime",
  "client-shell",
  "client-state",
- "client-ui-kit",
  "ext-git-contract",
  "ext-git-state",
  "gpui",
  "gpui-pre",
- "protocol-types",
+ "sf-protocol",
+ "sf-ui-kit",
 ]
 
 [[package]]
@@ -4259,14 +4233,13 @@ dependencies = [
  "host-remote",
  "host-runtime",
  "libc",
- "protocol-extension-api",
- "protocol-types",
- "protocol-wire",
  "rcgen",
  "rustls",
  "semver",
  "serde",
  "serde_json",
+ "sf-extension-api",
+ "sf-protocol",
  "sha2 0.10.9",
  "sysinfo",
  "tempfile",
@@ -4286,10 +4259,10 @@ dependencies = [
  "base64",
  "libc",
  "libloading",
- "protocol-extension-api",
- "protocol-types",
  "serde",
  "serde_json",
+ "sf-extension-api",
+ "sf-protocol",
  "sysinfo",
  "tempfile",
  "wasmtime",
@@ -4320,7 +4293,7 @@ dependencies = [
  "getrandom 0.3.4",
  "libc",
  "portable-pty",
- "protocol-types",
+ "sf-protocol",
  "sysinfo",
  "tempfile",
  "windows-sys 0.61.2",
@@ -4333,10 +4306,9 @@ dependencies = [
  "futures-channel",
  "host-local-process",
  "portable-pty",
- "protocol-terminal-renderer",
- "protocol-types",
  "serde",
  "serde_json",
+ "sf-protocol",
 ]
 
 [[package]]
@@ -4346,11 +4318,11 @@ dependencies = [
  "getrandom 0.3.4",
  "host-runtime",
  "notify",
- "protocol-types",
  "rcgen",
  "rusqlite",
  "rustls",
  "serde_json",
+ "sf-protocol",
  "sysinfo",
  "tempfile",
  "time",
@@ -4367,13 +4339,12 @@ dependencies = [
  "futures-util",
  "getrandom 0.3.4",
  "host-runtime",
- "protocol-types",
- "protocol-wire",
  "quinn",
  "rcgen",
  "rustls",
  "serde",
  "serde_json",
+ "sf-protocol",
  "sha2 0.10.9",
  "subtle",
  "tempfile",
@@ -4387,10 +4358,9 @@ dependencies = [
 name = "host-runtime"
 version = "0.1.0"
 dependencies = [
- "protocol-types",
- "protocol-wire",
  "serde",
  "serde_json",
+ "sf-protocol",
  "tempfile",
 ]
 
@@ -4401,7 +4371,7 @@ dependencies = [
  "axum",
  "futures-util",
  "notify",
- "protocol-types",
+ "sf-protocol",
  "sysinfo",
  "tokio",
  "tower-http 0.7.1",
@@ -6715,45 +6685,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "protocol-extension-api"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "protocol-terminal-renderer"
-version = "0.1.0"
-dependencies = [
- "protocol-types",
- "vt100",
- "wezterm-surface",
- "wezterm-term",
-]
-
-[[package]]
-name = "protocol-types"
-version = "0.1.0"
-dependencies = [
- "futures-channel",
- "ropey",
- "serde",
- "serde_json",
- "wit-parser 0.243.0",
-]
-
-[[package]]
-name = "protocol-wire"
-version = "0.1.0"
-dependencies = [
- "protocol-types",
- "serde",
- "serde_json",
- "zeroize",
-]
-
-[[package]]
 name = "psm"
 version = "0.1.31"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7916,6 +7847,46 @@ dependencies = [
  "cfg-if",
  "libc",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "sf-extension-api"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "sf-protocol"
+version = "0.1.0"
+dependencies = [
+ "futures-channel",
+ "ropey",
+ "serde",
+ "serde_json",
+ "vt100",
+ "wezterm-surface",
+ "wezterm-term",
+ "wit-parser 0.243.0",
+ "zeroize",
+]
+
+[[package]]
+name = "sf-ui-kit"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "gloo-timers",
+ "gpui",
+ "gpui-pre",
+ "serde",
+ "serde_json",
+ "sf-protocol",
+ "syntect",
+ "tracing",
+ "ttf-parser 0.25.1",
+ "web-time",
 ]
 
 [[package]]

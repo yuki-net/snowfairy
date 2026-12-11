@@ -11,14 +11,14 @@ use std::{
 };
 
 use crate::session::{TerminalHost, process_info, sessions};
-use protocol_terminal_renderer::{TerminalEngine, normalized_size};
-use protocol_types::terminal::{
+use reader::{HostWriter, path_string, read_loop};
+use sf_protocol::terminal::{
     TerminalError, TerminalEvent, TerminalId, TerminalOutput, TerminalProfile, TerminalProfileId,
     TerminalProfiles, TerminalRevision, TerminalSize, TerminalSnapshot, TerminalStatus,
 };
-use reader::{HostWriter, path_string, read_loop};
+use sf_protocol::terminal_renderer::{TerminalEngine, normalized_size};
 
-/// 1 回の読み取りで PTY から取り出す上限。`protocol_types::terminal_session_api` の
+/// 1 回の読み取りで PTY から取り出す上限。`sf_protocol::terminal_session_api` の
 /// dispatch 上限に合わせる。
 const MAX_READ_BYTES: u32 = 8 * 1024;
 /// PTY 読み取りの待ち時間。この間隔でセッションの破棄を確認する。

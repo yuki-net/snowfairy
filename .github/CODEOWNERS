@@ -19,7 +19,8 @@
 /tools/architecture-exceptions.json    @yuki-net/reviews
 
 # 公開契約・リリース
-/protocol/                             @yuki-net/reviews
+/crates/sf-protocol/                  @yuki-net/reviews
+/crates/sf-extension-api/             @yuki-net/reviews
 /tools/release/                        @yuki-net/reviews
 
 # OSS ポリシー

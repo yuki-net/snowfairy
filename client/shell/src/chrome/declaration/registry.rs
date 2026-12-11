@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 
-use protocol_types::extension_ui::{
+use sf_protocol::extension_ui::{
     ChromeItemDeclaration, ChromeRegion, ChromeSlotSource, ChromeSurface, CommandDeclaration,
     MenuDeclaration, MenuItemDeclaration, StaticChrome,
 };
@@ -206,7 +206,7 @@ impl ChromeRegistry {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use protocol_types::extension_ui::{
+    use sf_protocol::extension_ui::{
         ChromeItemDeclaration, ChromeItemVisibility, CommandDeclaration,
     };
 
@@ -221,7 +221,7 @@ mod tests {
             )],
             items: vec![ChromeItemDeclaration {
                 id: format!("{owner}.save"),
-                source: protocol_types::extension_ui::ChromeSlotSource::Command(
+                source: sf_protocol::extension_ui::ChromeSlotSource::Command(
                     format!("{owner}.save").into(),
                 ),
                 surface: ChromeSurface::TopBar,

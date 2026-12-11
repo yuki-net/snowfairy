@@ -93,8 +93,8 @@ impl<C: Clock, R: RandomSource> RemoteAuth<C, R> {
                         !capability.as_str().starts_with("host.")
                             && !matches!(
                                 capability.as_str(),
-                                protocol_wire::capability::WORKSPACES_SWITCH
-                                    | protocol_wire::capability::WORKSPACES_REGISTER
+                                sf_protocol::wire::capability::WORKSPACES_SWITCH
+                                    | sf_protocol::wire::capability::WORKSPACES_REGISTER
                             )
                     }
                     PairingScope::User => !capability.as_str().starts_with("host."),
@@ -108,8 +108,8 @@ impl<C: Clock, R: RandomSource> RemoteAuth<C, R> {
         let switchable = capabilities.iter().any(|capability| {
             matches!(
                 capability.as_str(),
-                protocol_wire::capability::HOST_MANAGE
-                    | protocol_wire::capability::WORKSPACES_SWITCH
+                sf_protocol::wire::capability::HOST_MANAGE
+                    | sf_protocol::wire::capability::WORKSPACES_SWITCH
             )
         });
         let workspace_id = (!switchable).then_some(pairing.workspace_id);

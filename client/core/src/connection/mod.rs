@@ -20,11 +20,11 @@ use std::{
     time::Duration,
 };
 
-use protocol_wire::{
+use rustls::pki_types::CertificateDer;
+use sf_protocol::wire::{
     AuthRequest, CURRENT_PROTOCOL, ClientMessage, EventEnvelope, HelloRequest, HelloResponse,
     RequestBody, ResponseBody, ServerMessage, SessionId, WorkspaceId,
 };
-use rustls::pki_types::CertificateDer;
 use sha2::{Digest, Sha256};
 
 /// Client 側の接続処理が返す失敗。Host の runtime の error 型とは分離する。
@@ -192,16 +192,16 @@ impl QuicConnectionConfig {
 
 fn authentication_error(code: &str) -> String {
     match code {
-        protocol_wire::CREDENTIAL_EXPIRED => {
+        sf_protocol::wire::CREDENTIAL_EXPIRED => {
             "credentialの有効期限が切れています。再ペアリングしてください".to_owned()
         }
-        protocol_wire::WORKSPACE_MISMATCH => {
+        sf_protocol::wire::WORKSPACE_MISMATCH => {
             "指定したWorkspaceは、このcredentialの接続先ではありません".to_owned()
         }
-        protocol_wire::WORKSPACE_UNAVAILABLE => {
+        sf_protocol::wire::WORKSPACE_UNAVAILABLE => {
             "指定したWorkspaceはHostに登録されていません".to_owned()
         }
-        protocol_wire::HOST_MISMATCH => "保存しているcredentialは別のHostのものです".to_owned(),
+        sf_protocol::wire::HOST_MISMATCH => "保存しているcredentialは別のHostのものです".to_owned(),
         other => format!("Hostの認証が拒否されました: {other}"),
     }
 }

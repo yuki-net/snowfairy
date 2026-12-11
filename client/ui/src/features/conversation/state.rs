@@ -1,8 +1,8 @@
 use crate::components::action_button;
 use client_state::{ConversationRecord, Project, SourceRole};
-use client_ui_kit::theme;
 use gpui::{Context, Render, Window, div, prelude::*};
-use protocol_types::editor_core::{ConversationId, ProjectId};
+use sf_protocol::editor_core::{ConversationId, ProjectId};
+use sf_ui_kit::theme;
 use std::path::PathBuf;
 
 #[derive(Clone)]

@@ -12,8 +12,8 @@ name = "git_extension_native"
 crate-type = ["cdylib"]
 
 [dependencies]
-protocol-types = { path = "../../protocol/types" }
-protocol-extension-api = { path = "../../protocol/extension-api" }
+sf-protocol = { path = "../../crates/sf-protocol" }
+sf-extension-api = { path = "../../crates/sf-extension-api" }
 ext-git-contract = { package = "ext-git-contract", path = "../git-contract" }
 ext-git-adapter = { path = "../git-adapter" }
 serde.workspace = true

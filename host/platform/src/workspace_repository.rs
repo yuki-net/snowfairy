@@ -10,8 +10,8 @@ use std::{
 
 use host_runtime::{FileMetadata, WorkspaceEntry, WorkspaceEntryKind, WorkspaceFileBackend};
 use notify::Watcher;
-use protocol_types::document::{DocumentError, DocumentRepository, FileData, FileFingerprint};
-use protocol_types::workspace::{FileEntry, FileEntryKind, WorkspaceError, WorkspaceRepository};
+use sf_protocol::document::{DocumentError, DocumentRepository, FileData, FileFingerprint};
+use sf_protocol::workspace::{FileEntry, FileEntryKind, WorkspaceError, WorkspaceRepository};
 
 /// 監視 root を持つ Local 実装。`Default` は監視なしで使う。
 pub struct LocalWorkspaceRepository {
@@ -385,10 +385,7 @@ mod tests {
         let error = LocalWorkspaceRepository::default()
             .list_children(directory.path())
             .unwrap_err();
-        assert_eq!(
-            error.kind(),
-            protocol_types::document::DocumentErrorKind::Io
-        );
+        assert_eq!(error.kind(), sf_protocol::document::DocumentErrorKind::Io);
     }
 
     #[test]
@@ -400,10 +397,7 @@ mod tests {
         let error = LocalWorkspaceRepository::default()
             .list_children(&file)
             .unwrap_err();
-        assert_eq!(
-            error.kind(),
-            protocol_types::document::DocumentErrorKind::Io
-        );
+        assert_eq!(error.kind(), sf_protocol::document::DocumentErrorKind::Io);
     }
 
     #[test]

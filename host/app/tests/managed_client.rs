@@ -191,12 +191,12 @@ fn git_extension_dispatch_fails_cleanly_without_an_installed_git_extension() {
     let client = backend(state.path());
     let documents = client.documents();
     let workspace = documents.workspace(root.path()).unwrap();
-    let workspace = protocol_wire::WorkspaceId::try_from(&workspace).unwrap();
+    let workspace = sf_protocol::wire::WorkspaceId::try_from(&workspace).unwrap();
     assert!(
         client
             .dispatch_extension(
                 workspace,
-                protocol_wire::HostExtensionDispatchRequest {
+                sf_protocol::wire::HostExtensionDispatchRequest {
                     id: "snowfairy.git".to_owned(),
                     operation: "git.v1.status".to_owned(),
                     payload: "{}".to_owned(),

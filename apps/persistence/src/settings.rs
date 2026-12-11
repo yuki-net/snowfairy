@@ -3,7 +3,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use protocol_types::settings::{
+use sf_protocol::settings::{
     DOCUMENT_VERSION, LEGACY_DOCUMENT_VERSION, LegacyGlobalSettings, SettingsDocument,
     SettingsError, SettingsRepository, SettingsScope,
 };

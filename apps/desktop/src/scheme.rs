@@ -165,7 +165,7 @@ mod tests {
 
     #[test]
     fn scheme_matches_the_invite_link() {
-        assert!(protocol_wire::INVITE_SCHEME.starts_with(&format!("{SCHEME}://")));
+        assert!(sf_protocol::wire::INVITE_SCHEME.starts_with(&format!("{SCHEME}://")));
     }
 
     #[test]

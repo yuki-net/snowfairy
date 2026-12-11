@@ -12,14 +12,14 @@ fn changes_from_different_windows_keep_the_other_theme_selection(cx: &mut gpui::
     cx.update(|cx| {
         first.update(cx, |feature, cx| {
             feature.choose(
-                protocol_types::settings::UI_THEME,
+                sf_protocol::settings::UI_THEME,
                 SettingValue::text("snowfairy.white"),
                 cx,
             )
         });
         second.update(cx, |feature, cx| {
             feature.choose(
-                protocol_types::settings::UI_SYNTAX_THEME,
+                sf_protocol::settings::UI_SYNTAX_THEME,
                 SettingValue::text(SyntaxTheme::Zed.as_id()),
                 cx,
             )
@@ -44,21 +44,21 @@ fn two_features_observe_shared_theme_syntax_and_locale(cx: &mut gpui::TestAppCon
     cx.update(|cx| {
         first.update(cx, |feature, cx| {
             feature.choose(
-                protocol_types::settings::UI_THEME,
+                sf_protocol::settings::UI_THEME,
                 SettingValue::text("snowfairy.white"),
                 cx,
             )
         });
         second.update(cx, |feature, cx| {
             feature.choose(
-                protocol_types::settings::UI_SYNTAX_THEME,
+                sf_protocol::settings::UI_SYNTAX_THEME,
                 SettingValue::text(SyntaxTheme::Zed.as_id()),
                 cx,
             )
         });
         first.update(cx, |feature, cx| {
             feature.choose(
-                protocol_types::settings::UI_LOCALE,
+                sf_protocol::settings::UI_LOCALE,
                 SettingValue::text("ja-JP"),
                 cx,
             )
@@ -77,7 +77,7 @@ fn two_features_observe_shared_theme_syntax_and_locale(cx: &mut gpui::TestAppCon
 
 #[gpui::test]
 fn settings_navigation_renders_only_leaf_pages(cx: &mut gpui::TestAppContext) {
-    let catalog = protocol_types::settings::catalog();
+    let catalog = sf_protocol::settings::catalog();
     let leaf = catalog.nav_pages().len() + catalog.appended_pages().count();
     assert_eq!(leaf, catalog.pages().len());
     assert!(catalog.first_page().is_some());
@@ -89,9 +89,9 @@ fn settings_navigation_renders_only_leaf_pages(cx: &mut gpui::TestAppContext) {
 /// 名前は文字列なので、宣言と描画の対応はここで留めないと抜けに気づけない。
 #[gpui::test]
 fn every_nav_branch_icon_resolves(cx: &mut gpui::TestAppContext) {
-    fn check(nodes: &[protocol_types::settings::SettingNode]) {
+    fn check(nodes: &[sf_protocol::settings::SettingNode]) {
         for node in nodes {
-            if let protocol_types::settings::SettingNodeKind::Branch {
+            if let sf_protocol::settings::SettingNodeKind::Branch {
                 id, icon, children, ..
             } = node.kind
             {
@@ -103,7 +103,7 @@ fn every_nav_branch_icon_resolves(cx: &mut gpui::TestAppContext) {
             }
         }
     }
-    check(protocol_types::settings::catalog().nav());
+    check(sf_protocol::settings::catalog().nav());
     let _ = cx;
 }
 
@@ -118,30 +118,24 @@ fn default_terminal_profile_options_come_from_the_published_catalog(cx: &mut gpu
         // Terminal は Host の profile 一覧を設定の供給元として公開する。
         let catalog = crate::features::terminal::register_settings_source(cx);
         crate::features::terminal::publish_test_profile_catalog(
-            &protocol_types::terminal::TerminalProfiles::new(
+            &sf_protocol::terminal::TerminalProfiles::new(
                 vec![
-                    protocol_types::terminal::TerminalProfile::new(
+                    sf_protocol::terminal::TerminalProfile::new(
                         "powershell",
                         "PowerShell",
                         "powershell.exe",
                     ),
-                    protocol_types::terminal::TerminalProfile::new(
-                        "cmd",
-                        "Command Prompt",
-                        "cmd.exe",
-                    ),
+                    sf_protocol::terminal::TerminalProfile::new("cmd", "Command Prompt", "cmd.exe"),
                 ],
-                Some(protocol_types::terminal::TerminalProfileId::new(
-                    "powershell",
-                )),
+                Some(sf_protocol::terminal::TerminalProfileId::new("powershell")),
             ),
             &catalog,
             cx,
         );
     });
     let feature = cx.update(|cx| cx.new(SettingsFeature::new));
-    let definition = protocol_types::settings::catalog()
-        .definition(protocol_types::settings::TERMINAL_DEFAULT_PROFILE)
+    let definition = sf_protocol::settings::catalog()
+        .definition(sf_protocol::settings::TERMINAL_DEFAULT_PROFILE)
         .expect("定義がある");
     feature.update(cx, |feature, cx| {
         let options = feature.options(definition, cx);

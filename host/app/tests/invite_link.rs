@@ -2,7 +2,7 @@
 
 use host_app::BackendHost;
 use host_remote::*;
-use protocol_wire::*;
+use sf_protocol::wire::*;
 use sha2::{Digest, Sha256};
 use std::sync::{Arc, Mutex};
 

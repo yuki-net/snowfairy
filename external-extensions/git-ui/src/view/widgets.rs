@@ -1,5 +1,5 @@
-use client_ui_kit::{components::action_button, theme, tokens};
 use gpui::{App, Rgba, SharedString, Stateful, div, prelude::*, px};
+use sf_ui_kit::{components::action_button, theme, tokens};
 
 pub(super) fn card(cx: &App) -> gpui::Div {
     div()

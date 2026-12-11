@@ -9,8 +9,8 @@ use std::rc::Rc;
 
 use futures_channel::mpsc;
 use futures_util::StreamExt;
-use protocol_types::terminal::{TerminalId, TerminalProfileId, TerminalSize};
-use protocol_wire::{
+use sf_protocol::terminal::{TerminalId, TerminalProfileId, TerminalSize};
+use sf_protocol::wire::{
     TerminalRequest, TerminalResponse, WorkspaceId as ApiWorkspaceId, WorkspaceRelativePath,
 };
 

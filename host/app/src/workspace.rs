@@ -1,9 +1,9 @@
 use crate::BackendClient;
 use crate::client::Client;
-use ::protocol_types::workspace::{
+use ::sf_protocol::workspace::{
     FileEntry, FileEntryKind, WorkspaceError, WorkspaceIdentity, WorkspaceRepository,
 };
-use protocol_wire::{
+use sf_protocol::wire::{
     FileTreeKind, FileTreeRequest, RequestBody, ResponseBody, WorkspaceConnectRequest,
     WorkspaceRelativePath,
 };
@@ -67,7 +67,7 @@ impl WorkspaceRepository for HostWorkspaces {
         let path = WorkspaceRelativePath::parse(name).map_err(problem)?;
         let response = client
             .request(RequestBody::CreateDirectory(
-                protocol_wire::CreateDirectoryRequest {
+                sf_protocol::wire::CreateDirectoryRequest {
                     workspace_id: client.workspace_id().clone(),
                     path,
                 },
@@ -102,7 +102,7 @@ impl WorkspaceRepository for HostWorkspaces {
             _ => return Err(problem("Unexpected workspace identity response")),
         };
         Ok(Some(WorkspaceIdentity {
-            id: protocol_types::editor_core::WorkspaceId::from(identity.workspace_id),
+            id: sf_protocol::editor_core::WorkspaceId::from(identity.workspace_id),
             name: identity.name,
             root_name: identity.root_name,
         }))

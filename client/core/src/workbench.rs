@@ -1,12 +1,12 @@
 //! DesktopとWebで共有するWorkbenchの非同期操作。
 
-use protocol_types::workbench::{
-    ConversationViewState, ExplicitResolution, VersionedViewState, WorkbenchReplica,
-    WorkbenchSaveIntent, WorkbenchUpdate, WorkbenchWritePlan,
-};
-use protocol_wire::{
+use sf_protocol::wire::{
     RequestBody, ResponseBody, WorkbenchGetRequest, WorkbenchPutRequest, WorkbenchPutResponse,
     WorkbenchSnapshot, WorkspaceId,
+};
+use sf_protocol::workbench::{
+    ConversationViewState, ExplicitResolution, VersionedViewState, WorkbenchReplica,
+    WorkbenchSaveIntent, WorkbenchUpdate, WorkbenchWritePlan,
 };
 
 use crate::AsyncHostConnection;
@@ -215,7 +215,7 @@ pub async fn update(
     expected: u64,
     view: &ConversationViewState,
 ) -> Result<WorkbenchUpdate, String> {
-    let view = protocol_wire::encode_workbench_view(view).map_err(|error| error.to_string())?;
+    let view = sf_protocol::wire::encode_workbench_view(view).map_err(|error| error.to_string())?;
     match connection
         .request(RequestBody::WorkbenchPut(WorkbenchPutRequest {
             workspace_id: workspace.clone(),

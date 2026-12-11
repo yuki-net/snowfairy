@@ -11,10 +11,10 @@ pub(super) use host_runtime::{
     BackendService, BackendSession, BackendState, FileMetadata, WorkspaceEntry, WorkspaceEntryKind,
     WorkspaceFileBackend, WorkspaceRegistration,
 };
-pub(super) use protocol_types::document::{
+pub(super) use sf_protocol::document::{
     DocumentError, DocumentRepository, FileData, FileFingerprint,
 };
-pub(super) use protocol_wire::{
+pub(super) use sf_protocol::wire::{
     DocumentClaimRequest, DocumentCloseRequest, DocumentCreateRequest, DocumentEditRequest,
     DocumentEncoding, DocumentExternalChange, DocumentHistoryRequest, DocumentOpenRequest,
     DocumentSaveRequest, DocumentTextEdit, DocumentTransaction, EventBody, FileTreeRequest,
@@ -62,8 +62,8 @@ impl WorkspaceFileBackend for TestFiles {
     fn create_directory(
         &self,
         _: &std::path::Path,
-    ) -> Result<(), protocol_types::document::DocumentError> {
-        Err(protocol_types::document::DocumentError::io("Unsupported"))
+    ) -> Result<(), sf_protocol::document::DocumentError> {
+        Err(sf_protocol::document::DocumentError::io("Unsupported"))
     }
     fn list_children(&self, directory: &Path) -> Result<Vec<WorkspaceEntry>, DocumentError> {
         let mut entries = fs::read_dir(directory)

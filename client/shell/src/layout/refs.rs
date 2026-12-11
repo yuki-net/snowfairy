@@ -1,5 +1,5 @@
 use super::PanelTab;
-use protocol_types::extension_ui::ZonePosition;
+use sf_protocol::extension_ui::ZonePosition;
 
 pub fn serialize_tab(tab: &PanelTab) -> client_state::TabRef {
     match tab {

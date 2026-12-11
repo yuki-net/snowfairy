@@ -3,7 +3,7 @@ use std::{
     time::Duration,
 };
 
-use protocol_wire::*;
+use sf_protocol::wire::*;
 
 use super::support::*;
 

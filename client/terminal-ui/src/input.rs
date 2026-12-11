@@ -2,7 +2,7 @@ use super::TerminalFeature;
 use gpui::{
     Bounds, Context, EntityInputHandler, KeyDownEvent, Pixels, Point, UTF16Selection, Window,
 };
-use protocol_types::terminal::{TerminalInput, TerminalKey, TerminalKeyEvent, TerminalModifiers};
+use sf_protocol::terminal::{TerminalInput, TerminalKey, TerminalKeyEvent, TerminalModifiers};
 use std::{collections::VecDeque, ops::Range, time::Duration};
 
 /// Text 入力をまとめて送る待ち時間。1 frame 程度に収める。

@@ -17,9 +17,9 @@ fn extension_locale_is_selectable_and_falls_back_when_disconnected(cx: &mut gpui
         });
     cx.update(|cx| {
         feature.update(cx, |feature, cx| {
-            let definition = protocol_types::settings::catalog()
+            let definition = sf_protocol::settings::catalog()
                 .settings_of("language.locale")
-                .find(|definition| definition.key == protocol_types::settings::UI_LOCALE)
+                .find(|definition| definition.key == sf_protocol::settings::UI_LOCALE)
                 .unwrap();
             assert!(
                 feature
@@ -28,7 +28,7 @@ fn extension_locale_is_selectable_and_falls_back_when_disconnected(cx: &mut gpui
                     .any(|(value, _)| value.as_text() == Some("fr-FR"))
             );
             feature.choose(
-                protocol_types::settings::UI_LOCALE,
+                sf_protocol::settings::UI_LOCALE,
                 SettingValue::text("fr-FR"),
                 cx,
             );

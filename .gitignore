@@ -1,4 +1,6 @@
 /target/
+# 外部拡張・独立 workspace など、どの階層の target/ も追跡しない。
+target/
 /apps/web/dist/
 /apps/web/node_modules/
 /apps/web/src/generated/

@@ -1,5 +1,5 @@
 use gpui::{Pixels, ScrollHandle};
-use protocol_types::terminal::{TerminalCursor, TerminalId};
+use sf_protocol::terminal::{TerminalCursor, TerminalId};
 
 use super::*;
 
@@ -117,7 +117,7 @@ impl TerminalFeature {
 pub(super) fn fit_scale(
     metrics: &TerminalMetrics,
     viewport: gpui::Size<Pixels>,
-    screen: &protocol_types::terminal::TerminalScreen,
+    screen: &sf_protocol::terminal::TerminalScreen,
     zoom: u8,
 ) -> f32 {
     let width = viewport.width.to_f64() as f32;
@@ -201,18 +201,18 @@ pub(super) fn caret_bounds(
     cursor: TerminalCursor,
     cell_width: Pixels,
     row_height: Pixels,
-    shape: protocol_types::settings::TerminalCaretShape,
+    shape: sf_protocol::settings::TerminalCaretShape,
 ) -> gpui::Bounds<Pixels> {
     let x = px(origin.x.to_f64() as f32 + f32::from(cursor.column) * cell_width.to_f64() as f32);
     let y = px(origin.y.to_f64() as f32 + f32::from(cursor.row) * row_height.to_f64() as f32);
     let (width, height, y) = match shape {
-        protocol_types::settings::TerminalCaretShape::Block => (cell_width, row_height, y),
-        protocol_types::settings::TerminalCaretShape::Bar => (
+        sf_protocol::settings::TerminalCaretShape::Block => (cell_width, row_height, y),
+        sf_protocol::settings::TerminalCaretShape::Bar => (
             px(f32::max(1.0, cell_width.to_f64() as f32 * 0.12)),
             row_height,
             y,
         ),
-        protocol_types::settings::TerminalCaretShape::Underline => (
+        sf_protocol::settings::TerminalCaretShape::Underline => (
             cell_width,
             px(f32::max(1.0, row_height.to_f64() as f32 * 0.1)),
             px(y.to_f64() as f32 + row_height.to_f64() as f32

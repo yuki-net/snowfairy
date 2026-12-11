@@ -93,24 +93,24 @@ PATH_RULES = [
 
     # Protocol / Client transport。
     # 領域の README はコード変更ではないため repository だけで検証する。
-    (["protocol/README.md", "protocol/extension-api/README.md"], {"repository"}),
+    (["crates/sf-protocol/README.md", "crates/sf-extension-api/README.md"], {"repository"}),
     # native ABI の crate 本体は wasm ではビルドしない。WIT を含む領域全体は
     # extensions / web の検証も必要なので、狭い規則を先に置く。native ABI は
     # Git 拡張の native image の入力でもあるため git_extensions も起こす。
-    (["protocol/extension-api/src/", "protocol/extension-api/Cargo.toml"],
+    (["crates/sf-extension-api/src/", "crates/sf-extension-api/Cargo.toml"],
      {"rust_core", "host", "desktop", "extensions", "git_extensions"}),
-    (["protocol/extension-api/"],
+    (["crates/sf-extension-api/"],
      {"rust_core", "host", "desktop", "web", "extensions", "git_extensions"}),
-    (["protocol/types/"], {"rust_core", "host", "desktop", "web"}),
-    (["protocol/terminal-renderer/"], {"rust_core", "host", "desktop", "web"}),
-    (["protocol/wire/"], {"rust_core", "host", "desktop", "web"}),
+    (["crates/sf-protocol/"], {"rust_core", "host", "desktop", "web"}),
+    # UI プリミティブは Desktop と Web の両方が組み立てる。
+    (["crates/sf-ui-kit/"], {"rust_core", "desktop", "web"}),
     # 移設前の path は削除差分として現れるため、全 route を起こさず元の面へ割り当てる。
     (["contracts/extension-api/native/"], {"rust_core", "host", "desktop"}),
     (["contracts/"], {"rust_core", "host", "desktop", "web"}),
     (["clients/transport/"], {"rust_core", "host", "desktop", "web"}),
 
     # Extensions。
-    # Terminal 拡張の契約は protocol/types/terminal、client 側 crate は
+    # Terminal 拡張の契約は crates/sf-protocol/terminal、client 側 crate は
     # client/terminal-state/ と client/terminal-ui/、Host 側実装は
     # host/local-terminal/ へ移した（#459-#461）。
     # 同梱 package 宣言は host/bundled/ へ移した（#462）。それぞれの新 path の規則に当たる。

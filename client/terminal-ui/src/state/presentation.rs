@@ -24,7 +24,7 @@ impl TerminalFeature {
         .unwrap_or_else(crate::default_line_height_percent);
         let caret_shape = terminal_caret(values).unwrap_or_default();
         let default_profile =
-            terminal_profile(values).map(protocol_types::terminal::TerminalProfileId::new);
+            terminal_profile(values).map(sf_protocol::terminal::TerminalProfileId::new);
         let locale_changed = self.locale.set_active(&values.locale());
         if !locale_changed
             && self.font_family == family
@@ -82,7 +82,7 @@ impl TerminalFeature {
     }
 
     /// 描画に使うカーソル位置。スクロールバックを含む表示行で返す。
-    pub(crate) fn display_cursor(&self) -> Option<protocol_types::terminal::TerminalCursor> {
+    pub(crate) fn display_cursor(&self) -> Option<sf_protocol::terminal::TerminalCursor> {
         let screen = self.active_screen()?;
         let mut cursor = screen.cursor;
         if self.foreign_priority().is_none() {
@@ -100,8 +100,8 @@ impl TerminalFeature {
     }
 
     /// パネル内メニューの表示・有効条件に渡す現在値。
-    pub(crate) fn menu_context(&self) -> protocol_types::extension_ui::MenuContext {
-        let mut context = protocol_types::extension_ui::MenuContext::new();
+    pub(crate) fn menu_context(&self) -> sf_protocol::extension_ui::MenuContext {
+        let mut context = sf_protocol::extension_ui::MenuContext::new();
         context.set("terminal.has-session", !self.terminals.is_empty());
         context.set("terminal.session", self.has_active_terminal());
         context.set("terminal.screen", self.active_screen().is_some());
@@ -110,7 +110,7 @@ impl TerminalFeature {
     }
 
     /// 終了確認ダイアログの要求 ID。結果の照合に使う。
-    pub(super) fn terminate_dialog_id(&self, id: &protocol_types::terminal::TerminalId) -> String {
+    pub(super) fn terminate_dialog_id(&self, id: &sf_protocol::terminal::TerminalId) -> String {
         format!("terminal.terminate.{}", id.as_str())
     }
 }

@@ -6,7 +6,7 @@ use std::{
     },
 };
 
-use protocol_types::document::{DocumentError, DocumentRepository, FileData, FileFingerprint};
+use sf_protocol::document::{DocumentError, DocumentRepository, FileData, FileFingerprint};
 
 mod credentials;
 mod host_name;
@@ -19,11 +19,11 @@ mod workspace_store;
 pub use credentials::{CredentialStore, CredentialStoreError};
 pub use host_name::host_name;
 pub use identity::{Error, HostIdentity, protect};
-use protocol_types::workspace::WorkspaceRepository;
-use protocol_types::workspace::{
+pub use search::LocalWorkspaceSearchBackend;
+use sf_protocol::workspace::WorkspaceRepository;
+use sf_protocol::workspace::{
     FileEntry, SearchError, SearchHit, WorkspaceError, WorkspaceSearchBackend,
 };
-pub use search::LocalWorkspaceSearchBackend;
 pub use workbench_store::LocalWorkbenchStore;
 pub use workspace_repository::LocalWorkspaceRepository;
 pub use workspace_store::{WorkspaceRecord, WorkspaceStore, WorkspaceStoreError};

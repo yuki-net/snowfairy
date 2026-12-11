@@ -1,6 +1,6 @@
-use client_ui_kit::{components::panel_empty_state, theme, tokens};
 use ext_git_contract::{ChangeKind, ConflictSide, GitAction, GitFileSnapshot};
 use gpui::{Context, div, prelude::*, px};
+use sf_ui_kit::{components::panel_empty_state, theme, tokens};
 
 use super::widgets::{badge, card, group_title, muted_text, operation_button, section_title};
 use super::{FILES_PANE_BASIS, FILES_PANE_MIN_WIDTH, MONO_FONT_FAMILY};

@@ -5,8 +5,8 @@
 
 use host_app::{BackendHost, HostRemoteHandler, InvitationMaterial, InviteListener};
 use host_remote::*;
-use protocol_wire::*;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer};
+use sf_protocol::wire::*;
 use std::{
     net::{IpAddr, Ipv4Addr, SocketAddr},
     sync::{Arc, Mutex},
@@ -243,7 +243,7 @@ async fn invite_opens_an_external_listener_and_the_url_names_it() {
     assert!(invite.expires_at > unix_now(), "token の期限を持つ");
     // 公開中の候補は、外部待受のポートを持つ NIC の非 loopback アドレスだけになる。
     let addresses = fixture.addresses().await;
-    let expected = protocol_types::network::ordered_addresses(host_app::local_interfaces())
+    let expected = sf_protocol::network::ordered_addresses(host_app::local_interfaces())
         .into_iter()
         .map(|(_, ip)| SocketAddr::new(IpAddr::V4(ip), external.port()).to_string())
         .collect::<Vec<_>>();

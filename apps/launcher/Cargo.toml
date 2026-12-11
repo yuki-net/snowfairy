@@ -15,7 +15,7 @@ name = "snowfairy-launcher"
 path = "src/main.rs"
 
 [dependencies]
-protocol-types = { path = "../../protocol/types" }
+sf-protocol = { path = "../../crates/sf-protocol" }
 base64 = "0.22"
 ed25519-dalek = "3"
 # zip の deflate は backend を選ばないため、ここで明示する。
@@ -30,7 +30,7 @@ zip = { version = "9.5.1", default-features = false, features = ["deflate-flate2
 tempfile.workspace = true
 
 [build-dependencies]
-protocol-types = { path = "../../protocol/types" }
+sf-protocol = { path = "../../crates/sf-protocol" }
 winresource.workspace = true
 
 [lints]

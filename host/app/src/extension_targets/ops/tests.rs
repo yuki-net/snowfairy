@@ -5,8 +5,8 @@
 
 use std::sync::{Arc, Mutex};
 
-use protocol_extension_api::v2::target::TargetStatus;
-use protocol_wire::{
+use sf_extension_api::v2::target::TargetStatus;
+use sf_protocol::wire::{
     ResponseBody, WorkspaceId, WorkspaceTargetsCreateRequest, WorkspaceTargetsDestroyRequest,
     WorkspaceTargetsFsReadRequest, WorkspaceTargetsFsWriteRequest, WorkspaceTargetsPortsRequest,
 };

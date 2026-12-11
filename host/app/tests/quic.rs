@@ -8,8 +8,8 @@
 
 use host_app::BackendHost;
 use host_remote::*;
-use protocol_wire::*;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer};
+use sf_protocol::wire::*;
 use std::{
     net::SocketAddr,
     sync::{Arc, Mutex},

@@ -28,9 +28,11 @@ pub(crate) fn path_extensions(packages: &BTreeMap<String, VerifiedPackage>) -> P
 
 /// package が path 解決の契約を要求しているか。
 pub(crate) fn declares_paths_contract(package: &VerifiedPackage) -> bool {
-    package.manifest.requires.iter().any(|requirement| {
-        requirement.contract.as_str() == protocol_types::extension_paths::CONTRACT
-    })
+    package
+        .manifest
+        .requires
+        .iter()
+        .any(|requirement| requirement.contract.as_str() == sf_protocol::extension_paths::CONTRACT)
 }
 
 impl PathExtensions {
@@ -39,7 +41,7 @@ impl PathExtensions {
         if declared.len() > 1 {
             eprintln!(
                 "{} を宣言する拡張が複数あります。path 解決には先頭を使い、イベント redaction は宣言した全 package を対象にします: {declared:?}",
-                protocol_types::extension_paths::CONTRACT
+                sf_protocol::extension_paths::CONTRACT
             );
         }
         Self { resolver, declared }

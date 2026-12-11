@@ -6,8 +6,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use client_terminal_state::TerminalSession;
 use gpui::{Focusable, Modifiers, MouseButton, TestAppContext, px};
-use protocol_types::editor_core::ConversationId;
-use protocol_types::terminal::{
+use sf_protocol::editor_core::ConversationId;
+use sf_protocol::terminal::{
     TerminalBackend, TerminalError, TerminalEvent, TerminalId, TerminalInput, TerminalSize,
     TerminalSnapshot, TerminalStatus,
 };
@@ -54,8 +54,8 @@ fn snapshot() -> TerminalSnapshot {
 #[gpui::test]
 fn dialog_consumes_ctrl_c_before_the_terminal(cx: &mut TestAppContext) {
     cx.update(|cx| {
-        client_ui_kit::theme::init(
-            &protocol_types::extension_ui::ThemeId::new("snowfairy.dark"),
+        sf_ui_kit::theme::init(
+            &sf_protocol::extension_ui::ThemeId::new("snowfairy.dark"),
             None,
             cx,
         )
@@ -84,7 +84,7 @@ fn dialog_consumes_ctrl_c_before_the_terminal(cx: &mut TestAppContext) {
             .clone()
             .expect("dialog must be open");
         let focus = dialog.read(cx).focus_handle(cx);
-        client_ui_kit::gpui_compat::focus(window, &focus, cx);
+        sf_ui_kit::gpui_compat::focus(window, &focus, cx);
     });
     visual.simulate_keystrokes("ctrl-c");
     visual.run_until_parked();
@@ -102,8 +102,8 @@ fn dialog_consumes_ctrl_c_before_the_terminal(cx: &mut TestAppContext) {
 #[gpui::test]
 fn right_click_outside_the_dialog_does_not_open_the_terminal_menu(cx: &mut TestAppContext) {
     cx.update(|cx| {
-        client_ui_kit::theme::init(
-            &protocol_types::extension_ui::ThemeId::new("snowfairy.dark"),
+        sf_ui_kit::theme::init(
+            &sf_protocol::extension_ui::ThemeId::new("snowfairy.dark"),
             None,
             cx,
         )
