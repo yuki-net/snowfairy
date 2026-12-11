@@ -26,7 +26,7 @@
 
 | タスク種別 | まず読む | 必要なら読む | 備考 |
 | --- | --- | --- | --- |
-| アーキテクチャ・層・配置 | [全体アーキテクチャ](../ARCHITECTURE.md)、[責務と依存方向](architecture.md) | [Desktop](../../crates/sf-app/README.md)、`tools/check_architecture.py` | 配置と依存方向の正本は architecture.md。Desktop Layout は `crates/sf-workspace/src/layout.rs` の共通 API を使う |
+| アーキテクチャ・層・配置 | [全体アーキテクチャ](../ARCHITECTURE.md)、[責務と依存方向](architecture.md) | [Desktop](../../crates/sf-app/README.md)、`tools/checks/architecture.py` | 配置と依存方向の正本は architecture.md。Desktop Layout は `crates/sf-workspace/src/layout.rs` の共通 API を使う |
 | アプリ名・配布メタデータ | [アプリの同一性と名称定義](app-identity.md) | `crates/sf-protocol/`、[配布と更新の内部契約](release.md) | 表示名・実行ファイル名・保存先・クライアント名は app-identity、内部スラッグは固定 |
 | protocol / wire 契約 | [protocol](../../crates/sf-protocol/README.md) | `crates/sf-protocol/`、[リモート接続の wire](remote.md) | 公開する request/response/event は `sf-protocol`、transport 固有 DTO は `sf-protocol` |
 | Host runtime・正規状態 | [host](../../host/README.md) | [責務と依存方向](architecture.md) | 正規状態と実行資源の寿命は `crates/sf-host-runtime` が持つ |
@@ -37,7 +37,7 @@
 | terminal | [責務と依存方向](architecture.md)（terminal の項） | `crates/sf-protocol/`、`crates/sf-host-local-terminal/`、`crates/sf-terminal/src/state/`、`crates/sf-terminal/src/view/`、`host/bundled/terminal/` | バンドル拡張として Host 内部にあり、PTY の寿命は Host の責務 |
 | git 拡張 | [external-extensions/git](../../external-extensions/git.md) | [責務と依存方向](architecture.md)（#446 / #491 の経緯）、`external-extensions/git-contract/` | 切り離し可能な native 拡張（package id `snowfairy.git`）。型・状態・UI は拡張領域だけが持つ |
 | extensions API | [crates/sf-extension-api](../../crates/sf-extension-api/README.md) | [拡張の入口](../../crates/sf-host-extensions-entry/README.md)、[extension-runtime](../../crates/sf-host-extension-runtime/README.md)、[拡張の例](../../external-extensions/examples/external-extension/README.md) | native ABI v1 と WIT v1。署名検証は導入の既定で必須 |
-| 拡張の境界・依存追加 | [拡張・Git・Terminal・パネル UI の境界](extension-boundary.md) | [責務と依存方向](architecture.md)、`tools/check_architecture.py` | 依存ルールと逆流ポイントの一覧は extension-boundary.md。検査が強制しない規則もここで判断する |
+| 拡張の境界・依存追加 | [拡張・Git・Terminal・パネル UI の境界](extension-boundary.md) | [責務と依存方向](architecture.md)、`tools/checks/architecture.py` | 依存ルールと逆流ポイントの一覧は extension-boundary.md。検査が強制しない規則もここで判断する |
 | CI / 開発コマンド | [CI の検証](../ci.md) | [開発時の起動](../dev.md)、`tools/ci/paths.py` | 変更 path → route の対応の正本は `tools/ci/paths.py` |
 | docs / 公開サイト | [sites/docs](../../sites/docs/README.md) | [docs の分類](../README.md) | 利用者に見える仕様はサイト、内部契約はこのディレクトリ |
 | 配布・更新 | [配布と更新の内部契約](release.md) | [リリース手順](../releases.md) | manifest や layout の field 一覧は `tools/release/` の実装が正本 |
@@ -51,6 +51,6 @@
 3. **昇格**: 別の作業で同じ現象が再現し、その対策が効いたことが確認できて初めて昇格します。昇格先は内容で選びます。
    - 同じ判断を繰り返すなら、ルートの `AGENTS.md` のルールへ
    - 仕様・設計制約なら、このディレクトリの該当する仕様書へ（正本があるならそこを更新し、重複させない）
-   - 機械的に検出できる違反なら、`tools/checks/` の検査（入口は `tools/check_architecture.py`）や `tools/lints/` の dylint ルール、回帰テストへ
+   - 機械的に検出できる違反なら、`tools/checks/` の検査（入口は `python -m tools.checks.architecture`）や `tools/lints/` の dylint ルール、回帰テストへ
 
 昇格先が保護パス（ルートの `AGENTS.md` など）になる場合は `reviews` チームの承認が必要です（ルートの `AGENTS.md` の保護パスを参照）。

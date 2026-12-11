@@ -24,7 +24,7 @@ impl Rule for NoOrphanFileDir {
                 let Some(stem) = file.relative().strip_suffix(".rs") else {
                     return false;
                 };
-                context.checkable(ID, file.relative()) && directories.contains(stem)
+                directories.contains(stem)
             })
             .map(|file| {
                 Diagnostic::new(

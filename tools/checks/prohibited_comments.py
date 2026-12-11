@@ -13,7 +13,7 @@
 - 全行コメントのうち、宣言・束縛・制御などのコード形状を持つ行。
   日本語を含む行は散文のコード言及と区別できないため対象外にする。
 
-走査しないのは生成物・外部コード（`FILE_LENGTH_SKIP` に準じる）と
+走査しないのは生成物・外部コードと
 ツール制御指示（rustfmt・eslint 等）・SAFETY 根拠の行。ブロック
 コメントと Python の docstring は行コメントに直してから残す運用に
 合わせ、走査対象外にする。
@@ -28,7 +28,7 @@ from pathlib import Path
 
 from tools.checks.common import ROOT
 
-# 走査しないディレクトリ（生成物・外部コード）。file_length と同じ扱い。
+# 走査しないディレクトリ（生成物・外部コード）。
 PROHIBITED_COMMENT_SKIP = {"target", "vendor", "node_modules", ".git", "dist", ".ci"}
 # 走査するコードの拡張子。CSS・HTML・Markdown は散文のため対象外。
 PROHIBITED_COMMENT_SUFFIXES = (".rs", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".py")

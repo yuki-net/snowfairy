@@ -2,7 +2,7 @@
 
 機能を追加・移行する開発者が、状態の所有者と配置先を判断するための正本。
 
-アーキテクチャ検査（入口は `tools/check_architecture.py`、実装は `tools/checks/`）は crate 間の依存方向に加え、クレートの配置（領域直下 1 階層）と package 名の規約、共通型領域（`crates/sf-protocol`）での表示言語データの読み込み・埋め込み、Desktop Layout の旧識別子、Feature からの viewport / user-agent / file_dialog 参照、Feature のスクロール直書き、crate をまたぐ同名の公開型、crate 外への `#[path]` 直接参照、未登録の拡張ディレクトリを検査する。同名型を新たに増やす場合は重複として拒否される。
+アーキテクチャ検査は `python -m tools.checks.architecture`（依存方向・共通型領域の言語データ分離・Desktop Layout・同名公開型・`#[path]`・禁止コメント）と `cargo run --manifest-path tools/lints/Cargo.toml -p arch-checker`（構文・構造・行数・path）、`cargo test --manifest-path tools/lints/Cargo.toml`（ルールと理由カタログの 1 対 1）で行う。HIR が要る規則は `tools/lints/dylint-rules` が持ち、UI fixture で固定する。
 
 | 領域 | 所有するもの | 所有しないもの |
 | --- | --- | --- |
@@ -13,7 +13,7 @@
 | `crates/sf-workspace/`（crate `sf-workspace`） | Window / Panel / Tab の状態、Dock 配置、Shell の描画。OS API は `platform::NativeWindowAdapter` の境界越しにだけ使う | Feature の実装、Host の正規状態、OS 固有処理の実装 |
 | `crates/sf-ui-kit/`（crate `sf-ui-kit`） | 共通 Widget、Theme / Token、通知の表示基盤、本体の表示言語データと Localizer、同梱フォント（Cascadia Mono）とアイコン・テーマのアセット | Feature 固有の画面、Host の判断、言語コード・解決契約の正本（`crates/sf-protocol`） |
 | `crates/sf-app/src/ui/devtools/` | 開発時のみ使う Inspector・診断 UI（debug・非 wasm の sf-app が crate 内 module として持つ。他領域のソースを `#[path]` で読み込まない） | 製品の画面構成、Host の正規状態 |
-| `crates/sf-terminal/src/state/`（crate `client-terminal-state`）・`crates/sf-terminal/src/view/`（crate `client-terminal-ui`） | Terminal の Client 実装（#492）。`client-terminal-ui` は `sf-app` が内部で `features::terminal` として参照し、`client-terminal-state` は利用側が直接参照する。どちらも画面モデル・描画エンジンを所有せず、共有 crate を参照する | Client の Window・Panel・Tab の正規状態、PTY 実装と Host 側セッションサービス、画面モデル |
+| `crates/sf-terminal/src/state/`・`crates/sf-terminal/src/view/`（crate `sf-terminal`） | Terminal の Client 実装（#492）。`view` は `sf-app` が内部で `features::terminal` として参照し、`state` は利用側が直接参照する。どちらも画面モデル・描画エンジンを所有せず、共有 crate を参照する | Client の Window・Panel・Tab の正規状態、PTY 実装と Host 側セッションサービス、画面モデル |
 | `crates/sf-app-web-wasm/`（crate `sf-app-web-wasm`） | Web の Wasm entry（ページ起動、Host 接続、prototype backend） | Desktop と共通の UI 実装、Host の正規状態 |
 | `apps/web/` | 配信ページ（HTML / TypeScript）とブラウザー結合テスト（`apps/web/tests/`） | Wasm entry の crate、Host の正規状態 |
 | `crates/sf-app-launcher/`（crate `sf-app-launcher`） | staging 済み package の適用と本体の起動、および検証・staging の共通実装 | 更新モードの設定、同意の判断、アプリの実行 |
@@ -39,7 +39,7 @@
 
 ### バンドル拡張と切り離し可能な拡張（#456）
 
-- バンドル拡張（現時点では Terminal）は Host と一緒にコンパイルされ、Host 内部に配置される。物理ディレクトリ `extensions/terminal/` は #462 で廃止済み。最終的な配置は #492 で確定した: 契約は `crates/sf-protocol`（#459）、共有する画面モデルは `crates/sf-protocol`、Host 実装は `crates/sf-host-local-terminal/`（crate `sf-host-local-terminal`、#460/#492、ディレクトリ名は #494 で統一）、Client 実装は `crates/sf-terminal/src/state/`（crate `client-terminal-state`）と `crates/sf-terminal/src/view/`（crate `client-terminal-ui`）（#461）、同梱 package 宣言は `host/bundled/terminal/` とセッション操作 DTO は `crates/sf-protocol/src/terminal_session_api.rs`（#462）。Shell は Terminal の内部型を参照せず、保存する Resource は `sf_protocol::extension_ui::PersistedResource` として所有機能が種別と payload を決める。
+- バンドル拡張（現時点では Terminal）は Host と一緒にコンパイルされ、Host 内部に配置される。物理ディレクトリ `extensions/terminal/` は #462 で廃止済み。最終的な配置は #492 で確定した: 契約は `crates/sf-protocol`（#459）、共有する画面モデルは `crates/sf-protocol`、Host 実装は `crates/sf-host-local-terminal/`（crate `sf-host-local-terminal`、#460/#492、ディレクトリ名は #494 で統一）、Client 実装は `crates/sf-terminal/src/state/` と `crates/sf-terminal/src/view/`（crate `sf-terminal`）（#461）、同梱 package 宣言は `host/bundled/terminal/` とセッション操作 DTO は `crates/sf-protocol/src/terminal_session_api.rs`（#462）。Shell は Terminal の内部型を参照せず、保存する Resource は `sf_protocol::extension_ui::PersistedResource` として所有機能が種別と payload を決める。
 - バンドル拡張は拡張ストア（目録）に表示されるが、取り外し（uninstall）はできない。更新は同梱 package の規則（`InstallPolicy::BundledUpgrade` による版の更新のみ）に限る。
 - バンドル拡張の UI 宣言（`extension.json` / `views.json` / `contributions.json`）は `host/bundled/<name>/` に置き、他の拡張と同じ拡張スキーマ・同じ登録経路で扱う。スキーマは変えない。
 - 対して Git のような切り離し可能な拡張は Host 非依存であり、Host はその拡張なしでも成立する（#446）。同梱（bundled）にはせず、`external-extensions/git-native/` の package（id `snowfairy.git`）として導入する。
@@ -55,13 +55,13 @@
 2. 外部環境に触れる具体実装は infrastructure。認証や wire は transport。
 3. 実際の所有・寿命の境界がなければモジュールで分割する。空 crate や転送だけの層を作らない。
 
-### クレート配置と命名（#522）
+### クレート配置と命名
 
-- クレートは `apps/` / `crates/` / `client/` / `host/` / `external-extensions/` / `tools/` の領域直下 1 階層に置き、1 ディレクトリ = 1 クレートとする。クレートの入れ子と、クレートを包む中間フォルダを作らない。
-- package 名は `<領域プレフィックス>-<フォルダ名>` に統一する。接頭辞はアプリ本体 `app-`、Client `client-`、Host `host-`、共通型・通信 `protocol-`、外部拡張 `ext-`、ツール `tool-`。`crates/` は接頭辞を付けず、フォルダ名をそのまま package 名（`sf-*`）にする。アプリ本体の crate 名にブランド名を含めず、実行ファイル名だけブランド名を保つ。
-- `apps/web/`・`apps/mobile/`・`host/bundled/`・`external-extensions/examples/`・`external-extensions/language-ja/` は Cargo package ではないため、これらを含む領域は glob にせずクレートを明示列挙する（`client/*` は全ディレクトリがクレートなので glob のまま、`crates/` は明示列挙）。
-- 外部拡張は拡張単位の中間フォルダを作らず、`external-extensions/<拡張名>-<役割>/` にフラット化する（Git は `git-contract` / `git-adapter` / `git-native` / `git-ui` / `git-state`）。native package は `git-native/extension.json` と `git-native/native-build.json` を同じディレクトリに置く。workspace 解決を 1 階層に保ち、Dependabot の glob 制約にも依存しないため。
-- クレートの入れ子・命名規則は `tools/checks/crate_layout.py` が検査する（#523）。例外は `tools/architecture-exceptions.json` への明示的な登録だけを認め、package 名の規約にだけ適用する（入れ子と未登録領域は層を決められないため例外にできない）。使われない登録が残っていれば検査は失敗する。
+- クレートは `crates/sf-*` の直下 1 階層に置き、1 ディレクトリ = 1 クレートとする。クレートの入れ子と、クレートを包む中間フォルダを作らない。
+- package 名はディレクトリ名と同じ `sf-*` にする。基盤は `sf-protocol` / `sf-extension-api`、状態・UI は `sf-workspace` / `sf-ui-kit` / `sf-client`、機能は `sf-editor` / `sf-files` / `sf-terminal`、Host は `sf-host` / `sf-host-*`、エントリは `sf-app` / `sf-app-*`。
+- `apps/web/`・`apps/mobile/`・`host/bundled/`・`external-extensions/examples/`・`external-extensions/language-ja/` は Cargo package ではない配布物・宣言なので、crate の配置規則の外に置く。
+- 外部拡張は拡張単位の中間フォルダを作らず、`external-extensions/<拡張名>-<役割>/` にフラット化する（Git は `git-contract` / `git-adapter` / `git-native` / `git-ui` / `git-state`）。native package は `git-native/extension.json` と `git-native/native-build.json` を同じディレクトリに置く。
+- 層の分類と依存方向は `tools/checks/dependency.py` が検査する。配置・命名の例外ファイルは持たず、規約から外れる場合はレビューで配置を直す。
 
 ### protocol のクレートとモジュール境界（#493）
 
@@ -70,13 +70,12 @@
 - 拡張の公開契約（WIT / Native ABI / UI 宣言）は実装を持たない契約なので `crates/sf-extension-api` に置く。配置の最終判断は外部拡張整理 Issue（#500）に委ねる。
 - クレート内のモジュール境界は依存検査で強制しない。アーキテクチャ検査は crate 間の層と、crate および統合 crate 内のモジュールをまたぐ同名公開型を検査し、モジュール分割はコンパイル時の参照とレビューで保つ。
 
-### client のクレート構成と OS 境界（#495）
+### Client のクレート構成と OS 境界（#495）
 
-- `client/` 配下は役割単位の 7 crate に固定する。`crates/sf-client`（共通通信の要求・応答照合）、`crates/sf-workspace/src/client_state`（GPUI 非依存の Client 状態）、`crates/sf-workspace/src/runtime`（worker・設定購読・拡張宣言の読み込み）、`crates/sf-workspace`（Layout / Tab / Window のプレゼンテーション）、`crates/sf-app/src/ui`（Feature 画面）、`crates/sf-terminal/src/state` / `crates/sf-terminal/src/view`（Terminal の Client 実装）。Widget / Theme / Asset は crates 配下の基盤 `crates/sf-ui-kit`（crate `sf-ui-kit`）が持つ。
-- `sf-workspace` は GPUI に依存させない。`sf-workspace` / `sf-workspace` / `sf-app` は GPUI を使ってよいが、`sf-workspace` への依存方向を逆転させない。
-- Wasm と Desktop の境界は crate ではなく cfg と注入で持つ。`sf-workspace` は OS API を直接参照せず、`platform::NativeWindowAdapter` を起動時に受け取る。Desktop entry（`crates/sf-app/src/window_platform.rs`）が Windows 実装を登録し、未登録の wasm / 非 Windows は座標変換とネイティブ drag preview を行わない。`sf-workspace` / `sf-workspace` / `sf-workspace` / `sf-client` / `sf-ui-kit` の `windows` / `raw-window-handle` 依存は `tools/checks/dependency.py` が拒否する。debug の Inspector / native smoke は `sf-app` の cfg 付き module に残るが、製品の window 操作を行うのは Desktop entry の adapter だけである。
+- Client の役割は `crates/sf-*` のモジュールと crate に分ける。`crates/sf-client`（共通通信の要求・応答照合）、`crates/sf-workspace/src/client_state`（GPUI 非依存の Client 状態）、`crates/sf-workspace/src/runtime`（worker・設定購読・拡張宣言の読み込み）、`crates/sf-workspace`（Layout / Tab / Window のプレゼンテーション）、`crates/sf-app/src/ui`（Feature 画面）、機能 crate の `src/state` / `src/view`（Terminal・Editor・Files の Client 実装）。Widget / Theme / Asset は基盤 `crates/sf-ui-kit` が持つ。
+- `sf-workspace` は GPUI に依存させない。`sf-ui-kit` / `sf-app` は GPUI を使ってよいが、`sf-workspace` への依存方向を逆転させない。
+- Wasm と Desktop の境界は crate ではなく cfg と注入で持つ。`sf-workspace` は OS API を直接参照せず、`platform::NativeWindowAdapter` を起動時に受け取る。Desktop entry（`crates/sf-app/src/window_platform.rs`）が Windows 実装を登録し、未登録の wasm / 非 Windows は座標変換とネイティブ drag preview を行わない。`sf-workspace` / `sf-client` / `sf-ui-kit` の `windows` / `raw-window-handle` 依存は `tools/checks/dependency.py` が拒否する。debug の Inspector / native smoke は `sf-app` の cfg 付き module に残るが、製品の window 操作を行うのは Desktop entry の adapter だけである。
 - UI アセット（アイコン・フォント・テーマ）は `crates/sf-ui-kit/assets` と `crates/sf-app/assets` に残す。Web も Desktop と同じアセットを読む。
-- ディレクトリは `client/<役割>` の 1 階層に揃え、workspace は `client/*` の glob で列挙する。package 名は `client-<フォルダ名>`（`client-terminal-state` / `client-terminal-ui`）とし、Desktop 専用を意味する `desktop-*` は使わない。Terminal の Client crate も同じ階層へ平坦化し、workspace の `exclude` は `vendor/` だけにした。
 - クレート内のモジュール境界は依存検査で強制しない。アーキテクチャ検査は crate 間の層方向と、crate および統合 crate（`sf-protocol` / `sf-extension-api`）内の同名公開型を検査し、Client のモジュール分割はコンパイル時の参照とレビューで保つ。
 
 ### `crates/sf-protocol` の集約方針
@@ -158,11 +157,11 @@
 
 ## 依存の検査
 
-`python tools/check_architecture.py` は `cargo metadata --locked --no-deps` の全 workspace member と全 dependency（dev/build/target 条件を含む）を検査する。
+`python -m tools.checks.architecture` は `cargo metadata --locked --no-deps` の全 workspace member と全 dependency（dev/build/target 条件を含む）を検査する。`tools/lints/arch-checker` は構文・構造・path を別に検査する。
 許可行列は `tools/checks/dependency.py` が実行上の正本。models（`sf-protocol` は wire を内包するため models 層）は models のみ、application は models、runtime は application/models/protocol、infrastructure は application/runtime/models、transport は runtime/protocol/models へ依存できる。各層内の依存も許可する。
 Desktop の Composition Root は `crates/sf-app/` として具体実装を組み立てる。Client 側の crate（`crates/sf-workspace/src/client_state`・`crates/sf-app/src/ui` 等）は models/protocol への依存に限定し、Backend の実装に直接依存させない。`crates/sf-app/src/ui` は `crates/sf-workspace/src/client_state` / `crates/sf-workspace/src/runtime` / `crates/sf-workspace` / `sf-ui-kit` と models/protocol へ依存できる。`crates/sf-workspace/src/client_state` は models/protocol のみ（と `sf-client`）へ依存し、GPUI と OS 実装へ依存しない。Desktop 表示状態を保存する `sf-app-persistence` は state/models のみへ依存できる。Backend からこれらの Client 実装への依存は dev-dependency も禁止する。
 Backend と共通契約から GPUI/native dialog への依存は禁止。
 
-既存違反は `tools/architecture-exceptions.json` の完全一致した crate 対（crate 内のモジュールを限定する `crate::module` を含む）と理由に限定する。未使用例外も失敗するため、削除した違反を再導入する余地を残さない。新規違反を「移行中」として追加しない。
+依存の例外ファイルは持たない。違反は依存方向そのものを直し、「移行中」として例外を追加しない。
 
 層の粗さで行列を通過する違反（外部拡張と Client の相互依存、Host から切り離し可能な拡張への知識など）は検査では止まらない。拡張・Git・Terminal・パネル UI の境界と逆流ポイントは [拡張・Git・Terminal・パネル UI の境界](extension-boundary.md) を正本とし、依存を足す前にそこで判断する。

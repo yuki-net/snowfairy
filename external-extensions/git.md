@@ -43,7 +43,7 @@ manifest は `dispatch` で操作ごとの能力と、Host が実行前に予約
 
 外部拡張も本体と同じ「1 ディレクトリ = 1 クレート、領域の直下 1 階層」に揃え、拡張単位の中間フォルダを作らず `external-extensions/<拡張名>-<役割>/` に置きます。workspace の `members` を 1 階層の path で解決でき、クレート名も `<領域プレフィックス>-<フォルダ名>`（`ext-git-contract` など）で一致するためです。
 
-- `git-contract/` は `crates/sf-protocol/` と同じ「models」層由来だが、本体の wire 契約から参照させないため `extension_contract` 層として `tools/check_architecture.py` が依存を検査する。`git-adapter/` と `git-native/` は `host/*` と同じ「infrastructure」層。
+- `git-contract/` は `crates/sf-protocol/` と同じ「models」層由来だが、本体の wire 契約から参照させないため `extension_contract` 層として `tools/checks/dependency.py` が依存を検査する。`git-adapter/` と `git-native/` は `host/*` と同じ「infrastructure」層。
 - `git-ui/` は「ui」層、`git-state/` は `crates/sf-workspace/src/client_state` と同じ「client_state」層として扱う。どちらも本体から参照しない。
 - `git-ui/` は `sf-app` の内部パスを参照せず、`sf_ui_kit::*` / `sf_workspace::runtime::*` / `sf_workspace::*` を直接使う。他 crate のソースを `#[path]` で読み込まない。
 
@@ -51,5 +51,5 @@ manifest は `dispatch` で操作ごとの能力と、Host が実行前に予約
 
 - `cargo test -p ext-git-ui -p ext-git-state -p ext-git-native -p ext-git-adapter`
 - `cargo check -p sf-app-web-wasm --target wasm32-unknown-unknown`
-- `python tools/check_architecture.py`
+- `python -m tools.checks.architecture`
 - Host + git 拡張の end-to-end と実 git worktree の統合テストは CI の `git_extensions` route で実行する（`crates/sf-host/tests/git_extension_e2e.rs`。環境変数 `LAPIS_GIT_EXTENSION_DLL` / `LAPIS_DEV_EXTENSION_HOST` で fixture を渡す）。Worktree の UI 接続テスト（`crates/sf-app/tests/git_extension_worktrees.rs`）は実拡張を起こさないため Desktop route が持つ

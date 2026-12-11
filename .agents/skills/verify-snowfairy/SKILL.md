@@ -27,7 +27,7 @@ UI やウィンドウの変更は、ユニットテストやビルドが通る�
 
 ```powershell
 cargo test --locked -p sf-workspace <test名>
-cargo test --locked -p terminal-ui <test名>
+cargo test --locked -p sf-terminal <test名>
 cargo test --locked -p sf-app <test名>
 cargo test --locked -p snowfairy <test名>
 ```

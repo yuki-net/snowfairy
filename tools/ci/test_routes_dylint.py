@@ -1,4 +1,4 @@
-"""dylint route（tools/ci/routes/dylint.py）と、ライブラリ `tools/lints/dylint` の一致。
+"""dylint route（tools/ci/routes/dylint.py）と、ライブラリ `tools/lints/dylint-rules` の一致。
 
 ルールを実装したのに CI で落とす対象へ入れ忘れると、警告のまま素通りする。カタログを
 持たないため、実装の正本はライブラリのルール module（`src/<rule>.rs`）にする。

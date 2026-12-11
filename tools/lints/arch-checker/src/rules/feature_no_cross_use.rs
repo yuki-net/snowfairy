@@ -40,9 +40,7 @@ impl Rule for FeatureNoCrossUse {
                 .find(|krate| krate.directory == *directory)
             {
                 for dependency in &krate.dependencies {
-                    if siblings.contains(&dependency.name.as_str())
-                        && context.checkable(ID, &krate.manifest_path)
-                    {
+                    if siblings.contains(&dependency.name.as_str()) {
                         diagnostics.push(Diagnostic::new(
                             ID,
                             &krate.manifest_path,
@@ -58,9 +56,7 @@ impl Rule for FeatureNoCrossUse {
                 }
             }
             for file in context.workspace.files() {
-                if !util::under(file.relative(), directory)
-                    || !context.checkable(ID, file.relative())
-                {
+                if !util::under(file.relative(), directory) {
                     continue;
                 }
                 let Some(syntax) = context.syntax(file) else {

@@ -1,23 +1,55 @@
 # Architecture
 
-この文書はSnowfairy全体に関わる**設計の理由と守るべき意味**を扱います。現在のcrate配置やディレクトリ一覧はソースコードが正本です。プロトタイプの再構築を禁止しません。
+この文書は Snowfairy 全体に関わる **設計の理由と守るべき意味** を扱います。現在の crate
+配置やディレクトリ一覧はソースコードが正本です。プロトタイプの再構築を禁止しません。
 
-## Clientと実行環境
+## workspace の形
 
-SnowfairyはRustを中心に、ネイティブのClientと、ファイル・Git・プロセス・Agentなどを扱う実行環境の分離を目指します。現時点ではGPUI Desktopを主要な検証対象とします。
+コードは `crates/sf-*` のフラットな workspace に集約します。領域ごとに中間フォルダを
+作らず、1 crate = 1 ディレクトリです。役割は次の層で捉えます。
 
-Clientはfocus、selection、scroll、画面構成、描画cacheを所有し、実行環境はファイル・プロセス・実行状態などの正規状態を所有します。UIが直接OS資源を操作したり、複数の表示側が独立に正規状態を上書きしたりしないためです。
+- **基盤**: `sf-protocol`（wire・イベント・共通 DTO）と `sf-extension-api`（外部拡張の ABI / WIT）。
+- **状態と UI**: `sf-workspace`（layout・client_state・runtime）、`sf-ui-kit`（表示部品・theme・文言）、
+  `sf-client`（Client 共通の通信）。
+- **機能**: `sf-editor` / `sf-files` / `sf-terminal`。機能同士は直接依存せず、`sf-workspace` か
+  `sf-protocol` の型を経由します。
+- **Host**: `sf-host` と `sf-host-*`（runtime・transport・OS 実装・拡張実行）。
+- **エントリ**: `sf-app`（Desktop の Composition Root）、`sf-app-*`（launcher・persistence・web）。
+- **拡張**: `external-extensions/*`。本体から切り離せる契約・実行コード・UI・状態を持ちます。
 
-LocalとRemoteは異なる接続方法であっても、操作の意味と所有権をできる限り共有します。通信方式、crate境界、具体的なAPIは必要に応じて変更できます。
+## Client と実行環境
+
+Snowfairy は Rust を中心に、ネイティブの Client と、ファイル・Git・プロセス・Agent などを
+扱う実行環境の分離を目指します。現時点では GPUI Desktop を主要な検証対象とします。
+
+Client は focus、selection、scroll、画面構成、描画 cache を所有し、実行環境はファイル・
+プロセス・実行状態などの正規状態を所有します。UI が直接 OS 資源を操作したり、複数の表示側が
+独立に正規状態を上書きしたりしないためです。Local と Remote は接続方法が違っても、操作の
+意味と所有権をできる限り共有します。
 
 ## 責務と状態
 
-- 会話の履歴、Agentの実行、Worktree、プロセスのライフサイクルは同じ概念ではありません。画面やタブの寿命を実行資源の寿命に直結しません。
+- 会話の履歴、Agent の実行、Worktree、プロセスのライフサイクルは同じ概念ではありません。
+  画面やタブの寿命を実行資源の寿命に直結しません。
 - 状態の所有者と更新の入口を明確にします。複数の独立した正本を作りません。
-- 非同期の応答には必要に応じて世代・revision等を使い、古い結果を新しい状態へ誤適用しません。
-- 外部CLI・SDK・OS固有形式を、必要もなく複数領域へ広げません。
+- 非同期の応答には必要に応じて世代・revision 等を使い、古い結果を新しい状態へ誤適用しません。
+- 外部 CLI・SDK・OS 固有形式を、必要もなく複数領域へ広げません。
 - 共通の抽象化は実際の利用者・変更理由がある場合に導入し、将来像だけの空の境界は作りません。
+
+## 境界の検査
+
+境界は「ルール実装」と「理由カタログ」の 1 対 1 で維持します。
+
+- 構文・構造・依存・行数・path で判定できる規則は `tools/lints/arch-checker` が持ちます。
+  `docs/rules/<rule_id>.md` と `tools/lints/arch-checker/src/rules/<rule_id>.rs` を同じ変更で
+  足し、`cargo test --manifest-path tools/lints/Cargo.toml` が両方向の一致を検査します。
+- rustc の解決結果（HIR）が要る規則は `tools/lints/dylint-rules` が持ちます。こちらも
+  `docs/rules/<rule_id>.md` を 1 つ持ち、UI fixture（`fixtures/<rule>/fail,pass`）で挙動を固定します。
+- arch-checker は例外ファイル・allowlist を持たず、`crates/sf-*` を含む全ソースを検査します。
+  違反を回避するのではなく、依存方向か配置を直します。
 
 ## この文書に書かないこと
 
-詳細な型、コマンド、フォルダ構成、ライブラリのバージョン、個別機能の内部仕様はここで管理しません。利用者向けの操作は `sites/docs/`、個別の技術的制約は `docs/specs/`、実装・テストの現在地はコードとCIを確認してください。
+詳細な型、コマンド、フォルダ構成、ライブラリのバージョン、個別機能の内部仕様はここで管理
+しません。利用者向けの操作は `sites/docs/`、個別の技術的制約は `docs/specs/`、実装・テストの
+現在地はコードと CI を確認してください。
