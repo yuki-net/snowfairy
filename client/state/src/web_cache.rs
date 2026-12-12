@@ -13,9 +13,9 @@
 
 use std::collections::VecDeque;
 
-use protocol_types::document::ExternalChange;
-use protocol_types::editor_core::WorkspaceId;
-use protocol_wire::{DocumentExternalChange, DocumentSnapshot, WorkspaceSnapshot};
+use sf_protocol::document::ExternalChange;
+use sf_protocol::editor_core::WorkspaceId;
+use sf_protocol::wire::{DocumentExternalChange, DocumentSnapshot, WorkspaceSnapshot};
 
 use crate::web_replica::{DocumentState, Replica, document_from_snapshot, owner_of};
 
@@ -192,7 +192,7 @@ fn model_external_change(change: DocumentExternalChange) -> ExternalChange {
 #[cfg(test)]
 pub(crate) fn cached_document<'a>(
     replica: &'a Replica,
-    host: &protocol_wire::DocumentId,
+    host: &sf_protocol::wire::DocumentId,
 ) -> Option<&'a crate::web_replica::DocumentState> {
     replica
         .documents

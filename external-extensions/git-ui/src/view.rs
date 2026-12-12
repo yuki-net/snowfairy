@@ -1,6 +1,6 @@
 use super::state::GitFeature;
-use client_ui_kit::tokens;
 use gpui::{Context, IntoElement, Pixels, Render, Window, div, prelude::*, px};
+use sf_ui_kit::tokens;
 use widgets::message_banner;
 
 /// 変更ファイルPaneの基準幅。狭いPanelでは差分Paneの下へ回り込む。

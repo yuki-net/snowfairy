@@ -47,7 +47,7 @@ Desktopは招待リンクから一回限りのtokenを取り込み、接続前�
 
 Web のブラウザーは Host の WebSocket（`ws://<host>:<port>/snowfairy`）へ直接接続します。中継プロセスはありません。認証・request/response・event 連番の契約は QUIC と共通で、`host/remote/src/connection.rs` の同じ Session 処理へ合流します。
 
-- 1 WebSocket 接続 = 1 認証済み Session（Desktop の 1 QUIC 接続と同じ扱い）。各フレームの payload は QUIC と同じ「4 byte big-endian 長 + UTF-8 JSON」です。Host から Client へは、メッセージの先頭 1 byte の kind（`0` = 完全な frame、`1` = 分割中の frame の続き、`protocol_wire::WEB_SOCKET_KIND_*`）の後に payload を置きます。16 KiB を超える frame は kind `1` のメッセージへ分割し、制御応答は分割の途中でも kind `0` の独立したメッセージとして挟まります。Client は kind `1` を長さの分だけ連結し、完成ごとに 1 frame として扱います（`client/core/src/browser.rs`）。Client から Host へは分割せず、kind を付けません。空フレーム・サイズ超過・不正 JSON は 1 つの `PROTOCOL_ERROR` → 接続 close です。受信メッセージの kind が不明、または分割中に kind `0` が来た場合は wire の破損として同じ扱いにします。
+- 1 WebSocket 接続 = 1 認証済み Session（Desktop の 1 QUIC 接続と同じ扱い）。各フレームの payload は QUIC と同じ「4 byte big-endian 長 + UTF-8 JSON」です。Host から Client へは、メッセージの先頭 1 byte の kind（`0` = 完全な frame、`1` = 分割中の frame の続き、`sf_protocol::wire::WEB_SOCKET_KIND_*`）の後に payload を置きます。16 KiB を超える frame は kind `1` のメッセージへ分割し、制御応答は分割の途中でも kind `0` の独立したメッセージとして挟まります。Client は kind `1` を長さの分だけ連結し、完成ごとに 1 frame として扱います（`client/core/src/browser.rs`）。Client から Host へは分割せず、kind を付けません。空フレーム・サイズ超過・不正 JSON は 1 つの `PROTOCOL_ERROR` → 接続 close です。受信メッセージの kind が不明、または分割中に kind `0` が来た場合は wire の破損として同じ扱いにします。
 - ポートは QUIC と同じ番号を TCP で待ち受けます（UDP が QUIC、TCP が WebSocket）。招待の `host:port` は 1 つで足ります。port 0 を指定した場合、QUIC が選んだ UDP の番号をそのまま使うと TCP 側が埋まっていることがあるため、TCP を待ち受けられなければ QUIC ごと捨てて選び直します（`host/remote/src/servers.rs`）。
 - Host は `wss://` の TLS 終端を持ちません。招待の fragment から組み立てる接続先も `ws://` だけで、`wss://` は前段の reverse proxy で終端する想定です。現行の Web クライアントは scheme を選ばないため、使うにはクライアント側の対応が別途必要です。ブラウザーは証明書を pin しないため、`serverCertificateHashes` の制約（ECDSA P-256・有効期間 14 日以内・secure context）は適用されません。`http://100.x…` のページからも `ws://` へ接続できます。
 - Host の証明書は Desktop の QUIC 用にだけ存在し、有効期間は実質無期限（10 年）です。期限に合わせた作り直しはせず、保存済みの同一性を読めない場合だけ作り直します。
@@ -207,7 +207,7 @@ Terminal とワークスペース検索は対象外で、Host 内部の実装の
 
 Host は git を実行せず、Git の型・状態・UI を知らない。Git は切り離し可能な native 拡張
 （id `snowfairy.git`）が所有し、本体との境界は汎用の `host.extensions.dispatch` と
-`extension.event` だけとする。`protocol/wire` に `git.*` の操作・DTO・event は無い。
+`extension.event` だけとする。`crates/sf-protocol` に `git.*` の操作・DTO・event は無い。
 
 ### 要求（Client → Git 拡張）
 
@@ -328,7 +328,7 @@ Terminal のセッション操作は専用の `terminal` request（`TerminalRequ
 - 優先権を持たない Session は `terminal.resize` を送らず、受け取った画面を全体フィットで表示する。拡大は表示だけに適用する。
 - 優先権は無操作時間で失効しない。切断した Session の優先権だけを Host が解放する。
 
-接続断はセッションの終了を意味しない。再接続時は `terminal.list` と `terminal.attach` で復帰し、タブの明示的な終了では `terminal.terminate` を送る。`attach` は現在の画面を返すため、切断中の出力はこの snapshot で置き換える（差分は重ねない）。詳細な操作と DTO は `protocol/types` を参照する。
+接続断はセッションの終了を意味しない。再接続時は `terminal.list` と `terminal.attach` で復帰し、タブの明示的な終了では `terminal.terminate` を送る。`attach` は現在の画面を返すため、切断中の出力はこの snapshot で置き換える（差分は重ねない）。詳細な操作と DTO は `crates/sf-protocol` を参照する。
 
 ## Document の編集権
 

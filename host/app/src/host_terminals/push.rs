@@ -7,7 +7,7 @@ use std::{
 };
 
 use host_local_terminal::TerminalService;
-use protocol_wire::{
+use sf_protocol::wire::{
     EventBody, RequestBody, ResponseBody, TerminalEvent, TerminalId, TerminalRequest,
     TerminalResponse, TerminalSnapshot, WorkspaceId,
 };
@@ -82,8 +82,8 @@ impl HostTerminals {
     }
 }
 
-pub(super) fn unexpected() -> protocol_types::terminal::TerminalError {
-    protocol_types::terminal::TerminalError::new("Unexpected terminal response")
+pub(super) fn unexpected() -> sf_protocol::terminal::TerminalError {
+    sf_protocol::terminal::TerminalError::new("Unexpected terminal response")
 }
 
 /// Host が送る Workspace 相対 path を Client の path へ戻す。
@@ -167,13 +167,13 @@ fn resync(
                             .request(RequestBody::Terminal(request))
                             .map_err(|error| error.to_string())
                     })
-                    .map_err(protocol_types::terminal::TerminalError::new)
+                    .map_err(sf_protocol::terminal::TerminalError::new)
                     .and_then(|response| match response {
                         ResponseBody::Terminal(TerminalResponse::Attached { snapshot }) => {
                             Ok(rebase_snapshot(snapshot, &root))
                         }
                         ResponseBody::Error(error) => {
-                            Err(protocol_types::terminal::TerminalError::new(
+                            Err(sf_protocol::terminal::TerminalError::new(
                                 error
                                     .detail
                                     .unwrap_or_else(|| error.code.as_str().to_owned()),

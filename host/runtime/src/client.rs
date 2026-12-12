@@ -4,7 +4,7 @@ use std::sync::{
 };
 
 use crate::{BackendEventReceiver, BackendService, BackendServiceError, BackendSession};
-use protocol_wire::{
+use sf_protocol::wire::{
     RequestBody, RequestEnvelope, RequestId, ResponseBody, SessionId, WorkspaceConnectRequest,
     WorkspaceId,
 };

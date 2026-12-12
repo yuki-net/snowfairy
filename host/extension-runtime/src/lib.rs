@@ -25,7 +25,7 @@ pub mod v2;
 #[allow(dead_code)]
 mod pty_bindings {
     wasmtime::component::bindgen!({
-        path: "../../protocol/extension-api/wit/pty-v1",
+        path: "../../crates/sf-extension-api/wit/pty-v1",
         world: "pty-host",
     });
 }
@@ -33,7 +33,7 @@ mod pty_bindings {
 #[allow(dead_code)]
 mod process_info_bindings {
     wasmtime::component::bindgen!({
-        path: "../../protocol/extension-api/wit/process-info-v1",
+        path: "../../crates/sf-extension-api/wit/process-info-v1",
         world: "process-info-host",
     });
 }

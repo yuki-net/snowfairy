@@ -10,24 +10,24 @@ use std::time::Duration;
 
 use common::{Scope, env, forbidden, grant, handle, runtime};
 use host_app::TargetTransport;
-use protocol_extension_api::v2::{RpcNotification, target};
-use protocol_wire::*;
 use serde_json::{Value, json};
+use sf_extension_api::v2::{RpcNotification, target};
+use sf_protocol::wire::*;
 
 /// `sf.target.*` へ決まった形で応答するモック拡張。
 struct MockTarget {
-    targets: Vec<protocol_extension_api::v2::target::TargetDescriptor>,
+    targets: Vec<sf_extension_api::v2::target::TargetDescriptor>,
     notifications: Vec<RpcNotification>,
 }
 
 impl MockTarget {
     fn new() -> Self {
         Self {
-            targets: vec![protocol_extension_api::v2::target::TargetDescriptor {
+            targets: vec![sf_extension_api::v2::target::TargetDescriptor {
                 target_id: "sandbox-1".to_owned(),
                 label: "sandbox".to_owned(),
                 kind: "sandbox".to_owned(),
-                status: protocol_extension_api::v2::target::TargetStatus::Ready,
+                status: sf_extension_api::v2::target::TargetStatus::Ready,
             }],
             notifications: Vec::new(),
         }
@@ -39,11 +39,11 @@ impl TargetTransport for MockTarget {
         match method {
             target::LIST_METHOD => Ok(json!({ "targets": self.targets })),
             target::CREATE_METHOD => {
-                let created = protocol_extension_api::v2::target::TargetDescriptor {
+                let created = sf_extension_api::v2::target::TargetDescriptor {
                     target_id: "created-1".to_owned(),
                     label: "created".to_owned(),
                     kind: "sandbox".to_owned(),
-                    status: protocol_extension_api::v2::target::TargetStatus::Ready,
+                    status: sf_extension_api::v2::target::TargetStatus::Ready,
                 };
                 self.targets.push(created.clone());
                 Ok(json!({ "target": created }))

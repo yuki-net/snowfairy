@@ -46,8 +46,8 @@ fn hello_requests_supported_authentication_methods() {
         assert_eq!(
             required.methods,
             vec![
-                protocol_wire::AuthMethod::PairingToken,
-                protocol_wire::AuthMethod::DeviceToken
+                sf_protocol::wire::AuthMethod::PairingToken,
+                sf_protocol::wire::AuthMethod::DeviceToken
             ]
         );
     });
@@ -225,9 +225,11 @@ fn timed_out_workspace_switch_closes_the_session() {
             .receive(
                 ClientMessage::Request(RequestEnvelope {
                     request_id: RequestId::try_new("switch").unwrap(),
-                    body: RequestBody::WorkspaceConnect(protocol_wire::WorkspaceConnectRequest {
-                        workspace_id: WorkspaceId::try_new("workspace-2").unwrap(),
-                    }),
+                    body: RequestBody::WorkspaceConnect(
+                        sf_protocol::wire::WorkspaceConnectRequest {
+                            workspace_id: WorkspaceId::try_new("workspace-2").unwrap(),
+                        },
+                    ),
                 }),
                 &auth,
                 &PendingHandler,

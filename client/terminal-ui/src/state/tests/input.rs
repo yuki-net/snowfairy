@@ -23,8 +23,8 @@ fn terminal_text_is_batched_and_control_key_flushes_it_immediately(cx: &mut gpui
                 "text waits for the batch window"
             );
             feature.send_input(
-                TerminalInput::Key(protocol_types::terminal::TerminalKeyEvent {
-                    key: protocol_types::terminal::TerminalKey::Enter,
+                TerminalInput::Key(sf_protocol::terminal::TerminalKeyEvent {
+                    key: sf_protocol::terminal::TerminalKey::Enter,
                     modifiers: Default::default(),
                 }),
                 cx,
@@ -40,8 +40,8 @@ fn terminal_text_is_batched_and_control_key_flushes_it_immediately(cx: &mut gpui
         *backend.sent_inputs.lock().unwrap(),
         vec![
             TerminalInput::Text("echo".into()),
-            TerminalInput::Key(protocol_types::terminal::TerminalKeyEvent {
-                key: protocol_types::terminal::TerminalKey::Enter,
+            TerminalInput::Key(sf_protocol::terminal::TerminalKeyEvent {
+                key: sf_protocol::terminal::TerminalKey::Enter,
                 modifiers: Default::default(),
             })
         ]
@@ -70,9 +70,9 @@ fn terminal_input_failure_shows_error_resyncs_and_retries_without_duplicates(
         entity.update(cx, |feature, cx| {
             feature.send_text("ab".into(), cx);
             feature.send_input(
-                TerminalInput::Key(protocol_types::terminal::TerminalKeyEvent {
-                    key: protocol_types::terminal::TerminalKey::Character("c".into()),
-                    modifiers: protocol_types::terminal::TerminalModifiers {
+                TerminalInput::Key(sf_protocol::terminal::TerminalKeyEvent {
+                    key: sf_protocol::terminal::TerminalKey::Character("c".into()),
+                    modifiers: sf_protocol::terminal::TerminalModifiers {
                         control: true,
                         ..Default::default()
                     },
@@ -114,9 +114,9 @@ fn terminal_input_failure_shows_error_resyncs_and_retries_without_duplicates(
         *backend.sent_inputs.lock().unwrap(),
         vec![
             TerminalInput::Text("ab".into()),
-            TerminalInput::Key(protocol_types::terminal::TerminalKeyEvent {
-                key: protocol_types::terminal::TerminalKey::Character("c".into()),
-                modifiers: protocol_types::terminal::TerminalModifiers {
+            TerminalInput::Key(sf_protocol::terminal::TerminalKeyEvent {
+                key: sf_protocol::terminal::TerminalKey::Character("c".into()),
+                modifiers: sf_protocol::terminal::TerminalModifiers {
                     control: true,
                     ..Default::default()
                 },

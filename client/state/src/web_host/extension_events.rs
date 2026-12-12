@@ -7,7 +7,7 @@
 use std::cell::RefCell;
 
 use futures_channel::mpsc;
-use protocol_wire::EventEnvelope;
+use sf_protocol::wire::EventEnvelope;
 
 thread_local! {
     static SUBSCRIBERS: RefCell<Vec<mpsc::UnboundedSender<EventEnvelope>>> =

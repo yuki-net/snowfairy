@@ -1,6 +1,6 @@
 //! DesktopとWebで共有する実行ターゲットの非同期操作。
 
-use protocol_wire::{
+use sf_protocol::wire::{
     RequestBody, ResponseBody, WorkspaceId, WorkspaceTarget, WorkspaceTargetPort,
     WorkspaceTargetsCreateRequest, WorkspaceTargetsDestroyRequest,
     WorkspaceTargetsExecCancelRequest, WorkspaceTargetsExecPollRequest,
@@ -242,7 +242,7 @@ pub async fn exec_cancel(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use protocol_wire::WorkspaceTargetsResponse;
+    use sf_protocol::wire::WorkspaceTargetsResponse;
     use std::{
         future::Future,
         task::{Context, Poll, Waker},
@@ -287,13 +287,13 @@ mod tests {
     #[test]
     fn errors_surface_the_detail() {
         let connection = MockConnection {
-            response: ResponseBody::Error(protocol_wire::ProtocolError::new(
-                protocol_wire::ErrorCode::try_new(protocol_wire::FORBIDDEN).unwrap(),
+            response: ResponseBody::Error(sf_protocol::wire::ProtocolError::new(
+                sf_protocol::wire::ErrorCode::try_new(sf_protocol::wire::FORBIDDEN).unwrap(),
             )),
         };
         assert_eq!(
             run(list(&connection, &workspace())).unwrap_err(),
-            protocol_wire::FORBIDDEN
+            sf_protocol::wire::FORBIDDEN
         );
     }
 }

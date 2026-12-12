@@ -4,9 +4,9 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use ::protocol_types::workspace::WorkspaceError;
+use ::sf_protocol::workspace::WorkspaceError;
 use client_state::{DocumentViewState, WorkspaceStateRepository, WorkspaceViewState};
-use protocol_types::editor_core::DocumentId;
+use sf_protocol::editor_core::DocumentId;
 
 pub struct LocalWorkspaceStateRepository {
     path: PathBuf,

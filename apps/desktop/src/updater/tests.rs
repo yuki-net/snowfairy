@@ -299,20 +299,19 @@ fn dismissing_consent_removes_the_unwanted_candidate() {
 
 struct MemorySettings;
 
-impl protocol_types::settings::SettingsRepository for MemorySettings {
+impl sf_protocol::settings::SettingsRepository for MemorySettings {
     fn load(
         &self,
-    ) -> Result<protocol_types::settings::SettingsDocument, protocol_types::settings::SettingsError>
-    {
-        Ok(protocol_types::settings::SettingsDocument::empty(
-            protocol_types::settings::SettingsScope::User,
+    ) -> Result<sf_protocol::settings::SettingsDocument, sf_protocol::settings::SettingsError> {
+        Ok(sf_protocol::settings::SettingsDocument::empty(
+            sf_protocol::settings::SettingsScope::User,
         ))
     }
 
     fn save(
         &self,
-        _: &protocol_types::settings::SettingsDocument,
-    ) -> Result<(), protocol_types::settings::SettingsError> {
+        _: &sf_protocol::settings::SettingsDocument,
+    ) -> Result<(), sf_protocol::settings::SettingsError> {
         Ok(())
     }
 }

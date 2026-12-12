@@ -52,7 +52,7 @@ STEPS = (
         # PTY 拡張の wasm と、それを動かす Host 側の PTY 実装だけが入力。
         paths=(
             "external-extensions/examples/pty-extension/",
-            "protocol/extension-api/wit/pty-v1/",
+            "crates/sf-extension-api/wit/pty-v1/",
             "host/local-process/",
             "host/extension-runtime/",
             "Cargo.toml", "Cargo.lock", ".cargo/",
@@ -63,7 +63,7 @@ STEPS = (
         ["cargo", "test", "--locked", "-p", "host-app", "approved_wasm_uses_host_pty_and_shutdown_reclaims_it", "--", "--ignored"],
         paths=(
             "external-extensions/examples/pty-extension/",
-            "protocol/extension-api/wit/pty-v1/",
+            "crates/sf-extension-api/wit/pty-v1/",
             "host/local-process/",
             "host/extension-runtime/",
             "Cargo.toml", "Cargo.lock", ".cargo/",

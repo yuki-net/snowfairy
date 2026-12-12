@@ -112,7 +112,7 @@ pub async fn fetch_certificate(
         captured: captured.clone(),
     }))
     .with_no_client_auth();
-    tls.alpn_protocols = vec![protocol_wire::REMOTE_QUIC_PROTOCOL.to_vec()];
+    tls.alpn_protocols = vec![sf_protocol::wire::REMOTE_QUIC_PROTOCOL.to_vec()];
     tls.enable_early_data = false;
     let mut config = quinn::ClientConfig::new(Arc::new(QuicClientConfig::try_from(tls)?));
     config.transport_config(Arc::new(client_transport_config(limits)?));
@@ -206,7 +206,7 @@ impl QuicClient {
         .with_protocol_versions(&[&rustls::version::TLS13])?
         .with_root_certificates(roots)
         .with_no_client_auth();
-        tls.alpn_protocols = vec![protocol_wire::REMOTE_QUIC_PROTOCOL.to_vec()];
+        tls.alpn_protocols = vec![sf_protocol::wire::REMOTE_QUIC_PROTOCOL.to_vec()];
         tls.enable_early_data = false;
         let mut config = quinn::ClientConfig::new(Arc::new(QuicClientConfig::try_from(tls)?));
         config.transport_config(Arc::new(client_transport_config(limits)?));
@@ -239,7 +239,7 @@ impl QuicClient {
         })
     }
 
-    pub async fn send(&mut self, message: &protocol_wire::ClientMessage) -> Result<(), Error> {
+    pub async fn send(&mut self, message: &sf_protocol::wire::ClientMessage) -> Result<(), Error> {
         let bytes = serde_json::to_vec(message)?;
         // 書込途中の timeout 後は同じ stream を再利用しない。
         match timeout(
@@ -260,12 +260,12 @@ impl QuicClient {
     }
 
     /// 制御 stream から次のメッセージを受け取る。応答・認証・close が届く。
-    pub async fn recv(&mut self) -> Result<protocol_wire::ServerMessage, Error> {
+    pub async fn recv(&mut self) -> Result<sf_protocol::wire::ServerMessage, Error> {
         next_message(&mut self.control_reader).await
     }
 
     /// イベント stream から次のイベントを受け取る。
-    pub async fn recv_bulk(&mut self) -> Result<protocol_wire::ServerMessage, Error> {
+    pub async fn recv_bulk(&mut self) -> Result<sf_protocol::wire::ServerMessage, Error> {
         next_message(&mut self.bulk_reader).await
     }
 
@@ -304,7 +304,7 @@ impl Drop for QuicClient {
 
 async fn next_message(
     reader: &mut FramedRead<quinn::RecvStream, LengthDelimitedCodec>,
-) -> Result<protocol_wire::ServerMessage, Error> {
+) -> Result<sf_protocol::wire::ServerMessage, Error> {
     let bytes = reader.next().await.ok_or("connection closed")??;
     Ok(serde_json::from_slice(&bytes)?)
 }

@@ -25,12 +25,12 @@ use std::{
 };
 
 use futures_channel::mpsc as futures_mpsc;
-use protocol_types::terminal::{
+use sf_protocol::terminal::{
     TerminalBackend, TerminalDelta, TerminalError, TerminalEvent, TerminalId, TerminalInput,
     TerminalProfile, TerminalProfileId, TerminalProfiles, TerminalSize,
 };
 
-use protocol_terminal_renderer::{TerminalEngine, normalized_size};
+use sf_protocol::terminal_renderer::{TerminalEngine, normalized_size};
 
 /// OS ごとの既定 profile。Host はこれを設定として差し替えられる。
 pub fn default_profiles() -> TerminalProfiles {

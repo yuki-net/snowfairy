@@ -1,5 +1,5 @@
 use super::*;
-use protocol_types::document::{Encoding, Revision};
+use sf_protocol::document::{Encoding, Revision};
 
 fn doc(path: &str, text: &str) -> Document {
     Document::from_snapshot(

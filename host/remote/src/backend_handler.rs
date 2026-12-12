@@ -4,7 +4,7 @@ use std::{
 };
 
 use host_runtime::{BackendEventSink, BackendService, BackendSession};
-use protocol_wire::{
+use sf_protocol::wire::{
     ErrorCode, EventEnvelope, INTERNAL, ProtocolError, RequestBody, RequestEnvelope, ResponseBody,
     ResponseEnvelope, SessionId,
 };
@@ -48,10 +48,9 @@ impl RemoteRequestHandler for BackendRemoteHandler {
         let cleanup_backend = self.backend.clone();
         let request_id = request.request_id.clone();
         // `workspace.switch` は Workspace 一覧・登録と、同一接続での Workspace 切替を許可する。
-        let may_switch = grant
-            .capabilities()
-            .iter()
-            .any(|capability| capability.as_str() == protocol_wire::capability::WORKSPACES_SWITCH);
+        let may_switch = grant.capabilities().iter().any(|capability| {
+            capability.as_str() == sf_protocol::wire::capability::WORKSPACES_SWITCH
+        });
         // Workspace へ接続する要求だけは、切替権限を持つ Session に限り要求先を
         // Session の接続先として扱う。接続中の Workspace かどうかは Runtime が判定する。
         let session_workspace = match (&request.body, may_switch) {
@@ -62,18 +61,23 @@ impl RemoteRequestHandler for BackendRemoteHandler {
             .with_user_workspace_listing(may_switch);
         let opens_workspace = matches!(&request.body, RequestBody::WorkspaceConnect(_));
         let can_read_git = grant.capabilities().contains(
-            &protocol_wire::CapabilityId::try_new("workspace.git.read").expect("valid capability"),
+            &sf_protocol::wire::CapabilityId::try_new("workspace.git.read")
+                .expect("valid capability"),
         );
         // view state 共有の購読と同じく、読取りには workspace.sync を要求する。
         let can_read_view = grant.capabilities().contains(
-            &protocol_wire::CapabilityId::try_new(protocol_wire::capability::WORKSPACE_SYNC)
-                .expect("valid capability"),
+            &sf_protocol::wire::CapabilityId::try_new(
+                sf_protocol::wire::capability::WORKSPACE_SYNC,
+            )
+            .expect("valid capability"),
         );
         // Terminal の出力は要求への応答ではなく event で届くため、`terminal` request と
         // 同じ capability を持たない Session には内容を伏せる。
         let can_read_terminal = grant.capabilities().contains(
-            &protocol_wire::CapabilityId::try_new(protocol_wire::capability::WORKSPACE_TERMINAL)
-                .expect("valid capability"),
+            &sf_protocol::wire::CapabilityId::try_new(
+                sf_protocol::wire::capability::WORKSPACE_TERMINAL,
+            )
+            .expect("valid capability"),
         );
         let pending_subscriptions = self.pending_subscriptions.clone();
         let path_extensions = self.path_extensions.clone();
@@ -152,27 +156,27 @@ impl BackendEventSink for TokioEventSink {
         // workspace.git.read の承認がある Session にだけ渡す。連番は保ったまま
         // 内容だけを伏せる。
         if !self.can_read_git
-            && let protocol_wire::EventBody::ExtensionEvent {
+            && let sf_protocol::wire::EventBody::ExtensionEvent {
                 workspace_id,
                 extension_id,
                 ..
             } = &event.body
             && is_path_extension_event(&self.path_extensions, extension_id)
         {
-            event.body = protocol_wire::EventBody::WorkspaceChanged {
+            event.body = sf_protocol::wire::EventBody::WorkspaceChanged {
                 workspace_id: workspace_id.clone(),
             };
         }
         // 配信自体を止めると event 連番が欠番になり Client が切断するため、
         // 権限が無い Session にも連番を保ったまま内容だけを伏せた event を送る。
         if !self.can_read_view
-            && let protocol_wire::EventBody::WorkspaceViewChanged {
+            && let sf_protocol::wire::EventBody::WorkspaceViewChanged {
                 workspace_id,
                 revision,
                 ..
             } = &event.body
         {
-            event.body = protocol_wire::EventBody::WorkspaceViewChanged {
+            event.body = sf_protocol::wire::EventBody::WorkspaceViewChanged {
                 workspace_id: workspace_id.clone(),
                 revision: *revision,
                 view: None,
@@ -180,9 +184,9 @@ impl BackendEventSink for TokioEventSink {
         }
         // Terminal の画面内容は workspace.terminal を持つ Session にだけ渡す。
         if !self.can_read_terminal
-            && let protocol_wire::EventBody::TerminalOutput { workspace_id, .. } = &event.body
+            && let sf_protocol::wire::EventBody::TerminalOutput { workspace_id, .. } = &event.body
         {
-            event.body = protocol_wire::EventBody::WorkspaceChanged {
+            event.body = sf_protocol::wire::EventBody::WorkspaceChanged {
                 workspace_id: workspace_id.clone(),
             };
         }
@@ -202,7 +206,7 @@ fn is_path_extension_event(path_extensions: &[Arc<str>], extension_id: &str) -> 
         .any(|declared| declared.as_ref() == extension_id)
 }
 
-fn internal_error(request_id: protocol_wire::RequestId) -> ResponseEnvelope {
+fn internal_error(request_id: sf_protocol::wire::RequestId) -> ResponseEnvelope {
     ResponseEnvelope {
         request_id,
         body: ResponseBody::Error(ProtocolError::new(

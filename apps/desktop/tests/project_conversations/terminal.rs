@@ -88,7 +88,7 @@ fn resolving_selected_conversation_keeps_dirty_editor_and_running_terminal_conte
     let bound = client_terminal_state::RestoredTerminal {
         id: Some(terminal_b.clone()),
         cwd: other.clone(),
-        status: protocol_types::terminal::TerminalStatus::Running,
+        status: sf_protocol::terminal::TerminalStatus::Running,
         columns: 80,
         rows: 24,
     };

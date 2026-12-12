@@ -2,8 +2,8 @@ use super::*;
 use crate::client_adapter::ClientWorker;
 use crate::components::{Icon, IconName};
 use client_state::{HostDevice, WebAccessControl};
-use client_ui_kit::theme;
 use gpui::{Context, div, px};
+use sf_ui_kit::theme;
 use std::sync::Arc;
 
 /// 値のコピー操作。`operation` があれば値を直接コピーせず、その操作へ委ねる。

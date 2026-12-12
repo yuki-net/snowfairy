@@ -8,7 +8,7 @@ use futures_channel::{mpsc, oneshot};
 use futures_util::StreamExt;
 use futures_util::future::{Either, select};
 use gloo_timers::future::TimeoutFuture;
-use protocol_wire::{
+use sf_protocol::wire::{
     CURRENT_PROTOCOL, ClientMessage, EventEnvelope, HelloRequest, RequestBody, ResponseBody,
     ServerMessage, WebSocketFrames,
 };
@@ -48,7 +48,7 @@ struct Shared {
     events: mpsc::Sender<EventEnvelope>,
     authenticated: bool,
     /// Host が認証応答で割り当てた Session。
-    session_id: Option<protocol_wire::SessionId>,
+    session_id: Option<sf_protocol::wire::SessionId>,
 }
 
 impl Shared {
@@ -80,7 +80,7 @@ struct Handlers {
 /// WebSocket と共通 Client の寿命を一緒に管理する。
 ///
 /// Desktop と同じ長さ付きフレームで `ClientMessage` / `ServerMessage` を運ぶ。Host は
-/// 受信メッセージの先頭に `protocol_wire::WEB_SOCKET_KIND_*` を付け、大きなフレームを
+/// 受信メッセージの先頭に `sf_protocol::wire::WEB_SOCKET_KIND_*` を付け、大きなフレームを
 /// 分割して送る。受信は kind を見て、分割中ならフレーム長の分だけ組み立てる。
 pub struct BrowserConnection {
     socket: WebSocket,
@@ -111,7 +111,7 @@ impl BrowserConnection {
     }
 
     /// 認証応答で Host が割り当てた Session。認証前は `None`。
-    pub fn session_id(&self) -> Option<protocol_wire::SessionId> {
+    pub fn session_id(&self) -> Option<sf_protocol::wire::SessionId> {
         self.shared.borrow().session_id.clone()
     }
 

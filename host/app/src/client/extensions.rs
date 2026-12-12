@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use host_runtime::BackendServiceError;
-use protocol_wire::{RequestBody, ResponseBody, WorkspaceId};
+use sf_protocol::wire::{RequestBody, ResponseBody, WorkspaceId};
 
 use super::{BackendClient, EmbeddedExtensionGuard, ExtensionConnection, Source};
 
@@ -18,9 +18,9 @@ impl BackendClient {
     ) -> Result<zeroize::Zeroizing<String>, BackendServiceError> {
         match self
             .connect_workspace(workspace)?
-            .request(RequestBody::HostInvite(protocol_wire::HostInviteRequest {
-                address,
-            }))? {
+            .request(RequestBody::HostInvite(
+                sf_protocol::wire::HostInviteRequest { address },
+            ))? {
             ResponseBody::HostInvite(mut response) => {
                 Ok(zeroize::Zeroizing::new(std::mem::take(&mut response.url)))
             }
@@ -36,7 +36,7 @@ impl BackendClient {
         match self
             .connect_workspace(workspace)?
             .request(RequestBody::HostAddressList(
-                protocol_wire::HostAddressListRequest {},
+                sf_protocol::wire::HostAddressListRequest {},
             ))? {
             ResponseBody::HostAddressList(response) => Ok(response.addresses),
             _ => Err(BackendServiceError::Unavailable),
@@ -47,11 +47,11 @@ impl BackendClient {
     pub fn managed_devices(
         &self,
         workspace: WorkspaceId,
-    ) -> Result<Vec<protocol_wire::HostDevice>, BackendServiceError> {
+    ) -> Result<Vec<sf_protocol::wire::HostDevice>, BackendServiceError> {
         match self
             .connect_workspace(workspace)?
             .request(RequestBody::HostDeviceList(
-                protocol_wire::HostDeviceListRequest {},
+                sf_protocol::wire::HostDeviceListRequest {},
             ))? {
             ResponseBody::HostDeviceList(response) => Ok(response.devices),
             _ => Err(BackendServiceError::Unavailable),
@@ -67,7 +67,7 @@ impl BackendClient {
         match self
             .connect_workspace(workspace)?
             .request(RequestBody::HostDeviceRevoke(
-                protocol_wire::HostDeviceRevokeRequest { device_id },
+                sf_protocol::wire::HostDeviceRevokeRequest { device_id },
             ))? {
             ResponseBody::HostDeviceRevoke(response) => Ok(response.revoked),
             _ => Err(BackendServiceError::Unavailable),
@@ -80,14 +80,14 @@ impl BackendClient {
     pub fn extensions(
         &self,
         workspace: WorkspaceId,
-    ) -> Result<protocol_wire::HostExtensionsListResponse, BackendServiceError> {
+    ) -> Result<sf_protocol::wire::HostExtensionsListResponse, BackendServiceError> {
         if let Source::Embedded(host) = &self.source {
             return host.extensions().map_err(BackendServiceError::Connection);
         }
         match self
             .connect_workspace(workspace)?
             .request(RequestBody::HostExtensions(
-                protocol_wire::HostExtensionsListRequest {},
+                sf_protocol::wire::HostExtensionsListRequest {},
             ))? {
             ResponseBody::HostExtensions(response) => Ok(response),
             ResponseBody::Error(error) => Err(BackendServiceError::Connection(
@@ -105,17 +105,19 @@ impl BackendClient {
         workspace: WorkspaceId,
         id: String,
         enabled: bool,
-    ) -> Result<protocol_wire::HostExtensionSetEnabledResponse, BackendServiceError> {
+    ) -> Result<sf_protocol::wire::HostExtensionSetEnabledResponse, BackendServiceError> {
         if let Source::Embedded(host) = &self.source {
             return match host.set_extension_enabled(&id, enabled) {
-                Ok(Some(_)) => Ok(protocol_wire::HostExtensionSetEnabledResponse { id, enabled }),
+                Ok(Some(_)) => {
+                    Ok(sf_protocol::wire::HostExtensionSetEnabledResponse { id, enabled })
+                }
                 Ok(None) => Err(BackendServiceError::Connection(
                     "extension not found".to_owned(),
                 )),
                 Err(error) => Err(BackendServiceError::Connection(error)),
             };
         }
-        let request = protocol_wire::HostExtensionSetEnabledRequest { id, enabled };
+        let request = sf_protocol::wire::HostExtensionSetEnabledRequest { id, enabled };
         match self
             .connect_workspace(workspace)?
             .request(RequestBody::HostExtensionSetEnabled(request))?
@@ -134,13 +136,13 @@ impl BackendClient {
         &self,
         workspace: WorkspaceId,
         id: String,
-    ) -> Result<protocol_wire::HostExtensionCapabilitiesResponse, BackendServiceError> {
+    ) -> Result<sf_protocol::wire::HostExtensionCapabilitiesResponse, BackendServiceError> {
         if let Source::Embedded(host) = &self.source {
             return host
                 .extension_capabilities(&id)
                 .map_err(BackendServiceError::Connection);
         }
-        let request = protocol_wire::HostExtensionCapabilitiesRequest { id: id.clone() };
+        let request = sf_protocol::wire::HostExtensionCapabilitiesRequest { id: id.clone() };
         match self
             .connect_workspace(workspace)?
             .request(RequestBody::HostExtensionCapabilities(request))?
@@ -158,8 +160,8 @@ impl BackendClient {
     pub fn set_extension_capability(
         &self,
         workspace: WorkspaceId,
-        request: protocol_wire::HostExtensionSetCapabilityRequest,
-    ) -> Result<protocol_wire::HostExtensionSetCapabilityResponse, BackendServiceError> {
+        request: sf_protocol::wire::HostExtensionSetCapabilityRequest,
+    ) -> Result<sf_protocol::wire::HostExtensionSetCapabilityResponse, BackendServiceError> {
         if let Source::Embedded(host) = &self.source {
             return host
                 .set_extension_capability(&request)
@@ -191,8 +193,8 @@ impl BackendClient {
     pub fn dispatch_extension(
         &self,
         workspace: WorkspaceId,
-        request: protocol_wire::HostExtensionDispatchRequest,
-    ) -> Result<protocol_wire::HostExtensionDispatchResponse, BackendServiceError> {
+        request: sf_protocol::wire::HostExtensionDispatchRequest,
+    ) -> Result<sf_protocol::wire::HostExtensionDispatchResponse, BackendServiceError> {
         self.open_extension_connection(workspace)?.dispatch(request)
     }
 

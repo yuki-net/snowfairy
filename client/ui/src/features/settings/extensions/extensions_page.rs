@@ -20,7 +20,7 @@ impl SettingsFeature {
                     .and_then(|value| value.value())
                     .cloned();
                 // 真偽値はチェックボックス1つで表す。候補の数では決めない。
-                let is_flag = definition.value_kind == protocol_types::settings::ValueKind::Flag;
+                let is_flag = definition.value_kind == sf_protocol::settings::ValueKind::Flag;
                 let control = if is_flag && definition.allowed_values.is_none() {
                     let checked = matches!(current, Some(SettingValue::Flag(true)));
                     let key_for_save = key.clone();

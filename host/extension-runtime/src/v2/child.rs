@@ -16,7 +16,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use protocol_extension_api::v2::MAX_LINE_BYTES;
+use sf_extension_api::v2::MAX_LINE_BYTES;
 
 use super::LinkError;
 

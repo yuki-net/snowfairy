@@ -12,12 +12,12 @@ use std::{
 use host_runtime::{
     BackendService, BackendSession, BackendState, WorkspaceFileBackend, WorkspaceRegistration,
 };
-use protocol_types::document::{DocumentError, DocumentRepository, FileData, FileFingerprint};
-use protocol_types::workspace::{SearchError, SearchHit, WorkspaceSearchBackend};
-use protocol_wire::{
+use sf_protocol::document::{DocumentError, DocumentRepository, FileData, FileFingerprint};
+use sf_protocol::wire::{
     RequestBody, RequestEnvelope, RequestId, ResponseBody, SessionId, WorkbenchGetRequest,
     WorkspaceConnectRequest, WorkspaceSearchRequest,
 };
+use sf_protocol::workspace::{SearchError, SearchHit, WorkspaceSearchBackend};
 
 struct EmptyFiles;
 
@@ -76,7 +76,7 @@ fn service_with_search(
     search: Option<Arc<dyn WorkspaceSearchBackend>>,
 ) -> (BackendService, BackendSession) {
     let root = tempfile::tempdir().unwrap();
-    let workspace_id = protocol_wire::WorkspaceId::try_new("workspace-1").unwrap();
+    let workspace_id = sf_protocol::wire::WorkspaceId::try_new("workspace-1").unwrap();
     let mut registration = WorkspaceRegistration::new(
         workspace_id.clone(),
         "Workspace",
@@ -175,7 +175,7 @@ fn search_returns_host_hits_in_workspace_relative_paths() {
 #[test]
 fn search_rejects_another_workspace_and_unconnected_sessions() {
     let (service, session) = service(true);
-    let other = protocol_wire::WorkspaceId::try_new("workspace-2").unwrap();
+    let other = sf_protocol::wire::WorkspaceId::try_new("workspace-2").unwrap();
     let body = dispatch(
         &service,
         &session,
@@ -187,7 +187,7 @@ fn search_rejects_another_workspace_and_unconnected_sessions() {
     );
     assert!(matches!(
         body,
-        ResponseBody::Error(ref error) if error.code.as_str() == protocol_wire::FORBIDDEN
+        ResponseBody::Error(ref error) if error.code.as_str() == sf_protocol::wire::FORBIDDEN
     ));
 
     let body = dispatch(
@@ -201,7 +201,7 @@ fn search_rejects_another_workspace_and_unconnected_sessions() {
     );
     assert!(matches!(
         body,
-        ResponseBody::Error(ref error) if error.code.as_str() == protocol_wire::INVALID_REQUEST
+        ResponseBody::Error(ref error) if error.code.as_str() == sf_protocol::wire::INVALID_REQUEST
     ));
 }
 
@@ -229,7 +229,7 @@ fn host_without_a_search_backend_reports_unsupported() {
     );
     assert!(matches!(
         body,
-        ResponseBody::Error(ref error) if error.code.as_str() == protocol_wire::UNSUPPORTED
+        ResponseBody::Error(ref error) if error.code.as_str() == sf_protocol::wire::UNSUPPORTED
     ));
 }
 
@@ -257,7 +257,7 @@ fn oversized_query_is_rejected_before_searching() {
     );
     assert!(matches!(
         body,
-        ResponseBody::Error(ref error) if error.code.as_str() == protocol_wire::INVALID_REQUEST
+        ResponseBody::Error(ref error) if error.code.as_str() == sf_protocol::wire::INVALID_REQUEST
     ));
 }
 

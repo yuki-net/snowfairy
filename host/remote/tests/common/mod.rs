@@ -18,9 +18,9 @@ use host_remote::*;
 use host_runtime::{
     BackendService, BackendState, WorkspaceEntry, WorkspaceFileBackend, WorkspaceRegistration,
 };
-use protocol_types::document::{DocumentError, DocumentRepository, FileData, FileFingerprint};
-use protocol_wire::*;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer};
+use sf_protocol::document::{DocumentError, DocumentRepository, FileData, FileFingerprint};
+use sf_protocol::wire::*;
 
 /// ファイル読み書きを伴わない workspace。dirty document は FS に触れないのでこれで足りる。
 pub struct EmptyFiles;

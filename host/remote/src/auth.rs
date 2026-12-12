@@ -2,7 +2,7 @@ use std::{collections::HashMap, error::Error, fmt, marker::PhantomData, sync::Ar
 
 use host_runtime::DeviceStatus;
 pub use host_runtime::{StoredCredential, StoredDevice};
-use protocol_wire::{
+use sf_protocol::wire::{
     AuthMethod, AuthRequired, CapabilityId, CapabilitySet, ClientId, HelloRequest, RequestBody,
     SessionId, WorkspaceId,
 };
@@ -212,7 +212,7 @@ enum PairingScope {
     Owner,
 }
 
-fn kind_label(kind: protocol_wire::ClientKind) -> String {
+fn kind_label(kind: sf_protocol::wire::ClientKind) -> String {
     format!("{kind:?}").to_lowercase()
 }
 

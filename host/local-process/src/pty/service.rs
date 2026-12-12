@@ -7,7 +7,7 @@ use std::{
 };
 
 use portable_pty::PtySize as NativeSize;
-use protocol_types::process::pty::{
+use sf_protocol::process::pty::{
     PtyAttachmentId, PtyError, PtyOutput, PtyOwnerId, PtyService, PtySessionId, PtySize, PtySpawn,
 };
 

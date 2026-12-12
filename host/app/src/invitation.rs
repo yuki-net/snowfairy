@@ -11,11 +11,11 @@ use std::{
 };
 
 use host_remote::PairingToken;
-use protocol_wire::InviteFragment;
+use sf_protocol::wire::InviteFragment;
 use sha2::{Digest, Sha256};
 
 /// 証明書の SAN と揃える、Client が検証する server_name。
-const SERVER_NAME: &str = protocol_wire::INVITE_SERVER_NAME;
+const SERVER_NAME: &str = sf_protocol::wire::INVITE_SERVER_NAME;
 
 /// 招待に載せる値。
 pub struct InvitationMaterial {

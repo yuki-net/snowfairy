@@ -5,8 +5,8 @@ use client_state::{
     WorkspaceViewState,
 };
 use client_terminal_state::RestoredTerminal;
-use protocol_types::editor_core::ConversationId;
-use protocol_types::terminal::TerminalStatus;
+use sf_protocol::editor_core::ConversationId;
+use sf_protocol::terminal::TerminalStatus;
 
 use crate::LocalConversationRepository;
 

@@ -1,6 +1,6 @@
-use client_ui_kit::{theme, tokens};
 use ext_git_contract::GitAction;
 use gpui::{Context, div, prelude::*};
+use sf_ui_kit::{theme, tokens};
 
 use super::widgets::{badge, group_title, operation_button, section_title, shrinking_badge};
 use crate::state::{GitFeature, GitInputKind, GitOperation};

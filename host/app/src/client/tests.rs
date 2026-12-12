@@ -22,10 +22,10 @@ mod remote_namespace_tests {
     use std::sync::Arc;
 
     use host_remote::{CredentialHandle, CredentialId, QuicConnectionConfig};
-    use protocol_wire::{
+    use rustls::pki_types::CertificateDer;
+    use sf_protocol::wire::{
         CURRENT_PROTOCOL, ClientId, ClientKind, HelloRequest, ProtocolRange, WorkspaceId,
     };
-    use rustls::pki_types::CertificateDer;
 
     use super::super::{BackendClient, Source};
 

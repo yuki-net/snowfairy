@@ -11,7 +11,7 @@ class DuplicateTypeNameTests(unittest.TestCase):
     def test_duplicate_type_names_across_crates_are_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            first = root / "protocol/types/example/src/lib.rs"
+            first = root / "crates/sf-protocol/example/src/lib.rs"
             second = root / "host/runtime/src/lib.rs"
             for path, name in ((first, "example"), (second, "runtime")):
                 path.parent.mkdir(parents=True, exist_ok=True)
@@ -48,7 +48,7 @@ class DuplicateTypeNameTests(unittest.TestCase):
         """インデントされた mod 内の公開型も重複検出の対象にする。"""
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            first = root / "protocol/types/example/src/lib.rs"
+            first = root / "crates/sf-protocol/example/src/lib.rs"
             second = root / "host/runtime/src/lib.rs"
             for path, name in ((first, "example"), (second, "runtime")):
                 path.parent.mkdir(parents=True, exist_ok=True)
@@ -71,11 +71,11 @@ class DuplicateTypeNameTests(unittest.TestCase):
         """types / wire のように crate をモジュールへ統合した領域も同名を拒否する。"""
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            manifest = root / "protocol/types/Cargo.toml"
+            manifest = root / "crates/sf-protocol/Cargo.toml"
             manifest.parent.mkdir(parents=True)
-            manifest.write_text('[package]\nname = "protocol-types"\n', encoding="utf-8")
-            first = root / "protocol/types/src/terminal.rs"
-            second = root / "protocol/types/src/document.rs"
+            manifest.write_text('[package]\nname = "sf-protocol"\n', encoding="utf-8")
+            first = root / "crates/sf-protocol/src/terminal.rs"
+            second = root / "crates/sf-protocol/src/document.rs"
             first.parent.mkdir(parents=True)
             first.write_text("pub struct Shared;\n", encoding="utf-8")
             second.write_text("pub struct Shared;\n", encoding="utf-8")

@@ -12,7 +12,7 @@ pub(super) fn terminal_test_host() -> (tempfile::TempDir, BackendHost) {
 
 pub(super) fn terminal_test_backend(
     host: &BackendHost,
-) -> Arc<dyn protocol_types::terminal::TerminalBackend> {
+) -> Arc<dyn sf_protocol::terminal::TerminalBackend> {
     let client: host_app::BackendClient = host.clone().into();
     client.terminals()
 }

@@ -2,7 +2,7 @@
 
 use crate::{InvitationMaterial, InviteListener, InviteUrlError};
 use host_remote::SharedRemoteAuth;
-use protocol_wire::*;
+use sf_protocol::wire::*;
 use std::sync::Arc;
 
 /// 招待を発行する前に、loopback 以外の待受を開く。

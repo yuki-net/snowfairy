@@ -13,8 +13,8 @@ use std::{
 };
 
 use host_extension_runtime::v2::{HostMethodHandler, JsonRpcExtension};
-use protocol_extension_api::v2::RpcNotification;
 use serde_json::Value;
+use sf_extension_api::v2::RpcNotification;
 
 use super::TargetTransport;
 

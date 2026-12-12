@@ -9,8 +9,8 @@ impl Render for Empty {
 #[gpui::test]
 fn notification_open_reuses_and_activates_the_right_zone_tab(cx: &mut gpui::TestAppContext) {
     cx.update(|cx| {
-        client_ui_kit::theme::init(
-            &protocol_types::extension_ui::ThemeId::new("snowfairy.dark"),
+        sf_ui_kit::theme::init(
+            &sf_protocol::extension_ui::ThemeId::new("snowfairy.dark"),
             None,
             cx,
         )
@@ -82,8 +82,8 @@ fn notification_open_reuses_and_activates_the_right_zone_tab(cx: &mut gpui::Test
 #[gpui::test]
 fn header_notification_button_opens_and_reuses_tab(cx: &mut gpui::TestAppContext) {
     cx.update(|cx| {
-        client_ui_kit::theme::init(
-            &protocol_types::extension_ui::ThemeId::new("snowfairy.dark"),
+        sf_ui_kit::theme::init(
+            &sf_protocol::extension_ui::ThemeId::new("snowfairy.dark"),
             None,
             cx,
         )
@@ -132,8 +132,8 @@ fn header_notification_button_opens_and_reuses_tab(cx: &mut gpui::TestAppContext
 #[gpui::test]
 fn empty_side_zones_reopen_by_command_without_opening_picker(cx: &mut gpui::TestAppContext) {
     cx.update(|cx| {
-        client_ui_kit::theme::init(
-            &protocol_types::extension_ui::ThemeId::new("snowfairy.dark"),
+        sf_ui_kit::theme::init(
+            &sf_protocol::extension_ui::ThemeId::new("snowfairy.dark"),
             None,
             cx,
         )
@@ -157,7 +157,7 @@ fn empty_side_zones_reopen_by_command_without_opening_picker(cx: &mut gpui::Test
                 let tab = PanelTab::tool(format!("fixture-{position:?}"));
                 let id = shell.shell.layout.open_tab(position, tab.clone()).unwrap();
                 let tabs = shell.shell.layout.panel(&id).unwrap().tabs.clone();
-                let now = client_ui_kit::time::Instant::now();
+                let now = sf_ui_kit::time::Instant::now();
                 for tab in tabs {
                     assert!(shell.shell.layout.remove_tab(&id, &tab, now));
                 }
@@ -296,7 +296,7 @@ fn header_zone_and_view_menu_keep_individual_panels_recoverable(cx: &mut gpui::T
                         edge: PanelEdge::Right,
                     },
                     (600.0, 400.0),
-                    client_ui_kit::time::Instant::now(),
+                    sf_ui_kit::time::Instant::now(),
                 )
                 .unwrap();
             let placements = shell.shell.layout.placements();

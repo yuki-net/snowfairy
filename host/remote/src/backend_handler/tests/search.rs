@@ -5,8 +5,10 @@ use std::{
 
 use crate::{BackendRemoteHandler, RemoteRequestHandler, SessionGrant};
 use host_runtime::{BackendService, BackendState, WorkspaceRegistration};
-use protocol_types::workspace::{SearchError, SearchHit, WorkspaceSearchBackend};
-use protocol_wire::{CapabilitySet, ResponseBody, SessionId, WorkspaceConnectRequest, WorkspaceId};
+use sf_protocol::wire::{
+    CapabilitySet, ResponseBody, SessionId, WorkspaceConnectRequest, WorkspaceId,
+};
+use sf_protocol::workspace::{SearchError, SearchHit, WorkspaceSearchBackend};
 
 use super::{EmptyFiles, request};
 
@@ -50,7 +52,7 @@ fn workspace_search_reaches_the_runtime_and_returns_hits() {
         grant.clone(),
         request(
             1,
-            protocol_wire::RequestBody::WorkspaceConnect(WorkspaceConnectRequest {
+            sf_protocol::wire::RequestBody::WorkspaceConnect(WorkspaceConnectRequest {
                 workspace_id: workspace_id.clone(),
             }),
         ),
@@ -61,10 +63,12 @@ fn workspace_search_reaches_the_runtime_and_returns_hits() {
         grant,
         request(
             2,
-            protocol_wire::RequestBody::WorkspaceSearch(protocol_wire::WorkspaceSearchRequest {
-                workspace_id,
-                query: "needle".to_owned(),
-            }),
+            sf_protocol::wire::RequestBody::WorkspaceSearch(
+                sf_protocol::wire::WorkspaceSearchRequest {
+                    workspace_id,
+                    query: "needle".to_owned(),
+                },
+            ),
         ),
     ));
     let ResponseBody::WorkspaceSearch(search) = searched.body else {

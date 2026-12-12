@@ -14,7 +14,7 @@ use app_persistence::{LocalConversationRepository, LocalWorkspaceStateRepository
 use client_state::{ConversationSession, EditorSession, WorkspaceDialog, WorktreeEnvironments};
 use client_terminal_state::TerminalSession;
 use host_app::{BackendClient, BackendHost};
-use protocol_types::editor_core::{TaskId, WorkspaceId};
+use sf_protocol::editor_core::{TaskId, WorkspaceId};
 
 struct NoDialog;
 

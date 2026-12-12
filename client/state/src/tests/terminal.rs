@@ -216,9 +216,9 @@ fn terminal_input_batch_preserves_order_and_reports_applied_on_failure() {
     let id = TerminalId::new("terminal");
     let batch = vec![
         TerminalInput::Text("ab".into()),
-        TerminalInput::Key(protocol_types::terminal::TerminalKeyEvent {
-            key: protocol_types::terminal::TerminalKey::Enter,
-            modifiers: protocol_types::terminal::TerminalModifiers::default(),
+        TerminalInput::Key(sf_protocol::terminal::TerminalKeyEvent {
+            key: sf_protocol::terminal::TerminalKey::Enter,
+            modifiers: sf_protocol::terminal::TerminalModifiers::default(),
         }),
         TerminalInput::Paste("pasted".into()),
     ];

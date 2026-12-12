@@ -2,7 +2,7 @@
 
 use std::time::{Duration, Instant};
 
-use protocol_types::terminal::{
+use sf_protocol::terminal::{
     TerminalBackend, TerminalEvent, TerminalId, TerminalInput, TerminalKey, TerminalKeyEvent,
     TerminalRevision, TerminalScreen, TerminalSnapshot,
 };

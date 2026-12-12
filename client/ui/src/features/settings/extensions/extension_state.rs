@@ -14,7 +14,7 @@ impl SettingsFeature {
         let Some(workspace) = self
             .workspace_id
             .as_ref()
-            .map(protocol_types::editor_core::WorkspaceId::new)
+            .map(sf_protocol::editor_core::WorkspaceId::new)
         else {
             self.message = self.t("settings.extensions.workspace-required");
             cx.notify();

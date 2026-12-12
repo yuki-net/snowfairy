@@ -1,5 +1,5 @@
 pub(super) use super::super::*;
-pub(super) use protocol_wire::{
+pub(super) use sf_protocol::wire::{
     CURRENT_PROTOCOL, CapabilityId, ClientKind, ProtocolRange, capability,
 };
 

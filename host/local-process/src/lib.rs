@@ -19,8 +19,8 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
-use protocol_types::editor_core::WorkspaceId;
-use protocol_types::process::{
+use sf_protocol::editor_core::WorkspaceId;
+use sf_protocol::process::{
     ProcessError, ProcessErrorKind, ProcessNode, ProcessOrigin, ProcessOwner, ProcessRegistry,
     ProcessRoot, ProcessRootId, ProcessRootSpec, ProcessSample, ProcessSnapshot, ProcessState,
 };
@@ -273,13 +273,13 @@ impl LocalProcessRegistry {
             .register(ProcessRootSpec {
                 workspace: None,
                 kind: match origin {
-                    ProcessOrigin::Host => protocol_types::process::ProcessKind::Host,
-                    ProcessOrigin::Desktop => protocol_types::process::ProcessKind::Desktop,
+                    ProcessOrigin::Host => sf_protocol::process::ProcessKind::Host,
+                    ProcessOrigin::Desktop => sf_protocol::process::ProcessKind::Desktop,
                 },
                 owner: ProcessOwner::new(
                     match origin {
-                        ProcessOrigin::Host => protocol_types::process::ProcessKind::Host,
-                        ProcessOrigin::Desktop => protocol_types::process::ProcessKind::Desktop,
+                        ProcessOrigin::Host => sf_protocol::process::ProcessKind::Host,
+                        ProcessOrigin::Desktop => sf_protocol::process::ProcessKind::Desktop,
                     },
                     None,
                 ),

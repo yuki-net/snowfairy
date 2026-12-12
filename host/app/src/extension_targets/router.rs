@@ -5,7 +5,9 @@ use std::{
     time::Duration,
 };
 
-use protocol_extension_api::v2::{
+use serde::de::DeserializeOwned;
+use serde_json::{Value, json};
+use sf_extension_api::v2::{
     RpcNotification,
     target::{
         self, TargetDescriptor, TargetExecCancelParams, TargetExecStartParams,
@@ -16,8 +18,6 @@ use protocol_extension_api::v2::{
         TargetTermOpenResult, TargetTermResizeParams,
     },
 };
-use serde::de::DeserializeOwned;
-use serde_json::{Value, json};
 
 use super::{LOCAL_TARGET_ID, TargetEntry, TargetRegistry, TargetSelection, local_target_entry};
 

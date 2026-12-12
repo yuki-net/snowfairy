@@ -24,9 +24,9 @@ use ext_git_contract::{
     WorktreeSnapshot, WorktreeState,
 };
 use futures_channel::mpsc;
-use protocol_types::editor_core::{TaskId, WorkspaceId};
-use protocol_wire::{EventBody, EventEnvelope};
 use serde_json::{Value, json};
+use sf_protocol::editor_core::{TaskId, WorkspaceId};
+use sf_protocol::wire::{EventBody, EventEnvelope};
 
 pub(crate) type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + 'a>>;
 

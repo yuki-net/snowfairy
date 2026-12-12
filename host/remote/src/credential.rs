@@ -1,9 +1,9 @@
-use protocol_wire::{ClientId, WorkspaceId};
+use sf_protocol::wire::{ClientId, WorkspaceId};
 
 use crate::{random::RandomSource, secret::SECRET_BYTES};
 
 pub use client_core::connection::CredentialHandle;
-pub use protocol_wire::{CredentialId, InvalidCredentialId};
+pub use sf_protocol::wire::{CredentialId, InvalidCredentialId};
 
 pub(crate) fn generate_id(
     random: &mut impl RandomSource,
@@ -17,7 +17,7 @@ pub(crate) struct CredentialRecord {
     pub(crate) client_id: ClientId,
     /// Workspace 限定 credential の固定先。切り替え可能な credential は持たない。
     pub(crate) workspace_id: Option<WorkspaceId>,
-    pub(crate) capabilities: protocol_wire::CapabilitySet,
+    pub(crate) capabilities: sf_protocol::wire::CapabilitySet,
     pub(crate) digest: [u8; SECRET_BYTES],
     pub(crate) expires_at: u64,
 }

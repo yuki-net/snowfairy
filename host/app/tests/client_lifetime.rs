@@ -1,6 +1,6 @@
 use host_app::{BackendClient, BackendHost};
 use host_remote::*;
-use protocol_wire::*;
+use sf_protocol::wire::*;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 

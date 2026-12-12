@@ -180,7 +180,7 @@ impl Shell {
                 &drag.tab,
                 &target,
                 size,
-                client_ui_kit::time::Instant::now(),
+                sf_ui_kit::time::Instant::now(),
             );
             let rect = match (&target, &result) {
                 (PanelDrop::Edge { .. }, Ok((candidate, id))) => {

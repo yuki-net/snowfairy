@@ -6,7 +6,7 @@ description.workspace = true
 license.workspace = true
 
 [dependencies]
-protocol-types = { path = "../../protocol/types" }
+sf-protocol = { path = "../../crates/sf-protocol" }
 getrandom.workspace = true
 notify.workspace = true
 rcgen.workspace = true
@@ -20,7 +20,7 @@ time = { version = "0.3", default-features = false, features = ["std"] }
 zeroize.workspace = true
 
 [dev-dependencies]
-protocol-types = { path = "../../protocol/types" }
+sf-protocol = { path = "../../crates/sf-protocol" }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Security_Cryptography", "Win32_System_Threading", "Win32_Foundation"] }

@@ -13,7 +13,7 @@ use host_remote::{
     AuthConfig, AuthPolicy, CredentialHandle, CredentialLifetime, PairingLifetime, RemoteAuth,
     RemoteRequestHandler, SessionGrant, SharedRemoteAuth,
 };
-use protocol_wire::*;
+use sf_protocol::wire::*;
 
 pub struct Env {
     pub state: tempfile::TempDir,

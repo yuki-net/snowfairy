@@ -1,5 +1,5 @@
-use protocol_types::editor_core::TaskId;
-use protocol_types::workspace::WorkspaceError;
+use sf_protocol::editor_core::TaskId;
+use sf_protocol::workspace::WorkspaceError;
 
 use crate::{EditorSession, SourceRole, WorkspaceViewState, WorktreeEnvironments};
 
@@ -47,8 +47,8 @@ impl ConversationSession {
                             || source.terminals.iter().any(|terminal| {
                                 !matches!(
                                     terminal.status,
-                                    protocol_types::terminal::TerminalStatus::Exited
-                                        | protocol_types::terminal::TerminalStatus::Failed
+                                    sf_protocol::terminal::TerminalStatus::Exited
+                                        | sf_protocol::terminal::TerminalStatus::Failed
                                 )
                             }))
                 })

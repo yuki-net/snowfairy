@@ -7,8 +7,8 @@ use host_runtime::{
     BackendService, BackendState, EmbeddedClient, WorkspaceEntry, WorkspaceFileBackend,
     WorkspaceRegistration,
 };
-use protocol_types::document::{DocumentError, DocumentRepository, FileData, FileFingerprint};
-use protocol_wire::{SessionId, WorkspaceId};
+use sf_protocol::document::{DocumentError, DocumentRepository, FileData, FileFingerprint};
+use sf_protocol::wire::{SessionId, WorkspaceId};
 
 struct EmptyFiles;
 

@@ -3,7 +3,7 @@
 use std::{fs, io::Read, path::Path};
 
 use host_remote::QuicConnection;
-use protocol_wire::{HostRegisterRequest, RequestBody, ResponseBody};
+use sf_protocol::wire::{HostRegisterRequest, RequestBody, ResponseBody};
 use zeroize::Zeroizing;
 
 use super::{Error, Record};

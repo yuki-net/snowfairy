@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use client_core::browser::BrowserConnection;
-use protocol_wire::{
+use sf_protocol::wire::{
     HostExtensionsListRequest, HostExtensionsListResponse, RequestBody, ResponseBody,
 };
 
@@ -65,7 +65,7 @@ pub async fn set_extension_enabled(id: String, enabled: bool) -> Result<(), Stri
         .map_err(str::to_owned)?;
     let response = request(
         &connection,
-        RequestBody::HostExtensionSetEnabled(protocol_wire::HostExtensionSetEnabledRequest {
+        RequestBody::HostExtensionSetEnabled(sf_protocol::wire::HostExtensionSetEnabledRequest {
             id: id.clone(),
             enabled,
         }),
@@ -81,7 +81,7 @@ pub async fn set_extension_enabled(id: String, enabled: bool) -> Result<(), Stri
 
 pub async fn extension_capabilities(
     id: String,
-) -> Result<protocol_wire::HostExtensionCapabilitiesResponse, String> {
+) -> Result<sf_protocol::wire::HostExtensionCapabilitiesResponse, String> {
     let connection = BACKEND
         .with(|backend| {
             let backend = backend.borrow();
@@ -94,9 +94,9 @@ pub async fn extension_capabilities(
         .map_err(str::to_owned)?;
     let response = request(
         &connection,
-        RequestBody::HostExtensionCapabilities(protocol_wire::HostExtensionCapabilitiesRequest {
-            id: id.clone(),
-        }),
+        RequestBody::HostExtensionCapabilities(
+            sf_protocol::wire::HostExtensionCapabilitiesRequest { id: id.clone() },
+        ),
     )
     .await;
     let current = BACKEND.with(|backend| {
@@ -108,7 +108,7 @@ pub async fn extension_capabilities(
 }
 
 pub async fn set_extension_capability(
-    input: protocol_wire::HostExtensionSetCapabilityRequest,
+    input: sf_protocol::wire::HostExtensionSetCapabilityRequest,
 ) -> Result<(), String> {
     let connection = BACKEND
         .with(|backend| {
@@ -135,8 +135,8 @@ pub async fn set_extension_capability(
 
 /// Host 全体の拡張操作。実際の認可は Host が行う。
 pub async fn dispatch_extension(
-    input: protocol_wire::HostExtensionDispatchRequest,
-) -> Result<protocol_wire::HostExtensionDispatchResponse, String> {
+    input: sf_protocol::wire::HostExtensionDispatchRequest,
+) -> Result<sf_protocol::wire::HostExtensionDispatchResponse, String> {
     let connection = BACKEND
         .with(|backend| {
             let backend = backend.borrow();

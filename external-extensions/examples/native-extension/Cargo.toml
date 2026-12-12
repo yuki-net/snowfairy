@@ -12,5 +12,5 @@ name = "snowfairy_native_example"
 crate-type = ["cdylib"]
 
 [dependencies]
-protocol-extension-api = { path = "../../../protocol/extension-api" }
+sf-extension-api = { path = "../../../crates/sf-extension-api" }
 serde_json = "1"

@@ -14,7 +14,7 @@ use host_extensions_entry::{
     ContractId, ExtensionCatalog, ExtensionDeclarations, ExtensionLoader, ExtensionPackageId,
     HostContracts, InstallOutcome, Registration, TrustedKeys,
 };
-use protocol_wire::{HostExtension, HostExtensionsListResponse};
+use sf_protocol::wire::{HostExtension, HostExtensionsListResponse};
 
 /// Host が起動時に読み込んだ拡張の目録。
 pub(crate) struct HostExtensions {
@@ -48,7 +48,7 @@ enum Loader {
 }
 
 pub(crate) struct StartupContribution {
-    pub(crate) payload: protocol_wire::HostExtensionContributions,
+    pub(crate) payload: sf_protocol::wire::HostExtensionContributions,
     pub(crate) requires_runtime: bool,
 }
 

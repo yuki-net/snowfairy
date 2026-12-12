@@ -6,7 +6,7 @@ use host_remote::{
     SessionGrant, SharedRemoteAuth,
 };
 use host_runtime::{BackendServiceError, BackendSession, BackendStateError};
-use protocol_wire::*;
+use sf_protocol::wire::*;
 use std::{path::Path, sync::Arc};
 
 mod invite;
@@ -437,7 +437,7 @@ fn service_error(problem: BackendServiceError) -> ResponseBody {
             ResponseBody::Error(ProtocolError::revision_conflict(conflict))
         }
         BackendServiceError::State(BackendStateError::Document(problem))
-            if problem.kind() == protocol_types::document::DocumentErrorKind::Conflict =>
+            if problem.kind() == sf_protocol::document::DocumentErrorKind::Conflict =>
         {
             error("document_conflict")
         }

@@ -9,7 +9,7 @@ impl Render for Shell {
 
 impl Shell {
     fn render_content(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let now = client_ui_kit::time::Instant::now();
+        let now = sf_ui_kit::time::Instant::now();
         self.shell.layout.finish_due_closes(now);
         self.shell.chrome.finish(now);
         if self.shell.chrome.animating(now) {
@@ -104,13 +104,13 @@ impl Shell {
                     .flex_col()
                     .gap_2()
                     .children(
-                        cx.global::<client_ui_kit::notification::Store>()
+                        cx.global::<sf_ui_kit::notification::Store>()
                             .popups_for(window.window_handle().window_id())
                             .into_iter()
                             .cloned()
                             .map(|event| {
                                 let id = event.id;
-                                client_ui_kit::components::floating_panel(
+                                sf_ui_kit::components::floating_panel(
                                     ("notification-popup", id),
                                     SurfaceVariant::Popover,
                                     cx,
@@ -132,7 +132,7 @@ impl Shell {
                                         .cursor_pointer()
                                         .child(self.t("notification.close"))
                                         .on_click(cx.listener(move |_, _, _, cx| {
-                                            cx.global_mut::<client_ui_kit::notification::Store>()
+                                            cx.global_mut::<sf_ui_kit::notification::Store>()
                                                 .dismiss_popup(id)
                                         })),
                                 )

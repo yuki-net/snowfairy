@@ -2,12 +2,8 @@
 
 use std::path::{Path, PathBuf};
 
-use protocol_types::settings::{
-    SettingsDocument, SettingsError, SettingsRepository, SettingsScope,
-};
-use protocol_types::workspace::{
-    FileEntry, WorkspaceError, WorkspaceIdentity, WorkspaceRepository,
-};
+use sf_protocol::settings::{SettingsDocument, SettingsError, SettingsRepository, SettingsScope};
+use sf_protocol::workspace::{FileEntry, WorkspaceError, WorkspaceIdentity, WorkspaceRepository};
 
 use super::ROOT;
 use super::backend::WebBackend;

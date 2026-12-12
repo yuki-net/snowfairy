@@ -2,7 +2,7 @@
 
 use std::collections::VecDeque;
 
-use protocol_wire::{
+use sf_protocol::wire::{
     DocumentId, EventBody, EventEnvelope, EventSequence, Revision, RevisionConflict,
 };
 
@@ -65,7 +65,7 @@ pub(crate) fn require_revision(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use protocol_wire::WorkspaceId;
+    use sf_protocol::wire::WorkspaceId;
 
     #[test]
     fn sequence_increments_and_watermark_tracks_last_event() {

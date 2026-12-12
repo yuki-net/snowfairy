@@ -5,7 +5,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use protocol_extension_api::v2::{MethodEffect, MethodScope, MethodSpec, target::TargetStatus};
+use sf_extension_api::v2::{MethodEffect, MethodScope, MethodSpec, target::TargetStatus};
 
 use super::*;
 use crate::extension_targets::TargetTransport;

@@ -5,8 +5,8 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use ::protocol_types::document::{DocumentCache, DocumentConnection, DocumentError, Revision};
-use protocol_types::editor_core::DocumentId;
+use ::sf_protocol::document::{DocumentCache, DocumentConnection, DocumentError, Revision};
+use sf_protocol::editor_core::DocumentId;
 
 use super::HostDocuments;
 
@@ -17,10 +17,10 @@ impl DocumentConnection for HostDocuments {
     fn workspace(
         &self,
         root: &Path,
-    ) -> Result<protocol_types::editor_core::WorkspaceId, DocumentError> {
+    ) -> Result<sf_protocol::editor_core::WorkspaceId, DocumentError> {
         self.host
             .register_workspace(root)
-            .map(|id| protocol_types::editor_core::WorkspaceId::new(id.as_str()))
+            .map(|id| sf_protocol::editor_core::WorkspaceId::new(id.as_str()))
             .map_err(|error| DocumentError::io(error.to_string()))
     }
     fn create(&self, root: Option<&Path>) -> Result<DocumentCache, DocumentError> {
@@ -40,11 +40,13 @@ impl DocumentConnection for HostDocuments {
             .map_err(|error| DocumentError::io(error.to_string()))?;
         let response = Self::request(
             &client,
-            protocol_wire::RequestBody::DocumentUntitled(protocol_wire::DocumentUntitledRequest {
-                workspace_id: client.workspace_id().clone(),
-            }),
+            sf_protocol::wire::RequestBody::DocumentUntitled(
+                sf_protocol::wire::DocumentUntitledRequest {
+                    workspace_id: client.workspace_id().clone(),
+                },
+            ),
         )?;
-        let protocol_wire::ResponseBody::DocumentUntitled(response) = response else {
+        let sf_protocol::wire::ResponseBody::DocumentUntitled(response) = response else {
             return Err(DocumentError::io("Document 応答が不正です"));
         };
         let mut cache = self.cache(client, root, response.document)?;
@@ -68,12 +70,12 @@ impl DocumentConnection for HostDocuments {
         let relative = relative(&root, &path)?;
         let response = Self::request(
             &client,
-            protocol_wire::RequestBody::DocumentOpen(protocol_wire::DocumentOpenRequest {
+            sf_protocol::wire::RequestBody::DocumentOpen(sf_protocol::wire::DocumentOpenRequest {
                 workspace_id: client.workspace_id().clone(),
                 path: relative,
             }),
         )?;
-        let protocol_wire::ResponseBody::DocumentOpen(response) = response else {
+        let sf_protocol::wire::ResponseBody::DocumentOpen(response) = response else {
             return Err(DocumentError::io("Document 応答が不正です"));
         };
         let mut cache = self.cache(client, root, response.document)?;
@@ -96,12 +98,12 @@ impl DocumentConnection for HostDocuments {
             let Ok(client) = self.connection(workspace_id) else {
                 continue;
             };
-            let document_id = protocol_wire::DocumentId::try_new(id.as_str())
+            let document_id = sf_protocol::wire::DocumentId::try_new(id.as_str())
                 .map_err(|_| DocumentError::io("Document ID が不正です"))?;
-            if let Ok(protocol_wire::ResponseBody::DocumentInspect(response)) = Self::request(
+            if let Ok(sf_protocol::wire::ResponseBody::DocumentInspect(response)) = Self::request(
                 &client,
-                protocol_wire::RequestBody::DocumentInspect(
-                    protocol_wire::DocumentInspectRequest { document_id },
+                sf_protocol::wire::RequestBody::DocumentInspect(
+                    sf_protocol::wire::DocumentInspectRequest { document_id },
                 ),
             ) {
                 return self.cache(client, root, response.document);
@@ -114,9 +116,9 @@ impl DocumentConnection for HostDocuments {
         let (client, _, document_id) = self.resource(id)?;
         Self::request(
             &client,
-            protocol_wire::RequestBody::DocumentClaim(protocol_wire::DocumentClaimRequest {
-                document_id,
-            }),
+            sf_protocol::wire::RequestBody::DocumentClaim(
+                sf_protocol::wire::DocumentClaimRequest { document_id },
+            ),
         )?;
         self.inspect(id)
     }
@@ -125,9 +127,9 @@ impl DocumentConnection for HostDocuments {
         let (client, _, document_id) = self.resource(id)?;
         Self::request(
             &client,
-            protocol_wire::RequestBody::DocumentRelease(protocol_wire::DocumentReleaseRequest {
-                document_id,
-            }),
+            sf_protocol::wire::RequestBody::DocumentRelease(
+                sf_protocol::wire::DocumentReleaseRequest { document_id },
+            ),
         )?;
         self.inspect(id)
     }
@@ -140,19 +142,19 @@ impl DocumentConnection for HostDocuments {
         replacement: &str,
     ) -> Result<DocumentCache, DocumentError> {
         let (client, _, document_id) = self.resource(id)?;
-        let edit = protocol_wire::DocumentTextEdit::try_new(
+        let edit = sf_protocol::wire::DocumentTextEdit::try_new(
             range.start as u64,
             range.end as u64,
             replacement,
         )
         .map_err(|error| DocumentError::io(error.to_string()))?;
-        let transaction = protocol_wire::DocumentTransaction::try_new(vec![edit])
+        let transaction = sf_protocol::wire::DocumentTransaction::try_new(vec![edit])
             .map_err(|error| DocumentError::io(error.to_string()))?;
         Self::request(
             &client,
-            protocol_wire::RequestBody::DocumentEdit(protocol_wire::DocumentEditRequest {
+            sf_protocol::wire::RequestBody::DocumentEdit(sf_protocol::wire::DocumentEditRequest {
                 document_id,
-                base_revision: protocol_wire::Revision::new(revision.number()),
+                base_revision: sf_protocol::wire::Revision::new(revision.number()),
                 transaction,
             }),
         )?;
@@ -166,16 +168,16 @@ impl DocumentConnection for HostDocuments {
         undo: bool,
     ) -> Result<DocumentCache, DocumentError> {
         let (client, _, document_id) = self.resource(id)?;
-        let request = protocol_wire::DocumentHistoryRequest {
+        let request = sf_protocol::wire::DocumentHistoryRequest {
             document_id,
-            base_revision: protocol_wire::Revision::new(revision.number()),
+            base_revision: sf_protocol::wire::Revision::new(revision.number()),
         };
         Self::request(
             &client,
             if undo {
-                protocol_wire::RequestBody::DocumentUndo(request)
+                sf_protocol::wire::RequestBody::DocumentUndo(request)
             } else {
-                protocol_wire::RequestBody::DocumentRedo(request)
+                sf_protocol::wire::RequestBody::DocumentRedo(request)
             },
         )?;
         self.inspect(id)
@@ -188,7 +190,7 @@ impl DocumentConnection for HostDocuments {
         path: Option<PathBuf>,
     ) -> Result<DocumentCache, DocumentError> {
         let (client, root, document_id) = self.resource(id)?;
-        let base_revision = protocol_wire::Revision::new(revision.number());
+        let base_revision = sf_protocol::wire::Revision::new(revision.number());
         let request = if let Some(path) = path {
             let path = self
                 .host
@@ -231,13 +233,15 @@ impl DocumentConnection for HostDocuments {
                     })?;
                 return self.attach(id);
             }
-            protocol_wire::RequestBody::DocumentSaveAs(protocol_wire::DocumentSaveAsRequest {
-                document_id,
-                base_revision,
-                path: relative(&root, &path)?,
-            })
+            sf_protocol::wire::RequestBody::DocumentSaveAs(
+                sf_protocol::wire::DocumentSaveAsRequest {
+                    document_id,
+                    base_revision,
+                    path: relative(&root, &path)?,
+                },
+            )
         } else {
-            protocol_wire::RequestBody::DocumentSave(protocol_wire::DocumentSaveRequest {
+            sf_protocol::wire::RequestBody::DocumentSave(sf_protocol::wire::DocumentSaveRequest {
                 document_id,
                 base_revision,
             })
@@ -250,10 +254,12 @@ impl DocumentConnection for HostDocuments {
         let (client, _, document_id) = self.resource(id)?;
         Self::request(
             &client,
-            protocol_wire::RequestBody::DocumentReload(protocol_wire::DocumentHistoryRequest {
-                document_id,
-                base_revision: protocol_wire::Revision::new(revision.number()),
-            }),
+            sf_protocol::wire::RequestBody::DocumentReload(
+                sf_protocol::wire::DocumentHistoryRequest {
+                    document_id,
+                    base_revision: sf_protocol::wire::Revision::new(revision.number()),
+                },
+            ),
         )?;
         self.inspect(id)
     }
@@ -262,12 +268,14 @@ impl DocumentConnection for HostDocuments {
         let (client, root, document_id) = self.resource(id)?;
         let response = Self::request(
             &client,
-            protocol_wire::RequestBody::DocumentDiscard(protocol_wire::DocumentDiscardRequest {
-                document_id,
-                base_revision: protocol_wire::Revision::new(revision.number()),
-            }),
+            sf_protocol::wire::RequestBody::DocumentDiscard(
+                sf_protocol::wire::DocumentDiscardRequest {
+                    document_id,
+                    base_revision: sf_protocol::wire::Revision::new(revision.number()),
+                },
+            ),
         )?;
-        let protocol_wire::ResponseBody::DocumentDiscard(response) = response else {
+        let sf_protocol::wire::ResponseBody::DocumentDiscard(response) = response else {
             return Err(DocumentError::io("Document 応答が不正です"));
         };
         self.cache(client, root, response.document)
@@ -278,9 +286,9 @@ impl DocumentConnection for HostDocuments {
         let (client, _, document_id) = self.resource(id)?;
         Self::request(
             &client,
-            protocol_wire::RequestBody::DocumentClose(protocol_wire::DocumentCloseRequest {
-                document_id,
-            }),
+            sf_protocol::wire::RequestBody::DocumentClose(
+                sf_protocol::wire::DocumentCloseRequest { document_id },
+            ),
         )?;
         self.resources
             .lock()
@@ -289,7 +297,7 @@ impl DocumentConnection for HostDocuments {
         Ok(())
     }
 
-    fn subscribe(&self) -> Option<Box<dyn ::protocol_types::document::DocumentSubscription>> {
+    fn subscribe(&self) -> Option<Box<dyn ::sf_protocol::document::DocumentSubscription>> {
         Some(Box::new(super::HostDocumentSubscription {
             receiver: self.changes.subscribe(),
         }))
@@ -299,8 +307,8 @@ impl DocumentConnection for HostDocuments {
 fn relative(
     root: &Path,
     path: &Path,
-) -> Result<protocol_wire::WorkspaceRelativePath, DocumentError> {
-    protocol_wire::WorkspaceRelativePath::from_path(
+) -> Result<sf_protocol::wire::WorkspaceRelativePath, DocumentError> {
+    sf_protocol::wire::WorkspaceRelativePath::from_path(
         path.strip_prefix(root)
             .map_err(|_| DocumentError::io("保存先は Workspace 内に指定してください"))?,
     )

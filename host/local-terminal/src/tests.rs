@@ -1,5 +1,5 @@
 use super::*;
-use protocol_types::terminal::TerminalScreen;
+use sf_protocol::terminal::TerminalScreen;
 use std::time::{Duration, Instant};
 
 #[test]

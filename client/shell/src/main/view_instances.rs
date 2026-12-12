@@ -31,8 +31,8 @@ impl Shell {
             Item = (
                 String,
                 Vec<(
-                    protocol_types::extension_ui::ContributedView,
-                    protocol_types::extension_ui::UiContribution,
+                    sf_protocol::extension_ui::ContributedView,
+                    sf_protocol::extension_ui::UiContribution,
                 )>,
             ),
         >,
@@ -48,12 +48,10 @@ impl Shell {
                 self.feature_registry.set_view_presentation(
                     &id,
                     match view.default_zone {
-                        protocol_types::extension_ui::ContributedZone::Main => ZonePosition::Main,
-                        protocol_types::extension_ui::ContributedZone::Left => ZonePosition::Left,
-                        protocol_types::extension_ui::ContributedZone::Bottom => {
-                            ZonePosition::Bottom
-                        }
-                        protocol_types::extension_ui::ContributedZone::Right => ZonePosition::Right,
+                        sf_protocol::extension_ui::ContributedZone::Main => ZonePosition::Main,
+                        sf_protocol::extension_ui::ContributedZone::Left => ZonePosition::Left,
+                        sf_protocol::extension_ui::ContributedZone::Bottom => ZonePosition::Bottom,
+                        sf_protocol::extension_ui::ContributedZone::Right => ZonePosition::Right,
                     },
                     view.multiple_instances,
                     view.open_command.clone().map(Into::into),
@@ -87,9 +85,7 @@ impl Shell {
     /// `replace_extensions` が builtin + 現行分で作り直すため残らない。
     pub fn sync_extension_chrome<'a>(
         &mut self,
-        declarations: impl IntoIterator<
-            Item = (&'a str, &'a protocol_types::extension_ui::StaticChrome),
-        >,
+        declarations: impl IntoIterator<Item = (&'a str, &'a sf_protocol::extension_ui::StaticChrome)>,
         cx: &mut Context<Self>,
     ) {
         if let Err(error) = self
@@ -300,10 +296,10 @@ impl Shell {
             .filter(|position| *position != ZonePosition::Main)
             .unwrap_or(default_zone);
         let tab = match policy {
-            protocol_types::extension_ui::ToolInstancePolicy::Shared => {
+            sf_protocol::extension_ui::ToolInstancePolicy::Shared => {
                 self.shared_tab_for_view(&view)
             }
-            protocol_types::extension_ui::ToolInstancePolicy::Multiple => {
+            sf_protocol::extension_ui::ToolInstancePolicy::Multiple => {
                 let Ok(instance) = self.shell.next_tool_instance(&view) else {
                     return;
                 };
@@ -351,7 +347,7 @@ impl Shell {
             .declaration(view)
             .is_some_and(|declaration| {
                 declaration.tab_reference
-                    == protocol_types::extension_ui::TabReference::ExternalResource
+                    == sf_protocol::extension_ui::TabReference::ExternalResource
             })
     }
 }

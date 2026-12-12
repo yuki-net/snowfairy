@@ -1,5 +1,5 @@
 use host_app::BackendHost;
-use protocol_wire::{
+use sf_protocol::wire::{
     DocumentEditRequest, DocumentOpenRequest, DocumentTextEdit, DocumentTransaction, EventBody,
     RequestBody, ResponseBody, WorkspaceRelativePath,
 };
@@ -61,7 +61,7 @@ fn embedded_clients_share_document_revisions_and_reconnect_state() {
     let ResponseBody::Error(conflict) = second.request(request).unwrap() else {
         panic!("stale edit must fail")
     };
-    assert_eq!(conflict.code.as_str(), protocol_wire::REVISION_CONFLICT);
+    assert_eq!(conflict.code.as_str(), sf_protocol::wire::REVISION_CONFLICT);
     let second_edit = RequestBody::DocumentEdit(DocumentEditRequest {
         document_id: original.document_id.clone(),
         base_revision: revision,

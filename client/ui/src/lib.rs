@@ -13,19 +13,19 @@ mod entry;
 #[cfg(not(target_family = "wasm"))]
 pub(crate) use client_runtime::extension_loading;
 mod features;
-pub(crate) use client_ui_kit::gpui_compat;
+pub(crate) use sf_ui_kit::gpui_compat;
 #[cfg(all(feature = "hot-reload", debug_assertions))]
 mod hot_reload;
 pub mod keymap;
 mod root;
 pub(crate) use client_shell as shell;
-pub(crate) use client_ui_kit::time;
-pub(crate) use client_ui_kit::timer;
+pub(crate) use sf_ui_kit::time;
+pub(crate) use sf_ui_kit::timer;
 pub mod web_bridge;
 pub(crate) use client_shell::workbench;
 
-pub(crate) use client_ui_kit::components;
 pub(crate) use desktop::window_host;
+pub(crate) use sf_ui_kit::components;
 
 pub use app::{ConnectionIdentity, DesktopServices, InitialView, UpdaterHandle, WorkspaceOption};
 #[cfg(not(target_family = "wasm"))]

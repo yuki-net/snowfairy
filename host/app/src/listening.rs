@@ -17,7 +17,7 @@ use host_remote::{
     RemoteLimits, RemoteRequestHandler, RemoteResponseFuture, RemoteServers,
     RemoteSubscriptionFuture, SessionGrant, SharedRemoteAuth, Tls13ServerConfig,
 };
-use protocol_wire::RequestEnvelope;
+use sf_protocol::wire::RequestEnvelope;
 use tokio::sync::Mutex as AsyncMutex;
 
 use crate::InvitationMaterial;
@@ -215,7 +215,7 @@ fn deadline_at(expires_at: u64) -> Instant {
 
 /// 招待に載せる候補を、外部待受のポートと NIC から推奨順に作る。
 fn invite_addresses(port: u16, interfaces: Vec<(String, Ipv4Addr)>) -> Vec<SocketAddr> {
-    protocol_types::network::ordered_addresses(interfaces)
+    sf_protocol::network::ordered_addresses(interfaces)
         .into_iter()
         .map(|(_, ip)| SocketAddr::new(IpAddr::V4(ip), port))
         .collect()
@@ -237,7 +237,7 @@ pub fn local_interfaces() -> Vec<(String, Ipv4Addr)> {
             let IpAddr::V4(ip) = address else {
                 return None;
             };
-            protocol_types::network::is_advertisable(ip).then_some((name, ip))
+            sf_protocol::network::is_advertisable(ip).then_some((name, ip))
         })
         .collect()
 }

@@ -1,4 +1,4 @@
-use protocol_types::terminal::{TerminalCell, TerminalColor};
+use sf_protocol::terminal::{TerminalCell, TerminalColor};
 
 use super::TerminalColors;
 

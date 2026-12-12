@@ -144,19 +144,19 @@ class PackageTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[2]
         self.assertEqual(
             (root / "external-extensions/examples/external-extension/wit/deps/lifecycle/extension.wit").read_bytes(),
-            (root / "protocol/extension-api/wit/v1/extension.wit").read_bytes(),
+            (root / "crates/sf-extension-api/wit/v1/extension.wit").read_bytes(),
         )
         self.assertEqual(
             (root / "external-extensions/examples/external-extension/wit/deps/dispatch/dispatch.wit").read_bytes(),
-            (root / "protocol/extension-api/wit/dispatch-v1/dispatch.wit").read_bytes(),
+            (root / "crates/sf-extension-api/wit/dispatch-v1/dispatch.wit").read_bytes(),
         )
         self.assertEqual(
             (root / "external-extensions/examples/pty-extension/wit/deps/pty/pty.wit").read_bytes(),
-            (root / "protocol/extension-api/wit/pty-v1/pty.wit").read_bytes(),
+            (root / "crates/sf-extension-api/wit/pty-v1/pty.wit").read_bytes(),
         )
         self.assertEqual(
             (root / "external-extensions/examples/pty-extension/wit/deps/dispatch/dispatch.wit").read_bytes(),
-            (root / "protocol/extension-api/wit/dispatch-v1/dispatch.wit").read_bytes(),
+            (root / "crates/sf-extension-api/wit/dispatch-v1/dispatch.wit").read_bytes(),
         )
 
     def test_japanese_package_matches_current_bundled_messages(self):
@@ -166,7 +166,7 @@ class PackageTests(unittest.TestCase):
         self.assertEqual(package["translations"][0]["messages"], messages)
         self.assertEqual(
             (root / "external-extensions/examples/pty-extension/wit/deps/pty/pty.wit").read_bytes(),
-            (root / "protocol/extension-api/wit/pty-v1/pty.wit").read_bytes(),
+            (root / "crates/sf-extension-api/wit/pty-v1/pty.wit").read_bytes(),
         )
 
     def test_check_validates_native_manifest_without_a_built_image(self):

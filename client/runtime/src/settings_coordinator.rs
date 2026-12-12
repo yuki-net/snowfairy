@@ -2,11 +2,11 @@ use std::collections::VecDeque;
 
 use client_state::{ResolvedSettings, SettingsSession, SettingsWatch};
 use gpui::{App, AppContext, Context, Entity, Global};
-use protocol_types::settings::{SettingKey, SettingValue, SettingsError, SettingsScope};
+use sf_protocol::settings::{SettingKey, SettingValue, SettingsError, SettingsScope};
 
 use crate::{client_adapter::ClientWorker, settings_sources::SettingsSources};
-use client_ui_kit::theme;
-use protocol_types::extension_ui::ThemeId;
+use sf_protocol::extension_ui::ThemeId;
+use sf_ui_kit::theme;
 
 const CAPACITY: usize = 64;
 
@@ -145,8 +145,7 @@ impl SettingsCoordinator {
                         break;
                     }
                     Err(std::sync::mpsc::TryRecvError::Empty) => {
-                        client_ui_kit::timer::Timer::after(std::time::Duration::from_millis(5))
-                            .await;
+                        sf_ui_kit::timer::Timer::after(std::time::Duration::from_millis(5)).await;
                     }
                 }
             }

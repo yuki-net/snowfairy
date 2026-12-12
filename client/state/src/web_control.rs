@@ -2,7 +2,7 @@
 //! Web ページ自体は別プロセスの `snowfairy-web` が配信するため、開始/停止はここに持たない。
 use std::path::Path;
 
-pub use protocol_wire::HostDevice;
+pub use sf_protocol::wire::HostDevice;
 
 /// すべての操作はブロッキングし得るため、UI worker から呼び出す。
 pub trait WebAccessControl: Send + Sync {

@@ -16,9 +16,9 @@ struct Client {
     editor: EditorSession,
     replica: SessionViewReplica,
     /// 購読・解除で同じ Session を使うため、接続を 1 つだけ保持する。
-    connection: std::sync::Arc<dyn protocol_types::workbench::SessionViewConnection>,
+    connection: std::sync::Arc<dyn sf_protocol::workbench::SessionViewConnection>,
     /// 接続の event pump が受け取る `workspace.view_changed`。
-    events: Option<Box<dyn protocol_types::workbench::SessionViewEvents>>,
+    events: Option<Box<dyn sf_protocol::workbench::SessionViewEvents>>,
     applied: u64,
     published: Option<client_state::WorkspaceView>,
 }
@@ -330,15 +330,13 @@ fn closed_workspace_stops_receiving_shared_changes() {
 struct ViewStore(std::sync::Mutex<Option<WorkspaceViewState>>);
 
 impl WorkspaceStateRepository for ViewStore {
-    fn load(
-        &self,
-    ) -> Result<Option<WorkspaceViewState>, protocol_types::workspace::WorkspaceError> {
+    fn load(&self) -> Result<Option<WorkspaceViewState>, sf_protocol::workspace::WorkspaceError> {
         Ok(self.0.lock().unwrap().clone())
     }
     fn save(
         &self,
         snapshot: &WorkspaceViewState,
-    ) -> Result<(), protocol_types::workspace::WorkspaceError> {
+    ) -> Result<(), sf_protocol::workspace::WorkspaceError> {
         *self.0.lock().unwrap() = Some(snapshot.clone());
         Ok(())
     }

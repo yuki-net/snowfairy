@@ -3,7 +3,7 @@ pub(super) use std::time::Duration;
 pub(super) use crate::{
     AuthConfig, AuthPolicy, CredentialLifetime, PairingLifetime, RemoteResponseFuture,
 };
-pub(super) use protocol_wire::{
+pub(super) use sf_protocol::wire::{
     CapabilityId, CapabilitySet, ClientId, ClientKind, HelloRequest, ProtocolRange, RequestBody,
     RequestId, ResponseBody, WorkspaceId, WorkspaceListRequest, WorkspaceListResponse, capability,
 };
@@ -91,12 +91,12 @@ impl RemoteRequestHandler for EchoHandler {
         Box::pin(async move {
             let body = match request.body {
                 RequestBody::WorkspaceConnect(connect) => {
-                    ResponseBody::WorkspaceConnect(protocol_wire::WorkspaceConnectResponse {
-                        workspace: protocol_wire::WorkspaceSummary {
+                    ResponseBody::WorkspaceConnect(sf_protocol::wire::WorkspaceConnectResponse {
+                        workspace: sf_protocol::wire::WorkspaceSummary {
                             workspace_id: connect.workspace_id.clone(),
                             name: "ws".to_owned(),
                         },
-                        identity: protocol_wire::WorkspaceIdentitySnapshot {
+                        identity: sf_protocol::wire::WorkspaceIdentitySnapshot {
                             workspace_id: connect.workspace_id,
                             name: "ws".to_owned(),
                             root_name: "ws".to_owned(),
@@ -104,7 +104,7 @@ impl RemoteRequestHandler for EchoHandler {
                     })
                 }
                 RequestBody::FileTree(tree) => {
-                    ResponseBody::FileTree(protocol_wire::FileTreeResponse {
+                    ResponseBody::FileTree(sf_protocol::wire::FileTreeResponse {
                         workspace_id: tree.workspace_id,
                         path: tree.path,
                         entries: Vec::new(),

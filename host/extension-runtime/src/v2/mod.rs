@@ -21,14 +21,14 @@ use std::{
     time::{Duration, Instant},
 };
 
-use protocol_extension_api::v2::{
+use serde_json::Value;
+use sf_extension_api::v2::{
     CapabilityVersions, HOST_NAMESPACE_PREFIX, METHOD_NOT_FOUND, MethodCatalog, MethodEffect,
     MethodScope, PROTOCOL_VERSION, RpcError, RpcId, RpcMessage, RpcNotification, RpcRequest,
     RpcResponse,
     lifecycle::{INIT_METHOD, LifecycleInitParams, SHUTDOWN_METHOD, parse_init_result},
     openrpc,
 };
-use serde_json::Value;
 
 mod child;
 #[cfg(windows)]

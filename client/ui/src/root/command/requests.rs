@@ -1,7 +1,7 @@
 use super::super::*;
 use crate::features::id;
 use gpui::Window;
-use protocol_types::extension_ui::ZonePosition;
+use sf_protocol::extension_ui::ZonePosition;
 
 impl DesktopRoot {
     /// Updates the root shell's status and publishes it to the window group.

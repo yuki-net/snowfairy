@@ -1,12 +1,12 @@
 use super::*;
 use crate::components::{Icon, IconName, ScrollAxis, scroll_items_viewport, scroll_viewport};
-use client_ui_kit::{theme, tokens};
 use gpui::{Context, div, px};
+use sf_ui_kit::{theme, tokens};
 
 impl SettingsFeature {
     pub(super) fn render_settings_content(&self, cx: &mut Context<Self>) -> gpui::Div {
         let nav = self.render_nav(cx).into_any_element();
-        let catalog = protocol_types::settings::catalog();
+        let catalog = sf_protocol::settings::catalog();
         let pages = self.visible_pages();
         let sections = pages
             .iter()
@@ -204,10 +204,10 @@ impl SettingsFeature {
         last: bool,
         cx: &mut Context<Self>,
     ) -> gpui::Div {
-        let is_settings = protocol_types::settings::catalog()
+        let is_settings = sf_protocol::settings::catalog()
             .page(page)
             .is_some_and(|page| {
-                page.content == protocol_types::settings::SettingPageContent::Settings
+                page.content == sf_protocol::settings::SettingPageContent::Settings
             });
         if !is_settings {
             return self.render_page(page, cx);
@@ -225,15 +225,15 @@ impl SettingsFeature {
 
     /// 開閉する子。開閉した瞬間だけ高さを 0 と実測の間で動かす。
     fn render_page(&self, page_id: &'static str, cx: &mut Context<Self>) -> gpui::Div {
-        let catalog = protocol_types::settings::catalog();
+        let catalog = sf_protocol::settings::catalog();
         let declared = catalog.page(page_id);
         if let Some(page) = declared {
             match page.content {
-                protocol_types::settings::SettingPageContent::Feature(
-                    protocol_types::settings::FeaturePage::WebDevices,
+                sf_protocol::settings::SettingPageContent::Feature(
+                    sf_protocol::settings::FeaturePage::WebDevices,
                 ) => return self.render_web_page(cx),
-                protocol_types::settings::SettingPageContent::Feature(
-                    protocol_types::settings::FeaturePage::Extensions,
+                sf_protocol::settings::SettingPageContent::Feature(
+                    sf_protocol::settings::FeaturePage::Extensions,
                 ) => return self.render_extensions_page(cx),
                 _ => {}
             }

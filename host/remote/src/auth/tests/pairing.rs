@@ -136,7 +136,7 @@ fn only_host_owner_can_authenticate_for_another_workspace() {
     assert!(matches!(
         auth.authorize_request(
             &grant,
-            &RequestBody::WorkspaceConnect(protocol_wire::WorkspaceConnectRequest {
+            &RequestBody::WorkspaceConnect(sf_protocol::wire::WorkspaceConnectRequest {
                 workspace_id: ids().1
             })
         ),

@@ -1,5 +1,5 @@
 use super::*;
-use protocol_wire::{
+use sf_protocol::wire::{
     EventBody, ResponseEnvelope, WorkspaceId, WorkspaceListRequest, WorkspaceListResponse,
 };
 
@@ -76,7 +76,7 @@ fn response_is_matched_to_request_and_delivered() {
 fn connected_to(client: &mut ClientCore, workspace: &WorkspaceId) {
     let (ClientMessage::Request(request), _reply) = client
         .begin(RequestBody::WorkspaceConnect(
-            protocol_wire::WorkspaceConnectRequest {
+            sf_protocol::wire::WorkspaceConnectRequest {
                 workspace_id: workspace.clone(),
             },
         ))
@@ -87,12 +87,12 @@ fn connected_to(client: &mut ClientCore, workspace: &WorkspaceId) {
     client
         .receive(ServerMessage::Response(ResponseEnvelope {
             request_id: request.request_id,
-            body: ResponseBody::WorkspaceConnect(protocol_wire::WorkspaceConnectResponse {
-                workspace: protocol_wire::WorkspaceSummary {
+            body: ResponseBody::WorkspaceConnect(sf_protocol::wire::WorkspaceConnectResponse {
+                workspace: sf_protocol::wire::WorkspaceSummary {
                     workspace_id: workspace.clone(),
                     name: workspace.as_str().to_owned(),
                 },
-                identity: protocol_wire::WorkspaceIdentitySnapshot {
+                identity: sf_protocol::wire::WorkspaceIdentitySnapshot {
                     workspace_id: workspace.clone(),
                     name: workspace.as_str().to_owned(),
                     root_name: workspace.as_str().to_owned(),
@@ -148,7 +148,7 @@ fn switching_or_reconnecting_after_close_rebases_the_event_sequence() {
     // close 後は同じ Workspace へ戻っても系列が進んでいる可能性があるため取り直す。
     let (ClientMessage::Request(request), _reply) = client
         .begin(RequestBody::WorkspaceClose(
-            protocol_wire::WorkspaceCloseRequest {
+            sf_protocol::wire::WorkspaceCloseRequest {
                 workspace_id: other.clone(),
             },
         ))
@@ -159,7 +159,7 @@ fn switching_or_reconnecting_after_close_rebases_the_event_sequence() {
     client
         .receive(ServerMessage::Response(ResponseEnvelope {
             request_id: request.request_id,
-            body: ResponseBody::WorkspaceClose(protocol_wire::WorkspaceCloseResponse {
+            body: ResponseBody::WorkspaceClose(sf_protocol::wire::WorkspaceCloseResponse {
                 workspace_id: other.clone(),
             }),
         }))
@@ -230,7 +230,7 @@ fn event_gap_fails_pending_requests_and_disconnects() {
 
 #[test]
 fn snapshot_watermark_is_installed_before_the_waiter_is_polled() {
-    use protocol_wire::{
+    use sf_protocol::wire::{
         SnapshotReason, SnapshotRequest, SnapshotResponse, WorkspaceSnapshot, WorkspaceSummary,
     };
 
@@ -275,7 +275,7 @@ fn snapshot_watermark_is_installed_before_the_waiter_is_polled() {
 
 #[test]
 fn extension_event_is_tracked_like_any_other_event() {
-    use protocol_wire::{ExtensionEventPayload, HostExtensionEventRequest};
+    use sf_protocol::wire::{ExtensionEventPayload, HostExtensionEventRequest};
 
     let workspace = WorkspaceId::try_new("workspace-1").unwrap();
     let mut client = ClientCore::default();
@@ -299,11 +299,11 @@ fn extension_event_is_tracked_like_any_other_event() {
     client
         .receive(ServerMessage::Response(ResponseEnvelope {
             request_id: sent.request_id.clone(),
-            body: ResponseBody::HostExtensionEvent(protocol_wire::HostExtensionEventResponse {
+            body: ResponseBody::HostExtensionEvent(sf_protocol::wire::HostExtensionEventResponse {
                 workspace_id: workspace.clone(),
                 extension_id: "dev.example.git".into(),
                 topic: "status.changed".into(),
-                event_sequence: protocol_wire::EventSequence::new(1),
+                event_sequence: sf_protocol::wire::EventSequence::new(1),
             }),
         }))
         .unwrap();
@@ -317,7 +317,7 @@ fn extension_event_is_tracked_like_any_other_event() {
         ServerMessage::Event(EventEnvelope {
             event_sequence: EventSequence::new(sequence),
             body: EventBody::ExtensionEvent {
-                workspace_id: protocol_wire::WorkspaceId::try_new("workspace-1").unwrap(),
+                workspace_id: sf_protocol::wire::WorkspaceId::try_new("workspace-1").unwrap(),
                 extension_id: "dev.example.git".into(),
                 topic: "status.changed".into(),
                 payload: ExtensionEventPayload::try_new(serde_json::json!({"branch":"main"}))
@@ -335,7 +335,7 @@ fn extension_event_is_tracked_like_any_other_event() {
 
 #[test]
 fn snapshot_for_another_workspace_is_rejected_before_advancing_watermark() {
-    use protocol_wire::{
+    use sf_protocol::wire::{
         SnapshotReason, SnapshotRequest, SnapshotResponse, WorkspaceSnapshot, WorkspaceSummary,
     };
     let mut client = ClientCore::default();

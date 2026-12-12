@@ -1,17 +1,17 @@
 use crate::BackendStateError;
-use protocol_types::editor_core::WorkspaceId;
-use protocol_wire::{WorkspaceOperation as Operation, WorkspaceOperationResponse as Outcome};
+use sf_protocol::editor_core::WorkspaceId;
+use sf_protocol::wire::{WorkspaceOperation as Operation, WorkspaceOperationResponse as Outcome};
 use std::{path::Path, sync::Arc};
 
 pub(crate) struct WorkspaceOperations {
-    processes: Option<Arc<dyn protocol_types::process::ProcessRegistry>>,
+    processes: Option<Arc<dyn sf_protocol::process::ProcessRegistry>>,
     workspace_id: WorkspaceId,
 }
 
 impl WorkspaceOperations {
     pub fn new(
-        processes: Option<Arc<dyn protocol_types::process::ProcessRegistry>>,
-        workspace_id: &protocol_wire::WorkspaceId,
+        processes: Option<Arc<dyn sf_protocol::process::ProcessRegistry>>,
+        workspace_id: &sf_protocol::wire::WorkspaceId,
     ) -> Self {
         Self {
             processes,
@@ -47,12 +47,12 @@ impl WorkspaceOperations {
     }
 }
 
-fn process_problem(error: protocol_types::process::ProcessError) -> BackendStateError {
+fn process_problem(error: sf_protocol::process::ProcessError) -> BackendStateError {
     match error.kind() {
         // 所有外・不存在を区別せず、他 Workspace の root ID を探索させない。
-        protocol_types::process::ProcessErrorKind::NotFound
-        | protocol_types::process::ProcessErrorKind::NotOwned => BackendStateError::WorkspaceDenied,
-        protocol_types::process::ProcessErrorKind::Io => {
+        sf_protocol::process::ProcessErrorKind::NotFound
+        | sf_protocol::process::ProcessErrorKind::NotOwned => BackendStateError::WorkspaceDenied,
+        sf_protocol::process::ProcessErrorKind::Io => {
             BackendStateError::Operation("process operation failed".to_owned())
         }
     }

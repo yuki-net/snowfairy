@@ -17,14 +17,14 @@ fn older_action_or_drain_responses_do_not_restore_terminal_list_or_owner(
             )
         });
         entity.update(cx, |feature, _| {
-            let newer = protocol_types::terminal::TerminalSnapshot::empty(
-                protocol_types::terminal::TerminalId::new("newer"),
+            let newer = sf_protocol::terminal::TerminalSnapshot::empty(
+                sf_protocol::terminal::TerminalId::new("newer"),
                 "workspace".into(),
                 TerminalStatus::Running,
                 TerminalSize::new(80, 24),
             );
-            let older = protocol_types::terminal::TerminalSnapshot::empty(
-                protocol_types::terminal::TerminalId::new("older"),
+            let older = sf_protocol::terminal::TerminalSnapshot::empty(
+                sf_protocol::terminal::TerminalId::new("older"),
                 "workspace".into(),
                 TerminalStatus::Running,
                 TerminalSize::new(80, 24),

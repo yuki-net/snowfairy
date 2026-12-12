@@ -6,13 +6,13 @@ use super::*;
 fn terminal_output_is_redacted_without_workspace_terminal_capability() {
     let (sender, mut receiver) = tokio::sync::mpsc::channel(2);
     let workspace_id = WorkspaceId::try_new("workspace").unwrap();
-    let terminal_id = protocol_wire::TerminalId::new("terminal-1");
+    let terminal_id = sf_protocol::wire::TerminalId::new("terminal-1");
     let event = EventEnvelope {
-        event_sequence: protocol_wire::EventSequence::new(4),
+        event_sequence: sf_protocol::wire::EventSequence::new(4),
         body: EventBody::TerminalOutput {
             workspace_id: workspace_id.clone(),
             terminal_id: terminal_id.clone(),
-            event: protocol_wire::TerminalEvent::Failed("secret output".into()),
+            event: sf_protocol::wire::TerminalEvent::Failed("secret output".into()),
         },
     };
 
@@ -47,7 +47,7 @@ fn view_events_are_redacted_without_workspace_sync_capability() {
     let (sender, mut receiver) = tokio::sync::mpsc::channel(2);
     let workspace_id = WorkspaceId::try_new("workspace").unwrap();
     let event = EventEnvelope {
-        event_sequence: protocol_wire::EventSequence::new(8),
+        event_sequence: sf_protocol::wire::EventSequence::new(8),
         body: EventBody::WorkspaceViewChanged {
             workspace_id: workspace_id.clone(),
             revision: 3,

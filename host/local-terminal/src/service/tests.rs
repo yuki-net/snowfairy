@@ -1,11 +1,11 @@
 use std::sync::Mutex;
 
-use protocol_types::terminal::{TerminalEvent, TerminalInput, TerminalOutput};
+use sf_protocol::terminal::{TerminalEvent, TerminalInput, TerminalOutput};
 
 use super::*;
 use crate::LocalTerminalHost;
 use host_local_process::pty::LocalPtyService;
-use protocol_types::terminal::{TerminalKey, TerminalKeyEvent, TerminalScreen};
+use sf_protocol::terminal::{TerminalKey, TerminalKeyEvent, TerminalScreen};
 use std::time::{Duration, Instant};
 
 #[cfg(windows)]

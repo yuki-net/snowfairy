@@ -177,14 +177,14 @@ fn status_event_does_not_hide_mutation_failure(cx: &mut gpui::TestAppContext) {
         );
     });
     release.send(()).unwrap();
-    let deadline = client_ui_kit::time::Instant::now() + Duration::from_secs(3);
+    let deadline = sf_ui_kit::time::Instant::now() + Duration::from_secs(3);
     loop {
         cx.executor().advance_clock(Duration::from_millis(20));
         cx.run_until_parked();
         if cx.update(|cx| feature.read(cx).pending == 0) {
             break;
         }
-        assert!(client_ui_kit::time::Instant::now() < deadline);
+        assert!(sf_ui_kit::time::Instant::now() < deadline);
         std::thread::yield_now();
     }
     cx.update(|cx| {

@@ -8,8 +8,8 @@ use std::{cell::RefCell, rc::Rc};
 use client_state::web_host;
 use client_ui::composition::ClientExtension;
 use futures_channel::mpsc;
-use protocol_types::editor_core::WorkspaceId;
-use protocol_wire::{EventEnvelope, HostExtensionDispatchRequest};
+use sf_protocol::editor_core::WorkspaceId;
+use sf_protocol::wire::{EventEnvelope, HostExtensionDispatchRequest};
 
 use super::bridge::{BoxFuture, WebGitBridge, WebGitEvents, WebGitStream, WebGitWire};
 
@@ -45,9 +45,9 @@ impl WebGitWire for ClientWire {
 
 fn host_error_message(error: &str) -> String {
     match error {
-        protocol_wire::FORBIDDEN => "この接続には Git の読み取り権限がありません".to_owned(),
-        protocol_wire::NOT_FOUND => "Git 拡張が見つかりません".to_owned(),
-        protocol_wire::UNSUPPORTED => "この Host は Git 拡張に対応していません".to_owned(),
+        sf_protocol::wire::FORBIDDEN => "この接続には Git の読み取り権限がありません".to_owned(),
+        sf_protocol::wire::NOT_FOUND => "Git 拡張が見つかりません".to_owned(),
+        sf_protocol::wire::UNSUPPORTED => "この Host は Git 拡張に対応していません".to_owned(),
         other => other.to_owned(),
     }
 }

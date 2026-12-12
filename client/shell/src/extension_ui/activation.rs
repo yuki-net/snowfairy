@@ -1,6 +1,6 @@
-use protocol_types::language::LanguageId;
+use sf_protocol::language::LanguageId;
 
-use protocol_types::extension_ui::{CommandId, WorkspaceCapabilityId};
+use sf_protocol::extension_ui::{CommandId, WorkspaceCapabilityId};
 
 /// Client がレジストリへ渡す実行時の出来事。宣言（契約層）ではなく状態遷移。
 #[derive(Clone, Debug, PartialEq, Eq)]

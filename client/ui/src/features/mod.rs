@@ -1,5 +1,5 @@
 use client_shell::extension_ui::FeatureRegistry;
-use protocol_types::extension_ui::FeatureDescriptor;
+use sf_protocol::extension_ui::FeatureDescriptor;
 
 pub(crate) mod command_search;
 pub(crate) mod conversation;
@@ -25,10 +25,10 @@ pub fn registry(extensions: impl IntoIterator<Item = FeatureDescriptor>) -> Feat
     let mut registry = FeatureRegistry::default();
     let shell = FeatureDescriptor::core(id::FEATURE_SHELL)
         .contributes(
-            protocol_types::extension_ui::UiContribution::panel_view(
+            sf_protocol::extension_ui::UiContribution::panel_view(
                 id::VIEW_NOTIFICATIONS,
-                protocol_types::extension_ui::ZonePosition::Right,
-                [protocol_types::extension_ui::ZonePosition::Right],
+                sf_protocol::extension_ui::ZonePosition::Right,
+                [sf_protocol::extension_ui::ZonePosition::Right],
                 "view.notifications",
                 "problems",
                 0,
@@ -36,7 +36,7 @@ pub fn registry(extensions: impl IntoIterator<Item = FeatureDescriptor>) -> Feat
             .hidden_in_picker(),
         )
         .contributes(
-            protocol_types::extension_ui::UiContribution::settings_view(
+            sf_protocol::extension_ui::UiContribution::settings_view(
                 id::VIEW_SETTINGS,
                 "view.settings",
                 "settings",
@@ -49,7 +49,7 @@ pub fn registry(extensions: impl IntoIterator<Item = FeatureDescriptor>) -> Feat
         .iter()
         .filter(|command| command.palette)
         .fold(shell, |descriptor, command| {
-            let mut contribution = protocol_types::extension_ui::UiContribution::command(
+            let mut contribution = sf_protocol::extension_ui::UiContribution::command(
                 command.id.as_str(),
                 command.label.as_str(),
                 command.icon.as_str(),
@@ -63,9 +63,9 @@ pub fn registry(extensions: impl IntoIterator<Item = FeatureDescriptor>) -> Feat
     let descriptors = vec![
         shell,
         FeatureDescriptor::core(id::FEATURE_COMMAND_SEARCH).contributes(
-            protocol_types::extension_ui::UiContribution::view(
+            sf_protocol::extension_ui::UiContribution::view(
                 id::VIEW_COMMAND_SEARCH,
-                protocol_types::extension_ui::UiSlot::SideDock,
+                sf_protocol::extension_ui::UiSlot::SideDock,
                 "view.command-search",
                 "search",
                 5,
@@ -85,11 +85,9 @@ pub fn registry(extensions: impl IntoIterator<Item = FeatureDescriptor>) -> Feat
         // コマンド宣言はコアの宣言表が持つ。ここでは有効化条件だけを足す。
         descriptors.push(FeatureDescriptor::bundled(
             id::FEATURE_DEVTOOLS,
-            [
-                protocol_types::extension_ui::ActivationCondition::OnCommand(
-                    id::COMMAND_TOGGLE_DEVTOOL.into(),
-                ),
-            ],
+            [sf_protocol::extension_ui::ActivationCondition::OnCommand(
+                id::COMMAND_TOGGLE_DEVTOOL.into(),
+            )],
         ));
         descriptors
     };
@@ -105,9 +103,7 @@ pub fn registry(extensions: impl IntoIterator<Item = FeatureDescriptor>) -> Feat
 mod tests {
     use super::*;
     use client_shell::extension_ui::ActivationEvent;
-    use protocol_types::extension_ui::{
-        PanelScrollPolicy, ScrollAxis, UiSlot, ViewId, ZonePosition,
-    };
+    use sf_protocol::extension_ui::{PanelScrollPolicy, ScrollAxis, UiSlot, ViewId, ZonePosition};
 
     #[test]
     fn built_in_features_follow_documented_activation_boundaries() {
@@ -182,7 +178,7 @@ mod tests {
         // Terminal だけをタブ単位の個体にする。他の Tool は単一実体を共有する。
         assert_eq!(
             policy(id::VIEW_TERMINAL),
-            protocol_types::extension_ui::ToolInstancePolicy::Multiple
+            sf_protocol::extension_ui::ToolInstancePolicy::Multiple
         );
         for view in [
             id::VIEW_FILES,
@@ -192,7 +188,7 @@ mod tests {
         ] {
             assert_eq!(
                 policy(view),
-                protocol_types::extension_ui::ToolInstancePolicy::Shared,
+                sf_protocol::extension_ui::ToolInstancePolicy::Shared,
                 "{view}"
             );
         }
@@ -258,11 +254,11 @@ mod tests {
         let view = ViewId::new("ext.example.view");
         let mut registry = registry([FeatureDescriptor::bundled(
             "ext.example",
-            [protocol_types::extension_ui::ActivationCondition::OnView(
+            [sf_protocol::extension_ui::ActivationCondition::OnView(
                 view.clone(),
             )],
         )
-        .contributes(protocol_types::extension_ui::UiContribution::view(
+        .contributes(sf_protocol::extension_ui::UiContribution::view(
             view.as_str(),
             UiSlot::ToolDock,
             "view.git",
@@ -280,7 +276,7 @@ mod tests {
     fn settings_view_is_available_only_in_main_panel() {
         let registry = bundled_registry();
         let contribution = registry
-            .zone_contributions(protocol_types::extension_ui::ZonePosition::Main)
+            .zone_contributions(sf_protocol::extension_ui::ZonePosition::Main)
             .into_iter()
             .find(|contribution| {
                 contribution
@@ -292,11 +288,11 @@ mod tests {
 
         assert_eq!(
             contribution.allowed_zones,
-            [protocol_types::extension_ui::ZonePosition::Main]
+            [sf_protocol::extension_ui::ZonePosition::Main]
         );
         assert!(
             registry
-                .zone_contributions(protocol_types::extension_ui::ZonePosition::Left)
+                .zone_contributions(sf_protocol::extension_ui::ZonePosition::Left)
                 .into_iter()
                 .all(|candidate| candidate
                     .view

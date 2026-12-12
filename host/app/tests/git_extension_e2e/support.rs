@@ -201,7 +201,7 @@ pub(super) fn approve(host: &BackendHost, capability: &str) {
         capability_entry.supported,
         "git 能力はこの Host で提供される: {capability_entry:?}"
     );
-    host.set_extension_capability(&protocol_wire::HostExtensionSetCapabilityRequest {
+    host.set_extension_capability(&sf_protocol::wire::HostExtensionSetCapabilityRequest {
         id: "snowfairy.git".to_owned(),
         manifest_digest: listed.manifest_digest.clone(),
         capability: capability.to_owned(),

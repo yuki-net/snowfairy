@@ -261,7 +261,7 @@ fn approved_wasm_uses_host_pty_and_shutdown_reclaims_it() {
         .manifest_digest;
     let workspace_roots = Arc::new(std::sync::Mutex::new(std::collections::HashMap::from([(
         state.path().canonicalize().unwrap(),
-        protocol_wire::WorkspaceId::try_new("host").unwrap(),
+        sf_protocol::wire::WorkspaceId::try_new("host").unwrap(),
     )])));
     let broker = Arc::new(crate::extension_pty::PtyBroker::with_workspaces(
         Arc::new(extensions),

@@ -130,8 +130,8 @@ fn extension_terminal_hides_legacy_settings_pages(cx: &mut gpui::TestAppContext)
         feature.update(cx, |feature, _| {
             assert!(feature.visible_pages().contains(&"terminal.font"));
             feature.set_active_extension_views([(
-                protocol_types::settings::PAGE_FEATURE_TERMINAL.to_owned(),
-                protocol_types::settings::PAGE_VIEW_TERMINAL_GRID.to_owned(),
+                sf_protocol::settings::PAGE_FEATURE_TERMINAL.to_owned(),
+                sf_protocol::settings::PAGE_VIEW_TERMINAL_GRID.to_owned(),
             )]);
             assert!(!feature.visible_pages().contains(&"terminal.font"));
             assert!(!feature.visible_pages().contains(&"terminal.startup"));
@@ -159,14 +159,14 @@ fn search_filters_settings_and_restores_them_when_cleared(cx: &mut gpui::TestApp
     cx.update(|cx| {
         let feature = feature.read(cx);
         assert_eq!(feature.visible_pages(), vec!["terminal.font"]);
-        let catalog = protocol_types::settings::catalog();
+        let catalog = sf_protocol::settings::catalog();
         let size = catalog
             .settings_of("terminal.font")
-            .find(|field| field.key == protocol_types::settings::TERMINAL_FONT_SIZE)
+            .find(|field| field.key == sf_protocol::settings::TERMINAL_FONT_SIZE)
             .unwrap();
         let family = catalog
             .settings_of("terminal.font")
-            .find(|field| field.key == protocol_types::settings::TERMINAL_FONT_FAMILY)
+            .find(|field| field.key == sf_protocol::settings::TERMINAL_FONT_FAMILY)
             .unwrap();
         assert!(feature.field_matches_search(size));
         assert!(!feature.field_matches_search(family));

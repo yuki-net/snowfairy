@@ -8,10 +8,10 @@ use client_core::{
 };
 use futures_channel::mpsc;
 use futures_util::StreamExt;
-use protocol_types::workbench::{ConversationViewState, WorkbenchReplica, WorkbenchWritePlan};
-use protocol_wire::{
+use sf_protocol::wire::{
     ClientKind, EventBody, EventEnvelope, RequestBody, WorkspaceConnectRequest, WorkspaceId,
 };
+use sf_protocol::workbench::{ConversationViewState, WorkbenchReplica, WorkbenchWritePlan};
 use wasm_bindgen::prelude::*;
 
 use crate::connection::BrowserConnection;
@@ -32,8 +32,8 @@ fn endpoint_from_fragment(
                 .filter(|hash| !hash.is_empty())
         })
         .ok_or_else(|| JsValue::from_str("招待 fragment がありません"))?;
-    let invite =
-        protocol_wire::InviteFragment::parse(&hash).map_err(|error| JsValue::from_str(&error))?;
+    let invite = sf_protocol::wire::InviteFragment::parse(&hash)
+        .map_err(|error| JsValue::from_str(&error))?;
     client_core::browser_endpoint::WebEndpoint::from_host(invite.host())
         .map_err(|error| JsValue::from_str(&error))
 }
@@ -142,8 +142,8 @@ impl WebSession {
                 .resolve_explicit_conflict()
                 .map_err(|error| JsValue::from_str(&error))?
             {
-                protocol_types::workbench::ExplicitResolution::Resend(next) => plan = next,
-                protocol_types::workbench::ExplicitResolution::Adopted(_) => {
+                sf_protocol::workbench::ExplicitResolution::Resend(next) => plan = next,
+                sf_protocol::workbench::ExplicitResolution::Adopted(_) => {
                     return self.state_json();
                 }
             }
@@ -160,13 +160,13 @@ impl WebSession {
                 .finish(result)
                 .map_err(|error| JsValue::from_str(&error))?
             {
-                protocol_types::workbench::WorkbenchUpdate::Updated(_) => break,
-                protocol_types::workbench::WorkbenchUpdate::Conflict(_) => match self
+                sf_protocol::workbench::WorkbenchUpdate::Updated(_) => break,
+                sf_protocol::workbench::WorkbenchUpdate::Conflict(_) => match self
                     .replica
                     .resolve_explicit_conflict()
                     .map_err(|error| JsValue::from_str(&error))?
                 {
-                    protocol_types::workbench::ExplicitResolution::Resend(next) => {
+                    sf_protocol::workbench::ExplicitResolution::Resend(next) => {
                         let WorkbenchWritePlan::Update { revision, view } = next else {
                             return self.state_json();
                         };
@@ -174,7 +174,7 @@ impl WebSession {
                             .await
                             .map_err(|error| JsValue::from_str(&error))?;
                     }
-                    protocol_types::workbench::ExplicitResolution::Adopted(_) => break,
+                    sf_protocol::workbench::ExplicitResolution::Adopted(_) => break,
                 },
             }
         }

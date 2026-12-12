@@ -10,10 +10,10 @@ license.workspace = true
 testing = []
 
 [dependencies]
-protocol-types = { path = "../../protocol/types" }
+sf-protocol = { path = "../../crates/sf-protocol" }
 client-state = { path = "../state" }
 client-terminal-state = { path = "../terminal-state" }
-client-ui-kit = { path = "../ui-kit" }
+sf-ui-kit = { path = "../../crates/sf-ui-kit" }
 
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 gpui.workspace = true

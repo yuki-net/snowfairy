@@ -3,9 +3,9 @@ use client_state::{
     ConversationRecord, ConversationSession, ConversationViewState, DocumentTab, EditorSession,
 };
 use gpui::Context;
-use protocol_types::document::DocumentCache;
-use protocol_types::editor_core::{ConversationId, DocumentId, WorkspaceId};
-use protocol_types::workspace::FileEntry;
+use sf_protocol::document::DocumentCache;
+use sf_protocol::editor_core::{ConversationId, DocumentId, WorkspaceId};
+use sf_protocol::workspace::FileEntry;
 use std::path::PathBuf;
 
 pub struct DocumentClient {
@@ -239,7 +239,7 @@ impl DocumentClient {
         decisions: &[(
             DocumentId,
             client_state::DocumentCloseDisposition,
-            protocol_types::document::Revision,
+            sf_protocol::document::Revision,
         )],
         view: PersistedView,
     ) -> DocumentCloseReport {
@@ -314,7 +314,7 @@ pub struct PersistedView {
     /// 復元できた Terminal のサマリー。`None` は「読み戻せなかった」を表し、
     /// 保存済みの一覧を空で上書きしない。
     pub terminals: Option<Vec<client_terminal_state::RestoredTerminal>>,
-    pub terminal_owner: Option<protocol_types::editor_core::ConversationId>,
+    pub terminal_owner: Option<sf_protocol::editor_core::ConversationId>,
     pub input: Option<String>,
 }
 

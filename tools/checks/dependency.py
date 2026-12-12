@@ -59,6 +59,12 @@ CRATE_LAYERS = {
         "web": "transport",
     },
     # アプリ共通の値・規則・port と拡張の公開契約は models、transport 契約は protocol。
+    # crates/ 配下は 1 階層フラット構成で、ディレクトリ名がそのまま package 名になる。
+    "crates": {
+        "sf-extension-api": "models",
+        "sf-protocol": "models",
+        "sf-ui-kit": "ui_kit",
+    },
     "protocol": {
         "extension-api": "models",
         "terminal-renderer": "models",
@@ -70,7 +76,7 @@ CRATE_LAYERS = {
 ALLOWED = {
     "models": {"models"},
     # 拡張の契約は、その拡張を使う層（Host 実装・Client 状態・UI）だけが参照できる。
-    # protocol/wire のような共有契約からは参照できない（#491 の境界）。
+    # crates/sf-protocol のような共有契約からは参照できない（#491 の境界）。
     "extension_contract": {"extension_contract", "models"},
     "protocol": {"protocol", "models"},
     "application": {"application", "models"},
@@ -99,8 +105,8 @@ CLIENT_OS_FREE_LAYERS = {"client_shell", "client_runtime", "client_state", "clie
 CLIENT_OS_DEPENDENCIES = {"windows", "raw-window-handle"}
 
 # 共通型領域（protocol/）は表示言語データを所有しない（#521）。
-# 文言の所有者は `client-ui-kit` で、外部拡張は自分の pack を持つ。
-COMMON_TYPE_AREA = "protocol"
+# 文言の所有者は `sf-ui-kit` で、外部拡張は自分の pack を持つ。
+COMMON_TYPE_AREA = "sf-protocol"
 # 言語リソース（`assets/locales`）への path リテラル。ディレクトリごと列挙する
 # `read_dir("assets/locales")` も同じ経路なので、`locales` の直後が区切りか終端なら拾う。
 LANGUAGE_RESOURCE = re.compile(r'"[^"\n]*locales(?:/|")')
@@ -192,12 +198,12 @@ def language_data_errors(name, directory, root):
         if LANGUAGE_RESOURCE.search(text):
             errors.append(
                 f"{source}: {name} は言語リソースを直接読み込めない"
-                "（文言は client-ui-kit が所有する）"
+                "（文言は sf-ui-kit が所有する）"
             )
         if embeds_language_pack(text):
             errors.append(
                 f"{source}: {name} は言語パックのデータを埋め込めない"
-                "（文言は client-ui-kit が所有する）"
+                "（文言は sf-ui-kit が所有する）"
             )
     return errors
 
@@ -250,7 +256,7 @@ def check(metadata, exceptions, root=ROOT):
     # 共通型領域の翻訳データ分離（#521）を、層の禁止依存と同じ並びで検査する。
     for name, relative in locations.items():
         area, _ = crate_location(relative)
-        if area == COMMON_TYPE_AREA:
+        if name == COMMON_TYPE_AREA:
             errors.extend(
                 language_data_errors(
                     name, Path(packages[name]["manifest_path"]).parent, root

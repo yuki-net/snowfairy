@@ -4,7 +4,7 @@
 
 ## スキーマ
 
-正本は `protocol/types/src/extension_ui/panel/mod.rs`。`PanelUi` は `schema`（現在 `1`）と単一の `root: UiNode` を持つ。`UiNode` は一意な `id: UiNodeId`、任意の `visible: UiBinding`、`kind: UiNodeKind` からなる。
+正本は `crates/sf-protocol/src/extension_ui/panel/mod.rs`。`PanelUi` は `schema`（現在 `1`）と単一の `root: UiNode` を持つ。`UiNode` は一意な `id: UiNodeId`、任意の `visible: UiBinding`、`kind: UiNodeKind` からなる。
 
 ノードの基本セットは次の最小範囲に固定する。
 
@@ -43,7 +43,7 @@
 
 ## 描画器
 
-描画器は `client/ui-kit/src/components/panel_ui` に 1 つだけ置く。公開 API は `panel_ui(tree, state, on_action, cx)` で、ツリー・状態・アクションハンドラを渡すと `AnyElement` を返す。内部機能も外部拡張も同じ関数を通す。
+描画器は `crates/sf-ui-kit/src/components/panel_ui` に 1 つだけ置く。公開 API は `panel_ui(tree, state, on_action, cx)` で、ツリー・状態・アクションハンドラを渡すと `AnyElement` を返す。内部機能も外部拡張も同じ関数を通す。
 
 組み込みの Resource Manager は、個別の `div` 組み立てをやめて `features/resource_manager/panel_ui/` の宣言ツリーと状態供給だけにした。ツリーは登録時に `validate(snowfairy.core)` を通す。表示文言・行の並び・終了操作の確認 UI は移行前と同じで、操作は `on_panel_action` が受ける。
 
@@ -63,19 +63,19 @@
 
 ## パネル内の右クリックメニュー
 
-パネル内メニューもパネル外と同じ `MenuItemDeclaration` を使い、`PanelMenu` が 1 面分の項目をまとめる。正本は `protocol/types/src/extension_ui/panel/menu.rs`。
+パネル内メニューもパネル外と同じ `MenuItemDeclaration` を使い、`PanelMenu` が 1 面分の項目をまとめる。正本は `crates/sf-protocol/src/extension_ui/panel/menu.rs`。
 
 - 項目は `command: CommandId`・`label: MessageId`・`separator_before` だけでなく、`visibility` / `enabled` の `MenuCondition`、`icon` / `indent` / `selected` を持つ。動的な接続先や profile は機能側が同じ型を組み立てて `PanelMenu.items` へ足す。
 - `MenuCondition` はキー名の集合で表す。`all` は全キーが真、`any` は 1 つ以上が真、`none` は全キーが偽で成立する。空の条件は常に成立する。`MenuContext` の未設定キーは偽とし、機能側が描画前に値を揃える。
 - 組み込み機能のキーは `terminal.session` のように機能名で始める。外部拡張が使う場合は提供元 ID を前置し、他機能のキーを読まない。
-- 描画は `client/ui-kit/src/components/panel_ui/menu.rs` の `panel_menu_entries` に一本化する。項目の `Menu` 行への変換、アイコン解決、クリック時のコマンド通知を行い、機能側はコマンド ID の実行だけを持つ。
+- 描画は `crates/sf-ui-kit/src/components/panel_ui/menu.rs` の `panel_menu_entries` に一本化する。項目の `Menu` 行への変換、アイコン解決、クリック時のコマンド通知を行い、機能側はコマンド ID の実行だけを持つ。
 - コマンド ID はパネル内で完結する。組み込みは `snowfairy.core.*`、外部拡張は提供元の名前空間に限定し、`PanelMenu::validate(owner)` で ID・menu・コマンドの形と重複を検査する。パネル外の Keymap・Command Palette へは登録しない。
 
 現在は Terminal の右クリックメニューを移行済み。新しいタブ、profile 指定、貼り付け、操作権、画面コピー、接続先、終了確認を宣言から出す。Terminal の profile と接続先は描画時に宣言へ追加する。
 
 ## ダイアログ
 
-確認・入力は `DialogRequest` を渡して共通の `PanelDialog`（`client/ui-kit/src/components/panel_ui/dialog.rs`）を開く。正本は `protocol/types/src/extension_ui/panel/dialog.rs`。
+確認・入力は `DialogRequest` を渡して共通の `PanelDialog`（`crates/sf-ui-kit/src/components/panel_ui/dialog.rs`）を開く。正本は `crates/sf-protocol/src/extension_ui/panel/dialog.rs`。
 
 - ツリーは `PanelUi` の text / input / button / row / column だけで組み立てる。`DialogRequest::panel_ui()` がタイトル・本文・入力欄・確認/キャンセルボタンを宣言し、`validate_ui()` が `snowfairy.core` 名前空間で構造を検査する。
 - ボタンのアクションは `snowfairy.core.dialog.confirm` と `snowfairy.core.dialog.cancel` に固定する。入力欄のノード ID は `field_node_id(key)` で取得でき、入力値は `SearchInput` が所有する。

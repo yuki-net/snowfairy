@@ -1,6 +1,6 @@
 use host_app::BackendHost;
-use protocol_types::document::{DocumentErrorKind, ExternalChange};
-use protocol_wire::{DocumentDiscardRequest, EventBody, RequestBody, ResponseBody};
+use sf_protocol::document::{DocumentErrorKind, ExternalChange};
+use sf_protocol::wire::{DocumentDiscardRequest, EventBody, RequestBody, ResponseBody};
 use std::time::Duration;
 
 #[test]
@@ -50,8 +50,8 @@ fn stale_or_unattached_discard_never_drops_another_clients_changes() {
         .unwrap();
     let outsider = host.connect(root.path()).unwrap();
     let request = DocumentDiscardRequest {
-        document_id: protocol_wire::DocumentId::try_from(&original.id).unwrap(),
-        base_revision: protocol_wire::Revision::new(changed.document.revision().number()),
+        document_id: sf_protocol::wire::DocumentId::try_from(&original.id).unwrap(),
+        base_revision: sf_protocol::wire::Revision::new(changed.document.revision().number()),
     };
     assert!(matches!(
         outsider
@@ -134,10 +134,10 @@ fn untitled_and_never_saved_named_documents_discard_to_empty_without_reserving_a
     assert!(discarded.document.revision() > dirty.document.revision());
     let client = host.connect(root.path()).unwrap();
     let create = || {
-        RequestBody::DocumentCreate(protocol_wire::DocumentCreateRequest {
+        RequestBody::DocumentCreate(sf_protocol::wire::DocumentCreateRequest {
             workspace_id: client.workspace_id().clone(),
-            path: protocol_wire::WorkspaceRelativePath::parse("new.md").unwrap(),
-            encoding: protocol_wire::DocumentEncoding::Utf8,
+            path: sf_protocol::wire::WorkspaceRelativePath::parse("new.md").unwrap(),
+            encoding: sf_protocol::wire::DocumentEncoding::Utf8,
             content: "never saved".to_owned(),
         })
     };
@@ -145,7 +145,7 @@ fn untitled_and_never_saved_named_documents_discard_to_empty_without_reserving_a
         panic!("create failed")
     };
     let named = documents
-        .attach(&protocol_types::editor_core::DocumentId::new(
+        .attach(&sf_protocol::editor_core::DocumentId::new(
             created.document.document_id.as_str(),
         ))
         .unwrap();

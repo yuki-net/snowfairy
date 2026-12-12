@@ -9,7 +9,7 @@ use crate::{
     socket::{RemoteSocket, bulk_writer},
 };
 
-pub const QUIC_PROTOCOL: &[u8] = protocol_wire::REMOTE_QUIC_PROTOCOL;
+pub const QUIC_PROTOCOL: &[u8] = sf_protocol::wire::REMOTE_QUIC_PROTOCOL;
 type Error = Box<dyn std::error::Error + Send + Sync>;
 
 /// QUIC の接続確立を待つ上限。Desktop は接続直後に stream を開く。

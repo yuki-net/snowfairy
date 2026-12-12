@@ -38,7 +38,7 @@ pub fn open_invite_link(
     let hello = HelloRequest {
         protocol: ProtocolRange::exact(CURRENT_PROTOCOL),
         client_id: ClientId::try_new(&client)?,
-        client_name: protocol_types::app_identity::DESKTOP
+        client_name: sf_protocol::app_identity::DESKTOP
             .hello_client_name()
             .to_owned(),
         client_kind: ClientKind::Desktop,

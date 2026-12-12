@@ -5,7 +5,7 @@ fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-changed=../../assets/lapis.ico");
 
-    let identity = protocol_types::app_identity::DESKTOP;
+    let identity = sf_protocol::app_identity::DESKTOP;
     // build script はホストで動くため、ホストの EXE_SUFFIX ではなく埋め込む対象の
     // Windows の拡張子を使う。
     let filename = format!("{}.exe", identity.binary_name);
@@ -27,7 +27,7 @@ fn embed(description: &str, filename: &str, icon: &str) {
     resource
         .set_icon(&icon.to_string_lossy())
         .set("FileDescription", description)
-        .set("ProductName", protocol_types::app_identity::PRODUCT_NAME)
+        .set("ProductName", sf_protocol::app_identity::PRODUCT_NAME)
         .set("OriginalFilename", filename);
     resource
         .compile()

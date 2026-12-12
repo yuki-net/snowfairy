@@ -6,7 +6,7 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use protocol_types::editor_core::{ConversationId, ProjectId, TaskId};
+use sf_protocol::editor_core::{ConversationId, ProjectId, TaskId};
 
 use super::*;
 

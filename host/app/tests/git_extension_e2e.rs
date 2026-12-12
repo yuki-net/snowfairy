@@ -16,8 +16,8 @@
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-use protocol_wire::{EventBody, HostExtensionDispatchRequest};
 use serde_json::{Value, json};
+use sf_protocol::wire::{EventBody, HostExtensionDispatchRequest};
 
 #[path = "git_extension_e2e/support.rs"]
 mod support;

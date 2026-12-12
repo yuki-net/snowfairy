@@ -3,13 +3,13 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 
-use ::protocol_types::workspace::WorkspaceError;
+use ::sf_protocol::workspace::WorkspaceError;
 use client_state::{
     ConversationRecord, ConversationRepository, ConversationState, ConversationViewState, Project,
     WorkbenchSync, WorkbenchSyncResult, WorkbenchWatch, WorkspaceViewState,
 };
-use protocol_types::editor_core::{ConversationId, WorkspaceId};
-use protocol_types::workbench::WorkbenchConnection;
+use sf_protocol::editor_core::{ConversationId, WorkspaceId};
+use sf_protocol::workbench::WorkbenchConnection;
 
 /// ローカル保存に加えて、現在開いている Workspace の Workbench を Host へ公開する。
 /// Workspace を持たない間は共有せず、後から開いた Workspace でも同期を開始する。
@@ -122,24 +122,18 @@ impl HostConversationRepository {
     /// 同じ内容の再送でrevisionを進めず、Hostの購読者を不要に起床させない。
     /// 確定済みだけでなく送信待ちとも比較し、重複送信を抑止する。
     fn publish(&self, view: ConversationViewState) -> Result<(), WorkspaceError> {
-        self.publish_with_intent(
-            view,
-            protocol_types::workbench::WorkbenchSaveIntent::Autosave,
-        )
+        self.publish_with_intent(view, sf_protocol::workbench::WorkbenchSaveIntent::Autosave)
     }
 
     /// 明示的な表示変更の共有。競合時はローカルの最新変更を自動再送する。
     fn publish_explicit(&self, view: ConversationViewState) -> Result<(), WorkspaceError> {
-        self.publish_with_intent(
-            view,
-            protocol_types::workbench::WorkbenchSaveIntent::Explicit,
-        )
+        self.publish_with_intent(view, sf_protocol::workbench::WorkbenchSaveIntent::Explicit)
     }
 
     fn publish_with_intent(
         &self,
         view: ConversationViewState,
-        intent: protocol_types::workbench::WorkbenchSaveIntent,
+        intent: sf_protocol::workbench::WorkbenchSaveIntent,
     ) -> Result<(), WorkspaceError> {
         let Some(sync) = self.current_sync() else {
             // 共有中の Workspace が無い間はローカル保存だけ行う。

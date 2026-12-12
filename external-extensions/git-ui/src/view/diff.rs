@@ -1,6 +1,6 @@
-use client_ui_kit::{theme, tokens};
 use ext_git_contract::GitAction;
 use gpui::{App, Context, div, prelude::*, px};
+use sf_ui_kit::{theme, tokens};
 
 use super::widgets::{badge, card, muted_text, operation_button, section_title};
 use super::{DIFF_PANE_BASIS, DIFF_PANE_MIN_WIDTH, MONO_FONT_FAMILY};

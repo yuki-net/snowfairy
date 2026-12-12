@@ -1,7 +1,7 @@
 use super::*;
 use std::path::PathBuf;
 
-use protocol_types::document::DocumentError;
+use sf_protocol::document::DocumentError;
 
 impl EditorSession {
     pub fn save_document(&mut self) -> Result<DocumentAction, DocumentError> {

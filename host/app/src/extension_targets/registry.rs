@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use protocol_extension_api::v2::target::TargetDescriptor;
+use sf_extension_api::v2::target::TargetDescriptor;
 
 use super::LOCAL_TARGET_ID;
 

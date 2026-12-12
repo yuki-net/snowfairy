@@ -6,8 +6,8 @@
 
 use std::time::Duration;
 
-use protocol_types::editor_core::WorkspaceId;
-use protocol_wire::EventEnvelope;
+use sf_protocol::editor_core::WorkspaceId;
+use sf_protocol::wire::EventEnvelope;
 
 /// dispatch の失敗。同期 port に結果を載せられない接続方式を `Unavailable` で表し、
 /// 汎用の「未接続」文字列へ潰さない。

@@ -3,12 +3,12 @@
 use std::{cell::RefCell, rc::Rc};
 
 use client_core::{AsyncHostConnection, browser::BrowserConnection};
-use protocol_types::document::ExternalChange;
-use protocol_types::workspace::FileEntry;
-use protocol_wire::{
+use sf_protocol::document::ExternalChange;
+use sf_protocol::wire::{
     DocumentOpenRequest, FileTreeEntry, FileTreeRequest, RequestBody, ResponseBody,
     WorkspaceId as ApiWorkspaceId, WorkspaceRelativePath,
 };
+use sf_protocol::workspace::FileEntry;
 
 use super::{MAX_PRELOAD_BYTES, ROOT};
 use crate::web_replica::{

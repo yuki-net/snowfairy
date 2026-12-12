@@ -1,7 +1,7 @@
 use crate::{BackendClient, local::Record};
 use host_platform::protect;
 use host_remote::{ClientConnectionError, QuicConnectionConfig};
-use protocol_wire::*;
+use sf_protocol::wire::*;
 use sha2::{Digest, Sha256};
 use std::{
     fs,

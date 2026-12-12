@@ -7,8 +7,8 @@
 use std::sync::Arc;
 
 use gpui::{AnyView, App, Window};
-use protocol_types::editor_core::{TaskId, WorkspaceId};
-use protocol_types::extension_ui::{FeatureDescriptor, ViewId};
+use sf_protocol::editor_core::{TaskId, WorkspaceId};
+use sf_protocol::extension_ui::{FeatureDescriptor, ViewId};
 
 /// 拡張から本体への要求。拡張の語彙ではなく、本体が実行できる操作だけを運ぶ。
 pub trait ExtensionActions {

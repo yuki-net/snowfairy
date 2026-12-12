@@ -117,7 +117,7 @@ fn require_safe_id(text: &str) -> Result<(), String> {
 
 fn worktree_snapshot(tree: &TaskWorktree, workspace_id: &str) -> WorktreeSnapshot {
     WorktreeSnapshot {
-        workspace_id: protocol_types::editor_core::WorkspaceId::new(workspace_id),
+        workspace_id: sf_protocol::editor_core::WorkspaceId::new(workspace_id),
         worktree_id: tree.task_id.clone(),
         base_commit: tree.base_commit.clone(),
         state: tree.state,
@@ -140,7 +140,7 @@ fn worktree(
     worktree_id: &str,
 ) -> Result<TaskWorktree, String> {
     require_safe_id(worktree_id)?;
-    let task = protocol_types::editor_core::TaskId::new(worktree_id);
+    let task = sf_protocol::editor_core::TaskId::new(worktree_id);
     state
         .backend()
         .worktrees(root)
@@ -173,14 +173,14 @@ fn directory(
     }
 }
 
-fn allocate_worktree_id(trees: &[TaskWorktree]) -> protocol_types::editor_core::TaskId {
+fn allocate_worktree_id(trees: &[TaskWorktree]) -> sf_protocol::editor_core::TaskId {
     loop {
         let sequence = NEXT_WORKTREE.fetch_add(1, Ordering::Relaxed);
         let millis = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap_or_default()
             .as_millis();
-        let id = protocol_types::editor_core::TaskId::new(format!(
+        let id = sf_protocol::editor_core::TaskId::new(format!(
             "task-{millis}-{}-{sequence}",
             std::process::id()
         ));
@@ -228,7 +228,7 @@ pub(crate) fn handle(
             let worktree = request
                 .worktree_id
                 .as_deref()
-                .map(protocol_types::editor_core::TaskId::new);
+                .map(sf_protocol::editor_core::TaskId::new);
             let mut snapshot =
                 project_status(&status, &request.common.workspace_id, worktree.clone())?;
             // worktree の status は repository 一覧の id にはならないため event としては出さず、
@@ -391,12 +391,12 @@ pub(crate) fn handle(
             }))
         }
         // Host の path 解決契約。Host は worktree の DTO を知らず、必要な項目だけを受ける。
-        operation if operation == protocol_types::extension_paths::RESOLVE_OPERATION => {
+        operation if operation == sf_protocol::extension_paths::RESOLVE_OPERATION => {
             let request: ResolveWorktreeRequest =
                 serde_json::from_value(payload.clone()).map_err(|_| "invalid payload")?;
             let root = root_of(&request.common)?;
             let tree = worktree(state, &root, &request.resource_id)?;
-            let response = protocol_types::extension_paths::ResolveResponse {
+            let response = sf_protocol::extension_paths::ResolveResponse {
                 repository_root: repository_root(&root)
                     .as_str()
                     .unwrap_or_default()

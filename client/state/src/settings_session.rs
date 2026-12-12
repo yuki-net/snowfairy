@@ -1,7 +1,7 @@
 use super::*;
 use crate::settings_resolve::ResolvedSettings;
-use protocol_types::localization::LocaleId;
-use protocol_types::settings::{
+use sf_protocol::localization::LocaleId;
+use sf_protocol::settings::{
     DefinitionCatalog, SettingKey, SettingValue, SettingsContext, SettingsError,
     SettingsRepository, SettingsScope,
 };
@@ -52,7 +52,7 @@ impl SettingsSession {
     }
 
     pub fn catalog(&self) -> &'static DefinitionCatalog {
-        protocol_types::settings::catalog()
+        sf_protocol::settings::catalog()
     }
 
     pub fn scope(&self) -> &SettingsScope {
@@ -90,29 +90,26 @@ impl SettingsSession {
 
     pub fn set_locale(&self, locale: LocaleId) -> Result<(), SettingsError> {
         self.set(
-            protocol_types::settings::UI_LOCALE,
+            sf_protocol::settings::UI_LOCALE,
             SettingValue::text(locale.as_str()),
         )
     }
 
     pub fn set_theme(&self, theme: String) -> Result<(), SettingsError> {
-        self.set(
-            protocol_types::settings::UI_THEME,
-            SettingValue::text(theme),
-        )
+        self.set(sf_protocol::settings::UI_THEME, SettingValue::text(theme))
     }
 
     /// 構文配色を保存する。`None` は既定値へ戻す。
     pub fn set_syntax_theme(
         &self,
-        theme: Option<protocol_types::settings::SyntaxTheme>,
+        theme: Option<sf_protocol::settings::SyntaxTheme>,
     ) -> Result<(), SettingsError> {
         match theme {
             Some(theme) => self.set(
-                protocol_types::settings::UI_SYNTAX_THEME,
+                sf_protocol::settings::UI_SYNTAX_THEME,
                 SettingValue::text(theme.as_id()),
             ),
-            None => self.clear(protocol_types::settings::UI_SYNTAX_THEME),
+            None => self.clear(sf_protocol::settings::UI_SYNTAX_THEME),
         }
     }
 
@@ -122,23 +119,23 @@ impl SettingsSession {
         family: Option<String>,
         size: Option<u8>,
         line_height_percent: Option<u8>,
-        caret_shape: Option<protocol_types::settings::TerminalCaretShape>,
+        caret_shape: Option<sf_protocol::settings::TerminalCaretShape>,
     ) -> Result<(), SettingsError> {
         self.update(&[
             (
-                protocol_types::settings::TERMINAL_FONT_FAMILY,
+                sf_protocol::settings::TERMINAL_FONT_FAMILY,
                 family.map(SettingValue::text),
             ),
             (
-                protocol_types::settings::TERMINAL_FONT_SIZE,
+                sf_protocol::settings::TERMINAL_FONT_SIZE,
                 size.map(|value| SettingValue::integer(i64::from(value))),
             ),
             (
-                protocol_types::settings::TERMINAL_LINE_HEIGHT,
+                sf_protocol::settings::TERMINAL_LINE_HEIGHT,
                 line_height_percent.map(|value| SettingValue::integer(i64::from(value))),
             ),
             (
-                protocol_types::settings::TERMINAL_CARET_SHAPE,
+                sf_protocol::settings::TERMINAL_CARET_SHAPE,
                 caret_shape.map(|shape| SettingValue::text(shape.as_id())),
             ),
         ])

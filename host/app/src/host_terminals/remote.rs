@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use protocol_wire::{
+use sf_protocol::wire::{
     ResponseBody, SessionId, TerminalRequest, TerminalResponse, TerminalSnapshot, WorkspaceId,
     WorkspaceRelativePath,
 };
@@ -15,13 +15,13 @@ pub(crate) fn dispatch(
     request: TerminalRequest,
 ) -> ResponseBody {
     if request.workspace_id() != workspace {
-        return error(protocol_wire::WORKSPACE_MISMATCH);
+        return error(sf_protocol::wire::WORKSPACE_MISMATCH);
     }
     let Some(root) = host.workspace_root(workspace) else {
-        return error(protocol_wire::NOT_FOUND);
+        return error(sf_protocol::wire::NOT_FOUND);
     };
     let Some(cwd) = resolve(&root, request.cwd()) else {
-        return error(protocol_wire::INVALID_PATH);
+        return error(sf_protocol::wire::INVALID_PATH);
     };
     let service = host.terminals_service();
     let caller = session.as_str();
@@ -66,8 +66,9 @@ pub(crate) fn dispatch(
     match result {
         Ok(response) => ResponseBody::Terminal(relative(response, &root)),
         Err(message) => ResponseBody::Error(
-            protocol_wire::ProtocolError::new(
-                protocol_wire::ErrorCode::try_new(protocol_wire::INTERNAL).expect("built-in error"),
+            sf_protocol::wire::ProtocolError::new(
+                sf_protocol::wire::ErrorCode::try_new(sf_protocol::wire::INTERNAL)
+                    .expect("built-in error"),
             )
             .with_detail(message.to_string()),
         ),
@@ -111,7 +112,7 @@ fn relative(response: TerminalResponse, root: &Path) -> TerminalResponse {
 }
 
 fn error(code: &str) -> ResponseBody {
-    ResponseBody::Error(protocol_wire::ProtocolError::new(
-        protocol_wire::ErrorCode::try_new(code).expect("built-in error"),
+    ResponseBody::Error(sf_protocol::wire::ProtocolError::new(
+        sf_protocol::wire::ErrorCode::try_new(code).expect("built-in error"),
     ))
 }

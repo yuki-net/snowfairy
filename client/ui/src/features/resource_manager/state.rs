@@ -2,8 +2,8 @@ use std::time::Duration;
 
 use client_state::ProcessSession;
 use gpui::Context;
-use protocol_types::editor_core::WorkspaceId;
-use protocol_types::process::{ProcessOrigin, ProcessRootId, ProcessSnapshot};
+use sf_protocol::editor_core::WorkspaceId;
+use sf_protocol::process::{ProcessOrigin, ProcessRootId, ProcessSnapshot};
 
 use crate::client_adapter::ClientWorker;
 
@@ -179,7 +179,7 @@ impl ResourceManagerFeature {
 mod tests {
     use super::*;
     use gpui::AppContext;
-    use protocol_types::process::{
+    use sf_protocol::process::{
         ProcessConnection, ProcessError, ProcessErrorKind, ProcessKind, ProcessOwner, ProcessRoot,
         ProcessSnapshot, ProcessState,
     };

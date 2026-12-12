@@ -12,7 +12,7 @@ fn integer_field_commits_the_typed_number(cx: &mut gpui::TestAppContext) {
     let (feature, visual) = cx.add_window_view(|_, cx| SettingsFeature::new(cx));
     visual.update(|window, cx| {
         feature.update(cx, |feature, cx| {
-            feature.begin_text_edit(protocol_types::settings::TERMINAL_FONT_SIZE, window, cx)
+            feature.begin_text_edit(sf_protocol::settings::TERMINAL_FONT_SIZE, window, cx)
         });
     });
     visual.update(|window, cx| {
@@ -32,7 +32,7 @@ fn integer_field_commits_the_typed_number(cx: &mut gpui::TestAppContext) {
             feature
                 .read(cx)
                 .values
-                .value(protocol_types::settings::TERMINAL_FONT_SIZE),
+                .value(sf_protocol::settings::TERMINAL_FONT_SIZE),
             Some(&SettingValue::integer(16))
         )
     });
@@ -62,7 +62,7 @@ fn editing_a_value_field_keeps_its_height(cx: &mut gpui::TestAppContext) {
         .expect("入力欄");
     visual.update(|window, cx| {
         feature.update(cx, |feature, cx| {
-            feature.begin_text_edit(protocol_types::settings::TERMINAL_FONT_SIZE, window, cx)
+            feature.begin_text_edit(sf_protocol::settings::TERMINAL_FONT_SIZE, window, cx)
         });
     });
     visual.update(|window, cx| {
@@ -90,8 +90,8 @@ fn choice_panel_matches_the_trigger_width_and_fits_its_rows(cx: &mut gpui::TestA
     let (feature, visual) = cx.add_window_view(|_, cx| SettingsFeature::new(cx));
     let options = visual.update(|_, cx| {
         feature.update(cx, |feature, cx| {
-            let definition = protocol_types::settings::catalog()
-                .definition(protocol_types::settings::UPDATE_MODE)
+            let definition = sf_protocol::settings::catalog()
+                .definition(sf_protocol::settings::UPDATE_MODE)
                 .expect("更新の確認の定義がある");
             feature.options(definition, cx)
         })
@@ -99,7 +99,7 @@ fn choice_panel_matches_the_trigger_width_and_fits_its_rows(cx: &mut gpui::TestA
     assert!(options.len() > 2, "3つ以上の候補でパネルを出す");
     visual.update(|_, cx| {
         feature.update(cx, |feature, cx| {
-            feature.open_choice = Some(protocol_types::settings::UPDATE_MODE);
+            feature.open_choice = Some(sf_protocol::settings::UPDATE_MODE);
             cx.notify();
         });
     });
@@ -134,7 +134,7 @@ fn two_option_choice_switches_in_place_and_saves_a_value(cx: &mut gpui::TestAppC
     let (feature, visual) = cx.add_window_view(|_, cx| SettingsFeature::new(cx));
     let expected = visual.update(|_, cx| {
         feature.update(cx, |feature, cx| {
-            let definition = protocol_types::settings::catalog()
+            let definition = sf_protocol::settings::catalog()
                 .settings_of("appearance.theme")
                 .next()
                 .unwrap();
@@ -163,7 +163,7 @@ fn two_option_choice_switches_in_place_and_saves_a_value(cx: &mut gpui::TestAppC
             feature
                 .read(cx)
                 .values
-                .value(protocol_types::settings::UI_THEME),
+                .value(sf_protocol::settings::UI_THEME),
             Some(&expected)
         )
     });

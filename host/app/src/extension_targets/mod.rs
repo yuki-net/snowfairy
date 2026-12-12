@@ -37,7 +37,7 @@ pub const LOCAL_TARGET_ID: &str = "local";
 
 /// ローカル実行を表す [`TargetEntry`]。Client の一覧に必ず先頭で出す。
 pub fn local_target_entry() -> TargetEntry {
-    use protocol_extension_api::v2::target::{TargetDescriptor, TargetStatus};
+    use sf_extension_api::v2::target::{TargetDescriptor, TargetStatus};
 
     TargetEntry {
         extension: None,

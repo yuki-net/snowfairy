@@ -1,8 +1,8 @@
 use super::*;
-use client_ui_kit::components::{
+use sf_protocol::extension_ui::ChromeRegion;
+use sf_ui_kit::components::{
     Menu, MenuEntry, MenuItemSpec, Popup, PopupPlacement, PopupScope, header_button,
 };
-use protocol_types::extension_ui::ChromeRegion;
 
 impl Shell {
     pub(super) fn render_header_center(
@@ -25,7 +25,7 @@ impl Shell {
         .on_click(cx.listener(|this, _, window, cx| {
             this.toggle_header_popup(super::HeaderPopup::Workspace, cx);
             if this.shell.workspace_menu_open {
-                client_ui_kit::gpui_compat::focus(window, &this.focus_handle, cx);
+                sf_ui_kit::gpui_compat::focus(window, &this.focus_handle, cx);
             }
         }));
         let popup = Popup::new(trigger, PopupPlacement::BelowStart, PopupScope::default())

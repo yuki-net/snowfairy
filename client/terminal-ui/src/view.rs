@@ -1,10 +1,10 @@
 use super::TerminalFeature;
 use super::canvas::{TerminalColors, TerminalElement};
-use client_ui_kit::{
+use gpui::{Context, Render, Window, canvas, div, point, prelude::*, px};
+use sf_ui_kit::{
     components::{ScrollAxis, scroll_viewport},
     theme,
 };
-use gpui::{Context, Render, Window, canvas, div, point, prelude::*, px};
 
 /// セル幅を決めるサンプル文字。
 const CELL_SAMPLE: char = 'M';
@@ -22,7 +22,7 @@ impl Render for TerminalFeature {
         // ダイアログを閉じたら Terminal へ focus を戻す。
         if self.dialog.is_none() && self.dialog_terminal.is_some() {
             self.dialog_terminal = None;
-            client_ui_kit::gpui_compat::focus(window, &self.focus, cx);
+            sf_ui_kit::gpui_compat::focus(window, &self.focus, cx);
         }
         let active = self.active_id();
         // 優先権のないウィンドウは PTY の大きさを変えず、受け取った画面を全体フィットで示す。
@@ -199,7 +199,7 @@ impl Render for TerminalFeature {
                             gpui::MouseButton::Left,
                             cx.listener(|this, event: &gpui::MouseDownEvent, window, cx| {
                                 this.begin_selection(event.position, cx);
-                                client_ui_kit::gpui_compat::focus(window, &this.focus, cx);
+                                sf_ui_kit::gpui_compat::focus(window, &this.focus, cx);
                                 // 最後にフォーカスしたウィンドウへ幅の優先権を移す。
                                 this.take_over(cx);
                             }),

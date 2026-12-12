@@ -10,8 +10,8 @@ use std::{
 };
 
 use host_extension_runtime::v2::{ExtensionLaunch, HostMethodHandler, JsonRpcExtension, LinkError};
-use protocol_extension_api::v2::{MethodEffect, RpcError};
 use serde_json::{Value, json};
+use sf_extension_api::v2::{MethodEffect, RpcError};
 
 const ECHO_ID: &str = "dev.example.echo";
 const PING_METHOD: &str = "dev.example.echo.ping";

@@ -1,5 +1,5 @@
 use host_remote::*;
-use protocol_wire::*;
+use sf_protocol::wire::*;
 use std::{
     io::{BufRead, BufReader},
     net::SocketAddr,

@@ -12,7 +12,7 @@ use std::{
     time::{Duration, Instant as StdInstant},
 };
 
-use protocol_wire::{
+use sf_protocol::wire::{
     ClientMessage, ErrorCode, EventEnvelope, INTERNAL, PROTOCOL_ERROR, ProtocolError, ResponseBody,
     ResponseEnvelope, ServerMessage, UNAUTHORIZED,
 };

@@ -142,7 +142,7 @@ fn successful_workspace_switch_retargets_the_grant() {
             .receive(
                 request(
                     "switch",
-                    RequestBody::WorkspaceConnect(protocol_wire::WorkspaceConnectRequest {
+                    RequestBody::WorkspaceConnect(sf_protocol::wire::WorkspaceConnectRequest {
                         workspace_id: other.clone(),
                     }),
                 ),
@@ -163,7 +163,7 @@ fn successful_workspace_switch_retargets_the_grant() {
             .receive(
                 request(
                     "old",
-                    RequestBody::FileTree(protocol_wire::FileTreeRequest {
+                    RequestBody::FileTree(sf_protocol::wire::FileTreeRequest {
                         workspace_id: workspace,
                         path: None,
                     }),
@@ -185,7 +185,7 @@ fn successful_workspace_switch_retargets_the_grant() {
             .receive(
                 request(
                     "new",
-                    RequestBody::FileTree(protocol_wire::FileTreeRequest {
+                    RequestBody::FileTree(sf_protocol::wire::FileTreeRequest {
                         workspace_id: other,
                         path: None,
                     }),

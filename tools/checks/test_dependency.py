@@ -17,7 +17,7 @@ class DependencyTests(unittest.TestCase):
             "workspace_members": ["host", "client-api", "git-contract", "local-terminal"],
             "packages": [
                 package("host", "host/app", ["client-api", "local-terminal"]),
-                package("client-api", "protocol/wire"),
+                package("client-api", "crates/sf-protocol"),
                 package("git-contract", "external-extensions/git-contract"),
                 package("local-terminal", "host/local-terminal", ["git-contract"]),
             ],
@@ -29,7 +29,7 @@ class DependencyTests(unittest.TestCase):
         metadata = {
             "workspace_members": ["client-api", "git-contract"],
             "packages": [
-                package("client-api", "protocol/wire", ["git-contract"]),
+                package("client-api", "crates/sf-protocol", ["git-contract"]),
                 package("git-contract", "external-extensions/git-contract"),
             ],
         }
@@ -47,7 +47,7 @@ class DependencyTests(unittest.TestCase):
 
     def setUp(self):
         self.metadata = {"workspace_members": ["model", "runtime", "ui"], "packages": [
-            package("model", "protocol/types"),
+            package("model", "crates/sf-protocol"),
             package("runtime", "host/runtime", ["model"]),
             package("ui", "client/ui", ["model"]),
         ]}
@@ -97,7 +97,7 @@ class DependencyTests(unittest.TestCase):
         self.metadata["workspace_members"].extend(["cli", "protocol"])
         self.metadata["packages"].extend([
             package("cli", "client/core", ["protocol"]),
-            package("protocol", "protocol/wire"),
+            package("protocol", "crates/sf-protocol"),
         ])
         self.assertEqual(check(self.metadata, {}), [])
 
@@ -125,39 +125,39 @@ class DependencyTests(unittest.TestCase):
             root = Path(directory)
             for path, name in (
                 ("apps/launcher", "app-launcher"),
-                ("protocol/types", "protocol-types"),
+                ("crates/sf-protocol", "sf-protocol"),
             ):
                 manifest = root / path / "Cargo.toml"
                 manifest.parent.mkdir(parents=True)
                 manifest.write_text(f'[package]\nname = "{name}"\n', encoding="utf-8")
             source = root / "apps/launcher/src/lib.rs"
             source.parent.mkdir(parents=True)
-            source.write_text("pub use protocol_types::app_identity::LAUNCHER;\n", encoding="utf-8")
+            source.write_text("pub use sf_protocol::app_identity::LAUNCHER;\n", encoding="utf-8")
             metadata = {
-                "workspace_members": ["app-launcher", "protocol-types"],
+                "workspace_members": ["app-launcher", "sf-protocol"],
                 "packages": [
                     {
                         "name": "app-launcher",
                         "id": "app-launcher",
                         "manifest_path": str(root / "apps/launcher/Cargo.toml"),
-                        "dependencies": [{"name": "protocol-types"}],
+                        "dependencies": [{"name": "sf-protocol"}],
                     },
                     {
-                        "name": "protocol-types",
-                        "id": "protocol-types",
-                        "manifest_path": str(root / "protocol/types/Cargo.toml"),
+                        "name": "sf-protocol",
+                        "id": "sf-protocol",
+                        "manifest_path": str(root / "crates/sf-protocol/Cargo.toml"),
                         "dependencies": [],
                     },
                 ],
             }
             exceptions = {
-                "app-launcher -> protocol-types::app_identity":
+                "app-launcher -> sf-protocol::app_identity":
                     "更新対象の Desktop 実行ファイル名と保存先だけを参照する"
             }
             self.assertEqual(check(metadata, exceptions, root=root), [])
-            source.write_text("pub use protocol_types::document::DocumentId;\n", encoding="utf-8")
+            source.write_text("pub use sf_protocol::document::DocumentId;\n", encoding="utf-8")
             self.assertIn(
-                "protocol-types::app_identity だけを参照できる",
+                "sf-protocol::app_identity だけを参照できる",
                 "\n".join(check(metadata, exceptions, root=root)),
             )
 
@@ -214,7 +214,7 @@ class DependencyTests(unittest.TestCase):
                 "terminal-types", "terminal-state", "terminal-ui", "client-state",
             ],
             "packages": [
-                package("terminal-types", "protocol/types"),
+                package("terminal-types", "crates/sf-protocol"),
                 package("terminal-state", "client/terminal-state", ["terminal-types"]),
                 package("terminal-ui", "client/terminal-ui",
                         ["terminal-state", "client-state"]),
@@ -275,7 +275,7 @@ class DependencyTests(unittest.TestCase):
 
     def test_client_common_layers_cannot_depend_on_os_window_crates(self):
         """client 共通層は windows / raw-window-handle を直接持たない（#495）。"""
-        for path in ("client/shell", "client/runtime", "client/state", "client/ui-kit"):
+        for path in ("client/shell", "client/runtime", "client/state", "crates/sf-ui-kit"):
             for dependency in ("windows", "raw-window-handle"):
                 with self.subTest(path=path, dependency=dependency):
                     metadata = copy.deepcopy(self.metadata)
@@ -311,16 +311,16 @@ class LanguageDataTests(unittest.TestCase):
     def test_common_type_area_cannot_read_language_resources(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            metadata = workspace(("protocol-types", "protocol/types"), root=root)
+            metadata = workspace(("sf-protocol", "crates/sf-protocol"), root=root)
             # 言語コードは公開契約なので持ち込める。
             self.write(
-                root, "protocol/types/src/lib.rs",
-                '// 文言の読み込みは client-ui-kit が所有する（assets/locales）\n'
+                root, "crates/sf-protocol/src/lib.rs",
+                '// 文言の読み込みは sf-ui-kit が所有する（assets/locales）\n'
                 'const LOCALE: &str = "ja-JP";\n',
             )
             self.assertEqual(check(metadata, {}, root=root), [])
             self.write(
-                root, "protocol/types/src/lib.rs",
+                root, "crates/sf-protocol/src/lib.rs",
                 'const MANIFEST: &str = "assets/locales/ja-JP/manifest.json";\n',
             )
             self.assertIn(
@@ -329,7 +329,7 @@ class LanguageDataTests(unittest.TestCase):
             )
             # ディレクトリごと列挙して中を読む経路も同じ扱いにする。
             self.write(
-                root, "protocol/types/src/lib.rs",
+                root, "crates/sf-protocol/src/lib.rs",
                 'fn locales() -> Vec<PathBuf> {\n    fs::read_dir("assets/locales")\n}\n',
             )
             self.assertIn(
@@ -340,16 +340,16 @@ class LanguageDataTests(unittest.TestCase):
     def test_common_type_area_cannot_embed_language_pack(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            metadata = workspace(("protocol-types", "protocol/types"), root=root)
+            metadata = workspace(("sf-protocol", "crates/sf-protocol"), root=root)
             # 呼び出し側が渡した文言データの検証は契約の仕事なので許す。
             self.write(
-                root, "protocol/types/src/lib.rs",
+                root, "crates/sf-protocol/src/lib.rs",
                 "fn packs(manifest: &str) -> Result<LocalePack, LocalePackError> {\n"
                 "    LocalePack::from_json(manifest, &[])\n}\n",
             )
             self.assertEqual(check(metadata, {}, root=root), [])
             self.write(
-                root, "protocol/types/src/lib.rs",
+                root, "crates/sf-protocol/src/lib.rs",
                 "fn packs() -> LocalePack {\n"
                 '    LocalePack::from_json(include_str!("ja-JP.json"), &[]).unwrap()\n}\n',
             )
@@ -359,7 +359,7 @@ class LanguageDataTests(unittest.TestCase):
             )
             # 定数を挟んだ埋め込みも、埋め込み元は crate の内側にある。
             self.write(
-                root, "protocol/types/src/lib.rs",
+                root, "crates/sf-protocol/src/lib.rs",
                 'const PACK: &str = include_str!("ja-JP.json");\n'
                 "fn packs() -> LocalePack {\n    LocalePack::from_json(PACK, &[]).unwrap()\n}\n",
             )
@@ -369,7 +369,7 @@ class LanguageDataTests(unittest.TestCase):
             )
             # 言語パック以外の from_json は翻訳データの検査対象ではない。
             self.write(
-                root, "protocol/types/src/lib.rs",
+                root, "crates/sf-protocol/src/lib.rs",
                 'fn payload() -> Payload { Payload::from_json("{}") }\n',
             )
             self.assertEqual(check(metadata, {}, root=root), [])
@@ -377,9 +377,9 @@ class LanguageDataTests(unittest.TestCase):
     def test_language_data_owner_may_embed_bundled_packs(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            metadata = workspace(("client-ui-kit", "client/ui-kit"), root=root)
+            metadata = workspace(("sf-ui-kit", "crates/sf-ui-kit"), root=root)
             self.write(
-                root, "client/ui-kit/src/localization/bundled.rs",
+                root, "crates/sf-ui-kit/src/localization/bundled.rs",
                 "fn packs() -> [LocalePack; 1] {\n"
                 "    [LocalePack::from_json(\n"
                 '        include_str!("../../../../assets/locales/ja-JP/manifest.json"),\n'

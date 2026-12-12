@@ -6,11 +6,11 @@ description.workspace = true
 license.workspace = true
 
 [dependencies]
-protocol-types = { path = "../../protocol/types" }
+sf-protocol = { path = "../../crates/sf-protocol" }
 client-state = { path = "../../client/state" }
 ext-git-contract = { package = "ext-git-contract", path = "../git-contract" }
 ext-git-state = { path = "../git-state" }
-client-ui-kit = { path = "../../client/ui-kit" }
+sf-ui-kit = { path = "../../crates/sf-ui-kit" }
 client-runtime = { path = "../../client/runtime" }
 client-shell = { path = "../../client/shell" }
 

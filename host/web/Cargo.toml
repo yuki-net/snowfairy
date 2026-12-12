@@ -19,7 +19,7 @@ tokio = { workspace = true, features = ["fs", "macros", "net", "process", "sync"
 tower-http.workspace = true
 
 [build-dependencies]
-protocol-types = { path = "../../protocol/types" }
+sf-protocol = { path = "../../crates/sf-protocol" }
 winresource.workspace = true
 
 [lints]

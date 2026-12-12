@@ -5,8 +5,8 @@
 
 use std::sync::{Arc, Mutex};
 
-use protocol_extension_api::v2::target::TargetStatus;
-use protocol_wire::{
+use sf_extension_api::v2::target::TargetStatus;
+use sf_protocol::wire::{
     ErrorCode, ProtocolError, ResponseBody, WorkspaceId, WorkspaceTarget, WorkspaceTargetStatus,
     WorkspaceTargetsListRequest, WorkspaceTargetsResponse, WorkspaceTargetsSelectRequest,
 };
@@ -23,7 +23,7 @@ pub(crate) fn list(
     request: WorkspaceTargetsListRequest,
 ) -> ResponseBody {
     if &request.workspace_id != workspace {
-        return error(protocol_wire::WORKSPACE_MISMATCH);
+        return error(sf_protocol::wire::WORKSPACE_MISMATCH);
     }
     match catalog(targets, workspace) {
         Ok(response) => ResponseBody::WorkspaceTargets(response),
@@ -38,12 +38,12 @@ pub(crate) fn select(
     request: WorkspaceTargetsSelectRequest,
 ) -> ResponseBody {
     if &request.workspace_id != workspace {
-        return error(protocol_wire::WORKSPACE_MISMATCH);
+        return error(sf_protocol::wire::WORKSPACE_MISMATCH);
     }
     {
         let mut router = match targets.lock() {
             Ok(router) => router,
-            Err(_) => return error(protocol_wire::INTERNAL),
+            Err(_) => return error(sf_protocol::wire::INTERNAL),
         };
         router.purge_closed();
         if let Err(message) = router.select(workspace.as_str(), &request.target_id) {
@@ -100,7 +100,7 @@ fn error(code: &str) -> ResponseBody {
 fn invalid_request(message: String) -> ResponseBody {
     ResponseBody::Error(
         ProtocolError::new(
-            ErrorCode::try_new(protocol_wire::INVALID_REQUEST).expect("built-in error code"),
+            ErrorCode::try_new(sf_protocol::wire::INVALID_REQUEST).expect("built-in error code"),
         )
         .with_detail(message),
     )
@@ -109,7 +109,7 @@ fn invalid_request(message: String) -> ResponseBody {
 fn internal(message: String) -> ResponseBody {
     ResponseBody::Error(
         ProtocolError::new(
-            ErrorCode::try_new(protocol_wire::INTERNAL).expect("built-in error code"),
+            ErrorCode::try_new(sf_protocol::wire::INTERNAL).expect("built-in error code"),
         )
         .with_detail(message),
     )

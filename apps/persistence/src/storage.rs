@@ -4,7 +4,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use ::protocol_types::workspace::WorkspaceError;
+use ::sf_protocol::workspace::WorkspaceError;
 use serde::Serialize;
 
 /// Desktop がユーザー設定・会話・表示状態を置く既定の directory。
@@ -12,7 +12,7 @@ pub fn user_data_directory() -> PathBuf {
     let base = env::var_os("LOCALAPPDATA")
         .map(PathBuf::from)
         .unwrap_or_else(env::temp_dir);
-    base.join(protocol_types::app_identity::DESKTOP.data_directory_name())
+    base.join(sf_protocol::app_identity::DESKTOP.data_directory_name())
 }
 
 pub(crate) fn atomic_json_write(path: &Path, value: &impl Serialize) -> Result<(), WorkspaceError> {

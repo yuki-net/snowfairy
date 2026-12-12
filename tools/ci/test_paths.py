@@ -225,8 +225,8 @@ class TestPathRouting(unittest.TestCase):
         Git route のトリガーにも入れる（#578）。
         """
         for path in (
-            "protocol/extension-api/Cargo.toml",
-            "protocol/extension-api/wit/pty-v1/world.wit",
+            "crates/sf-extension-api/Cargo.toml",
+            "crates/sf-extension-api/wit/pty-v1/world.wit",
             "host/extension-runtime/src/lib.rs",
         ):
             self.assertIn("git_extensions", jobs_for_paths([path]), path)
@@ -240,10 +240,10 @@ class TestPathRouting(unittest.TestCase):
 
     def test_terminal_extension_runs_only_the_surfaces_it_affects(self):
         """Terminal 拡張は契約と実装で影響する surface が分かれる。"""
-        # 契約は protocol/types の terminal モジュールへ移したが、Client からも参照するため
+        # 契約は crates/sf-protocol の terminal モジュールへ移したが、Client からも参照するため
         # wasm を含む Web も検証する。
         self.assertEqual(
-            jobs_for_paths(["protocol/types/src/terminal/mod.rs"]),
+            jobs_for_paths(["crates/sf-protocol/src/terminal/mod.rs"]),
             {"rust_core", "host", "desktop", "web"},
         )
         # バンドル拡張の同梱 package 宣言は host/bundled/ へ集約した（#462）。
@@ -257,7 +257,7 @@ class TestPathRouting(unittest.TestCase):
             {"repository", "rust_core", "host", "desktop", "web", "extensions"},
         )
         self.assertEqual(
-            jobs_for_paths(["protocol/extension-api/src/lib.rs"]),
+            jobs_for_paths(["crates/sf-extension-api/src/lib.rs"]),
             {"rust_core", "host", "desktop", "extensions", "git_extensions"},
         )
         # Terminal の Host 実装は host/local-terminal/ に集約した（#492, #494）。
@@ -297,7 +297,7 @@ class TestPathRouting(unittest.TestCase):
 
     def test_client_paths_run_ui_surfaces(self):
         """workbench は Desktop と Web の UI に組み込まれる。"""
-        for path in ("client/shell/src/layout.rs", "client/ui-kit/assets/themes/dark.json"):
+        for path in ("client/shell/src/layout.rs", "crates/sf-ui-kit/assets/themes/dark.json"):
             self.assertEqual(jobs_for_paths([path]), {"rust_core", "desktop", "web"}, path)
 
     def test_state_path_runs_web_for_wasm_build(self):
@@ -325,9 +325,9 @@ class TestPathRouting(unittest.TestCase):
             "clients/ui/src/lib.rs",
             "clients/state/src/lib.rs",
             "client/core/src/lib.rs",
-            "protocol/wire/src/lib.rs",
-            "protocol/types/src/document/mod.rs",
-            "protocol/types/src/extension_ui/mod.rs",
+            "crates/sf-protocol/src/lib.rs",
+            "crates/sf-protocol/src/document/mod.rs",
+            "crates/sf-protocol/src/extension_ui/mod.rs",
         ):
             self.assertIn("web", jobs_for_paths([path]), path)
 
@@ -361,7 +361,7 @@ class TestPathRouting(unittest.TestCase):
 
     def test_protocol_and_client_transport_keep_cross_surface_ci(self):
         expected = {"rust_core", "host", "desktop", "web"}
-        self.assertEqual(jobs_for_paths(["protocol/wire/src/lib.rs"]), expected)
+        self.assertEqual(jobs_for_paths(["crates/sf-protocol/src/lib.rs"]), expected)
         self.assertEqual(jobs_for_paths(["client/core/src/lib.rs"]), expected)
 
     def test_legacy_contract_paths_stay_in_the_same_surfaces(self):
@@ -380,7 +380,7 @@ class TestPathRouting(unittest.TestCase):
         )
 
     def test_protocol_readmes_run_only_repository(self):
-        for path in ("protocol/README.md", "protocol/extension-api/README.md"):
+        for path in ("crates/sf-protocol/README.md", "crates/sf-extension-api/README.md"):
             self.assertEqual(jobs_for_paths([path]), {"repository"}, path)
 
     def test_backend_transport_runs_rust_surfaces(self):
@@ -392,7 +392,7 @@ class TestPathRouting(unittest.TestCase):
         self.assertEqual(jobs_for_paths(["host/web/src/main.rs"]), expected)
 
     def test_rust_core_path_runs_rust_core(self):
-        jobs = jobs_for_paths(["protocol/types/src/workspace/mod.rs"])
+        jobs = jobs_for_paths(["crates/sf-protocol/src/workspace/mod.rs"])
         self.assertIn("rust_core", jobs)
 
     def test_host_domain_path_runs_rust_surfaces(self):

@@ -150,9 +150,9 @@ Task Manager などの表示名には exe に埋め込んだ Windows リソー�
 | ビルド | 設定場所 |
 | --- | --- |
 | dx（Hot Reload） | `apps/desktop/Dioxus.toml` |
-| cargo（`Run Desktop`、Host、`snowfairy-web`） | `protocol/types` の定義を各 crate の `build.rs` が読む |
+| cargo（`Run Desktop`、Host、`snowfairy-web`） | `crates/sf-protocol` の定義を各 crate の `build.rs` が読む |
 
-表示名・実行ファイル名の定義元は `protocol/types` である（[アプリの同一性と名称定義](specs/app-identity.md)）。dx は自前でリソースをリンクするため、`build.rs` は `DX_RUSTC` があるときは何もしない。アイコンは `apps/desktop/Dioxus.toml` と同じ crate の `build.rs` の両方で指定する。dx は `apps/desktop/Dioxus.toml` から独立して表示名を埋め込むため、`cargo test -p protocol-types` が `apps/desktop/Dioxus.toml` と Desktop の表示名の一致を検査する。Host の表示名は静的で、インスタンスごとの名前は Task Manager では表現できない。
+表示名・実行ファイル名の定義元は `crates/sf-protocol` である（[アプリの同一性と名称定義](specs/app-identity.md)）。dx は自前でリソースをリンクするため、`build.rs` は `DX_RUSTC` があるときは何もしない。アイコンは `apps/desktop/Dioxus.toml` と同じ crate の `build.rs` の両方で指定する。dx は `apps/desktop/Dioxus.toml` から独立して表示名を埋め込むため、`cargo test -p sf-protocol` が `apps/desktop/Dioxus.toml` と Desktop の表示名の一致を検査する。Host の表示名は静的で、インスタンスごとの名前は Task Manager では表現できない。
 
 ## 検証
 

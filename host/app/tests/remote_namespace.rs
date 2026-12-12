@@ -6,10 +6,10 @@ use std::{net::SocketAddr, path::PathBuf, sync::Arc};
 
 use host_app::BackendClient;
 use host_remote::{CredentialHandle, CredentialId, QuicConnectionConfig};
-use protocol_wire::{
+use rustls::pki_types::CertificateDer;
+use sf_protocol::wire::{
     CURRENT_PROTOCOL, CapabilitySet, ClientId, ClientKind, HelloRequest, ProtocolRange, WorkspaceId,
 };
-use rustls::pki_types::CertificateDer;
 
 /// 接続を張らずに Remote 接続の client を組み立てる（workspace 指定済みなら接続しない）。
 fn remote_client(root: PathBuf) -> BackendClient {

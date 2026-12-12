@@ -6,8 +6,7 @@ description.workspace = true
 license.workspace = true
 
 [dependencies]
-protocol-types = { path = "../../protocol/types" }
-protocol-wire = { path = "../../protocol/wire" }
+sf-protocol = { path = "../../crates/sf-protocol" }
 client-state = { path = "../../client/state" }
 client-shell = { path = "../../client/shell" }
 client-ui = { path = "../../client/ui" }

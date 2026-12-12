@@ -10,8 +10,8 @@ use client_state::{UpdateController, UpdateStatus, UpdateWatch};
 use gpui::{Context, FocusHandle, Focusable, Render, Window, div, prelude::*, px};
 
 use crate::app::UpdaterHandle;
-use client_ui_kit::localization::Localizer;
-use client_ui_kit::{theme, tokens};
+use sf_ui_kit::localization::Localizer;
+use sf_ui_kit::{theme, tokens};
 
 /// 更新の表示状態。Root が 1 つだけ持つ。
 pub(crate) struct UpdateFeature {
@@ -128,7 +128,7 @@ impl UpdateFeature {
 
     pub(crate) fn set_locale(
         &mut self,
-        locale: protocol_types::localization::LocaleId,
+        locale: sf_protocol::localization::LocaleId,
         cx: &mut Context<Self>,
     ) {
         if self.locale.set_active(&locale) {
@@ -137,8 +137,8 @@ impl UpdateFeature {
     }
     pub(crate) fn set_locale_packs(
         &mut self,
-        packs: &[protocol_types::localization::LocalePack],
-        locale: &protocol_types::localization::LocaleId,
+        packs: &[sf_protocol::localization::LocalePack],
+        locale: &sf_protocol::localization::LocaleId,
         cx: &mut Context<Self>,
     ) {
         let _ = self.locale.replace_external(packs);
@@ -148,7 +148,7 @@ impl UpdateFeature {
 
     fn t(&self, key: &str) -> String {
         self.locale
-            .resolve(&protocol_types::localization::MessageId::new(key))
+            .resolve(&sf_protocol::localization::MessageId::new(key))
     }
 
     /// 通知として出す状態か。同意画面は別に描画する。

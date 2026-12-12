@@ -5,10 +5,9 @@ use std::{
 };
 
 use crate::domain::{DocumentRegistry, DocumentResource, workbench_state};
-use ::protocol_types::document::Document;
-use protocol_types::text::TextEdit;
-use protocol_types::workspace::WorkspaceSearchBackend;
-use protocol_wire::{
+use ::sf_protocol::document::Document;
+use sf_protocol::text::TextEdit;
+use sf_protocol::wire::{
     DocumentCloseResponse, DocumentCreateResponse, DocumentEditResponse, DocumentEncoding,
     DocumentHistoryResponse, DocumentId, DocumentOpenResponse, DocumentSaveResponse, ErrorCode,
     EventBody, EventEnvelope, EventSequence, FORBIDDEN, FileTreeEntry, FileTreeKind,
@@ -18,6 +17,7 @@ use protocol_wire::{
     WorkspaceIdentitySnapshot, WorkspaceListResponse, WorkspaceRelativePath, WorkspaceSnapshot,
     WorkspaceSummary,
 };
+use sf_protocol::workspace::WorkspaceSearchBackend;
 
 use crate::{BackendStateError, WorkspaceEntryKind, WorkspaceFileBackend, WorkspacePathResolver};
 
@@ -63,9 +63,9 @@ pub struct WorkspaceRegistration {
     /// Workspace の検索 backend。未指定の Host は `workspace.search` を unsupported にする。
     pub search: Option<Arc<dyn WorkspaceSearchBackend>>,
     /// Host が spawn したプロセスのレジストリ。
-    pub processes: Option<Arc<dyn protocol_types::process::ProcessRegistry>>,
+    pub processes: Option<Arc<dyn sf_protocol::process::ProcessRegistry>>,
     pub workbench_persistence: Option<Arc<dyn crate::WorkbenchPersistence>>,
-    pub(crate) workbench_initial: protocol_types::workbench::VersionedViewState,
+    pub(crate) workbench_initial: sf_protocol::workbench::VersionedViewState,
 }
 
 impl WorkspaceRegistration {
@@ -83,7 +83,7 @@ impl WorkspaceRegistration {
             search: None,
             processes: None,
             workbench_persistence: None,
-            workbench_initial: protocol_types::workbench::VersionedViewState::default(),
+            workbench_initial: sf_protocol::workbench::VersionedViewState::default(),
         }
     }
 
@@ -95,7 +95,7 @@ impl WorkspaceRegistration {
 
     pub fn with_processes(
         mut self,
-        processes: Arc<dyn protocol_types::process::ProcessRegistry>,
+        processes: Arc<dyn sf_protocol::process::ProcessRegistry>,
     ) -> Self {
         self.processes = Some(processes);
         self
@@ -120,7 +120,7 @@ pub struct BackendState {
     /// Host の起動時に確定し、以後は Host の再起動まで変えない。
     extension_publishers: HashSet<String>,
     /// Host の Terminal が観測した状態変化。worker が event へ変換して配る。
-    terminal_outputs: Option<std::sync::mpsc::Receiver<protocol_types::terminal::TerminalOutput>>,
+    terminal_outputs: Option<std::sync::mpsc::Receiver<sf_protocol::terminal::TerminalOutput>>,
     next_document_id: u64,
     document_epoch: u128,
 }
@@ -144,13 +144,13 @@ pub(crate) struct PublishedEvent {
 pub(crate) struct PreparedWorkspaceOperation {
     operations: Arc<Mutex<crate::operations::WorkspaceOperations>>,
     root: PathBuf,
-    operation: protocol_wire::WorkspaceOperation,
+    operation: sf_protocol::wire::WorkspaceOperation,
 }
 
 impl PreparedWorkspaceOperation {
     pub(crate) fn execute(
         self,
-    ) -> Result<protocol_wire::WorkspaceOperationResponse, BackendStateError> {
+    ) -> Result<sf_protocol::wire::WorkspaceOperationResponse, BackendStateError> {
         self.operations
             .lock()
             .map_err(|_| BackendStateError::Operation("Workspace operation unavailable".into()))?
@@ -193,7 +193,7 @@ fn take_changed(slot: &mut Option<std::sync::mpsc::Receiver<()>>) -> bool {
 }
 
 struct WorkspaceState {
-    workbench: protocol_types::workbench::VersionedViewState,
+    workbench: sf_protocol::workbench::VersionedViewState,
     view: view::SessionViewState,
     summary: WorkspaceSummary,
     identity: WorkspaceIdentitySnapshot,
@@ -273,7 +273,7 @@ pub(crate) fn protocol_error(error: BackendStateError) -> ProtocolError {
             .with_detail("他のClientが編集中です");
     }
     if let BackendStateError::Document(ref document) = error
-        && document.kind() == ::protocol_types::document::DocumentErrorKind::Conflict
+        && document.kind() == ::sf_protocol::document::DocumentErrorKind::Conflict
     {
         return ProtocolError::new(ErrorCode::try_new("document_conflict").expect("valid code"));
     }

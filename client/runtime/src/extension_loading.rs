@@ -2,7 +2,7 @@
 use std::sync::{Arc, mpsc};
 
 use client_state::ExtensionContributionSession;
-use protocol_types::editor_core::WorkspaceId;
+use sf_protocol::editor_core::WorkspaceId;
 
 pub type Loader =
     Arc<dyn Fn(WorkspaceId, u64, ExtensionContributionSession, mpsc::Receiver<()>) + Send + Sync>;
@@ -51,7 +51,7 @@ impl Drop for ExtensionLoading {
 mod tests {
     use super::*;
     use client_state::SettingsSession;
-    use protocol_types::settings::{
+    use sf_protocol::settings::{
         SettingsDocument, SettingsError, SettingsRepository, SettingsScope,
     };
     use std::sync::mpsc;

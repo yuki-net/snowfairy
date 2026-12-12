@@ -1,6 +1,6 @@
-use client_ui_kit::components::{IconName, Menu, MenuEntry, MenuItemSpec, TreeItem};
-use client_ui_kit::theme;
 use gpui::{Context, Window, div, prelude::*, px};
+use sf_ui_kit::components::{IconName, Menu, MenuEntry, MenuItemSpec, TreeItem};
+use sf_ui_kit::theme;
 
 use super::BranchPicker;
 use super::model::{BranchRow, branch_rows};

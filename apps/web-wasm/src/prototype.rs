@@ -11,19 +11,17 @@ use client_state::{
     ConversationRecord, ConversationRepository, ConversationState, WorkspaceDialog,
     WorkspaceStateRepository, WorkspaceViewState,
 };
-use protocol_types::document::{
+use sf_protocol::document::{
     Document, DocumentCache, DocumentConnection, DocumentError, FileData, FileFingerprint, Revision,
 };
-use protocol_types::editor_core::{ConversationId, DocumentId, WorkspaceId};
-use protocol_types::settings::{
-    SettingsDocument, SettingsError, SettingsRepository, SettingsScope,
-};
-use protocol_types::terminal::{TerminalBackend, TerminalError, TerminalEvent, TerminalId};
-use protocol_types::workspace::{FileEntry, FileEntryKind, WorkspaceError, WorkspaceRepository};
+use sf_protocol::editor_core::{ConversationId, DocumentId, WorkspaceId};
+use sf_protocol::settings::{SettingsDocument, SettingsError, SettingsRepository, SettingsScope};
+use sf_protocol::terminal::{TerminalBackend, TerminalError, TerminalEvent, TerminalId};
+use sf_protocol::workspace::{FileEntry, FileEntryKind, WorkspaceError, WorkspaceRepository};
 
 /// プロトタイプ Workspace のルート。表示名は Web の定義から取る。
 pub(super) fn workspace_root() -> PathBuf {
-    Path::new("/").join(protocol_types::app_identity::WEB.display_name)
+    Path::new("/").join(sf_protocol::app_identity::WEB.display_name)
 }
 const UNAVAILABLE: &str = "Webではこの機能に接続していません";
 const POISONED: &str = "プロトタイプの状態へのアクセスに失敗しました";
@@ -51,7 +49,7 @@ impl PrototypeBackend {
                 "README.md",
                 format!(
                     "# {}\n\nDesktopと同じRust/GPUIの画面をブラウザーで動かしています。\n\n## 試せること\n\n- テキスト編集、選択、Undo/Redo\n- ファイルツリーから文書を開く、タブ切替\n- Ctrl+Shift+K: コマンドパレット\n- Ctrl+F: エディター内検索\n- Ctrl+J: 下部パネルの切替\n- タブの並べ替えとテーマ変更\n- パネルとウィンドウのリサイズ\n\n## 範囲\n\nファイルと設定はメモリー上だけにあります。ページを再読み込みすると元に戻ります。\nこのデモは Host に接続しないため、Terminal・Git・外部runnerは利用できません。\n",
-                    protocol_types::app_identity::WEB.display_name,
+                    sf_protocol::app_identity::WEB.display_name,
                 ),
             ),
             (
@@ -391,7 +389,7 @@ impl TerminalBackend for PrototypeBackend {
     fn input(
         &self,
         _: &TerminalId,
-        _: &protocol_types::terminal::TerminalInput,
+        _: &sf_protocol::terminal::TerminalInput,
     ) -> Result<(), TerminalError> {
         Err(TerminalError::new(UNAVAILABLE))
     }
@@ -409,7 +407,7 @@ impl TerminalBackend for PrototypeBackend {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use protocol_types::document::ExternalChange;
+    use sf_protocol::document::ExternalChange;
 
     #[test]
     fn sample_files_are_listed_and_openable() {

@@ -1,7 +1,7 @@
-use protocol_terminal_renderer::normalized_size;
-use protocol_types::terminal::{
+use sf_protocol::terminal::{
     TerminalError, TerminalEvent, TerminalId, TerminalInput, TerminalSize,
 };
+use sf_protocol::terminal_renderer::normalized_size;
 
 use crate::session::sessions;
 

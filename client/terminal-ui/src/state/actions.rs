@@ -224,8 +224,8 @@ impl TerminalFeature {
             || self.terminals.iter().any(|terminal| {
                 matches!(
                     terminal.status,
-                    protocol_types::terminal::TerminalStatus::Running
-                        | protocol_types::terminal::TerminalStatus::Disconnected
+                    sf_protocol::terminal::TerminalStatus::Running
+                        | sf_protocol::terminal::TerminalStatus::Disconnected
                 )
             })
     }
@@ -233,7 +233,7 @@ impl TerminalFeature {
     /// 設定で選ばれた既定 profile。Host が公開していない ID は Host 既定へ倒す。
     pub(crate) fn resolved_default_profile(
         &self,
-    ) -> Option<protocol_types::terminal::TerminalProfileId> {
+    ) -> Option<sf_protocol::terminal::TerminalProfileId> {
         let id = self.default_profile.clone()?;
         self.profiles.find(&id).map(|_| id)
     }
@@ -257,7 +257,7 @@ impl TerminalFeature {
 
     pub(crate) fn start_profile(
         &mut self,
-        profile: Option<protocol_types::terminal::TerminalProfileId>,
+        profile: Option<sf_protocol::terminal::TerminalProfileId>,
         cx: &mut gpui::Context<Self>,
     ) {
         let Some(root) = self.root.clone() else {

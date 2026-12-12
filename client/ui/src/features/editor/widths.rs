@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use protocol_types::document::Document;
+use sf_protocol::document::Document;
 
 /// 色・フォントに依存しない既存の保守的な幅推定。描画時は最大値だけを読む。
 #[derive(Default)]

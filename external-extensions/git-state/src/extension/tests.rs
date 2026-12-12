@@ -4,7 +4,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use ext_git_contract::GitConnection as _;
-use protocol_wire::{EventEnvelope, EventSequence, WorkspaceId};
+use sf_protocol::wire::{EventEnvelope, EventSequence, WorkspaceId};
 
 use super::*;
 
@@ -53,7 +53,7 @@ fn task_worktree_json(state: &str) -> serde_json::Value {
 impl client_state::ExtensionDispatch for FakeHost {
     fn dispatch(
         &self,
-        _: &protocol_types::editor_core::WorkspaceId,
+        _: &sf_protocol::editor_core::WorkspaceId,
         _: &str,
         operation: &str,
         payload: String,
@@ -92,7 +92,7 @@ impl client_state::ExtensionDispatch for FakeHost {
 
     fn subscribe(
         &self,
-        _: &protocol_types::editor_core::WorkspaceId,
+        _: &sf_protocol::editor_core::WorkspaceId,
         _: &str,
     ) -> Result<Box<dyn client_state::ExtensionEventStream>, String> {
         Ok(Box::new(FakeStream {
@@ -114,11 +114,11 @@ impl client_state::ExtensionEventStream for FakeStream {
 fn event(sequence: u64, workspace: &WorkspaceId, topic: &str) -> EventEnvelope {
     EventEnvelope {
         event_sequence: EventSequence::new(sequence),
-        body: protocol_wire::EventBody::ExtensionEvent {
+        body: sf_protocol::wire::EventBody::ExtensionEvent {
             workspace_id: workspace.clone(),
             extension_id: "snowfairy.git".into(),
             topic: topic.into(),
-            payload: protocol_wire::ExtensionEventPayload::try_new(serde_json::json!({
+            payload: sf_protocol::wire::ExtensionEventPayload::try_new(serde_json::json!({
                 "repository_id": "root",
                 "status": {
                     "workspace_id": "workspace-1",
@@ -136,7 +136,7 @@ fn event(sequence: u64, workspace: &WorkspaceId, topic: &str) -> EventEnvelope {
 
 #[test]
 fn operations_send_only_relative_fields_and_parse_results() {
-    let workspace = protocol_types::editor_core::WorkspaceId::new("workspace-1");
+    let workspace = sf_protocol::editor_core::WorkspaceId::new("workspace-1");
     let host = Arc::new(FakeHost::new(Vec::new()));
     let git = ExtensionGit::new("snowfairy.git", host.clone());
     assert_eq!(git.repositories(&workspace).unwrap().len(), 1);
@@ -154,7 +154,7 @@ fn operations_send_only_relative_fields_and_parse_results() {
 
 #[test]
 fn worktree_operations_parse_client_snapshots() {
-    let workspace = protocol_types::editor_core::WorkspaceId::new("workspace-1");
+    let workspace = sf_protocol::editor_core::WorkspaceId::new("workspace-1");
     let host = Arc::new(FakeHost::new(Vec::new()));
     let git = ExtensionGit::new("snowfairy.git", host.clone());
     let listed = git.worktrees(&workspace).unwrap();
@@ -190,7 +190,7 @@ fn worktree_operations_parse_client_snapshots() {
 
 #[test]
 fn worktree_port_reports_unsupported_host_paths_and_discarded_worktrees() {
-    let workspace = protocol_types::editor_core::WorkspaceId::new("workspace-1");
+    let workspace = sf_protocol::editor_core::WorkspaceId::new("workspace-1");
     let task = TaskId::new("task-1");
     let host = Arc::new(FakeHost::new(Vec::new()));
     let session =
@@ -222,7 +222,7 @@ fn worktree_port_reports_unsupported_host_paths_and_discarded_worktrees() {
 
 #[test]
 fn subscription_detects_gaps_and_ignores_stale_events() {
-    let workspace = protocol_types::editor_core::WorkspaceId::new("workspace-1");
+    let workspace = sf_protocol::editor_core::WorkspaceId::new("workspace-1");
     let api_workspace = WorkspaceId::try_new("workspace-1").unwrap();
     let host = FakeHost::new(vec![
         event(1, &api_workspace, TOPIC_STATUS_CHANGED),

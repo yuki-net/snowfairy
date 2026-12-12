@@ -6,8 +6,7 @@ description.workspace = true
 license.workspace = true
 
 [dependencies]
-protocol-wire = { path = "../../protocol/wire" }
-protocol-types = { path = "../../protocol/types" }
+sf-protocol = { path = "../../crates/sf-protocol" }
 serde.workspace = true
 serde_json.workspace = true
 

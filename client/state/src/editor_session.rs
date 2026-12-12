@@ -1,10 +1,10 @@
 use super::*;
-use protocol_types::document::{
+use sf_protocol::document::{
     Document, DocumentCache, DocumentConnection, DocumentError, Encoding, ExternalChange, Position,
     Revision,
 };
-use protocol_types::editor_core::{DocumentId, WorkspaceId};
-use protocol_types::workspace::{FileEntry, WorkspaceError, WorkspaceIdentity};
+use sf_protocol::editor_core::{DocumentId, WorkspaceId};
+use sf_protocol::workspace::{FileEntry, WorkspaceError, WorkspaceIdentity};
 use std::{path::Path, path::PathBuf, sync::Arc};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -25,7 +25,7 @@ struct OpenDocument {
     view: DocumentViewState,
     can_undo: bool,
     can_redo: bool,
-    owner: Option<protocol_types::editor_core::SessionId>,
+    owner: Option<sf_protocol::editor_core::SessionId>,
     is_owner: bool,
 }
 

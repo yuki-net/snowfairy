@@ -17,8 +17,8 @@ fn fixture_with_registry(
     cx: &mut gpui::TestAppContext,
 ) -> (gpui::Entity<Shell>, &mut gpui::VisualTestContext) {
     cx.update(|cx| {
-        client_ui_kit::theme::init(
-            &protocol_types::extension_ui::ThemeId::new("snowfairy.dark"),
+        sf_ui_kit::theme::init(
+            &sf_protocol::extension_ui::ThemeId::new("snowfairy.dark"),
             None,
             cx,
         )
@@ -128,7 +128,7 @@ fn two_column_sidebar_uses_the_documented_height(cx: &mut gpui::TestAppContext) 
             shell
                 .shell
                 .chrome
-                .set_sidebar_columns(protocol_types::extension_ui::SidebarColumns::Two);
+                .set_sidebar_columns(sf_protocol::extension_ui::SidebarColumns::Two);
             cx.notify();
         });
     });
@@ -171,10 +171,10 @@ fn extension_view_custom_shortcut_keeps_the_resolved_label(cx: &mut gpui::TestAp
 #[gpui::test]
 fn picker_candidate_for_an_extension_view_keeps_the_resolved_label(cx: &mut gpui::TestAppContext) {
     let mut registry = crate::test_support::registry();
-    let descriptor = protocol_types::extension_ui::FeatureDescriptor::core("dev.example.extension")
-        .contributes(protocol_types::extension_ui::UiContribution::view(
+    let descriptor = sf_protocol::extension_ui::FeatureDescriptor::core("dev.example.extension")
+        .contributes(sf_protocol::extension_ui::UiContribution::view(
             "dev.example.view",
-            protocol_types::extension_ui::UiSlot::ToolDock,
+            sf_protocol::extension_ui::UiSlot::ToolDock,
             "dev.example.view-title",
             "panel",
             0,

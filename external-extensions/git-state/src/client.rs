@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use ext_git_contract::GitError;
-use protocol_types::editor_core::{TaskId, WorkspaceId};
+use sf_protocol::editor_core::{TaskId, WorkspaceId};
 
 /// `WorktreeEnvironments` を Git 接続へ橋渡しする拡張内部の adapter。
 struct WorktreeAdapter(Arc<dyn ext_git_contract::GitConnection>);
@@ -445,7 +445,7 @@ impl GitSession {
 #[cfg(test)]
 mod tests {
     use super::apply_git_status;
-    use protocol_types::editor_core::WorkspaceId;
+    use sf_protocol::editor_core::WorkspaceId;
 
     #[test]
     fn stale_git_events_do_not_replace_newer_revision() {

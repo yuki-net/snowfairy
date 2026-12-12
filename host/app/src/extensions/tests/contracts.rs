@@ -86,7 +86,7 @@ fn git_capabilities_default_to_unapproved_and_follow_extension_approval() {
     for name in [
         host_extension_runtime::LIFECYCLE_CONTRACT,
         host_extension_runtime::DISPATCH_CONTRACT,
-        protocol_types::extension_paths::CONTRACT,
+        sf_protocol::extension_paths::CONTRACT,
     ] {
         contracts.add_version(
             ContractId::try_new(name).unwrap(),
@@ -106,24 +106,24 @@ fn git_capabilities_default_to_unapproved_and_follow_extension_approval() {
             {"contract": "snowfairy.extension", "minimum": "1.0.0", "maximum": "1.0.0"},
             {"contract": host_extension_runtime::LIFECYCLE_CONTRACT, "minimum": "1.0.0", "maximum": "1.0.0"},
             {"contract": host_extension_runtime::DISPATCH_CONTRACT, "minimum": "1.0.0", "maximum": "1.0.0"},
-            {"contract": protocol_types::extension_paths::CONTRACT, "minimum": "1.0.0", "maximum": "1.0.0"},
+            {"contract": sf_protocol::extension_paths::CONTRACT, "minimum": "1.0.0", "maximum": "1.0.0"},
         ],
         "capabilities": [
-            {"id": protocol_wire::capability::WORKSPACE_GIT_READ, "version": "1.1.0"},
-            {"id": protocol_wire::capability::WORKSPACE_GIT_WRITE, "version": "1.0.0"},
+            {"id": sf_protocol::wire::capability::WORKSPACE_GIT_READ, "version": "1.1.0"},
+            {"id": sf_protocol::wire::capability::WORKSPACE_GIT_WRITE, "version": "1.0.0"},
             {"id": "dev.unknown", "version": "1.0.0"},
         ],
         "dispatch": {
-            "default": protocol_wire::capability::WORKSPACE_GIT_WRITE,
+            "default": sf_protocol::wire::capability::WORKSPACE_GIT_WRITE,
             "operations": {
-                "git.v1.status": protocol_wire::capability::WORKSPACE_GIT_READ,
+                "git.v1.status": sf_protocol::wire::capability::WORKSPACE_GIT_READ,
             },
             "payload_capabilities": [
                 {
                     "operation": "git.v1.action",
                     "pointer": "/request/action/action",
                     "values": ["diff"],
-                    "capability": protocol_wire::capability::WORKSPACE_GIT_READ,
+                    "capability": sf_protocol::wire::capability::WORKSPACE_GIT_READ,
                 },
             ],
             "resource_fields": {"git.v1.discard_worktree": "worktree_id"},
@@ -152,7 +152,7 @@ fn git_capabilities_default_to_unapproved_and_follow_extension_approval() {
         !extensions
             .operation_capability_granted(
                 "snowfairy.git",
-                protocol_wire::capability::WORKSPACE_GIT_READ
+                sf_protocol::wire::capability::WORKSPACE_GIT_READ
             )
             .unwrap()
     );
@@ -160,7 +160,7 @@ fn git_capabilities_default_to_unapproved_and_follow_extension_approval() {
         !extensions
             .operation_capability_granted(
                 "snowfairy.git",
-                protocol_wire::capability::WORKSPACE_GIT_WRITE
+                sf_protocol::wire::capability::WORKSPACE_GIT_WRITE
             )
             .unwrap()
     );
@@ -187,7 +187,7 @@ fn git_capabilities_default_to_unapproved_and_follow_extension_approval() {
         extensions
             .set_capability_approval(
                 "snowfairy.git",
-                protocol_wire::capability::WORKSPACE_GIT_READ,
+                sf_protocol::wire::capability::WORKSPACE_GIT_READ,
                 "1.1.0",
                 true,
                 "0".repeat(64).as_str(),
@@ -197,7 +197,7 @@ fn git_capabilities_default_to_unapproved_and_follow_extension_approval() {
     extensions
         .set_capability_approval(
             "snowfairy.git",
-            protocol_wire::capability::WORKSPACE_GIT_READ,
+            sf_protocol::wire::capability::WORKSPACE_GIT_READ,
             "1.1.0",
             true,
             &digest,
@@ -207,7 +207,7 @@ fn git_capabilities_default_to_unapproved_and_follow_extension_approval() {
         extensions
             .operation_capability_granted(
                 "snowfairy.git",
-                protocol_wire::capability::WORKSPACE_GIT_READ
+                sf_protocol::wire::capability::WORKSPACE_GIT_READ
             )
             .unwrap()
     );
@@ -215,7 +215,7 @@ fn git_capabilities_default_to_unapproved_and_follow_extension_approval() {
         !extensions
             .operation_capability_granted(
                 "snowfairy.git",
-                protocol_wire::capability::WORKSPACE_GIT_WRITE
+                sf_protocol::wire::capability::WORKSPACE_GIT_WRITE
             )
             .unwrap(),
         "承認は能力ごとに独立する"
@@ -224,7 +224,7 @@ fn git_capabilities_default_to_unapproved_and_follow_extension_approval() {
     let read = listed
         .capabilities
         .iter()
-        .find(|capability| capability.id == protocol_wire::capability::WORKSPACE_GIT_READ)
+        .find(|capability| capability.id == sf_protocol::wire::capability::WORKSPACE_GIT_READ)
         .unwrap();
     assert!(read.approved);
 
@@ -232,7 +232,7 @@ fn git_capabilities_default_to_unapproved_and_follow_extension_approval() {
     extensions
         .set_capability_approval(
             "snowfairy.git",
-            protocol_wire::capability::WORKSPACE_GIT_READ,
+            sf_protocol::wire::capability::WORKSPACE_GIT_READ,
             "1.1.0",
             false,
             &digest,
@@ -242,7 +242,7 @@ fn git_capabilities_default_to_unapproved_and_follow_extension_approval() {
         !extensions
             .operation_capability_granted(
                 "snowfairy.git",
-                protocol_wire::capability::WORKSPACE_GIT_READ
+                sf_protocol::wire::capability::WORKSPACE_GIT_READ
             )
             .unwrap()
     );

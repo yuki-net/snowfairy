@@ -1,6 +1,6 @@
 use std::fs;
 
-use protocol_types::settings::{SettingsDocument, SettingsRepository, SettingsScope};
+use sf_protocol::settings::{SettingsDocument, SettingsRepository, SettingsScope};
 
 use crate::LocalUserSettingsRepository;
 
@@ -10,20 +10,20 @@ fn user_settings_repository_round_trips_values() {
     let repository = LocalUserSettingsRepository::in_directory(directory.path());
     let mut document = SettingsDocument::empty(SettingsScope::User);
     document.insert(
-        protocol_types::settings::UI_LOCALE,
-        protocol_types::settings::SettingValue::text("ja-JP"),
+        sf_protocol::settings::UI_LOCALE,
+        sf_protocol::settings::SettingValue::text("ja-JP"),
     );
     document.insert(
-        protocol_types::settings::UI_THEME,
-        protocol_types::settings::SettingValue::text("snowfairy.white"),
+        sf_protocol::settings::UI_THEME,
+        sf_protocol::settings::SettingValue::text("snowfairy.white"),
     );
     document.insert(
-        protocol_types::settings::UI_SYNTAX_THEME,
-        protocol_types::settings::SettingValue::text("intellij-classic"),
+        sf_protocol::settings::UI_SYNTAX_THEME,
+        sf_protocol::settings::SettingValue::text("intellij-classic"),
     );
     document.insert(
-        protocol_types::settings::TERMINAL_FONT_SIZE,
-        protocol_types::settings::SettingValue::integer(15),
+        sf_protocol::settings::TERMINAL_FONT_SIZE,
+        sf_protocol::settings::SettingValue::integer(15),
     );
 
     repository.save(&document).unwrap();
@@ -35,7 +35,7 @@ fn user_settings_repository_round_trips_values() {
 #[test]
 fn legacy_settings_file_is_read_and_rewritten_in_the_new_format() {
     use client_state::SettingsSession;
-    use protocol_types::settings::SyntaxTheme;
+    use sf_protocol::settings::SyntaxTheme;
     let directory = tempfile::tempdir().unwrap();
     fs::write(
             directory.path().join("settings-v1.json"),

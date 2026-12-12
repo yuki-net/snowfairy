@@ -1,6 +1,6 @@
 use ext_git_contract::{GitAction, GitActionRequest};
 use gpui::Context;
-use protocol_types::editor_core::{TaskId, WorkspaceId};
+use sf_protocol::editor_core::{TaskId, WorkspaceId};
 
 use super::{GitEvent, GitFeature, GitInputKind, GitInputRequest};
 

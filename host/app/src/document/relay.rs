@@ -31,16 +31,16 @@ pub(super) enum RelayPoll {
 }
 
 /// Host イベントを再同期通知へ変換する。対象外は `None`。
-fn relay_event(body: &protocol_wire::EventBody) -> Option<Relay> {
+fn relay_event(body: &sf_protocol::wire::EventBody) -> Option<Relay> {
     match body {
-        protocol_wire::EventBody::DocumentEdited { .. }
-        | protocol_wire::EventBody::DocumentSaved { .. }
-        | protocol_wire::EventBody::DocumentReplaced { .. }
-        | protocol_wire::EventBody::DocumentClosed { .. }
-        | protocol_wire::EventBody::DocumentOwner { .. }
-        | protocol_wire::EventBody::WorkspaceChanged { .. }
-        | protocol_wire::EventBody::FilesChanged { .. } => Some(Relay::Notify),
-        protocol_wire::EventBody::SnapshotRequired { .. } => Some(Relay::Resync),
+        sf_protocol::wire::EventBody::DocumentEdited { .. }
+        | sf_protocol::wire::EventBody::DocumentSaved { .. }
+        | sf_protocol::wire::EventBody::DocumentReplaced { .. }
+        | sf_protocol::wire::EventBody::DocumentClosed { .. }
+        | sf_protocol::wire::EventBody::DocumentOwner { .. }
+        | sf_protocol::wire::EventBody::WorkspaceChanged { .. }
+        | sf_protocol::wire::EventBody::FilesChanged { .. } => Some(Relay::Notify),
+        sf_protocol::wire::EventBody::SnapshotRequired { .. } => Some(Relay::Resync),
         _ => None,
     }
 }

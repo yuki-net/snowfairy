@@ -23,7 +23,7 @@ use client_state::EditorSession;
 use gpui::{
     AnyView, AppContext, Context, Entity, Focusable, Render, Subscription, Window, div, prelude::*,
 };
-use protocol_types::extension_ui::{ViewId, ZonePosition};
+use sf_protocol::extension_ui::{ViewId, ZonePosition};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -68,38 +68,38 @@ fn extension_view_hidden(
     Some(!snapshot.has_active_view(owner, content_type))
 }
 
-fn contributed_zone(zone: protocol_types::extension_ui::ContributedZone) -> ZonePosition {
+fn contributed_zone(zone: sf_protocol::extension_ui::ContributedZone) -> ZonePosition {
     match zone {
-        protocol_types::extension_ui::ContributedZone::Main => ZonePosition::Main,
-        protocol_types::extension_ui::ContributedZone::Left => ZonePosition::Left,
-        protocol_types::extension_ui::ContributedZone::Bottom => ZonePosition::Bottom,
-        protocol_types::extension_ui::ContributedZone::Right => ZonePosition::Right,
+        sf_protocol::extension_ui::ContributedZone::Main => ZonePosition::Main,
+        sf_protocol::extension_ui::ContributedZone::Left => ZonePosition::Left,
+        sf_protocol::extension_ui::ContributedZone::Bottom => ZonePosition::Bottom,
+        sf_protocol::extension_ui::ContributedZone::Right => ZonePosition::Right,
     }
 }
 
 enum PathRequest {
     Open(std::path::PathBuf),
-    Save(std::path::PathBuf, protocol_types::editor_core::DocumentId),
+    Save(std::path::PathBuf, sf_protocol::editor_core::DocumentId),
     CloseSave(std::sync::mpsc::Sender<Result<String, String>>),
 }
 
 type PersistSignature = (
     Vec<(
-        protocol_types::editor_core::DocumentId,
-        protocol_types::document::Revision,
+        sf_protocol::editor_core::DocumentId,
+        sf_protocol::document::Revision,
         bool,
     )>,
     Option<(
-        protocol_types::editor_core::DocumentId,
+        sf_protocol::editor_core::DocumentId,
         std::ops::Range<usize>,
         usize,
         f32,
         f32,
     )>,
     client_state::ConversationViewState,
-    Option<protocol_types::editor_core::ConversationId>,
+    Option<sf_protocol::editor_core::ConversationId>,
     Option<Vec<client_terminal_state::RestoredTerminal>>,
-    protocol_types::extension_ui::ChromeLayout,
+    sf_protocol::extension_ui::ChromeLayout,
 );
 
 pub(crate) struct DesktopRoot {
@@ -116,8 +116,8 @@ pub(crate) struct DesktopRoot {
     conversation: Entity<ConversationFeature>,
     line_ending_cache: Option<(
         (
-            protocol_types::editor_core::DocumentId,
-            protocol_types::document::Revision,
+            sf_protocol::editor_core::DocumentId,
+            sf_protocol::document::Revision,
         ),
         &'static str,
     )>,
@@ -126,7 +126,7 @@ pub(crate) struct DesktopRoot {
     update: Option<Entity<UpdateFeature>>,
     quick_search: Entity<QuickSearch>,
     universal_search: Entity<QuickSearch>,
-    locale_packs: Vec<protocol_types::localization::LocalePack>,
+    locale_packs: Vec<sf_protocol::localization::LocalePack>,
     universal_search_open: bool,
     universal_previous_focus: Option<gpui::FocusHandle>,
     path_request: Option<PathRequest>,
@@ -166,7 +166,7 @@ pub(crate) struct DesktopRoot {
 }
 
 struct TerminalContextTarget<'a> {
-    conversation: protocol_types::editor_core::ConversationId,
+    conversation: sf_protocol::editor_core::ConversationId,
     record: Option<&'a client_state::ConversationRecord>,
 }
 
@@ -174,7 +174,7 @@ struct TerminalContextTarget<'a> {
 /// フォールバックしない。
 fn terminal_context_target<'a>(
     scope: Option<&ViewScope>,
-    current: &protocol_types::editor_core::ConversationId,
+    current: &sf_protocol::editor_core::ConversationId,
     records: &'a [client_state::ConversationRecord],
 ) -> Option<TerminalContextTarget<'a>> {
     if let Some(ViewScope::Resource(resource)) = scope {

@@ -7,12 +7,12 @@ use super::*;
 use crate::client_adapter::ClientWorker;
 use crate::features::resource_manager::{ProcessWorker, ResourceManagerFeature};
 use client_state::ProcessSession;
-use protocol_types::editor_core::WorkspaceId;
-use protocol_types::extension_ui::{
+use sf_protocol::editor_core::WorkspaceId;
+use sf_protocol::extension_ui::{
     CORE_OWNER, UiAction, UiActionEvent, UiBinding, UiItem, UiItemKey, UiNode, UiNodeId,
     UiNodeKind, UiState, UiValue,
 };
-use protocol_types::process::{
+use sf_protocol::process::{
     ProcessConnection, ProcessError, ProcessKind, ProcessNode, ProcessOrigin, ProcessOwner,
     ProcessRoot, ProcessRootId, ProcessSample, ProcessSnapshot, ProcessState,
 };
@@ -349,8 +349,8 @@ fn panel_actions_route_terminate_requests(cx: &mut gpui::TestAppContext) {
 #[gpui::test]
 fn over_limit_snapshot_renders_without_dropping_the_desktop_root(cx: &mut gpui::TestAppContext) {
     cx.update(|cx| {
-        client_ui_kit::theme::init(
-            &protocol_types::extension_ui::ThemeId::new("snowfairy.dark"),
+        sf_ui_kit::theme::init(
+            &sf_protocol::extension_ui::ThemeId::new("snowfairy.dark"),
             None,
             cx,
         )
@@ -406,8 +406,8 @@ fn test_feature(configure: impl FnOnce(&mut ResourceManagerFeature)) -> Resource
 #[gpui::test]
 fn mounted_panel_covers_empty_pending_and_row_gaps(cx: &mut gpui::TestAppContext) {
     cx.update(|cx| {
-        client_ui_kit::theme::init(
-            &protocol_types::extension_ui::ThemeId::new("snowfairy.dark"),
+        sf_ui_kit::theme::init(
+            &sf_protocol::extension_ui::ThemeId::new("snowfairy.dark"),
             None,
             cx,
         )

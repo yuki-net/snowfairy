@@ -2,8 +2,8 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
 use gpui::{Modifiers, TestAppContext};
-use protocol_types::extension_ui::CORE_OWNER;
-use protocol_types::terminal::TerminalId;
+use sf_protocol::extension_ui::CORE_OWNER;
+use sf_protocol::terminal::TerminalId;
 
 use super::super::*;
 use super::support::*;
@@ -119,17 +119,17 @@ fn terminate_dialog_cancels_with_escape(cx: &mut TestAppContext) {
 fn resolved_menu_appends_profile_and_attach_items(cx: &mut TestAppContext) {
     let (feature, _) = open_feature(cx, &Arc::new(StubBackend::default()));
     feature.update(cx, |feature, _| {
-        feature.profiles = protocol_types::terminal::TerminalProfiles::new(
-            vec![protocol_types::terminal::TerminalProfile {
-                id: protocol_types::terminal::TerminalProfileId::new("pwsh"),
+        feature.profiles = sf_protocol::terminal::TerminalProfiles::new(
+            vec![sf_protocol::terminal::TerminalProfile {
+                id: sf_protocol::terminal::TerminalProfileId::new("pwsh"),
                 name: "PowerShell".into(),
                 program: "pwsh".into(),
                 args: Vec::new(),
                 env: Default::default(),
             }],
-            Some(protocol_types::terminal::TerminalProfileId::new("pwsh")),
+            Some(sf_protocol::terminal::TerminalProfileId::new("pwsh")),
         );
-        feature.default_profile = Some(protocol_types::terminal::TerminalProfileId::new("pwsh"));
+        feature.default_profile = Some(sf_protocol::terminal::TerminalProfileId::new("pwsh"));
         feature.discovered.push(snapshot("host-1"));
         feature.discovered.push(snapshot("host-2"));
         let menu = super::super::menu::resolved(feature);

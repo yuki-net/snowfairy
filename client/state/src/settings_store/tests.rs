@@ -1,6 +1,6 @@
 use super::*;
-use protocol_types::settings::{HostId, ProjectId};
-use protocol_types::settings::{TERMINAL_FONT_SIZE, UI_THEME};
+use sf_protocol::settings::{HostId, ProjectId};
+use sf_protocol::settings::{TERMINAL_FONT_SIZE, UI_THEME};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 struct MemoryRepository {
@@ -57,8 +57,8 @@ fn model(context: SettingsContext) -> (SettingsModel, Arc<MemoryRepository>) {
 fn extension_definition() -> ExtensionSettingDefinition {
     ExtensionSettingDefinition {
         name: "font-size".into(),
-        value_kind: protocol_types::settings::ValueKind::Integer,
-        scopes: vec![protocol_types::settings::ScopeKind::User],
+        value_kind: sf_protocol::settings::ValueKind::Integer,
+        scopes: vec![sf_protocol::settings::ScopeKind::User],
         default: Some(SettingValue::integer(12)),
         allowed_values: None,
     }
@@ -218,7 +218,7 @@ fn extension_scopes_override_without_leaking_other_projects() {
     let mut definition = extension_definition();
     definition
         .scopes
-        .push(protocol_types::settings::ScopeKind::ProjectLocal);
+        .push(sf_protocol::settings::ScopeKind::ProjectLocal);
     model
         .register_extension_settings("dev.example.terminal", vec![definition])
         .unwrap();

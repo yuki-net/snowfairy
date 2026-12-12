@@ -5,14 +5,14 @@ use std::{collections::HashMap, path::PathBuf};
 
 use std::path::Path;
 
-use protocol_types::document::{Document, DocumentCache, Encoding, ExternalChange, Revision};
-use protocol_types::editor_core::{DocumentId, SessionId, WorkspaceId};
-use protocol_types::workbench::{SharedWorkspaceView, VersionedViewState, WorkbenchReplica};
-use protocol_types::workspace::{FileEntry, FileEntryKind};
-use protocol_wire::{
+use sf_protocol::document::{Document, DocumentCache, Encoding, ExternalChange, Revision};
+use sf_protocol::editor_core::{DocumentId, SessionId, WorkspaceId};
+use sf_protocol::wire::{
     DocumentEncoding, DocumentId as ApiDocumentId, DocumentSnapshot, Revision as ApiRevision,
     WorkbenchSnapshot, WorkspaceRelativePath,
 };
+use sf_protocol::workbench::{SharedWorkspaceView, VersionedViewState, WorkbenchReplica};
+use sf_protocol::workspace::{FileEntry, FileEntryKind};
 
 /// Web は Host の OS に依存しない仮想 root を使う。
 pub const ROOT: &str = "/Snowfairy Host";
@@ -211,9 +211,7 @@ pub(crate) fn diff_chars(previous: &str, next: &str) -> (u64, u64, String) {
 
 #[cfg(test)]
 mod tests {
-    use protocol_types::workbench::{
-        ConversationViewState, SharedDocumentView, SharedWorkspaceView,
-    };
+    use sf_protocol::workbench::{ConversationViewState, SharedDocumentView, SharedWorkspaceView};
 
     use super::*;
 

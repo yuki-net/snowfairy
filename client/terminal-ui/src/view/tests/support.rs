@@ -4,8 +4,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use client_terminal_state::TerminalSession;
 use gpui::TestAppContext;
-use protocol_types::editor_core::ConversationId;
-use protocol_types::terminal::{
+use sf_protocol::editor_core::ConversationId;
+use sf_protocol::terminal::{
     TerminalBackend, TerminalError, TerminalEvent, TerminalId, TerminalInput, TerminalSize,
     TerminalSnapshot, TerminalStatus,
 };
@@ -73,8 +73,8 @@ pub(super) fn open_session(
     session: TerminalSession,
 ) -> (gpui::Entity<TerminalFeature>, &mut gpui::VisualTestContext) {
     cx.update(|cx| {
-        client_ui_kit::theme::init(
-            &protocol_types::extension_ui::ThemeId::new("snowfairy.dark"),
+        sf_ui_kit::theme::init(
+            &sf_protocol::extension_ui::ThemeId::new("snowfairy.dark"),
             None,
             cx,
         )
@@ -97,8 +97,8 @@ pub(super) fn draw(visual: &mut gpui::VisualTestContext) {
 }
 
 /// 文字を 1 セルずつ並べた行を作る。
-pub(super) fn cells_row(columns: u16, text: &str) -> protocol_types::terminal::TerminalRow {
-    let mut row = protocol_types::terminal::TerminalRow::empty(columns);
+pub(super) fn cells_row(columns: u16, text: &str) -> sf_protocol::terminal::TerminalRow {
+    let mut row = sf_protocol::terminal::TerminalRow::empty(columns);
     for (column, character) in text.chars().enumerate() {
         row.cells[column].text = character.to_string();
     }
@@ -109,7 +109,7 @@ pub(super) fn cells_row(columns: u16, text: &str) -> protocol_types::terminal::T
 pub(super) fn open_terminal<'a>(
     cx: &'a mut TestAppContext,
     lines: &[&str],
-    cursor: protocol_types::terminal::TerminalCursor,
+    cursor: sf_protocol::terminal::TerminalCursor,
 ) -> (
     gpui::Entity<TerminalFeature>,
     &'a mut gpui::VisualTestContext,

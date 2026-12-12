@@ -2,9 +2,9 @@
 
 use std::sync::OnceLock;
 
-use client_ui_kit::components::{Menu, floating_tree, panel_menu_entries};
-use protocol_types::extension_ui::{CommandId, MenuCondition, MenuItemDeclaration, PanelMenu};
-use protocol_types::terminal::TerminalId;
+use sf_protocol::extension_ui::{CommandId, MenuCondition, MenuItemDeclaration, PanelMenu};
+use sf_protocol::terminal::TerminalId;
+use sf_ui_kit::components::{Menu, floating_tree, panel_menu_entries};
 
 use super::*;
 
@@ -217,7 +217,7 @@ impl TerminalFeature {
     pub(super) fn render_context_menu(
         &self,
         anchor: gpui::Point<gpui::Pixels>,
-        _discovered: Vec<protocol_types::terminal::TerminalSnapshot>,
+        _discovered: Vec<sf_protocol::terminal::TerminalSnapshot>,
         window: &Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
@@ -250,26 +250,26 @@ impl TerminalFeature {
         // 探索結果を同じメニューへ足すため、探索だけは開いたままにする。
         self.context_menu = (command == DISCOVER).then_some(());
         if let Some(profile) = command.strip_prefix(PROFILE_PREFIX) {
-            self.default_profile = Some(protocol_types::terminal::TerminalProfileId::new(profile));
+            self.default_profile = Some(sf_protocol::terminal::TerminalProfileId::new(profile));
             self.request_new_tab(cx);
-            client_ui_kit::gpui_compat::focus(window, &self.focus, cx);
+            sf_ui_kit::gpui_compat::focus(window, &self.focus, cx);
             cx.notify();
             return;
         }
         if let Some(terminal) = command.strip_prefix(ATTACH_PREFIX) {
             self.attach(TerminalId::new(terminal), cx);
-            client_ui_kit::gpui_compat::focus(window, &self.focus, cx);
+            sf_ui_kit::gpui_compat::focus(window, &self.focus, cx);
             cx.notify();
             return;
         }
         match command {
             NEW => {
                 self.request_new_tab(cx);
-                client_ui_kit::gpui_compat::focus(window, &self.focus, cx);
+                sf_ui_kit::gpui_compat::focus(window, &self.focus, cx);
             }
             PASTE => {
                 self.send_clipboard(cx);
-                client_ui_kit::gpui_compat::focus(window, &self.focus, cx);
+                sf_ui_kit::gpui_compat::focus(window, &self.focus, cx);
             }
             CLAIM => self.claim(cx),
             RELEASE => self.release(cx),

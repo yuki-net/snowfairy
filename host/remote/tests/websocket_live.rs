@@ -13,7 +13,7 @@ use std::{net::SocketAddr, time::Duration};
 use common::*;
 use futures_util::{SinkExt, StreamExt};
 use host_remote::*;
-use protocol_wire::*;
+use sf_protocol::wire::*;
 use tokio_tungstenite::tungstenite::Message;
 
 const TIMEOUT: Duration = Duration::from_secs(10);

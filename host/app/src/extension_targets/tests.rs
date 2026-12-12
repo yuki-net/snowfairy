@@ -6,10 +6,10 @@
 use std::sync::{Arc, Mutex};
 
 use host_extension_runtime::v2::HostMethodHandler;
-use protocol_extension_api::v2::{
+use serde_json::{Value, json};
+use sf_extension_api::v2::{
     INTERNAL_ERROR, INVALID_PARAMS, METHOD_NOT_FOUND, target, target::TargetStatus,
 };
-use serde_json::{Value, json};
 
 use super::*;
 use crate::extension_targets::mock::{CallLog, MockTarget};
@@ -69,11 +69,11 @@ fn selecting_a_target_routes_every_operation_to_its_extension() {
     assert_eq!(ports[0].port, 3000);
     assert_eq!(
         router.status("sandbox-1").unwrap(),
-        protocol_extension_api::v2::target::TargetStatus::Ready
+        sf_extension_api::v2::target::TargetStatus::Ready
     );
 
     let exec_id = router
-        .exec_start(protocol_extension_api::v2::target::TargetExecStartParams {
+        .exec_start(sf_extension_api::v2::target::TargetExecStartParams {
             target_id: "sandbox-1".to_owned(),
             program: "cargo".to_owned(),
             args: vec!["test".to_owned()],
@@ -84,7 +84,7 @@ fn selecting_a_target_routes_every_operation_to_its_extension() {
     router.exec_cancel("sandbox-1", &exec_id).unwrap();
 
     let terminal_id = router
-        .term_open(protocol_extension_api::v2::target::TargetTermOpenParams {
+        .term_open(sf_extension_api::v2::target::TargetTermOpenParams {
             target_id: "sandbox-1".to_owned(),
             cwd: None,
             columns: 80,
@@ -93,14 +93,14 @@ fn selecting_a_target_routes_every_operation_to_its_extension() {
         .unwrap();
     assert_eq!(terminal_id, "term-1");
     router
-        .term_input(protocol_extension_api::v2::target::TargetTermInputParams {
+        .term_input(sf_extension_api::v2::target::TargetTermInputParams {
             target_id: "sandbox-1".to_owned(),
             terminal_id: terminal_id.clone(),
             data: "ls\r".to_owned(),
         })
         .unwrap();
     router
-        .term_resize(protocol_extension_api::v2::target::TargetTermResizeParams {
+        .term_resize(sf_extension_api::v2::target::TargetTermResizeParams {
             target_id: "sandbox-1".to_owned(),
             terminal_id: terminal_id.clone(),
             columns: 120,

@@ -6,7 +6,7 @@
 use std::path::{Path, PathBuf};
 
 use host_runtime::BackendService;
-use protocol_types::extension_paths::{RESOLVE_OPERATION, ResolveRequest, ResolveResponse};
+use sf_protocol::extension_paths::{RESOLVE_OPERATION, ResolveRequest, ResolveResponse};
 
 use crate::BackendHost;
 
@@ -62,15 +62,15 @@ impl crate::HostInner {
     /// path 解決は Host 内部の処理なので、dispatch の read 承認には依存させない。
     pub(crate) fn resolve_resource_path(
         &self,
-        session: &protocol_wire::SessionId,
-        workspace: &protocol_wire::WorkspaceId,
+        session: &sf_protocol::wire::SessionId,
+        workspace: &sf_protocol::wire::WorkspaceId,
         resource_id: &str,
     ) -> Result<PathBuf, String> {
         let id = self
             .path_resolver
             .clone()
             .ok_or("path を解決できる拡張がありません")?;
-        let request = protocol_wire::HostExtensionDispatchRequest {
+        let request = sf_protocol::wire::HostExtensionDispatchRequest {
             id,
             operation: RESOLVE_OPERATION.to_owned(),
             payload: serde_json::to_string(&ResolveRequest {
@@ -91,21 +91,21 @@ impl crate::HostInner {
     /// 呼び出し元の認可は transport が行う。実行中の契約宣言を必ず確認する。
     pub(crate) fn dispatch_extension(
         &self,
-        request: &protocol_wire::HostExtensionDispatchRequest,
-        session: &protocol_wire::SessionId,
-        workspace: &protocol_wire::WorkspaceId,
-    ) -> Result<protocol_wire::HostExtensionDispatchResponse, String> {
+        request: &sf_protocol::wire::HostExtensionDispatchRequest,
+        session: &sf_protocol::wire::SessionId,
+        workspace: &sf_protocol::wire::WorkspaceId,
+    ) -> Result<sf_protocol::wire::HostExtensionDispatchResponse, String> {
         self.dispatch_extension_with_approval(request, session, workspace, true)
     }
 
     /// `enforce_approval` を false にできるのは Host 内部の path 解決だけ。
     pub(crate) fn dispatch_extension_with_approval(
         &self,
-        request: &protocol_wire::HostExtensionDispatchRequest,
-        session: &protocol_wire::SessionId,
-        workspace: &protocol_wire::WorkspaceId,
+        request: &sf_protocol::wire::HostExtensionDispatchRequest,
+        session: &sf_protocol::wire::SessionId,
+        workspace: &sf_protocol::wire::WorkspaceId,
         enforce_approval: bool,
-    ) -> Result<protocol_wire::HostExtensionDispatchResponse, String> {
+    ) -> Result<sf_protocol::wire::HostExtensionDispatchResponse, String> {
         let request = self.workspace_dispatch_request(request, workspace)?;
         if request
             .operation
@@ -153,7 +153,7 @@ impl crate::HostInner {
             &request.payload,
             &context,
         )?;
-        Ok(protocol_wire::HostExtensionDispatchResponse {
+        Ok(sf_protocol::wire::HostExtensionDispatchResponse {
             id: request.id.clone(),
             operation: request.operation.clone(),
             result,
@@ -164,9 +164,9 @@ impl crate::HostInner {
     /// Workspace を解決できない、または payload が object でない場合は拡張へ渡さない。
     pub(crate) fn workspace_dispatch_request(
         &self,
-        request: &protocol_wire::HostExtensionDispatchRequest,
-        workspace: &protocol_wire::WorkspaceId,
-    ) -> Result<protocol_wire::HostExtensionDispatchRequest, String> {
+        request: &sf_protocol::wire::HostExtensionDispatchRequest,
+        workspace: &sf_protocol::wire::WorkspaceId,
+    ) -> Result<sf_protocol::wire::HostExtensionDispatchRequest, String> {
         let root = self
             .workspace_root(workspace)
             .ok_or_else(|| "workspace not registered".to_owned())?;
@@ -177,14 +177,14 @@ impl crate::HostInner {
             .ok_or_else(|| "invalid extension payload".to_owned())?;
         fields.insert("workspace_id".into(), workspace.as_str().into());
         fields.insert("root".into(), root.to_string_lossy().into_owned().into());
-        Ok(protocol_wire::HostExtensionDispatchRequest {
+        Ok(sf_protocol::wire::HostExtensionDispatchRequest {
             id: request.id.clone(),
             operation: request.operation.clone(),
             payload: payload.to_string(),
         })
     }
 
-    fn workspace_root(&self, workspace: &protocol_wire::WorkspaceId) -> Option<PathBuf> {
+    fn workspace_root(&self, workspace: &sf_protocol::wire::WorkspaceId) -> Option<PathBuf> {
         self.workspaces
             .lock()
             .ok()?
@@ -197,9 +197,9 @@ impl crate::HostInner {
     /// path の解決は Host 内部で行い、拡張の read 承認には依存させない。
     fn reserve_resource_removal(
         &self,
-        request: &protocol_wire::HostExtensionDispatchRequest,
-        session: &protocol_wire::SessionId,
-        workspace: &protocol_wire::WorkspaceId,
+        request: &sf_protocol::wire::HostExtensionDispatchRequest,
+        session: &sf_protocol::wire::SessionId,
+        workspace: &sf_protocol::wire::WorkspaceId,
     ) -> Result<Option<ResourceRemovalGuard>, String> {
         let Some(resource_id) =
             self.extensions
@@ -230,9 +230,9 @@ impl BackendHost {
     /// Host が契約 `snowfairy.extension.paths` で検証した値。
     pub fn worktree_path(
         &self,
-        session: &protocol_wire::SessionId,
-        workspace: &protocol_wire::WorkspaceId,
-        worktree: &protocol_types::editor_core::TaskId,
+        session: &sf_protocol::wire::SessionId,
+        workspace: &sf_protocol::wire::WorkspaceId,
+        worktree: &sf_protocol::editor_core::TaskId,
     ) -> Result<PathBuf, String> {
         self.inner
             .resolve_resource_path(session, workspace, worktree.as_str())

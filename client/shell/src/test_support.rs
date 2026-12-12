@@ -5,7 +5,7 @@
 
 use crate::extension_ui::FeatureRegistry;
 use crate::ids;
-use protocol_types::extension_ui::{FeatureDescriptor, ToolInstancePolicy, UiContribution, UiSlot};
+use sf_protocol::extension_ui::{FeatureDescriptor, ToolInstancePolicy, UiContribution, UiSlot};
 
 pub fn registry() -> FeatureRegistry {
     let simple = [
@@ -30,8 +30,8 @@ pub fn registry() -> FeatureRegistry {
     descriptor = descriptor.contributes(
         UiContribution::panel_view(
             ids::VIEW_NOTIFICATIONS,
-            protocol_types::extension_ui::ZonePosition::Right,
-            [protocol_types::extension_ui::ZonePosition::Right],
+            sf_protocol::extension_ui::ZonePosition::Right,
+            [sf_protocol::extension_ui::ZonePosition::Right],
             "view.notifications",
             "problems",
             0,

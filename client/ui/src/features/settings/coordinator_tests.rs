@@ -5,12 +5,12 @@
 
 use super::SettingsFeature;
 use crate::features::settings_coordinator::SettingsCoordinator;
-use client_ui_kit::theme;
 use gpui::AppContext;
-use protocol_types::extension_ui::ThemeId;
-use protocol_types::settings::{
+use sf_protocol::extension_ui::ThemeId;
+use sf_protocol::settings::{
     SettingValue, SettingsDocument, SettingsError, SettingsRepository, SettingsScope, UI_THEME,
 };
+use sf_ui_kit::theme;
 use std::sync::{Arc, Mutex};
 
 #[derive(Default)]

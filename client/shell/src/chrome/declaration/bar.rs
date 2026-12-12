@@ -1,6 +1,6 @@
 //! パネル外バー項目の宣言。
 
-use protocol_types::extension_ui::{
+use sf_protocol::extension_ui::{
     ChromeItemDeclaration, ChromeItemVisibility, ChromeRegion, ChromeSlotSource, ChromeSurface,
     ChromeWidget,
 };

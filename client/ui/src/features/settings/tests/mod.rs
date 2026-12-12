@@ -1,12 +1,12 @@
 use super::*;
 use crate::features::settings_coordinator::SettingsCoordinator;
 use client_state::{HostDevice, WebAccessControl};
-use client_ui_kit::theme;
 use gpui::px;
-use protocol_types::extension_ui::ThemeId;
-use protocol_types::settings::{
+use sf_protocol::extension_ui::ThemeId;
+use sf_protocol::settings::{
     SettingValue, SettingsDocument, SettingsError, SettingsRepository, SettingsScope, SyntaxTheme,
 };
+use sf_ui_kit::theme;
 use std::path::PathBuf;
 use std::sync::Arc;
 

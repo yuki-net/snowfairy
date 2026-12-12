@@ -8,8 +8,8 @@ use std::time::Duration;
 
 use super::super::{WorkbenchSync, WorkbenchSyncResult, WorkbenchWatch, apply_remote_snapshot};
 use super::{Store, shared_workspace, tab_ids, tabs_view};
-use protocol_types::editor_core::WorkspaceId;
-use protocol_types::workbench::{
+use sf_protocol::editor_core::WorkspaceId;
+use sf_protocol::workbench::{
     ConversationViewState, ExplicitResolution, MAX_EXPLICIT_RESENDS, VersionedViewState,
     WorkbenchConnection, WorkbenchReplica, WorkbenchSaveIntent, WorkbenchUpdate,
 };

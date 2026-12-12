@@ -16,7 +16,7 @@ PUBLIC_TYPE = re.compile(r"^[ \t]*pub[ \t]+(?:struct|enum|trait)[ \t]+([A-Za-z_]
 
 # 複数の旧 crate をモジュールへ統合した crate。同名公開型の検査を crate 単位から
 # モジュール単位へ広げ、統合前の crate 境界と同じ安全網を保つ（#493）。
-MODULE_SCOPED_CRATES = {"protocol-types", "protocol-wire"}
+MODULE_SCOPED_CRATES = {"sf-protocol"}
 
 
 def crate_root_of(path, root):
@@ -59,7 +59,7 @@ def definition_scope(path, root):
 
 
 def check_duplicate_type_names(root=ROOT):
-    source = root / "apps", root / "host", root / "protocol", root / "external-extensions", root / "client", root / "tools"
+    source = root / "apps", root / "crates", root / "host", root / "protocol", root / "external-extensions", root / "client", root / "tools"
     found = {}
     for base in source:
         if not base.exists():

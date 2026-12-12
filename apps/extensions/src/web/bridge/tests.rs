@@ -3,7 +3,7 @@
 use std::sync::Mutex;
 
 use futures_util::FutureExt;
-use protocol_wire::{EventSequence, ExtensionEventPayload};
+use sf_protocol::wire::{EventSequence, ExtensionEventPayload};
 
 use super::*;
 
@@ -74,7 +74,7 @@ fn status_event(sequence: u64, revision: u64) -> EventEnvelope {
     EventEnvelope {
         event_sequence: EventSequence::new(sequence),
         body: EventBody::ExtensionEvent {
-            workspace_id: protocol_wire::WorkspaceId::try_new("workspace-1").unwrap(),
+            workspace_id: sf_protocol::wire::WorkspaceId::try_new("workspace-1").unwrap(),
             extension_id: ext_git_state::GIT_EXTENSION_ID.to_owned(),
             topic: ext_git_state::TOPIC_STATUS_CHANGED.to_owned(),
             payload: ExtensionEventPayload::try_new(json!({

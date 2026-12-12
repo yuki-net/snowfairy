@@ -6,10 +6,10 @@ use std::sync::{
 };
 
 use client_terminal_state::{RestoredTerminal, TerminalSession};
-use protocol_types::editor_core::ConversationId;
-use protocol_types::terminal::TerminalError;
+use sf_protocol::editor_core::ConversationId;
+use sf_protocol::terminal::TerminalError;
 #[cfg(test)]
-use protocol_types::terminal::TerminalStatus;
+use sf_protocol::terminal::TerminalStatus;
 
 /// 変更通知 1 回分の投影結果。
 ///
@@ -20,7 +20,7 @@ pub(super) enum DrainProjection {
     /// 変化した、または取得に失敗した。現在の投影へ適用する。
     Changed {
         version: u64,
-        terminals: Vec<protocol_types::terminal::TerminalSnapshot>,
+        terminals: Vec<sf_protocol::terminal::TerminalSnapshot>,
         owners: HashMap<String, Option<String>>,
         /// 取得中の失敗。現在の投影に重ねて message だけを更新する。
         error: Option<String>,
@@ -49,8 +49,8 @@ impl TerminalSessions {
             |terminal| {
                 matches!(
                     terminal.status,
-                    protocol_types::terminal::TerminalStatus::Running
-                        | protocol_types::terminal::TerminalStatus::Disconnected
+                    sf_protocol::terminal::TerminalStatus::Running
+                        | sf_protocol::terminal::TerminalStatus::Disconnected
                 )
             },
         )));
@@ -82,8 +82,8 @@ impl TerminalSessions {
             .any(|terminal| {
                 matches!(
                     terminal.status,
-                    protocol_types::terminal::TerminalStatus::Running
-                        | protocol_types::terminal::TerminalStatus::Disconnected
+                    sf_protocol::terminal::TerminalStatus::Running
+                        | sf_protocol::terminal::TerminalStatus::Disconnected
                 )
             });
         self.live_sessions.store(live, Ordering::Release);
@@ -95,7 +95,7 @@ impl TerminalSessions {
         root: Option<PathBuf>,
         conversation: ConversationId,
         summaries: &[RestoredTerminal],
-    ) -> Vec<protocol_types::terminal::TerminalSnapshot> {
+    ) -> Vec<sf_protocol::terminal::TerminalSnapshot> {
         let context = (root, conversation);
         if self.active_context == context {
             return self.session.terminals().to_vec();
@@ -166,7 +166,7 @@ impl TerminalSessions {
         &mut self,
     ) -> (
         Result<(), String>,
-        Vec<protocol_types::terminal::TerminalSnapshot>,
+        Vec<sf_protocol::terminal::TerminalSnapshot>,
     ) {
         let mut failure = None;
         for session in std::iter::once(&mut self.session).chain(self.inactive_sessions.values_mut())
@@ -196,7 +196,7 @@ impl TerminalSessions {
         operation: impl FnOnce(&mut TerminalSession) -> Result<(), TerminalError>,
     ) -> (
         Result<(), String>,
-        Vec<protocol_types::terminal::TerminalSnapshot>,
+        Vec<sf_protocol::terminal::TerminalSnapshot>,
     ) {
         let result = operation(&mut self.session).map_err(|error| error.to_string());
         self.bump();

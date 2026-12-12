@@ -1,5 +1,5 @@
 use super::*;
-use protocol_types::settings::{PageAvailability, PageProvider, SettingPage};
+use sf_protocol::settings::{PageAvailability, PageProvider, SettingPage};
 use std::collections::BTreeSet;
 
 /// 稼働中の View を (owner, content_type) で集める。

@@ -56,7 +56,7 @@ STEPS = (
             "external-extensions/git-contract/",
             "external-extensions/git-native/",
             "host/extension-runtime/",
-            "protocol/extension-api/",
+            "crates/sf-extension-api/",
             "Cargo.toml", "Cargo.lock", ".cargo/",
         ),
     ),
