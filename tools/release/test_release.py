@@ -1220,7 +1220,14 @@ class WorkflowTests(unittest.TestCase):
             ),
             2,
         )
-        self.assertEqual(self.workflow.count("persist-credentials: false"), 2)
+        # build / publish の 2 つは入力 tag の revision を取る。3 つ目は外部言語パック（#664）で、
+        # 別リポジトリの pinned tag を取る。
+        self.assertEqual(self.workflow.count("persist-credentials: false"), 3)
+
+    def test_language_pack_checkout_is_pinned_to_a_tag(self):
+        self.assertIn("LANGUAGE_JA_REF: v", self.workflow)
+        self.assertIn("ref: ${{ env.LANGUAGE_JA_REF }}", self.workflow)
+        self.assertIn("token: ${{ secrets.SF_EXT_LANGUAGE_JA_TOKEN }}", self.workflow)
 
     def test_existing_workflows_still_gate_on_repository_checks(self):
         # repository 検証の定義は route 定義（tools/ci/routes/repository.py）
