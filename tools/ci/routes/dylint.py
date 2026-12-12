@@ -1,9 +1,9 @@
 """Dylint route: HIR が要る自作 lint を本体 workspace 全体に掛ける。
 
 ルールの実装と UI テストは別リポジトリ `yuki-net/sf-lints`（公開。nightly と rustc-dev が要る）。
-本体はその commit を `LIBRARY_REV` で固定して `cargo dylint --git` で取り込み、
+本体はその tag を `LIBRARY_TAG` で固定して `cargo dylint --git` で取り込み、
 `--all --workspace` で本体 workspace 全体を解析する。版を上げるときは本体 PR で
-`LIBRARY_REV` を更新し、tag を切ったら `--tag` へ移す。
+`LIBRARY_TAG` を更新する。
 
 本体 workspace 全体を解析するため、違反はルールを触っていない PR でも本体コードの
 変更で出る。どの path で出るか予測できないので、`plan.py` が `format` / `lint` と
@@ -18,9 +18,9 @@ import sys
 
 from tools.ci.model import Route, Step
 
-# ライブラリ（sf-lints）の取得元と固定 commit。タグを切ったら `--tag` 指定に置き換える。
+# ライブラリ（sf-lints）の取得元と固定 tag。
 LIBRARY_GIT = "https://github.com/yuki-net/sf-lints"
-LIBRARY_REV = "c5feb5339279c0522c519db0c74dcb39b5989e1b"
+LIBRARY_TAG = "v0.1.0"
 
 # rustc driver の置き場。既定の `~/.dylint_drivers` は rust-cache に載らないため、
 # target/ の内側に置いて route 単位のキャッシュで使い回す（無いと毎回 2 分前後
@@ -68,9 +68,9 @@ ROUTE = Route(
             "Run dylint",
             [
                 "cargo", "dylint",
-                # ライブラリは sf-lints の固定 commit から取り、--all で全ルールを読み込んで
+                # ライブラリは sf-lints の固定 tag から取り、--all で全ルールを読み込んで
                 # 本体 workspace を解析する。
-                "--git", LIBRARY_GIT, "--rev", LIBRARY_REV, "--all", "--workspace",
+                "--git", LIBRARY_GIT, "--tag", LIBRARY_TAG, "--all", "--workspace",
             ],
             env={
                 # CI は matrix の toolchain を既定にしてから動くが、手元では

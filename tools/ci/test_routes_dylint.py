@@ -12,16 +12,16 @@ from tools.ci.routes import dylint as route
 
 
 class DylintRouteTests(unittest.TestCase):
-    def test_library_is_pinned_to_a_full_commit(self):
-        """取り込み先は動く枝ではなく commit に固定する（タグへ移すまでの間）。"""
-        self.assertRegex(route.LIBRARY_REV, r"^[0-9a-f]{40}$")
+    def test_library_is_pinned_to_a_release_tag(self):
+        """取り込み先は動く枝ではなく release tag に固定する。"""
+        self.assertRegex(route.LIBRARY_TAG, r"^v\d+\.\d+\.\d+$")
         self.assertTrue(route.LIBRARY_GIT.startswith("https://github.com/yuki-net/"))
 
     def test_run_step_fetches_the_pinned_library(self):
         step = next(step for step in route.ROUTE.steps if step.name == "Run dylint")
         self.assertIn("--git", step.command)
         self.assertEqual(step.command[step.command.index("--git") + 1], route.LIBRARY_GIT)
-        self.assertEqual(step.command[step.command.index("--rev") + 1], route.LIBRARY_REV)
+        self.assertEqual(step.command[step.command.index("--tag") + 1], route.LIBRARY_TAG)
 
     def test_every_rule_is_kebab_case_and_fails_the_build(self):
         """CI で落とす対象（`RULES`）は lint 名（kebab-case）で、空にしない。"""

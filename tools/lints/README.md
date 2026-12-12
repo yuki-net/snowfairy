@@ -52,7 +52,7 @@ cargo test  --manifest-path tools/lints/Cargo.toml                        # カ�
 ## dylint
 
 HIR が要る検査は別リポジトリ `yuki-net/sf-lints`（公開）にある。ルールの追加・UI fixture・理由カタログはそちらで行う。
-本体はその commit（後にタグ）を `tools/ci/routes/dylint.py` の `LIBRARY_REV` で固定し、`cargo dylint --git` で取り込んで本体 workspace 全体に掛ける。
+本体はその release tag を `tools/ci/routes/dylint.py` の `LIBRARY_TAG` で固定し、`cargo dylint --git` で取り込んで本体 workspace 全体に掛ける。
 
 ```sh
 git clone https://github.com/yuki-net/sf-lints && cd sf-lints
