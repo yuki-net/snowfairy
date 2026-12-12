@@ -12,7 +12,7 @@ class DuplicateTypeNameTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             first = root / "crates/sf-protocol/example/src/lib.rs"
-            second = root / "host/runtime/src/lib.rs"
+            second = root / "crates/sf-host-runtime/src/lib.rs"
             for path, name in ((first, "example"), (second, "runtime")):
                 path.parent.mkdir(parents=True, exist_ok=True)
                 (path.parents[1] / "Cargo.toml").write_text(
@@ -49,7 +49,7 @@ class DuplicateTypeNameTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             first = root / "crates/sf-protocol/example/src/lib.rs"
-            second = root / "host/runtime/src/lib.rs"
+            second = root / "crates/sf-host-runtime/src/lib.rs"
             for path, name in ((first, "example"), (second, "runtime")):
                 path.parent.mkdir(parents=True, exist_ok=True)
                 (path.parents[1] / "Cargo.toml").write_text(

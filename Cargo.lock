@@ -172,14 +172,14 @@ dependencies = [
  "client-ui",
  "futures-channel",
  "gpui",
- "host-app",
- "host-local-process",
- "host-platform",
- "host-remote",
- "host-runtime",
  "raw-window-handle",
  "reqwest",
  "rfd",
+ "sf-host",
+ "sf-host-local-process",
+ "sf-host-platform",
+ "sf-host-remote",
+ "sf-host-runtime",
  "sf-protocol",
  "sysinfo",
  "tempfile",
@@ -240,7 +240,6 @@ name = "app-web-wasm"
 version = "0.1.0"
 dependencies = [
  "app-extensions",
- "client-core",
  "client-state",
  "client-terminal-state",
  "client-ui",
@@ -254,6 +253,7 @@ dependencies = [
  "js-sys",
  "serde",
  "serde_json",
+ "sf-client",
  "sf-protocol",
  "wasm-bindgen",
  "wasm-bindgen-futures",
@@ -1267,30 +1267,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "client-core"
-version = "0.1.0"
-dependencies = [
- "base64",
- "bytes",
- "futures-channel",
- "futures-util",
- "gloo-timers",
- "js-sys",
- "quinn",
- "rustls",
- "serde",
- "serde_json",
- "sf-protocol",
- "sha2 0.10.9",
- "tokio",
- "tokio-util",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
- "zeroize",
-]
-
-[[package]]
 name = "client-runtime"
 version = "0.1.0"
 dependencies = [
@@ -1321,7 +1297,6 @@ dependencies = [
 name = "client-state"
 version = "0.1.0"
 dependencies = [
- "client-core",
  "client-terminal-state",
  "futures-channel",
  "futures-util",
@@ -1329,6 +1304,7 @@ dependencies = [
  "gloo-timers",
  "serde",
  "serde_json",
+ "sf-client",
  "sf-protocol",
  "tempfile",
  "wasm-bindgen",
@@ -4214,168 +4190,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cc627f471c528ff0c4a49e1d5e60450c8f6461dd6d10ba9dcd3a61d3dff7728d"
 dependencies = [
  "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "host-app"
-version = "0.1.0"
-dependencies = [
- "base64",
- "ed25519-dalek",
- "futures-channel",
- "futures-util",
- "getrandom 0.3.4",
- "host-extension-runtime",
- "host-extensions-entry",
- "host-local-process",
- "host-local-terminal",
- "host-platform",
- "host-remote",
- "host-runtime",
- "libc",
- "rcgen",
- "rustls",
- "semver",
- "serde",
- "serde_json",
- "sf-extension-api",
- "sf-protocol",
- "sha2 0.10.9",
- "sysinfo",
- "tempfile",
- "time",
- "tokio",
- "tokio-tungstenite",
- "windows-sys 0.61.2",
- "winresource",
- "zeroize",
- "zip",
-]
-
-[[package]]
-name = "host-extension-runtime"
-version = "0.1.0"
-dependencies = [
- "base64",
- "libc",
- "libloading",
- "serde",
- "serde_json",
- "sf-extension-api",
- "sf-protocol",
- "sysinfo",
- "tempfile",
- "wasmtime",
- "wasmtime-wasi",
- "wat",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "host-extensions-entry"
-version = "0.1.0"
-dependencies = [
- "base64",
- "ed25519-dalek",
- "flate2",
- "semver",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tempfile",
- "zip",
-]
-
-[[package]]
-name = "host-local-process"
-version = "0.1.0"
-dependencies = [
- "getrandom 0.3.4",
- "libc",
- "portable-pty",
- "sf-protocol",
- "sysinfo",
- "tempfile",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "host-local-terminal"
-version = "0.1.0"
-dependencies = [
- "futures-channel",
- "host-local-process",
- "portable-pty",
- "serde",
- "serde_json",
- "sf-protocol",
-]
-
-[[package]]
-name = "host-platform"
-version = "0.1.0"
-dependencies = [
- "getrandom 0.3.4",
- "host-runtime",
- "notify",
- "rcgen",
- "rusqlite",
- "rustls",
- "serde_json",
- "sf-protocol",
- "sysinfo",
- "tempfile",
- "time",
- "windows-sys 0.61.2",
- "zeroize",
-]
-
-[[package]]
-name = "host-remote"
-version = "0.1.0"
-dependencies = [
- "bytes",
- "client-core",
- "futures-util",
- "getrandom 0.3.4",
- "host-runtime",
- "quinn",
- "rcgen",
- "rustls",
- "serde",
- "serde_json",
- "sf-protocol",
- "sha2 0.10.9",
- "subtle",
- "tempfile",
- "tokio",
- "tokio-tungstenite",
- "tokio-util",
- "zeroize",
-]
-
-[[package]]
-name = "host-runtime"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
- "sf-protocol",
- "tempfile",
-]
-
-[[package]]
-name = "host-web"
-version = "0.1.0"
-dependencies = [
- "axum",
- "futures-util",
- "notify",
- "sf-protocol",
- "sysinfo",
- "tokio",
- "tower-http 0.7.1",
- "winresource",
 ]
 
 [[package]]
@@ -7850,10 +7664,203 @@ dependencies = [
 ]
 
 [[package]]
+name = "sf-client"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "bytes",
+ "futures-channel",
+ "futures-util",
+ "gloo-timers",
+ "js-sys",
+ "quinn",
+ "rustls",
+ "serde",
+ "serde_json",
+ "sf-protocol",
+ "sha2 0.10.9",
+ "tokio",
+ "tokio-util",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "zeroize",
+]
+
+[[package]]
 name = "sf-extension-api"
 version = "0.1.0"
 dependencies = [
  "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "sf-host"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "ed25519-dalek",
+ "futures-channel",
+ "futures-util",
+ "getrandom 0.3.4",
+ "libc",
+ "rcgen",
+ "rustls",
+ "semver",
+ "serde",
+ "serde_json",
+ "sf-extension-api",
+ "sf-host-extension-runtime",
+ "sf-host-extensions-entry",
+ "sf-host-local-process",
+ "sf-host-local-terminal",
+ "sf-host-platform",
+ "sf-host-remote",
+ "sf-host-runtime",
+ "sf-protocol",
+ "sha2 0.10.9",
+ "sysinfo",
+ "tempfile",
+ "time",
+ "tokio",
+ "tokio-tungstenite",
+ "windows-sys 0.61.2",
+ "winresource",
+ "zeroize",
+ "zip",
+]
+
+[[package]]
+name = "sf-host-extension-runtime"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "libc",
+ "libloading",
+ "serde",
+ "serde_json",
+ "sf-extension-api",
+ "sf-protocol",
+ "sysinfo",
+ "tempfile",
+ "wasmtime",
+ "wasmtime-wasi",
+ "wat",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "sf-host-extensions-entry"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "ed25519-dalek",
+ "flate2",
+ "semver",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+ "zip",
+]
+
+[[package]]
+name = "sf-host-local-process"
+version = "0.1.0"
+dependencies = [
+ "getrandom 0.3.4",
+ "libc",
+ "portable-pty",
+ "sf-protocol",
+ "sysinfo",
+ "tempfile",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "sf-host-local-terminal"
+version = "0.1.0"
+dependencies = [
+ "futures-channel",
+ "portable-pty",
+ "serde",
+ "serde_json",
+ "sf-host-local-process",
+ "sf-protocol",
+]
+
+[[package]]
+name = "sf-host-platform"
+version = "0.1.0"
+dependencies = [
+ "getrandom 0.3.4",
+ "notify",
+ "rcgen",
+ "rusqlite",
+ "rustls",
+ "serde_json",
+ "sf-host-runtime",
+ "sf-protocol",
+ "sysinfo",
+ "tempfile",
+ "time",
+ "windows-sys 0.61.2",
+ "zeroize",
+]
+
+[[package]]
+name = "sf-host-remote"
+version = "0.1.0"
+dependencies = [
+ "bytes",
+ "futures-util",
+ "getrandom 0.3.4",
+ "quinn",
+ "rcgen",
+ "rustls",
+ "serde",
+ "serde_json",
+ "sf-client",
+ "sf-host-runtime",
+ "sf-protocol",
+ "sha2 0.10.9",
+ "subtle",
+ "tempfile",
+ "tokio",
+ "tokio-tungstenite",
+ "tokio-util",
+ "zeroize",
+]
+
+[[package]]
+name = "sf-host-runtime"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sf-protocol",
+ "tempfile",
+]
+
+[[package]]
+name = "sf-host-web"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "futures-util",
+ "notify",
+ "sf-protocol",
+ "sysinfo",
+ "tokio",
+ "tower-http 0.7.1",
+ "winresource",
+]
+
+[[package]]
+name = "sf-mcp"
+version = "0.1.0"
+dependencies = [
  "serde_json",
 ]
 

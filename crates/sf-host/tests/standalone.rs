@@ -1,0 +1,302 @@
+#[path = "standalone_invite/mod.rs"]
+mod invite;
+
+use sf_host_remote::*;
+use sf_protocol::wire::*;
+use sha2::{Digest, Sha256};
+use std::{
+    io::{BufRead, BufReader, Write},
+    process::{Child, Command, Stdio},
+    time::{Duration, Instant},
+};
+
+struct HostProcess(Child);
+impl Drop for HostProcess {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+fn hello() -> HelloRequest {
+    HelloRequest {
+        protocol: ProtocolRange::exact(CURRENT_PROTOCOL),
+        client_id: ClientId::try_new("standalone-test").unwrap(),
+        client_name: "Test".to_owned(),
+        client_kind: ClientKind::Desktop,
+        requested_capabilities: sf_host::supported_capabilities(),
+    }
+}
+
+fn wait_for_exit(process: &mut Child) {
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        if let Some(status) = process.try_wait().unwrap() {
+            assert!(status.success());
+            break;
+        }
+        assert!(Instant::now() < deadline, "Host did not shut down");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+async fn request(client: &mut QuicClient, id: &str, body: RequestBody) -> ResponseBody {
+    let request_id = RequestId::try_new(id).unwrap();
+    client
+        .send(&ClientMessage::Request(RequestEnvelope {
+            request_id: request_id.clone(),
+            body,
+        }))
+        .await
+        .unwrap();
+    tokio::time::timeout(Duration::from_secs(5), async {
+        loop {
+            match client.recv().await.unwrap() {
+                ServerMessage::Event(_) => {}
+                ServerMessage::Response(response) => {
+                    assert_eq!(response.request_id, request_id);
+                    return response.body;
+                }
+                _ => panic!("unexpected response"),
+            }
+        }
+    })
+    .await
+    .unwrap()
+}
+
+#[test]
+fn owner_console_registers_workspace_and_issues_user_pairing() {
+    let directory = tempfile::tempdir().unwrap();
+    let other = directory.path().join("other workspace");
+    std::fs::create_dir(&other).unwrap();
+    let mut command = Command::new(env!("CARGO_BIN_EXE_snowfairy-host"));
+    command
+        .arg("--workspace")
+        .arg(directory.path())
+        .arg("--certificate")
+        .arg(directory.path().join("host.der"))
+        // 開発用 Host が 4787 を使っていても衝突しないよう、空きポートを選ばせる。
+        .arg("--listen")
+        .arg("127.0.0.1:0")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(0x08000000);
+    }
+    let mut process = HostProcess(command.spawn().unwrap());
+    let mut input = process.0.stdin.take().unwrap();
+    let mut output = BufReader::new(process.0.stdout.take().unwrap());
+    let mut line = String::new();
+    output.read_line(&mut line).unwrap();
+    line.clear();
+    output.read_line(&mut line).unwrap();
+    writeln!(input, "register {}", other.display()).unwrap();
+    input.flush().unwrap();
+    line.clear();
+    output.read_line(&mut line).unwrap();
+    assert!(line.trim().starts_with("workspace=workspace-"));
+    writeln!(input, "pair-user").unwrap();
+    input.flush().unwrap();
+    let mut token = zeroize::Zeroizing::new(String::new());
+    output.read_line(&mut token).unwrap();
+    assert!(token.starts_with("User session pairing token (1 hour, one use): "));
+    assert_eq!(token.trim().rsplit(' ').next().unwrap().len(), 64);
+    writeln!(input, "quit").unwrap();
+    input.flush().unwrap();
+}
+
+#[test]
+fn independent_host_keeps_running_after_client_disconnect_and_rejects_certificate_overwrite() {
+    let directory = tempfile::tempdir().unwrap();
+    let certificate = directory.path().join("host.der");
+    let mut command = Command::new(env!("CARGO_BIN_EXE_snowfairy-host"));
+    command
+        .arg("--workspace")
+        .arg(directory.path())
+        .arg("--certificate")
+        .arg(&certificate)
+        .arg("--listen")
+        .arg("127.0.0.1:0")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(0x08000000);
+    }
+    let mut process = HostProcess(command.spawn().unwrap());
+    let mut input = process.0.stdin.take().unwrap();
+    let mut output = BufReader::new(process.0.stdout.take().unwrap());
+    let mut startup = String::new();
+    output.read_line(&mut startup).unwrap();
+    let address = startup
+        .split_whitespace()
+        .find_map(|value| value.strip_prefix("address="))
+        .unwrap()
+        .parse()
+        .unwrap();
+    let workspace = WorkspaceId::try_new(
+        startup
+            .split_whitespace()
+            .find_map(|value| value.strip_prefix("workspace="))
+            .unwrap(),
+    )
+    .unwrap();
+    let mut commands = String::new();
+    output.read_line(&mut commands).unwrap();
+    writeln!(input, "pair").unwrap();
+    input.flush().unwrap();
+    let mut invitation = zeroize::Zeroizing::new(String::new());
+    output.read_line(&mut invitation).unwrap();
+    let hex = invitation.trim().rsplit(' ').next().unwrap();
+    let mut token = zeroize::Zeroizing::new([0u8; 32]);
+    assert_eq!(hex.len(), 64);
+    for (index, byte) in token.iter_mut().enumerate() {
+        *byte = u8::from_str_radix(&hex[index * 2..index * 2 + 2], 16).unwrap();
+    }
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(2)
+        .enable_all()
+        .build()
+        .unwrap();
+    runtime.block_on(async {
+        let mut client = QuicClient::connect(
+            address,
+            "snowfairy-host",
+            std::fs::read(&certificate).unwrap().into(),
+            RemoteLimits::default(),
+        )
+        .await
+        .unwrap();
+        client
+            .send(&ClientMessage::Auth(AuthRequest::pairing_token(
+                hello(),
+                None,
+                &token,
+            )))
+            .await
+            .unwrap();
+        let ServerMessage::Accepted(mut paired) =
+            tokio::time::timeout(Duration::from_secs(5), client.recv())
+                .await
+                .unwrap()
+                .unwrap()
+        else {
+            panic!("pairing failed")
+        };
+        assert!(matches!(
+            request(
+                &mut client,
+                "connect",
+                RequestBody::WorkspaceConnect(WorkspaceConnectRequest {
+                    workspace_id: workspace.clone(),
+                })
+            )
+            .await,
+            ResponseBody::WorkspaceConnect(_)
+        ));
+        let ResponseBody::DocumentCreate(created) = request(
+            &mut client,
+            "create",
+            RequestBody::DocumentCreate(DocumentCreateRequest {
+                workspace_id: workspace.clone(),
+                path: WorkspaceRelativePath::parse("retained.txt").unwrap(),
+                encoding: DocumentEncoding::Utf8,
+                content: "retained across reconnect".into(),
+            }),
+        )
+        .await
+        else {
+            panic!("document creation failed")
+        };
+        drop(client);
+        let mut reconnected = QuicClient::connect(
+            address,
+            "snowfairy-host",
+            std::fs::read(&certificate).unwrap().into(),
+            RemoteLimits::default(),
+        )
+        .await
+        .unwrap();
+        let mut issued = paired
+            .credential
+            .take()
+            .expect("pairing issues a credential");
+        let credential = issued.credential_id().unwrap();
+        let secret = zeroize::Zeroizing::new(issued.take_secret().unwrap());
+        reconnected
+            .send(&ClientMessage::Auth(AuthRequest::device_token(
+                hello(),
+                Some(workspace.clone()),
+                &credential,
+                &secret,
+            )))
+            .await
+            .unwrap();
+        assert!(matches!(
+            tokio::time::timeout(Duration::from_secs(5), reconnected.recv())
+                .await
+                .unwrap()
+                .unwrap(),
+            ServerMessage::Accepted(_)
+        ));
+        assert!(matches!(
+            request(
+                &mut reconnected,
+                "connect",
+                RequestBody::WorkspaceConnect(WorkspaceConnectRequest {
+                    workspace_id: workspace.clone()
+                })
+            )
+            .await,
+            ResponseBody::WorkspaceConnect(_)
+        ));
+        let ResponseBody::SnapshotResync(response) = request(
+            &mut reconnected,
+            "snapshot",
+            RequestBody::SnapshotResync(SnapshotRequest {
+                workspace_id: workspace,
+                reason: SnapshotReason::Reconnect,
+            }),
+        )
+        .await
+        else {
+            panic!("snapshot failed")
+        };
+        assert!(
+            response
+                .snapshot
+                .documents
+                .iter()
+                .any(
+                    |document| document.document_id == created.document.document_id
+                        && document.content == "retained across reconnect"
+                )
+        );
+    });
+    assert!(process.0.try_wait().unwrap().is_none());
+    writeln!(input, "quit").unwrap();
+    input.flush().unwrap();
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        if let Some(status) = process.0.try_wait().unwrap() {
+            assert!(status.success());
+            break;
+        }
+        assert!(Instant::now() < deadline, "Host did not shut down");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let result = Command::new(env!("CARGO_BIN_EXE_snowfairy-host"))
+        .arg("--workspace")
+        .arg(directory.path())
+        .arg("--certificate")
+        .arg(&certificate)
+        .output()
+        .unwrap();
+    assert!(!result.status.success());
+}

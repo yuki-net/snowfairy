@@ -59,7 +59,7 @@ Host の認証設定は次の値だけを持つ。
 ## 開発・テスト
 
 - Pairing token と credential の両方で、接続・再接続・失効・capability 拒否をテストする。
-- 認証の検証は socket を使わない `host-remote` の単体テストで行い、実通信は `cargo test -p host-remote --test quic_live` が持つ。
+- 認証の検証は socket を使わない `sf-host-remote` の単体テストで行い、実通信は `cargo test -p sf-host-remote --test quic_live` が持つ。
 - 実環境の資格情報や秘密鍵はリポジトリへ置かない。
 
 ## 非対象

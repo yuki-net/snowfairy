@@ -16,7 +16,7 @@ DIRECT_PATH_MODULE = re.compile(r'#\s*\[\s*path\s*=\s*"([^"]*)"')
 
 def check_direct_path_modules(root=ROOT):
     errors = []
-    for base in (root / "apps", root / "host", root / "protocol",
+    for base in (root / "apps", root / "crates", root / "host", root / "protocol",
                  root / "external-extensions", root / "client", root / "tools"):
         if not base.exists():
             continue

@@ -81,7 +81,7 @@ class TestPathRouting(unittest.TestCase):
         """app-identity が include する manifest と Web の直書きも rust_core を起こす。"""
         for path, expected in [
             ("apps/desktop/Cargo.toml", {"desktop", "rust_core"}),
-            ("host/app/Cargo.toml", {"host", "desktop", "rust_core"}),
+            ("crates/sf-host/Cargo.toml", {"host", "desktop", "rust_core"}),
             ("apps/web/index.html", {"web", "rust_core"}),
             ("apps/web/src/main.ts", {"web", "rust_core"}),
         ]:
@@ -91,7 +91,7 @@ class TestPathRouting(unittest.TestCase):
     def test_extension_paths_run_both_backends(self):
         """拡張の contract は Host と Client の両方から参照するため両方の job を実行する。"""
         self.assertEqual(
-            jobs_for_paths(["host/extensions-entry/src/lib.rs"]),
+            jobs_for_paths(["crates/sf-host-extensions-entry/src/lib.rs"]),
             {"rust_core", "host", "desktop"},
         )
         self.assertEqual(
@@ -140,7 +140,7 @@ class TestPathRouting(unittest.TestCase):
         （route の緑 = 実 git の実行、を保つ）。
         """
         self.assertEqual(
-            jobs_for_paths(["host/app/tests/git_extension_e2e.rs"]),
+            jobs_for_paths(["crates/sf-host/tests/git_extension_e2e.rs"]),
             {"host", "git_extensions"},
         )
         self.assertEqual(
@@ -148,7 +148,7 @@ class TestPathRouting(unittest.TestCase):
             {"desktop"},
         )
         # それ以外の host / desktop の test は拡張の route を起こさない。
-        self.assertEqual(jobs_for_paths(["host/app/tests/extensions.rs"]), {"host"})
+        self.assertEqual(jobs_for_paths(["crates/sf-host/tests/extensions.rs"]), {"host"})
         self.assertEqual(jobs_for_paths(["apps/desktop/tests/project_conversations.rs"]), {"desktop"})
 
     def test_new_extension_paths_run_repository_and_all_rust_surfaces(self):
@@ -210,11 +210,11 @@ class TestPathRouting(unittest.TestCase):
         起こす。local-process は Git 拡張の入力ではない。
         """
         self.assertEqual(
-            jobs_for_paths(["host/extension-runtime/src/lib.rs"]),
+            jobs_for_paths(["crates/sf-host-extension-runtime/src/lib.rs"]),
             {"rust_core", "host", "desktop", "extensions", "git_extensions"},
         )
         self.assertEqual(
-            jobs_for_paths(["host/local-process/src/lib.rs"]),
+            jobs_for_paths(["crates/sf-host-local-process/src/lib.rs"]),
             {"rust_core", "host", "desktop", "extensions"},
         )
 
@@ -227,7 +227,7 @@ class TestPathRouting(unittest.TestCase):
         for path in (
             "crates/sf-extension-api/Cargo.toml",
             "crates/sf-extension-api/wit/pty-v1/world.wit",
-            "host/extension-runtime/src/lib.rs",
+            "crates/sf-host-extension-runtime/src/lib.rs",
         ):
             self.assertIn("git_extensions", jobs_for_paths([path]), path)
 
@@ -260,10 +260,10 @@ class TestPathRouting(unittest.TestCase):
             jobs_for_paths(["crates/sf-extension-api/src/lib.rs"]),
             {"rust_core", "host", "desktop", "extensions", "git_extensions"},
         )
-        # Terminal の Host 実装は host/local-terminal/ に集約した（#492, #494）。
+        # Terminal の Host 実装は crates/sf-host-local-terminal/ に集約した（#492, #494）。
         for path in (
-            "host/local-terminal/src/lib.rs",
-            "host/local-terminal/Cargo.toml",
+            "crates/sf-host-local-terminal/src/lib.rs",
+            "crates/sf-host-local-terminal/Cargo.toml",
         ):
             self.assertEqual(
                 jobs_for_paths([path]), {"rust_core", "host", "desktop"}, path
@@ -324,7 +324,7 @@ class TestPathRouting(unittest.TestCase):
             "client/state/src/lib.rs",
             "clients/ui/src/lib.rs",
             "clients/state/src/lib.rs",
-            "client/core/src/lib.rs",
+            "crates/sf-client/src/lib.rs",
             "crates/sf-protocol/src/lib.rs",
             "crates/sf-protocol/src/document/mod.rs",
             "crates/sf-protocol/src/extension_ui/mod.rs",
@@ -332,8 +332,8 @@ class TestPathRouting(unittest.TestCase):
             self.assertIn("web", jobs_for_paths([path]), path)
 
     def test_host_internal_path_runs_only_host(self):
-        self.assertEqual(jobs_for_paths(["host/app/src/main.rs"]), {"host"})
-        self.assertEqual(jobs_for_paths(["host/app/src/terminal.rs"]), {"host"})
+        self.assertEqual(jobs_for_paths(["crates/sf-host/src/main.rs"]), {"host"})
+        self.assertEqual(jobs_for_paths(["crates/sf-host/src/terminal.rs"]), {"host"})
 
     def test_host_readme_runs_only_repository(self):
         """Host の README は記述だけなので、コードの job を起こさない。"""
@@ -348,21 +348,21 @@ class TestPathRouting(unittest.TestCase):
 
     def test_host_public_boundary_runs_desktop(self):
         for path in (
-            "host/app/src/lib.rs",
-            "host/app/src/client.rs",
-            "host/app/src/profile.rs",
+            "crates/sf-host/src/lib.rs",
+            "crates/sf-host/src/client.rs",
+            "crates/sf-host/src/profile.rs",
         ):
             self.assertEqual(jobs_for_paths([path]), {"host", "desktop"})
         # Cargo manifest は app-identity の一致 test が読む。
         self.assertEqual(
-            jobs_for_paths(["host/app/Cargo.toml"]),
+            jobs_for_paths(["crates/sf-host/Cargo.toml"]),
             {"host", "desktop", "rust_core"},
         )
 
     def test_protocol_and_client_transport_keep_cross_surface_ci(self):
         expected = {"rust_core", "host", "desktop", "web"}
         self.assertEqual(jobs_for_paths(["crates/sf-protocol/src/lib.rs"]), expected)
-        self.assertEqual(jobs_for_paths(["client/core/src/lib.rs"]), expected)
+        self.assertEqual(jobs_for_paths(["crates/sf-client/src/lib.rs"]), expected)
 
     def test_legacy_contract_paths_stay_in_the_same_surfaces(self):
         """移設前の path は削除差分として現れるため、全 job を起こさない。"""
@@ -385,11 +385,11 @@ class TestPathRouting(unittest.TestCase):
 
     def test_backend_transport_runs_rust_surfaces(self):
         expected = {"rust_core", "host", "desktop"}
-        self.assertEqual(jobs_for_paths(["host/remote/src/lib.rs"]), expected)
+        self.assertEqual(jobs_for_paths(["crates/sf-host-remote/src/lib.rs"]), expected)
 
     def test_web_page_server_runs_web_and_rust_surfaces(self):
         expected = {"rust_core", "host", "desktop", "web"}
-        self.assertEqual(jobs_for_paths(["host/web/src/main.rs"]), expected)
+        self.assertEqual(jobs_for_paths(["crates/sf-host-web/src/main.rs"]), expected)
 
     def test_rust_core_path_runs_rust_core(self):
         jobs = jobs_for_paths(["crates/sf-protocol/src/workspace/mod.rs"])
@@ -397,7 +397,7 @@ class TestPathRouting(unittest.TestCase):
 
     def test_host_domain_path_runs_rust_surfaces(self):
         self.assertEqual(
-            jobs_for_paths(["host/runtime/src/domain/document.rs"]),
+            jobs_for_paths(["crates/sf-host-runtime/src/domain/document.rs"]),
             {"rust_core", "host", "desktop"},
         )
 
@@ -453,7 +453,7 @@ class TestPathRouting(unittest.TestCase):
 
     def test_infrastructure_runs_rust_core_and_host(self):
         """infrastructureはRust CoreとHostの両方に影響する。"""
-        jobs = jobs_for_paths(["host/platform/src/lib.rs"])
+        jobs = jobs_for_paths(["crates/sf-host-platform/src/lib.rs"])
         self.assertIn("rust_core", jobs)
         self.assertIn("host", jobs)
 
@@ -486,7 +486,7 @@ class TestPathRouting(unittest.TestCase):
         """複数のpathが異なるjobを要求する場合、合体される。"""
         jobs = jobs_for_paths([
             "apps/desktop/src/main.rs",
-            "host/app/src/main.rs",
+            "crates/sf-host/src/main.rs",
         ])
         self.assertIn("desktop", jobs)
         self.assertIn("host", jobs)
@@ -505,7 +505,7 @@ class TestPathRouting(unittest.TestCase):
         self.assertNotIn("dev_commands", jobs_for_paths(["tools/other.py"]))
 
     def test_gate_checks_mapped_jobs_and_expected_skips(self):
-        for route, path in (("desktop", "apps/desktop/src/main.rs"), ("host", "host/app/src/main.rs")):
+        for route, path in (("desktop", "apps/desktop/src/main.rs"), ("host", "crates/sf-host/src/main.rs")):
             selected = sorted(jobs_for_paths([path]))
             needs = {
                 "plan": {"result": "success"},

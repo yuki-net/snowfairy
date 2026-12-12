@@ -68,7 +68,7 @@ def _valid_capability(value: object) -> bool:
 def validate_dispatch(dispatch: object) -> None:
     """dispatch 宣言を検証する。Host はこの宣言だけを読んで能力と resource を決める。
 
-    受理条件は `host/extensions-entry/src/package/manifest.rs` の parser と揃える。
+    受理条件は `crates/sf-host-extensions-entry/src/package/manifest.rs` の parser と揃える。
     ここで通して Host が拒否すると、配布物を作れても導入できない。
     """
     allowed = {"operations", "payload_capabilities", "default", "resource_fields", "manage_operations"}

@@ -15,7 +15,7 @@ E2E_PATHS = (
     "client/state/src/workbench_sync.rs",
     "client/state/src/workbench_sync/",
     "client/state/src/web_host/",
-    "client/core/src/workbench.rs",
+    "crates/sf-client/src/workbench.rs",
     "apps/web-wasm/",
     "apps/persistence/src/host.rs",
 )

@@ -15,7 +15,7 @@
 
 ## Server側で実装済みの制御
 
-- `connection.rs`・`quic.rs`・`websocket.rs` と `tls.rs`: Remoteが有効化されていなければlistenしません。QUICはTLS 1.3のみを許可し、0-RTT は使いません（client-core の QUIC 接続は `enable_early_data = false`）。WebSocket は Host の TCP 待受で平文のため TLS を使いません。認証・認可・イベント配信は transport に関係なく同じ `connection.rs` の Session 処理を使用します。
+- `connection.rs`・`quic.rs`・`websocket.rs` と `tls.rs`: Remoteが有効化されていなければlistenしません。QUICはTLS 1.3のみを許可し、0-RTT は使いません（sf-client の QUIC 接続は `enable_early_data = false`）。WebSocket は Host の TCP 待受で平文のため TLS を使いません。認証・認可・イベント配信は transport に関係なく同じ `connection.rs` の Session 処理を使用します。
 - `auth.rs`: Pairing Tokenには有効期限があり、照合時に取り除くことで再使用を防ぎます。Remote credentialはClient・許可capability・期限に結び付き、失効させると関連sessionも無効になります。`workspace.switch` を持たないcredentialはWorkspaceにも固定し、`workspace.switch` を持つcredentialは接続ごとにWorkspaceを選べます。Client bindingは維持します。Workspaceを指定しなかった場合は固定先、無ければHostが解決するprimary Workspaceを使います。未登録のWorkspace、固定先との不一致、期限切れ、別Hostのcredentialは区別したerror codeで拒否します。
 - `auth.rs`: 認証済みsessionの有効性と、requestが要求するWorkspace・capabilityを検証します。
   `workspace.connect` だけは `workspace.switch` を持つ Session に限り接続中と別の Workspace を
@@ -45,10 +45,10 @@ Desktopは招待リンクから一回限りのtokenを取り込み、接続前�
 
 ### WebSocket（ブラウザーからの直接接続）
 
-Web のブラウザーは Host の WebSocket（`ws://<host>:<port>/snowfairy`）へ直接接続します。中継プロセスはありません。認証・request/response・event 連番の契約は QUIC と共通で、`host/remote/src/connection.rs` の同じ Session 処理へ合流します。
+Web のブラウザーは Host の WebSocket（`ws://<host>:<port>/snowfairy`）へ直接接続します。中継プロセスはありません。認証・request/response・event 連番の契約は QUIC と共通で、`crates/sf-host-remote/src/connection.rs` の同じ Session 処理へ合流します。
 
-- 1 WebSocket 接続 = 1 認証済み Session（Desktop の 1 QUIC 接続と同じ扱い）。各フレームの payload は QUIC と同じ「4 byte big-endian 長 + UTF-8 JSON」です。Host から Client へは、メッセージの先頭 1 byte の kind（`0` = 完全な frame、`1` = 分割中の frame の続き、`sf_protocol::wire::WEB_SOCKET_KIND_*`）の後に payload を置きます。16 KiB を超える frame は kind `1` のメッセージへ分割し、制御応答は分割の途中でも kind `0` の独立したメッセージとして挟まります。Client は kind `1` を長さの分だけ連結し、完成ごとに 1 frame として扱います（`client/core/src/browser.rs`）。Client から Host へは分割せず、kind を付けません。空フレーム・サイズ超過・不正 JSON は 1 つの `PROTOCOL_ERROR` → 接続 close です。受信メッセージの kind が不明、または分割中に kind `0` が来た場合は wire の破損として同じ扱いにします。
-- ポートは QUIC と同じ番号を TCP で待ち受けます（UDP が QUIC、TCP が WebSocket）。招待の `host:port` は 1 つで足ります。port 0 を指定した場合、QUIC が選んだ UDP の番号をそのまま使うと TCP 側が埋まっていることがあるため、TCP を待ち受けられなければ QUIC ごと捨てて選び直します（`host/remote/src/servers.rs`）。
+- 1 WebSocket 接続 = 1 認証済み Session（Desktop の 1 QUIC 接続と同じ扱い）。各フレームの payload は QUIC と同じ「4 byte big-endian 長 + UTF-8 JSON」です。Host から Client へは、メッセージの先頭 1 byte の kind（`0` = 完全な frame、`1` = 分割中の frame の続き、`sf_protocol::wire::WEB_SOCKET_KIND_*`）の後に payload を置きます。16 KiB を超える frame は kind `1` のメッセージへ分割し、制御応答は分割の途中でも kind `0` の独立したメッセージとして挟まります。Client は kind `1` を長さの分だけ連結し、完成ごとに 1 frame として扱います（`crates/sf-client/src/browser.rs`）。Client から Host へは分割せず、kind を付けません。空フレーム・サイズ超過・不正 JSON は 1 つの `PROTOCOL_ERROR` → 接続 close です。受信メッセージの kind が不明、または分割中に kind `0` が来た場合は wire の破損として同じ扱いにします。
+- ポートは QUIC と同じ番号を TCP で待ち受けます（UDP が QUIC、TCP が WebSocket）。招待の `host:port` は 1 つで足ります。port 0 を指定した場合、QUIC が選んだ UDP の番号をそのまま使うと TCP 側が埋まっていることがあるため、TCP を待ち受けられなければ QUIC ごと捨てて選び直します（`crates/sf-host-remote/src/servers.rs`）。
 - Host は `wss://` の TLS 終端を持ちません。招待の fragment から組み立てる接続先も `ws://` だけで、`wss://` は前段の reverse proxy で終端する想定です。現行の Web クライアントは scheme を選ばないため、使うにはクライアント側の対応が別途必要です。ブラウザーは証明書を pin しないため、`serverCertificateHashes` の制約（ECDSA P-256・有効期間 14 日以内・secure context）は適用されません。`http://100.x…` のページからも `ws://` へ接続できます。
 - Host の証明書は Desktop の QUIC 用にだけ存在し、有効期間は実質無期限（10 年）です。期限に合わせた作り直しはせず、保存済みの同一性を読めない場合だけ作り直します。
 - NAT 越えは行いません。同一端末は loopback で直結し、遠隔は Tailscale 経由で直結します。P2P UDP ホールパンチングとリレーフォールバックはスコープ外です。
@@ -56,7 +56,7 @@ Web のブラウザーは Host の WebSocket（`ws://<host>:<port>/snowfairy`）
 
 ### 招待で開く外部待受
 
-Desktop が自動起動する Host は、常時 loopback だけで待ちます。他の端末へ渡せる招待を発行したときだけ、loopback 以外からの接続を受け付ける待受を別インスタンスで開きます（`host/app/src/listening.rs`）。
+Desktop が自動起動する Host は、常時 loopback だけで待ちます。他の端末へ渡せる招待を発行したときだけ、loopback 以外からの接続を受け付ける待受を別インスタンスで開きます（`crates/sf-host/src/listening.rs`）。
 
 - 外部待受は loopback の待受とは別インスタンスで、証明書・認証・handler は loopback と同じものを使います。ポートは loopback と揃える必要はなく、`0.0.0.0:0` で空き番号を選びます。WebSocket の TCP も同じ寿命で開閉し、loopback の待受は従来どおり維持します。
 - 招待に載せる候補は、外部待受の確定後に NIC の非 loopback アドレス（Tailscale 優先）から作ります。bind アドレス（`0.0.0.0` / `::`）は載せません。`host.addresses.list` は、外部待受が閉じている間は loopback の接続先だけを返します。
@@ -66,7 +66,7 @@ Desktop が自動起動する Host は、常時 loopback だけで待ちます�
 
 ## Clientの回復
 
-- `client/core/src/connection/` は機能workerから呼び出し、再接続では保存済みの証明書・credentialを検証し、Workspace接続とsnapshot取得でattachmentを復元します。送信済み更新要求は自動再送しません。期限を過ぎた待機要求は実行しません。切断を検知したら指数backoff（1〜30秒）で自動再接続し、復帰後は同じ接続の全購読へ `snapshot.required`（`Reconnect`）を配って各ウィンドウへ一括復帰を促します。認証拒否は自動再接続せず購読を切断します。
+- `crates/sf-client/src/connection/` は機能workerから呼び出し、再接続では保存済みの証明書・credentialを検証し、Workspace接続とsnapshot取得でattachmentを復元します。送信済み更新要求は自動再送しません。期限を過ぎた待機要求は実行しません。切断を検知したら指数backoff（1〜30秒）で自動再接続し、復帰後は同じ接続の全購読へ `snapshot.required`（`Reconnect`）を配って各ウィンドウへ一括復帰を促します。認証拒否は自動再接続せず購読を切断します。
 - Workspace を指定していない profile は、認証で Workspace を要求せず、Host が返す Workspace へ接続します。Host が返さない場合は resolver の primary Workspace、最後に `workspace.list` の先頭を使います。
 - Host は認証応答で永続化した `host_id` と表示用の `host_name` を返せます。Web / Desktop は保存済み credential の `host_id` と照合し、別 Host への誤接続を区別したエラーにします。
 - Web は接続情報を「開いたページ URL」ではなく `host_id` 単位で保存します。同じ `host_id` へ別アドレス（LAN・Tailscale・ドメイン）で接続したら、その 1 件の接続先・端末トークンを更新します。端末トークンは端末 ID に結び付くため、端末 ID も Host ごとに保持し、Host を切り替えても別 Host の端末 ID を使いません。
@@ -146,11 +146,11 @@ delta として受け取る。Desktop と Web の両方が購読する。
   `null` にし、Workspace 相対 path だけでタブ構成とアクティブ文書を伝える。適用側は
   ID が無ければ path で文書を解決する。
 - 購読は Session 単位で受けるが、event は同じ Workspace に接続している全 Session へ
-  同じ連番で配る。`client/core` は event 連番の欠落を切断として扱うため、
+  同じ連番で配る。`crates/sf-client` は event 連番の欠落を切断として扱うため、
   Session ごとに配信自体を絞ると未購読 Session がずれを検出して切断される。
 - 内容は読取り権限で絞る。`workspace.sync` を持たない Session へは `view` を `null` に
   した `workspace.view_changed` を届け、文書 path とカーソル位置を渡さない。絞り込みは
-  Remote の配信境界（`host/remote/src/backend_handler.rs` の event sink）で
+  Remote の配信境界（`crates/sf-host-remote/src/backend_handler.rs` の event sink）で
   行い、Runtime は全 Session へ同じ event を配る。Client は自ら購読していない間と
   `view` が `null` の `workspace.view_changed` を適用しない。
 - パネル構成と開いているタブ一覧は既存の Workbench 同期 (`ConversationViewState.layout`)
@@ -292,7 +292,7 @@ Host は git を実行せず、Git の型・状態・UI を知らない。Git �
 ### capability の対応
 
 - Git 拡張の package（`external-extensions/git-native/extension.json`、id `snowfairy.git`）は能力
-  `workspace.git.read` / `workspace.git.write` を宣言し、承認は `host/extensions-entry` の
+  `workspace.git.read` / `workspace.git.write` を宣言し、承認は `crates/sf-host-extensions-entry` の
   `CapabilityApprovals` に保存される（既定は未承認。package が変われば再承認が必要）。
 - Host の `dispatch_extension` は Client payload の `root` / `workspace_id` を Session の
   Workspace の値で上書きし、Client が別 directory を指定できないようにする。Workspace を

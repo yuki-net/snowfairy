@@ -36,7 +36,7 @@ CRATE_LAYERS = {
         "web-wasm": "web_entry",
     },
     "client": {
-        "core": "client_core",
+        "core": "sf_client",
         "runtime": "client_runtime",
         "shell": "client_shell",
         "state": "client_state",
@@ -61,7 +61,18 @@ CRATE_LAYERS = {
     # アプリ共通の値・規則・port と拡張の公開契約は models、transport 契約は protocol。
     # crates/ 配下は 1 階層フラット構成で、ディレクトリ名がそのまま package 名になる。
     "crates": {
+        "sf-client": "sf_client",
         "sf-extension-api": "models",
+        "sf-host": "host",
+        "sf-host-extension-runtime": "infrastructure",
+        "sf-host-extensions-entry": "infrastructure",
+        "sf-host-local-process": "infrastructure",
+        "sf-host-local-terminal": "infrastructure",
+        "sf-host-platform": "infrastructure",
+        "sf-host-remote": "transport",
+        "sf-host-runtime": "runtime",
+        "sf-host-web": "transport",
+        "sf-mcp": "runtime",
         "sf-protocol": "models",
         "sf-ui-kit": "ui_kit",
     },
@@ -82,18 +93,18 @@ ALLOWED = {
     "application": {"application", "models"},
     "runtime": {"runtime", "application", "models", "protocol"},
     "infrastructure": {"infrastructure", "application", "runtime", "models", "extension_contract"},
-    "transport": {"transport", "runtime", "protocol", "models", "client_core"},
+    "transport": {"transport", "runtime", "protocol", "models", "sf_client"},
     "host": {"host", "runtime", "application", "infrastructure", "transport", "models", "protocol"},
     "ui": {"ui", "client_shell", "client_runtime", "ui_kit", "client_state", "models", "protocol", "extension_contract"},
-    "client_state": {"client_state", "models", "protocol", "client_core", "extension_contract"},
+    "client_state": {"client_state", "models", "protocol", "sf_client", "extension_contract"},
     "desktop_persistence": {"desktop_persistence", "client_state", "models"},
     "desktop_entry": {"desktop_entry", "app_extensions", "ui", "client_state", "client_runtime", "client_shell", "ui_kit", "desktop_persistence", "desktop_launcher", "host", "runtime", "application", "infrastructure", "transport", "models", "protocol", "extension_contract"},
     "desktop_launcher": {"desktop_launcher"},
     # 外部拡張の Client 実装の組み立て。UI の継ぎ目と拡張の契約だけを参照し、
     # Host の実装や wire 契約へは依存しない（#576）。
     "app_extensions": {"app_extensions", "ui", "client_state", "client_runtime", "client_shell", "ui_kit", "models", "protocol", "extension_contract"},
-    "web_entry": {"web_entry", "app_extensions", "ui", "client_state", "models", "protocol", "client_core", "extension_contract"},
-    "client_core": {"client_core", "models", "protocol"},
+    "web_entry": {"web_entry", "app_extensions", "ui", "client_state", "models", "protocol", "sf_client", "extension_contract"},
+    "sf_client": {"sf_client", "models", "protocol"},
     "ui_kit": {"ui_kit", "models", "protocol"},
     "client_runtime": {"client_runtime", "client_state", "ui_kit", "models", "protocol", "extension_contract"},
     "client_shell": {"client_shell", "ui_kit", "client_state", "models", "protocol", "extension_contract"},
@@ -101,7 +112,7 @@ ALLOWED = {
 
 # OS API を直接持たない Client 共通層。ネイティブ window 操作は Desktop entry
 # （apps/desktop）が所有し、client-shell は adapter 経由でだけ使う（#495）。
-CLIENT_OS_FREE_LAYERS = {"client_shell", "client_runtime", "client_state", "client_core", "ui_kit"}
+CLIENT_OS_FREE_LAYERS = {"client_shell", "client_runtime", "client_state", "sf_client", "ui_kit"}
 CLIENT_OS_DEPENDENCIES = {"windows", "raw-window-handle"}
 
 # 共通型領域（protocol/）は表示言語データを所有しない（#521）。
@@ -234,7 +245,7 @@ def check(metadata, exceptions, root=ROOT):
             if target not in packages:
                 if layers.get(name) in CLIENT_OS_FREE_LAYERS and target in CLIENT_OS_DEPENDENCIES:
                     errors.append(f"{name} -> {target}: Client 共通基盤の OS 固有依存")
-                if layers.get(name) in {"models", "protocol", "client_core", "application", "runtime", "infrastructure", "transport", "host", "client_state", "desktop_persistence"} and target in {"gpui", "rfd"}:
+                if layers.get(name) in {"models", "protocol", "sf_client", "application", "runtime", "infrastructure", "transport", "host", "client_state", "desktop_persistence"} and target in {"gpui", "rfd"}:
                     errors.append(f"{name} -> {target}: Client 固有依存")
                 continue
             if name not in layers or target not in layers:

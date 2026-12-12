@@ -9,7 +9,7 @@
 | 形態 | 例 | 契約の正本 | 実行 | 宣言の置き場 | Client 実装 | 取り外し |
 | --- | --- | --- | --- | --- | --- | --- |
 | 本体機能（core） | Editor / Files / Search / Resource Manager | 各 module の型 | 本体 crate に直結 | `client/shell/src/chrome/declaration` の表（binary に埋め込む） | `client/ui/src/features/*` | 不可 |
-| バンドル拡張（bundled） | Terminal | `crates/sf-protocol` の `terminal` / `terminal_session_api`、`crates/sf-protocol` | `host/local-terminal` | `host/bundled/terminal/*.json` | `client/terminal-state` / `client/terminal-ui` | 不可（版更新のみ） |
+| バンドル拡張（bundled） | Terminal | `crates/sf-protocol` の `terminal` / `terminal_session_api`、`crates/sf-protocol` | `crates/sf-host-local-terminal` | `host/bundled/terminal/*.json` | `client/terminal-state` / `client/terminal-ui` | 不可（版更新のみ） |
 | 切り離し可能な拡張（external） | Git（package id `snowfairy.git`） | `external-extensions/git-contract` | `ext-git-native`（別プロセス） | `ext-git-native/extension.json` | `ext-git-state` / `ext-git-ui` | 可 |
 
 3 形態は「宣言の運び方」だけが違う。宣言スキーマ・検証・描画器は共有する（[パネル外](chrome.md)・[パネル内](panel-ui.md)）。違ってよいのは実行場所と取り外し可否だけである。
@@ -19,8 +19,8 @@
 R1〜R10 を、外部拡張を足すときに守る規則とする。
 
 - R1 `protocol/*` は本体の他領域（`apps` / `client` / `host` / `external-extensions`）へ依存しない。
-- R2 `host/*` は `client/*` へ依存しない。例外は `client-core` だけで、これは R7 で解消する。
-- R3 `client` の共通 crate（`client-core` / `client-state` / `client-runtime` / `client-shell` / `sf-ui-kit`）は外部拡張の crate へ依存しない。
+- R2 `host/*` は `client/*` へ依存しない。例外は `sf-client` だけで、これは R7 で解消する。
+- R3 `client` の共通 crate（`sf-client` / `client-state` / `client-runtime` / `client-shell` / `sf-ui-kit`）は外部拡張の crate へ依存しない。
 - R4 `client-ui` は機能の組み立て（Feature の登録、content renderer の登録、拡張 ID の解決）を持たない。組み立ては `apps/desktop` / `apps/web-wasm` の Composition Root が行う。
 - R5 外部拡張の実装は `protocol/*` と自分の contract crate にだけ依存する。`client/*` の型を直接使わず、公開描画器の API と宣言型だけを使う。
 - R6 Host は切り離し可能な拡張の操作名・DTO 形状・拡張 ID を持たない。知るのは capability の割り当てまでとする。割り当ては package の manifest `dispatch` 宣言（`operations` / `payload_capabilities` / `resource_fields` / `default`）から読み、path の解決は `snowfairy.extension.paths` 契約だけを使う。
@@ -31,7 +31,7 @@ R1〜R10 を、外部拡張を足すときに守る規則とする。
 
 ### 検査が強制している範囲
 
-`tools/check_architecture.py` の `ALLOWED` 行列が強制するのは R1 と R2 の一部だけである。`external-extensions/git-ui` は `ui` 層、`git-state` は `client_state` 層として扱われるため、R3〜R5（`ui` ↔ `ui`、`client_state` ↔ `client_state` の相互依存）は検査を通ってしまう。`host-app`（`host` 層）は `extension_contract` を参照できないため、R6 の違反は検査ではなく「Host が DTO を複製する」形で現れる。逆に `ALLOWED["host"]` は `infrastructure` を含むため、`host-*` から `ext-*-adapter` / `ext-*-native`（infrastructure 層）への依存は検査を通る（現在の 105 本に該当なし）。`tools/architecture-exceptions.json` の登録は `app-launcher -> sf-protocol::app_identity` の 1 件だけである。
+`tools/check_architecture.py` の `ALLOWED` 行列が強制するのは R1 と R2 の一部だけである。`external-extensions/git-ui` は `ui` 層、`git-state` は `client_state` 層として扱われるため、R3〜R5（`ui` ↔ `ui`、`client_state` ↔ `client_state` の相互依存）は検査を通ってしまう。`sf-host`（`host` 層）は `extension_contract` を参照できないため、R6 の違反は検査ではなく「Host が DTO を複製する」形で現れる。逆に `ALLOWED["host"]` は `infrastructure` を含むため、`host-*` から `ext-*-adapter` / `ext-*-native`（infrastructure 層）への依存は検査を通る（現在の 105 本に該当なし）。`tools/architecture-exceptions.json` の登録は `app-launcher -> sf-protocol::app_identity` の 1 件だけである。
 
 したがって、逆流の有無は「検査が通ったか」ではなく次の一覧で判断する。
 
@@ -46,12 +46,12 @@ R1〜R10 を、外部拡張を足すときに守る規則とする。
 | 5 | 解消 | entry は `ext-git-*` を参照しない。同期 port の能力差（Web は変更操作を `Unavailable`）は `ExtensionDispatchError::Unavailable` として port に載る |
 | 6 | 解消 | 操作 → capability の対応は package の manifest `dispatch` 宣言から読む。Host は操作名を持たない |
 | 7 | 解消 | path の解決は `snowfairy.extension.paths` 契約（`host.path.v1.resolve`）だけを使い、Host は git の応答型を写さない。絶対 path を返す操作は package の `dispatch.manage_operations` 宣言で `host.manage` を要求する |
-| 8・9 | 未着手 | `host-remote` / `host-web` → `client-core` は未変更。PKCE・credential・接続世代の移動は #586 の検査整備後にまとめる |
+| 8・9 | 未着手 | `sf-host-remote` / `sf-host-web` → `sf-client` は未変更。PKCE・credential・接続世代の移動は #586 の検査整備後にまとめる |
 | 10・11 | 未解消 | `client-state` / `client-runtime` の Terminal 型は `PersistedResource` 化していない |
 | 12 | 未解消 | Terminal の content type と Feature ID は宣言から引いていない |
 | 13 | 解消 | `terminal.v1.*` の操作名と未使用 DTO を削除し、描画器の入力型を `crates/sf-protocol::terminal` に置いた |
 | 14 | 未解消 | `extension_ui` のモジュール分離は未実施 |
-| 15 | 解消 | 個別拡張の重い統合テストは `apps/desktop` から外した。会話状態の不変条件は `client-state`、拡張の port は `ext-git-state` の単体テストが持ち、`apps/desktop` には実 repository へつなぐ薄い接続テストだけを残す。本体＋拡張の実プロセス結合スモークは `host/app/tests/git_extension_e2e.rs` の 2 件。CI は #578 で拡張実行基盤（`extensions` route）と Git 拡張（`git_extensions` route）に分け、Worktree の接続テストは Desktop route が持つ。キャッシュキーの付け替えは次の子 Issue |
+| 15 | 解消 | 個別拡張の重い統合テストは `apps/desktop` から外した。会話状態の不変条件は `client-state`、拡張の port は `ext-git-state` の単体テストが持ち、`apps/desktop` には実 repository へつなぐ薄い接続テストだけを残す。本体＋拡張の実プロセス結合スモークは `crates/sf-host/tests/git_extension_e2e.rs` の 2 件。CI は #578 で拡張実行基盤（`extensions` route）と Git 拡張（`git_extensions` route）に分け、Worktree の接続テストは Desktop route が持つ。キャッシュキーの付け替えは次の子 Issue |
 
 `client-state` に置いた `ExtensionDispatch` は、拡張の操作名と payload を決めるのは拡張側、接続だけを本体が持つ形にしたものである。`host-*` は `client-*` を参照しないという R2 の例外（R7）とは別で、Client 側の port なので #8・#9 とは独立している。
 
@@ -64,16 +64,16 @@ R1〜R10 を、外部拡張を足すときに守る規則とする。
 | 3 | `ext-git-ui` → `client-shell` / `client-runtime` / `client-state` / `sf-ui-kit` | `external-extensions/git-ui/Cargo.toml` | crate 依存 | R5。拡張 UI が使う API を shell の公開 registry API と ui-kit の描画器に限定し、依存先を減らす |
 | 4 | `ext-git-state` → `client-state` | `external-extensions/git-state/Cargo.toml` | crate 依存 | R5。dispatch / event の adapter が使う型を `crates/sf-protocol` の汎用型へ寄せる |
 | 5 | `app-desktop` / `app-web-wasm` → `ext-git-contract` / `ext-git-state` | `apps/desktop/src/git_host.rs`、`apps/web-wasm/src/git_bridge.rs`、`apps/web-wasm/src/git_host.rs` | crate 依存（Composition Root） | 許容（組み立ては Composition Root の責務）。ただし同期 port を満たす方法が Desktop（同期 dispatch）と Web（先読み cache、変更操作は `Unavailable`）で異なり、同じ操作の意味が環境で変わる。差分を能力差として宣言し、UI が黙って失敗させずに出す形へ寄せる |
-| 6 | `host-app` が Git の拡張 ID と操作名を知る | `host/app/src/extension_capabilities.rs` の `GIT_EXTENSION_ID` と `git.v1.*` の列挙、`host/app/src/remote_handler.rs` の `starts_with("git.v1.")` | コード上の結合 | R6。操作 → capability の対応を拡張 package の宣言から読み、未知操作は書き込みとして扱う既定だけを Host に残す |
-| 7 | `host-app` が `git.v1.worktree` の応答形状を複製する | `host/app/src/extension_routes.rs` の `WorktreeReply` / `WorktreeState` と `validate_worktree_dispatch` | コード上の結合 | R6。Host が検証に要る値（repository root 配下か、破棄済みか）だけを汎用のパス解決契約に切り出し、拡張 DTO を写さない |
-| 8 | `host-remote` → `client-core` | `host/remote/src/lib.rs` の `QuicClient` / `CredentialHandle` 再輸出、`host/remote/src/desktop_oidc.rs` の `client_core::pkce` | crate 依存 | R7。PKCE・credential・接続世代を冠のない共有 crate へ移す |
-| 9 | `host-web` → `client-core` | `host/web/src/oidc/broker.rs` の `client_core::pkce` | crate 依存 | #8 と同じ |
+| 6 | `sf-host` が Git の拡張 ID と操作名を知る | `crates/sf-host/src/extension_capabilities.rs` の `GIT_EXTENSION_ID` と `git.v1.*` の列挙、`crates/sf-host/src/remote_handler.rs` の `starts_with("git.v1.")` | コード上の結合 | R6。操作 → capability の対応を拡張 package の宣言から読み、未知操作は書き込みとして扱う既定だけを Host に残す |
+| 7 | `sf-host` が `git.v1.worktree` の応答形状を複製する | `crates/sf-host/src/extension_routes.rs` の `WorktreeReply` / `WorktreeState` と `validate_worktree_dispatch` | コード上の結合 | R6。Host が検証に要る値（repository root 配下か、破棄済みか）だけを汎用のパス解決契約に切り出し、拡張 DTO を写さない |
+| 8 | `sf-host-remote` → `sf-client` | `crates/sf-host-remote/src/lib.rs` の `QuicClient` / `CredentialHandle` 再輸出、`crates/sf-host-remote/src/desktop_oidc.rs` の `sf_client::pkce` | crate 依存 | R7。PKCE・credential・接続世代を冠のない共有 crate へ移す |
+| 9 | `sf-host-web` → `sf-client` | `crates/sf-host-web/src/oidc/broker.rs` の `sf_client::pkce` | crate 依存 | #8 と同じ |
 | 10 | `client-state` → `client-terminal-state` | `client/state/src/conversation/record.rs`、`session.rs` の `RestoredTerminal`、`client/state/src/web_host/extension_terminal.rs` | crate 依存 | R9。Conversation の保存値は `PersistedResource` で持ち、Terminal の型は `client-terminal-state` に閉じる |
 | 11 | `client-runtime` → `client-terminal-state` | `client/runtime/src/client_adapter.rs` の `Option<Vec<RestoredTerminal>>` | crate 依存 | #10 と同じ |
 | 12 | 本体コードが特定の拡張 ID / content type を直書きする | `client/ui/src/root/background.rs` と `desktop_root.rs` の `snowfairy.terminal` / `snowfairy.content.terminal-grid.v1`、`crates/sf-protocol/src/settings/definition.rs` の `PAGE_VIEW_TERMINAL_GRID` | コード上の結合 | R4。content type と Feature ID は宣言（`StaticViews` / `FeatureDescriptor`）から引き、設定ページの表示条件も定数ではなく宣言を参照する |
 | 13 | Terminal の契約が 3 系統に分裂している | `crates/sf-protocol/src/terminal_wire.rs`、`crates/sf-protocol/src/terminal_session_api.rs`、`crates/sf-protocol/src/process/pty.rs` と `crates/sf-extension-api/wit/pty-v1` | 契約の重複 | 次章の役割分担に従う。使われていない `terminal.v1.*` を wire へ一本化する |
 | 14 | `extension_ui` で宣言語彙・Client 状態・パネル内契約が同居する | `crates/sf-protocol/src/extension_ui/chrome.rs` に `CommandDeclaration` と `ChromeLayout` / `TabDisplay` / `SidebarColumns` / `CustomShortcut` が同居 | モジュール混在 | パネル UI の章の分離案に従う |
-| 15 | 拡張の検証が本体 crate に居候し、本体アプリのビルドを伴う | `apps/desktop/tests/git_extension_worktrees.rs` と `host/app/tests/git_extension_e2e.rs` を `tools/ci/routes/extensions.py` が実行していた。step の timeout は 40 分と 20 分、route は 90 分 | テスト配置 | #577 で解消。拡張 crate の単体テストと薄い UI 接続テストへ分け、実プロセス結合は `host/app` のスモーク 2 件だけにした。#578 で route も分離し、Git 拡張は `git_extensions` route（Windows、app-desktop をビルドしない）、UI 接続テストは Desktop route が持つ |
+| 15 | 拡張の検証が本体 crate に居候し、本体アプリのビルドを伴う | `apps/desktop/tests/git_extension_worktrees.rs` と `crates/sf-host/tests/git_extension_e2e.rs` を `tools/ci/routes/extensions.py` が実行していた。step の timeout は 40 分と 20 分、route は 90 分 | テスト配置 | #577 で解消。拡張 crate の単体テストと薄い UI 接続テストへ分け、実プロセス結合は `crates/sf-host` のスモーク 2 件だけにした。#578 で route も分離し、Git 拡張は `git_extensions` route（Windows、app-desktop をビルドしない）、UI 接続テストは Desktop route が持つ |
 
 とくに影響が大きいのは #1・#3・#6・#7・#8・#13・#14 である。#1 と #2 は組み立て位置の問題で、依存の向きを変えずに移せる。#3〜#5 は「外部拡張が本体の内部 API で書かれている」ことを意味し、外部拡張を別リポジトリへ出すときにそのままでは動かない。#6 と #7 は Host が切り離し可能な拡張の内部契約を知っている状態で、外部拡張に徹する判断（後述）と両立しない。#15 は CI 時間の原因そのもので、#577 で本体 crate から外した。
 
@@ -93,13 +93,13 @@ Terminal には独立した 3 経路があり、所有する状態と寿命が�
 
 | 経路 | 契約の正本 | Host 実装 | 所有者・寿命 | 現在の利用者 |
 | --- | --- | --- | --- | --- |
-| 本体直結（Terminal 機能） | `crates/sf-protocol` の `RequestBody::Terminal` / `TerminalRequest` と `crates/sf-protocol::terminal`（`TerminalBackend`） | `host/local-terminal` の `TerminalService` | Host の Session と `host-runtime` の実行資源 | Desktop と Web の Terminal タブ |
-| 組み込み宣言（bundled） | `host/bundled/terminal/` の `extension.json` / `contributions.json` / `views.json`（`StaticViews` / `StaticContributions`） | なし（宣言だけ。実行は本体直結の実装） | `host/extensions-entry` の目録 | View・設定・翻訳の宣言。描画は content renderer `snowfairy.content.terminal-grid.v1` |
-| 拡張向け PTY 貸出（`pty-v1`） | `crates/sf-protocol::process::pty` の `PtyService` と `crates/sf-extension-api/wit/pty-v1` | `host/app/src/extension_pty.rs` の `PtyBroker` と `host/local-process::pty::LocalPtyService` | 呼び出し拡張の owner と attachment | 承認済み拡張の `pty.v1.*` |
+| 本体直結（Terminal 機能） | `crates/sf-protocol` の `RequestBody::Terminal` / `TerminalRequest` と `crates/sf-protocol::terminal`（`TerminalBackend`） | `crates/sf-host-local-terminal` の `TerminalService` | Host の Session と `sf-host-runtime` の実行資源 | Desktop と Web の Terminal タブ |
+| 組み込み宣言（bundled） | `host/bundled/terminal/` の `extension.json` / `contributions.json` / `views.json`（`StaticViews` / `StaticContributions`） | なし（宣言だけ。実行は本体直結の実装） | `crates/sf-host-extensions-entry` の目録 | View・設定・翻訳の宣言。描画は content renderer `snowfairy.content.terminal-grid.v1` |
+| 拡張向け PTY 貸出（`pty-v1`） | `crates/sf-protocol::process::pty` の `PtyService` と `crates/sf-extension-api/wit/pty-v1` | `crates/sf-host/src/extension_pty.rs` の `PtyBroker` と `crates/sf-host-local-process::pty::LocalPtyService` | 呼び出し拡張の owner と attachment | 承認済み拡張の `pty.v1.*` |
 
 整理方針は次の 4 点。
 
-- PTY の実装は `host/local-process::pty` の 1 つだけにする。`host/local-terminal` も `LocalPtyService` を使う。どの経路にも 2 つ目の PTY 実装を足さない。
+- PTY の実装は `crates/sf-host-local-process::pty` の 1 つだけにする。`crates/sf-host-local-terminal` も `LocalPtyService` を使う。どの経路にも 2 つ目の PTY 実装を足さない。
 - Terminal 機能と拡張向け PTY 貸出は別の port のまま保つ。`TerminalBackend` は画面モデル・profile・セッション復元を伴い、`PtyService` は byte 列と owner / attachment だけを持つ。統合すると Terminal の内部型が拡張へ漏れ、寿命（タブと実行資源）も一致しなくなる。
 - 組み込み宣言は宣言だけを持ち、実行コードを宣言へ移さない。`extension.json` の `bundled: true` と `InstallPolicy::BundledUpgrade` が取り外し不可を表す。外部拡張と同じスキーマ・同じ登録経路を維持し、提供元ごとに分岐させない。
 - `terminal.v1.*`（`crates/sf-protocol/src/terminal_session_api.rs`）は操作名の利用者がおらず、Host 側の受け口も無い。この文字列が現れるのは定義ファイルと [責務と依存方向](architecture.md) の記述だけで、`v1::ReadRequest` / `ReadResponse` / `Exit` / `PtyFlavor` は `client/terminal-state` の描画器の入力型として使われ、転送は wire の `TerminalRequest` が行う。使えない入り口を残さないため、wire の `TerminalRequest` へ一本化して `v1` の操作名と DTO を削除する。Terminal を将来 external 化するときの契約は、その時点で wire 契約として設計する。
@@ -170,4 +170,4 @@ A を推す根拠は、現行の panel-ui.md の合意（同じ関数を通す�
 棚卸しの事実は 2 つ。`host/*` から `ext-git-*` への crate 依存は無く、Host は Git の型・状態・実行を持たない。一方で Host は `snowfairy.git` の ID、`git.v1.*` の操作名、`git.v1.worktree` の応答形状を知っている（#6 / #7）。「外部拡張に徹する」を妨げているのはこの 2 点だけである。
 
 - 提案（推奨）: 外部拡張に徹する。#446 / #491 で Host から Git を外した決定と、`crates/sf-protocol` に `git.*` を戻さない方針、`extensions` route でのテスト分離（#577）と整合する。#6 / #7 は「Host は拡張固有の知識を持たない」方向で一般化する（capability 対応を package 宣言へ、worktree のパス検証を汎用の解決契約へ）。
-- 代替: 本体標準機能へ寄せる。`host/runtime` に Git の型と状態が戻り、#491 で削除した橋渡し層の復活になる。切り離し可能性と CI 分離を失う。
+- 代替: 本体標準機能へ寄せる。`crates/sf-host-runtime` に Git の型と状態が戻り、#491 で削除した橋渡し層の復活になる。切り離し可能性と CI 分離を失う。

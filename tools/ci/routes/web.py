@@ -25,8 +25,8 @@ ROUTE = Route(
         # web route でビルドと単体 test を行う。
         Step(
             "Test Web page server",
-            ["cargo", "test", "--locked", "-p", "host-web"],
-            paths=("host/web/", "protocol/", "Cargo.toml", "Cargo.lock"),
+            ["cargo", "test", "--locked", "-p", "sf-host-web"],
+            paths=("crates/sf-host-web/", "protocol/", "Cargo.toml", "Cargo.lock"),
         ),
     ),
 )

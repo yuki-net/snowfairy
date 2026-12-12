@@ -6,7 +6,7 @@
 use std::time::Duration;
 
 use client_state::{ExtensionDispatch, ExtensionDispatchError, ExtensionEventStream};
-use host_app::BackendClient;
+use sf_host::BackendClient;
 use sf_protocol::wire::{HostExtensionDispatchRequest, WorkspaceId};
 
 pub(crate) struct DesktopExtensionDispatch {
@@ -68,7 +68,7 @@ impl ExtensionDispatch for DesktopExtensionDispatch {
 }
 
 struct DesktopExtensionEvents {
-    receiver: host_runtime::BackendEventReceiver,
+    receiver: sf_host_runtime::BackendEventReceiver,
 }
 
 impl ExtensionEventStream for DesktopExtensionEvents {

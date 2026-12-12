@@ -205,8 +205,9 @@ fn main() {
             host.clone(),
             !is_remote,
         ));
-    let local_processes =
-        host_local_process::LocalProcessRegistry::new(sf_protocol::process::ProcessOrigin::Desktop);
+    let local_processes = sf_host_local_process::LocalProcessRegistry::new(
+        sf_protocol::process::ProcessOrigin::Desktop,
+    );
     let terminal_backend: Arc<dyn sf_protocol::terminal::TerminalBackend> = host.terminals();
     let terminal_session = TerminalSession::new(terminal_backend);
 

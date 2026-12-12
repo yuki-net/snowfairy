@@ -39,23 +39,23 @@ STEPS = (
     ),
     Step(
         "Build extension host",
-        ["cargo", "build", "--locked", "-p", "host-extension-runtime", "--bin", "lapis-extension-host"],
+        ["cargo", "build", "--locked", "-p", "sf-host-extension-runtime", "--bin", "lapis-extension-host"],
         timeout_minutes=12,
     ),
     Step(
         "Test git extension e2e (host)",
-        ["cargo", "test", "--locked", "-p", "host-app", "--test", "git_extension_e2e"],
+        ["cargo", "test", "--locked", "-p", "sf-host", "--test", "git_extension_e2e"],
         timeout_minutes=25,
         env=FIXTURE,
         # Client 実装（git-ui / git-state）は Host の e2e の入力ではない。
         paths=(
-            "host/app/tests/git_extension_e2e.rs",
-            "host/app/tests/git_extension_e2e/",
-            "host/app/src/",
+            "crates/sf-host/tests/git_extension_e2e.rs",
+            "crates/sf-host/tests/git_extension_e2e/",
+            "crates/sf-host/src/",
             "external-extensions/git-adapter/",
             "external-extensions/git-contract/",
             "external-extensions/git-native/",
-            "host/extension-runtime/",
+            "crates/sf-host-extension-runtime/",
             "crates/sf-extension-api/",
             "Cargo.toml", "Cargo.lock", ".cargo/",
         ),
@@ -65,11 +65,11 @@ STEPS = (
 ROUTE = Route(
     key="git_extensions",
     name="Git Extensions",
-    # native 拡張の image は windows-x86_64 のみ（host/extension-runtime の native
+    # native 拡張の image は windows-x86_64 のみ（crates/sf-host-extension-runtime の native
     # 読み込みと package の `native/windows-x86_64.dll`）。e2e の fixture も
     # `cfg!(all(windows, target_arch = "x86_64"))` で判定するため Windows で回す。
     runs_on=("windows",),
-    # cold の host-app test バイナリのビルドと e2e を収める上限。warm では数分で
+    # cold の sf-host test バイナリのビルドと e2e を収める上限。warm では数分で
     # 終わる（手元の実測で e2e を含めて 25 秒）。job の後処理のキャッシュ保存分も
     # 含める。
     timeout_minutes=40,

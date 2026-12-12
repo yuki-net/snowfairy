@@ -2,9 +2,9 @@
 
 use std::{cell::RefCell, rc::Rc};
 
-use client_core::browser::{WebClientConnectOptions, connect_web_client};
-use client_core::browser_endpoint::WebEndpoint;
 use futures_channel::mpsc;
+use sf_client::browser::{WebClientConnectOptions, connect_web_client};
+use sf_client::browser_endpoint::WebEndpoint;
 use sf_protocol::editor_core::{SessionId, WorkspaceId};
 use sf_protocol::wire::{
     ClientKind, HostExtensionsListRequest, HostExtensionsListResponse, RequestBody, ResponseBody,
@@ -66,7 +66,7 @@ pub async fn connect(config: HostConfig) -> Result<Option<String>, String> {
         client_kind: ClientKind::Web,
         token: config.token.as_deref(),
         credential: config.credential.as_deref(),
-        capabilities: client_core::web_capabilities::CAPABILITIES,
+        capabilities: sf_client::web_capabilities::CAPABILITIES,
     })
     .await?;
     // 表示名は Host のネゴシエーション応答を使う。旧 Host は返さないため URL で補う。

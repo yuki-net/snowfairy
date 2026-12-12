@@ -23,7 +23,7 @@ BACKEND_SCOPE = [
     "--exclude",
     "app-launcher",
     "--exclude",
-    "host-app",
+    "sf-host",
 ]
 
 ROUTE = Route(

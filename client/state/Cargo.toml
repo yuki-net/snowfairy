@@ -16,7 +16,7 @@ futures-channel = "0.3"
 futures-util.workspace = true
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-client-core = { path = "../core" }
+sf-client = { path = "../../crates/sf-client" }
 getrandom = { workspace = true, features = ["wasm_js"] }
 gloo-timers = { version = "0.3", features = ["futures"] }
 wasm-bindgen = "=0.2.129"

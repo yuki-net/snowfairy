@@ -5,11 +5,11 @@
 
 use std::{cell::RefCell, path::Path, path::PathBuf, rc::Rc};
 
-use client_core::browser::BrowserConnection;
 use client_terminal_state::terminal_extension::web_channel::{
     BoxFuture, WebChannelConfig, WebChannelDriver, WebTerminalChannel, WebTerminalWire,
 };
 use futures_channel::mpsc;
+use sf_client::browser::BrowserConnection;
 use sf_protocol::editor_core::WorkspaceId;
 use sf_protocol::terminal::{
     TerminalBackend, TerminalError, TerminalEvent, TerminalId, TerminalInput, TerminalProfileId,

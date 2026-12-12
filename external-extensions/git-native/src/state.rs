@@ -16,11 +16,11 @@ use serde_json::{Value, json};
 
 use crate::host::Host;
 
-/// broker 呼び出しの method 名（host/app/src/extension_events.rs と同じ）。
+/// broker 呼び出しの method 名（crates/sf-host/src/extension_events.rs と同じ）。
 pub(crate) const PUBLISH_EVENT_METHOD: &str = "extension.event.v1.publish";
 pub(crate) const WATCH_SUBSCRIBE_METHOD: &str = "workspace.watch.v1.subscribe";
 
-/// git 拡張が発行する extension.event の topic（host/runtime の橋渡しが再配信する）。
+/// git 拡張が発行する extension.event の topic（crates/sf-host-runtime の橋渡しが再配信する）。
 pub(crate) const STATUS_CHANGED_TOPIC: &str = "git.status_changed";
 pub(crate) const REPOSITORIES_CHANGED_TOPIC: &str = "git.repositories_changed";
 pub(crate) const WORKTREES_CHANGED_TOPIC: &str = "git.worktrees_changed";

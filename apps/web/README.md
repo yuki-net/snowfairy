@@ -102,4 +102,4 @@ WebGPU が使えない環境では `?backend=webgl` を付けてください。
 
 ## 結合検証
 
-ブラウザーは WebSocket で Host へ直接接続します。Host 側の受け入れとセッション処理は `host/remote` のテスト、別プロセスのページからの招待接続は `host/app/tests/managed_web_auth.rs` の ignored test（`SNOWFAIRY_TEST_WEB_EXECUTABLE`・`SNOWFAIRY_TEST_WEB_DIST` にビルド済み `snowfairy-web` と `dist`、`SNOWFAIRY_TEST_CHROME` に Chrome を指定）で検証します。ブラウザーからの手動確認手順は [開発時の起動](../../docs/dev.md) を参照してください。
+ブラウザーは WebSocket で Host へ直接接続します。Host 側の受け入れとセッション処理は `crates/sf-host-remote` のテスト、別プロセスのページからの招待接続は `crates/sf-host/tests/managed_web_auth.rs` の ignored test（`SNOWFAIRY_TEST_WEB_EXECUTABLE`・`SNOWFAIRY_TEST_WEB_DIST` にビルド済み `snowfairy-web` と `dist`、`SNOWFAIRY_TEST_CHROME` に Chrome を指定）で検証します。ブラウザーからの手動確認手順は [開発時の起動](../../docs/dev.md) を参照してください。

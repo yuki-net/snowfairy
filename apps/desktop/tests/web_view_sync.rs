@@ -9,7 +9,7 @@ use client_state::{
     EditorSession, SessionViewReplica, SessionViewWatch, WorkspaceStateRepository,
     WorkspaceViewState,
 };
-use host_app::BackendHost;
+use sf_host::BackendHost;
 
 /// Web の DocumentClient と同じ順序で、購読 → snapshot 適用 → delta 適用 → 送信を回す。
 struct Client {

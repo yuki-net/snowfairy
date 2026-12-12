@@ -15,8 +15,8 @@ hot-reload = ["client-ui/hot-reload"]
 
 [dependencies]
 sf-protocol = { path = "../../crates/sf-protocol" }
-host-app = { path = "../../host/app" }
-host-runtime = { path = "../../host/runtime" }
+sf-host = { path = "../../crates/sf-host" }
+sf-host-runtime = { path = "../../crates/sf-host-runtime" }
 zeroize.workspace = true
 client-state = { path = "../../client/state" }
 app-extensions = { path = "../extensions" }
@@ -25,10 +25,10 @@ client-shell = { path = "../../client/shell" }
 client-terminal-state = { path = "../../client/terminal-state" }
 futures-channel = "0.3"
 app-launcher = { path = "../launcher" }
-host-platform = { path = "../../host/platform" }
-host-local-process = { path = "../../host/local-process" }
+sf-host-platform = { path = "../../crates/sf-host-platform" }
+sf-host-local-process = { path = "../../crates/sf-host-local-process" }
 app-persistence = { path = "../persistence" }
-host-remote = { path = "../../host/remote" }
+sf-host-remote = { path = "../../crates/sf-host-remote" }
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
 tempfile.workspace = true
 rfd.workspace = true

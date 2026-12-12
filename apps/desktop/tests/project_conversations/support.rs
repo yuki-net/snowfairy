@@ -1,5 +1,5 @@
 use client_state::WorkspaceDialog;
-use host_app::BackendHost;
+use sf_host::BackendHost;
 use std::{path::PathBuf, sync::Arc};
 
 pub(super) struct NoDialog;
@@ -13,7 +13,7 @@ pub(super) fn terminal_test_host() -> (tempfile::TempDir, BackendHost) {
 pub(super) fn terminal_test_backend(
     host: &BackendHost,
 ) -> Arc<dyn sf_protocol::terminal::TerminalBackend> {
-    let client: host_app::BackendClient = host.clone().into();
+    let client: sf_host::BackendClient = host.clone().into();
     client.terminals()
 }
 

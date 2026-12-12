@@ -1,7 +1,7 @@
 use std::path::Path;
 use std::path::PathBuf;
 
-use host_app::BackendClient;
+use sf_host::BackendClient;
 
 use super::Error;
 

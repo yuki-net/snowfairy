@@ -50,7 +50,7 @@ PATH_RULES = [
     # wasm でもビルドされるため web 面も検証する。
     (["client/terminal-state/", "client/terminal-ui/"], {"rust_core", "host", "desktop", "web"}),
     # protocol から移した Client 共通の通信実装。Host の remote/web からも参照する。
-    (["client/core/"], {"rust_core", "host", "desktop", "web"}),
+    (["crates/sf-client/"], {"rust_core", "host", "desktop", "web"}),
     (["client/state/"], {"desktop", "rust_core", "web"}),
     # devtools は debug の client-ui 内の module（wasm ではビルドしない）。
     (["client/ui/src/devtools/"], {"desktop"}),
@@ -64,26 +64,27 @@ PATH_RULES = [
     # （未分類のままだと全 job が走る）。
     (["host/README.md"], {"repository"}),
     # Desktop が直接利用する公開境界は両 surface を検証する。
-    (["host/app/Cargo.toml"], {"host", "desktop", "rust_core"}),
-    (["host/app/src/lib.rs", "host/app/src/client.rs", "host/app/src/profile.rs"],
+    (["crates/sf-host/Cargo.toml"], {"host", "desktop", "rust_core"}),
+    (["crates/sf-host/src/lib.rs", "crates/sf-host/src/client.rs", "crates/sf-host/src/profile.rs"],
      {"host", "desktop"}),
     # git 拡張の e2e（#446 part 3）。host route は fixture が無いため実 git を
     # 実行しない（skip する）。実プロセスの検証は git_extensions route が持つ。
-    (["host/app/tests/git_extension_e2e.rs"], {"host", "git_extensions"}),
-    (["host/app/"], {"host"}),
+    (["crates/sf-host/tests/git_extension_e2e.rs"], {"host", "git_extensions"}),
+    (["crates/sf-host/"], {"host"}),
 
     # Backend 共通（Host 以外）。
-    (["host/extensions-entry/"], {"rust_core", "host", "desktop"}),
-    (["host/runtime/"], {"rust_core", "host", "desktop"}),
+    (["crates/sf-host-extensions-entry/"], {"rust_core", "host", "desktop"}),
+    (["crates/sf-host-runtime/"], {"rust_core", "host", "desktop"}),
     # 拡張の native 実行と PTY は extensions route が持つため、その実装を
     # 含む adapter だけを先に拾う。extension-runtime は native 拡張の ABI 実装
     # でもあるため、それを読み込む Git 拡張の e2e も同じ入力で走らせる。
-    (["host/extension-runtime/"],
+    (["crates/sf-host-extension-runtime/"],
      {"rust_core", "host", "desktop", "extensions", "git_extensions"}),
-    (["host/local-process/"], {"rust_core", "host", "desktop", "extensions"}),
-    (["host/local-terminal/"], {"rust_core", "host", "desktop"}),
-    (["host/platform/"], {"rust_core", "host", "desktop"}),
-    (["host/web/"], {"rust_core", "host", "desktop", "web"}),
+    (["crates/sf-host-local-process/"], {"rust_core", "host", "desktop", "extensions"}),
+    (["crates/sf-host-local-terminal/"], {"rust_core", "host", "desktop"}),
+    (["crates/sf-host-platform/"], {"rust_core", "host", "desktop"}),
+    (["crates/sf-host-remote/"], {"rust_core", "host", "desktop"}),
+    (["crates/sf-host-web/"], {"rust_core", "host", "desktop", "web"}),
     # バンドル拡張の同梱 package 宣言（#462 で host/bundled/ へ集約）。stage/package の
     # 検証に加え、Client の表示・設定宣言を読む test があるため広く検証する。
     (["host/bundled/"], {"repository", "rust_core", "host", "desktop", "web", "extensions"}),
@@ -104,6 +105,8 @@ PATH_RULES = [
     (["crates/sf-protocol/"], {"rust_core", "host", "desktop", "web"}),
     # UI プリミティブは Desktop と Web の両方が組み立てる。
     (["crates/sf-ui-kit/"], {"rust_core", "desktop", "web"}),
+    # MCP の登録ハブは Host の実行基盤が読み込む。
+    (["crates/sf-mcp/"], {"rust_core", "host"}),
     # 移設前の path は削除差分として現れるため、全 route を起こさず元の面へ割り当てる。
     (["contracts/extension-api/native/"], {"rust_core", "host", "desktop"}),
     (["contracts/"], {"rust_core", "host", "desktop", "web"}),
@@ -112,7 +115,7 @@ PATH_RULES = [
     # Extensions。
     # Terminal 拡張の契約は crates/sf-protocol/terminal、client 側 crate は
     # client/terminal-state/ と client/terminal-ui/、Host 側実装は
-    # host/local-terminal/ へ移した（#459-#461）。
+    # crates/sf-host-local-terminal/ へ移した（#459-#461）。
     # 同梱 package 宣言は host/bundled/ へ移した（#462）。それぞれの新 path の規則に当たる。
     # Git の Host 実装は adapter（infrastructure）として external-extensions 配下へ
     # 移した。契約と異なり Client の wasm ではビルドせず、#446 part 2 で

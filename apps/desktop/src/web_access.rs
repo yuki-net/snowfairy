@@ -10,7 +10,7 @@ use client_state::{HostDevice, WebAccessControl};
 /// Desktop から接続中の Host の招待発行と端末管理を行う操作の実装。
 ///
 /// Local Host でも Remote Host でも同じ要求を送り、可否は Host が capability で決める。
-pub(super) struct HostWebAccess(pub host_app::BackendClient);
+pub(super) struct HostWebAccess(pub sf_host::BackendClient);
 
 impl HostWebAccess {
     fn workspace(&self, root: &Path) -> Result<sf_protocol::wire::WorkspaceId, String> {

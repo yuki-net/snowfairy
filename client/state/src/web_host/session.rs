@@ -7,8 +7,8 @@ use std::{
 };
 
 use crate::{SessionViewReplica, SessionViewWatch, WorkbenchWatch};
-use client_core::browser::BrowserConnection;
 use futures_channel::mpsc;
+use sf_client::browser::BrowserConnection;
 use sf_protocol::editor_core::WorkspaceId;
 use sf_protocol::wire::{
     HostExtensionsListResponse, WorkspaceId as ApiWorkspaceId, WorkspaceSummary,

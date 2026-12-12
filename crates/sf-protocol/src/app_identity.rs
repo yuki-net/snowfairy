@@ -75,7 +75,7 @@ pub const DESKTOP: AppIdentity = AppIdentity {
 pub const HOST: AppIdentity = AppIdentity {
     display_name: "Snowfairy Host",
     binary_name: "snowfairy-host",
-    package_name: "host-app",
+    package_name: "sf-host",
     data_directory: Some("Snowfairy"),
     client_name: None,
 };
@@ -93,7 +93,7 @@ pub const LAUNCHER: AppIdentity = AppIdentity {
 pub const WEB: AppIdentity = AppIdentity {
     display_name: "Snowfairy Web",
     binary_name: "snowfairy-web",
-    package_name: "host-web",
+    package_name: "sf-host-web",
     data_directory: None,
     client_name: Some("snowfairy-web"),
 };
@@ -104,9 +104,9 @@ mod tests {
 
     const APP_MANIFESTS: &[(AppIdentity, &str)] = &[
         (DESKTOP, include_str!("../../../apps/desktop/Cargo.toml")),
-        (HOST, include_str!("../../../host/app/Cargo.toml")),
+        (HOST, include_str!("../../../crates/sf-host/Cargo.toml")),
         (LAUNCHER, include_str!("../../../apps/launcher/Cargo.toml")),
-        (WEB, include_str!("../../../host/web/Cargo.toml")),
+        (WEB, include_str!("../../../crates/sf-host-web/Cargo.toml")),
     ];
 
     #[test]
@@ -119,7 +119,7 @@ mod tests {
 
         assert_eq!(HOST.display_name, "Snowfairy Host");
         assert_eq!(HOST.binary_name, "snowfairy-host");
-        assert_eq!(HOST.package_name, "host-app");
+        assert_eq!(HOST.package_name, "sf-host");
         assert_eq!(HOST.data_directory, Some("Snowfairy"));
         assert_eq!(HOST.client_name, None);
 
@@ -131,7 +131,7 @@ mod tests {
 
         assert_eq!(WEB.display_name, "Snowfairy Web");
         assert_eq!(WEB.binary_name, "snowfairy-web");
-        assert_eq!(WEB.package_name, "host-web");
+        assert_eq!(WEB.package_name, "sf-host-web");
         assert_eq!(WEB.data_directory, None);
         assert_eq!(WEB.client_name, Some("snowfairy-web"));
     }

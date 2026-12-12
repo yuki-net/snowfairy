@@ -1,0 +1,26 @@
+[package]
+name = "sf-host-web"
+version.workspace = true
+edition.workspace = true
+description.workspace = true
+license.workspace = true
+autobins = false
+
+[[bin]]
+name = "snowfairy-web"
+path = "src/main.rs"
+
+[dependencies]
+axum.workspace = true
+futures-util.workspace = true
+notify.workspace = true
+sysinfo.workspace = true
+tokio = { workspace = true, features = ["fs", "macros", "net", "process", "sync"] }
+tower-http.workspace = true
+
+[build-dependencies]
+sf-protocol = { path = "../../crates/sf-protocol" }
+winresource.workspace = true
+
+[lints]
+workspace = true

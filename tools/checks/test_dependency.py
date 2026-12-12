@@ -16,10 +16,10 @@ class DependencyTests(unittest.TestCase):
         metadata = {
             "workspace_members": ["host", "client-api", "git-contract", "local-terminal"],
             "packages": [
-                package("host", "host/app", ["client-api", "local-terminal"]),
+                package("host", "crates/sf-host", ["client-api", "local-terminal"]),
                 package("client-api", "crates/sf-protocol"),
                 package("git-contract", "external-extensions/git-contract"),
-                package("local-terminal", "host/local-terminal", ["git-contract"]),
+                package("local-terminal", "crates/sf-host-local-terminal", ["git-contract"]),
             ],
         }
         self.assertEqual(check(metadata, {}), [])
@@ -48,7 +48,7 @@ class DependencyTests(unittest.TestCase):
     def setUp(self):
         self.metadata = {"workspace_members": ["model", "runtime", "ui"], "packages": [
             package("model", "crates/sf-protocol"),
-            package("runtime", "host/runtime", ["model"]),
+            package("runtime", "crates/sf-host-runtime", ["model"]),
             package("ui", "client/ui", ["model"]),
         ]}
 
@@ -75,7 +75,7 @@ class DependencyTests(unittest.TestCase):
         self.assertTrue(check(self.metadata, {}))
 
     def test_backend_platform_dependency_fails(self):
-        for path in ("host/runtime", "host/app"):
+        for path in ("crates/sf-host-runtime", "crates/sf-host"):
             for dependency in ("gpui", "rfd"):
                 with self.subTest(path=path, dependency=dependency):
                     metadata = copy.deepcopy(self.metadata)
@@ -88,15 +88,15 @@ class DependencyTests(unittest.TestCase):
     def test_regular_client_cannot_depend_on_backend_implementation(self):
         self.metadata["workspace_members"].extend(["cli", "infra"])
         self.metadata["packages"].extend([
-            package("cli", "client/core", ["infra"]),
-            package("infra", "host/platform"),
+            package("cli", "crates/sf-client", ["infra"]),
+            package("infra", "crates/sf-host-platform"),
         ])
         self.assertIn("cli -> infra", "\n".join(check(self.metadata, {})))
 
     def test_regular_client_can_depend_on_protocol(self):
         self.metadata["workspace_members"].extend(["cli", "protocol"])
         self.metadata["packages"].extend([
-            package("cli", "client/core", ["protocol"]),
+            package("cli", "crates/sf-client", ["protocol"]),
             package("protocol", "crates/sf-protocol"),
         ])
         self.assertEqual(check(self.metadata, {}), [])
@@ -105,7 +105,7 @@ class DependencyTests(unittest.TestCase):
         self.metadata["workspace_members"].extend(["desktop", "infra"])
         self.metadata["packages"].extend([
             package("desktop", "apps/desktop", ["ui", "runtime", "infra"]),
-            package("infra", "host/platform"),
+            package("infra", "crates/sf-host-platform"),
         ])
         self.assertEqual(check(self.metadata, {}), [])
 
@@ -113,7 +113,7 @@ class DependencyTests(unittest.TestCase):
         self.metadata["workspace_members"].extend(["launcher", "infra"])
         self.metadata["packages"].extend([
             package("launcher", "apps/launcher"),
-            package("infra", "host/platform"),
+            package("infra", "crates/sf-host-platform"),
         ])
         self.assertEqual(check(self.metadata, {}), [])
         self.metadata["packages"][-2]["dependencies"].append({"name": "infra"})
@@ -225,7 +225,7 @@ class DependencyTests(unittest.TestCase):
 
     def test_client_ui_cannot_depend_on_infrastructure(self):
         self.metadata["workspace_members"].append("infra")
-        self.metadata["packages"].append(package("infra", "host/platform"))
+        self.metadata["packages"].append(package("infra", "crates/sf-host-platform"))
         self.metadata["packages"][2]["dependencies"].append({"name": "infra"})
         self.assertIn("ui -> infra", "\n".join(check(self.metadata, {})))
 
@@ -233,8 +233,8 @@ class DependencyTests(unittest.TestCase):
         self.metadata["workspace_members"].extend(["desktop", "cli", "host"])
         self.metadata["packages"].extend([
             package("desktop", "apps/desktop", ["host"]),
-            package("cli", "client/core"),
-            package("host", "host/app", ["runtime"]),
+            package("cli", "crates/sf-client"),
+            package("host", "crates/sf-host", ["runtime"]),
         ])
         self.assertEqual(check(self.metadata, {}), [])
         for client in ("ui", "cli"):
@@ -252,7 +252,7 @@ class DependencyTests(unittest.TestCase):
             package("desktop", "apps/desktop", ["ui", "adapter", "store"]),
             package("adapter", "client/state", ["model"]),
             package("store", "apps/persistence", ["adapter", "model"]),
-            package("infra", "host/platform", ["runtime"]),
+            package("infra", "crates/sf-host-platform", ["runtime"]),
         ])
         self.metadata["packages"][2]["dependencies"].append({"name": "adapter"})
         self.assertEqual(check(self.metadata, {}), [])
@@ -291,7 +291,7 @@ class DependencyTests(unittest.TestCase):
                 metadata = copy.deepcopy(self.metadata)
                 metadata["workspace_members"].append("host")
                 metadata["packages"].append(
-                    package("host", "host/app", [dependency])
+                    package("host", "crates/sf-host", [dependency])
                 )
                 self.assertIn(
                     f"host -> {dependency}: Client 固有依存",

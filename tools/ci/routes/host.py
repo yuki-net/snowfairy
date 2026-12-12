@@ -36,12 +36,12 @@ ROUTE = Route(
         Step("Check architecture", py("tools/check.py", "host", "architecture")),
         # Test Host より先に依存クレートをまとめてビルドする。cold cache でも
         # Test Host の 20 分枠が依存クレートのコンパイルで潰れないようにするため。
-        # `cargo test -p host-app --all-targets` が全ターゲットをビルドするため、旧
+        # `cargo test -p sf-host --all-targets` が全ターゲットをビルドするため、旧
         # "Build Host" のような独立した build step は不要。Web ページサーバー
         # （snowfairy-web）のビルドと test は web route が持つため、ここではビルドしない。
         Step(
             "Build host bins",
-            ["cargo", "build", "--locked", "-p", "host-app", "--bins"],
+            ["cargo", "build", "--locked", "-p", "sf-host", "--bins"],
             timeout_minutes=25,
             paths=(
                 "host/", "protocol/", "external-extensions/", "apps/",

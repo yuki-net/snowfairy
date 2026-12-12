@@ -1,6 +1,6 @@
 //! 切り替え時に保持する Workspace 複製の再同期と退避。
 
-use client_core::browser::BrowserConnection;
+use sf_client::browser::BrowserConnection;
 use sf_protocol::document::ExternalChange;
 use sf_protocol::editor_core::WorkspaceId;
 use sf_protocol::wire::{
