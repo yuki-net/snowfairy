@@ -97,10 +97,10 @@ fn zone_round_trip_keeps_panel_identity_and_omits_closing_empty_panel() {
     let saved = zone.capture();
     let json = serde_json::to_string(&saved).unwrap();
     let decoded = serde_json::from_str(&json).unwrap();
-    let mut parse = |raw: &client_state::TabRef| {
-        if matches!(raw, client_state::TabRef::View { id, .. } if id == "shared:a") {
+    let mut parse = |raw: &crate::client_state::TabRef| {
+        if matches!(raw, crate::client_state::TabRef::View { id, .. } if id == "shared:a") {
             Some(a.clone())
-        } else if matches!(raw, client_state::TabRef::View { id, .. } if id == "shared:b") {
+        } else if matches!(raw, crate::client_state::TabRef::View { id, .. } if id == "shared:b") {
             Some(b.clone())
         } else {
             None

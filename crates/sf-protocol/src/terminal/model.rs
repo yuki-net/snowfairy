@@ -1,9 +1,23 @@
 use std::collections::BTreeMap;
+use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct TerminalId(String);
+
+/// 保存済み Conversation から復元する Terminal の識別情報。
+///
+/// 画面や PTY は復元せず、Host の Session ID・作業ディレクトリ・寸法だけを運ぶ。
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RestoredTerminal {
+    #[serde(default)]
+    pub id: Option<TerminalId>,
+    pub cwd: PathBuf,
+    pub status: TerminalStatus,
+    pub columns: u16,
+    pub rows: u16,
+}
 
 impl TerminalId {
     pub fn new(value: impl Into<String>) -> Self {

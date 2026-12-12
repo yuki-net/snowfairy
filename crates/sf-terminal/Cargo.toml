@@ -1,0 +1,33 @@
+[package]
+name = "sf-terminal"
+version.workspace = true
+edition.workspace = true
+description.workspace = true
+license.workspace = true
+
+[features]
+# sf-app のテストが profile catalog を公開できるようにする。
+testing = []
+
+[dependencies]
+sf-protocol = { path = "../sf-protocol" }
+sf-ui-kit = { path = "../sf-ui-kit" }
+sf-workspace = { path = "../sf-workspace" }
+serde.workspace = true
+futures-channel = "0.3"
+futures-util.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+futures = { workspace = true }
+gpui = { workspace = true, features = ["test-support"] }
+serde_json.workspace = true
+
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+gpui.workspace = true
+
+[target.'cfg(target_family = "wasm")'.dependencies]
+gpui_preview = { package = "gpui-pre", version = "=0.3.9", default-features = false }
+
+[lints]
+workspace = true

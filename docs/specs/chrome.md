@@ -34,7 +34,7 @@
 
 ## オフライン宣言キャッシュ
 
-クライアントは直近の公開宣言と `ChromeLayout` をローカルに保持する（`client/state/src/declaration_cache.rs`）。目的は低回線・切断時でも画面枠と基本操作を維持し、再接続後に Host の宣言へ戻すこと。
+クライアントは直近の公開宣言と `ChromeLayout` をローカルに保持する（`crates/sf-workspace/src/client_state/declaration_cache.rs`）。目的は低回線・切断時でも画面枠と基本操作を維持し、再接続後に Host の宣言へ戻すこと。
 
 - 有効期限は 7 日（`DECLARATION_CACHE_TTL_SECONDS`）。期限切れは宣言だけを捨て、利用者の配置は残す。
 - 接続先 Host の識別子を scope として保存し、別 Host の宣言を混ぜない。scope が変わったら宣言だけを捨てる。

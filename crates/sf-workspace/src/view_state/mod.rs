@@ -1,7 +1,7 @@
-use crate::{DockLayout, PanelTab, ShellState, ViewInstanceId, extension_ui::FeatureRegistry};
-use client_state::{
+use crate::client_state::{
     ConversationViewState, DocumentTab, PanelLayoutViewState, TabRef, ZoneLayoutViewState,
 };
+use crate::{DockLayout, PanelTab, ShellState, ViewInstanceId, extension_ui::FeatureRegistry};
 use sf_protocol::extension_ui::{ViewId, ZonePosition};
 
 /// Host Terminal を参照する旧 Terminal タブの個体接頭辞。

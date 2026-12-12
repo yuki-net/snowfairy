@@ -237,14 +237,14 @@ impl PanelLayout {
             }
         }
     }
-    pub(super) fn capture(&self) -> client_state::PanelLayoutViewState {
+    pub(super) fn capture(&self) -> crate::client_state::PanelLayoutViewState {
         match self {
-            Self::Panel(id) => client_state::PanelLayoutViewState::Panel { id: id.as_str() },
+            Self::Panel(id) => crate::client_state::PanelLayoutViewState::Panel { id: id.as_str() },
             Self::Arrangement {
                 axis,
                 children,
                 weights,
-            } => client_state::PanelLayoutViewState::Arrangement {
+            } => crate::client_state::PanelLayoutViewState::Arrangement {
                 direction: match axis {
                     Axis::Horizontal => "horizontal",
                     Axis::Vertical => "vertical",
@@ -256,12 +256,12 @@ impl PanelLayout {
         }
     }
 
-    pub(super) fn restore(saved: &client_state::PanelLayoutViewState) -> Option<Self> {
+    pub(super) fn restore(saved: &crate::client_state::PanelLayoutViewState) -> Option<Self> {
         match saved {
-            client_state::PanelLayoutViewState::Panel { id } => {
+            crate::client_state::PanelLayoutViewState::Panel { id } => {
                 Some(Self::Panel(PanelId::parse(id)?))
             }
-            client_state::PanelLayoutViewState::Arrangement {
+            crate::client_state::PanelLayoutViewState::Arrangement {
                 direction,
                 children,
                 weights,

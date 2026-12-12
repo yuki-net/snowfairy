@@ -19,7 +19,10 @@ class TestPathRouting(unittest.TestCase):
     """path routingロジックのテスト。"""
 
     def test_client_persistence_and_locales_select_rust_core(self):
-        self.assertEqual(jobs_for_paths(["client/state/src/lib.rs"]), {"desktop", "rust_core", "web"})
+        self.assertEqual(
+            jobs_for_paths(["crates/sf-workspace/src/client_state/mod.rs"]),
+            {"desktop", "rust_core", "web"},
+        )
         # 移設前の path も削除差分として同じ面へ割り当てる。
         self.assertEqual(jobs_for_paths(["clients/state/src/lib.rs"]), {"desktop", "rust_core", "web"})
         self.assertEqual(jobs_for_paths(["crates/sf-app-persistence/src/lib.rs"]), {"desktop", "rust_core"})
@@ -268,15 +271,13 @@ class TestPathRouting(unittest.TestCase):
             self.assertEqual(
                 jobs_for_paths([path]), {"rust_core", "host", "desktop"}, path
             )
-        # Terminal の client 側 crate は client/terminal-state/ と client/terminal-ui/ へ移した（#461）。
+        # Terminal の Client 実装は crates/sf-terminal/ へ統合した（#461, #654）。
         # renderer は Host 側からも参照するため host 面も、wasm でビルドされるため
         # web 面も検証する。
         expected_client = {"rust_core", "host", "desktop", "web"}
         for path in (
-            "client/terminal-state/src/lib.rs",
-            "client/terminal-state/Cargo.toml",
-            "client/terminal-ui/src/lib.rs",
-            "client/terminal-ui/Cargo.toml",
+            "crates/sf-terminal/src/lib.rs",
+            "crates/sf-terminal/Cargo.toml",
         ):
             self.assertEqual(jobs_for_paths([path]), expected_client, path)
 
@@ -288,8 +289,11 @@ class TestPathRouting(unittest.TestCase):
         )
 
     def test_ui_path_runs_desktop_and_web(self):
-        """client/ui は client-ui として wasm でもビルドされるため Web ジョブも実行する。"""
-        for path in ("client/ui/src/root.rs", "client/ui/assets/IBMPlexSans-Regular.ttf"):
+        """sf-app の UI は wasm でもビルドされるため Web ジョブも実行する。"""
+        for path in (
+            "crates/sf-app/src/ui/root/mod.rs",
+            "crates/sf-app/src/assets/IBMPlexSans-Regular.ttf",
+        ):
             self.assertEqual(jobs_for_paths([path]), {"desktop", "web"}, path)
         # 移設前の path も削除差分として同じ面へ割り当てる。
         for path in ("clients/ui/src/root.rs", "clients/ui/assets/IBMPlexSans-Regular.ttf"):
@@ -301,15 +305,18 @@ class TestPathRouting(unittest.TestCase):
             self.assertEqual(jobs_for_paths([path]), {"rust_core", "desktop", "web"}, path)
 
     def test_state_path_runs_web_for_wasm_build(self):
-        """client/state は wasm ビルドの依存に入るため Web ジョブも実行する。"""
-        self.assertEqual(jobs_for_paths(["client/state/src/lib.rs"]), {"desktop", "rust_core", "web"})
+        """client_state は wasm ビルドの依存に入るため Web ジョブも実行する。"""
+        self.assertEqual(
+            jobs_for_paths(["crates/sf-workspace/src/client_state/mod.rs"]),
+            {"desktop", "rust_core", "web"},
+        )
         # 移設前の path も削除差分として同じ面へ割り当てる。
         self.assertEqual(jobs_for_paths(["clients/state/src/lib.rs"]), {"desktop", "rust_core", "web"})
 
     def test_web_host_paths_run_web(self):
         for path in (
-            "client/state/src/web_host/extension_terminal.rs",
-            "client/state/src/terminal_extension/web_projection.rs",
+            "crates/sf-workspace/src/client_state/web_host/mod.rs",
+            "crates/sf-terminal/src/state/terminal_extension/web_projection.rs",
             "clients/state/src/web_host/extension_terminal.rs",
             "clients/state/src/terminal_extension/web_projection.rs",
             "crates/sf-app-web-wasm/src/entry.rs",
@@ -318,12 +325,12 @@ class TestPathRouting(unittest.TestCase):
             self.assertIn("web", jobs_for_paths([path]), path)
 
     def test_wasm_build_dependency_paths_run_web(self):
-        """client-ui の wasm 依存 crate の変更で Web ジョブが選ばれる。"""
+        """sf-app / sf-workspace / 機能 crate の変更で Web ジョブが選ばれる。"""
         for path in (
-            "client/ui/src/lib.rs",
-            "client/state/src/lib.rs",
-            "clients/ui/src/lib.rs",
-            "clients/state/src/lib.rs",
+            "crates/sf-app/src/ui/mod.rs",
+            "crates/sf-workspace/src/client_state/mod.rs",
+            "crates/sf-editor/src/view/mod.rs",
+            "crates/sf-terminal/src/view/mod.rs",
             "crates/sf-client/src/lib.rs",
             "crates/sf-protocol/src/lib.rs",
             "crates/sf-protocol/src/document/mod.rs",

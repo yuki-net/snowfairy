@@ -1,0 +1,332 @@
+impl SettingsFeature {
+    /// 候補枠と入力欄の高さ。見出しと上下中央で揃える。
+    pub(super) const CONTROL_HEIGHT: f32 = 32.0;
+
+    /// 候補を持たない値を編集する。確定するまで保存しない。
+    pub(super) fn begin_text_edit(
+        &mut self,
+        key: SettingKey,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.editing.as_ref().is_some_and(|edit| edit.key == key) {
+            return;
+        }
+        // 未保存でも画面に出ている実効値をそのまま編集の出発点にする。
+        let current = sf_protocol::settings::catalog()
+            .definition(key)
+            .and_then(|definition| self.effective_value(definition, cx))
+            .map(|value| match value {
+                SettingValue::Text(text) => text,
+                SettingValue::Integer(number) => number.to_string(),
+                SettingValue::Flag(flag) => flag.to_string(),
+            })
+            .unwrap_or_default();
+        let placeholder = self.t("settings.value.placeholder");
+        let input = cx.new(|cx| crate::ui::components::SearchInput::plain(&placeholder, cx));
+        input.update(cx, |input, cx| input.set_text(current.clone(), cx));
+        crate::ui::gpui_compat::focus(window, &input.read(cx).focus_handle(cx), cx);
+        let subscription = cx.subscribe(&input, |this, _, event, cx| {
+            let crate::ui::components::SearchInputEvent::Changed(text) = event;
+            if let Some(edit) = this.editing.as_mut() {
+                edit.draft = text.clone();
+            }
+            cx.notify();
+        });
+        self.editing = Some(TextEdit {
+            key,
+            input,
+            draft: current,
+            _subscription: subscription,
+        });
+        cx.notify();
+    }
+
+    pub(super) fn commit_text_edit(&mut self, cx: &mut Context<Self>) {
+        let Some(edit) = self.editing.take() else {
+            return;
+        };
+        let kind = sf_protocol::settings::catalog()
+            .definition(edit.key)
+            .map(|definition| definition.value_kind);
+        let draft = edit.draft.trim().to_owned();
+        match kind {
+            // 数値として読めない入力は捨て、保存済みの値を残す。
+            Some(ValueKind::Integer) => {
+                if let Ok(number) = draft.parse::<i64>() {
+                    self.choose(edit.key, SettingValue::integer(number), cx);
+                }
+            }
+            _ if draft.is_empty() => {
+                self.coordinator
+                    .update(cx, |coordinator, cx| coordinator.clear(edit.key, cx));
+            }
+            _ => self.choose(edit.key, SettingValue::text(draft), cx),
+        }
+        cx.notify();
+    }
+
+    pub(super) fn cancel_text_edit(&mut self, cx: &mut Context<Self>) {
+        if self.editing.take().is_some() {
+            cx.notify();
+        }
+    }
+
+    /// 保存する値は定義データの候補から来るため、UI 側で型を組み立てない。
+    ///
+    /// 配布元が実際に変わったときだけ、以前の場所を同じ操作で消す。場所の意味は取得元
+    /// ごとに変わるため、別の取得元へ古い path/URL を流用しない。同じ取得元の再選択では
+    /// 保存済みの場所を残す。
+    pub(crate) fn choose(&mut self, key: SettingKey, value: SettingValue, cx: &mut Context<Self>) {
+        let source_changed = key == sf_protocol::settings::UPDATE_SOURCE
+            && self.values.text(sf_protocol::settings::UPDATE_SOURCE) != value.as_text();
+        let changes = if source_changed {
+            Change::update(vec![
+                (key, Some(value)),
+                (sf_protocol::settings::UPDATE_SOURCE_LOCATION, None),
+            ])
+        } else {
+            Change::set(key, value)
+        };
+        self.coordinator
+            .update(cx, |coordinator, cx| coordinator.change(changes, cx));
+    }
+
+    /// 1項目は定義データだけで決まる。値の保存キーも定義から取る。
+    ///
+    /// コントロールは定義の [`SettingControl`] が決める。候補の数では変えない。
+    /// 説明は常時出さず、見出しの印を押したときだけ浮かせる。
+    pub(super) fn render_field(
+        &self,
+        definition: &SettingDefinition,
+        cx: &mut Context<Self>,
+    ) -> gpui::Div {
+        let key = definition.key;
+        let current = self.effective_value(definition, cx);
+        let control = match &definition.control {
+            // チェックボックスは見出しと横並びにするため、行ごと別に組む。
+            SettingControl::Toggle => {
+                return self.render_toggle_row(definition, key, current.as_ref(), cx);
+            }
+            SettingControl::Choice(_) => {
+                let options = self.options(definition, cx);
+                self.render_choice(key, options, current.as_ref(), cx)
+                    .into_any_element()
+            }
+            SettingControl::Input => self
+                .render_value_field(key, current.as_ref(), cx)
+                .into_any_element(),
+        };
+        let mut label = div()
+            .w(px(150.0))
+            .flex_shrink_0()
+            .flex()
+            .items_center()
+            .gap_1()
+            .text_size(tokens::typography::FONT_SM)
+            .text_color(theme::colors(cx).text_primary)
+            .child(self.t(definition.label));
+        if let Some(description) = definition.description {
+            label = label.child(self.render_description_hint(key.as_str(), description, cx));
+        }
+        div()
+            .w_full()
+            .flex()
+            .items_center()
+            .gap_4()
+            .child(label)
+            .child(div().flex_1().min_w(px(0.0)).child(control))
+    }
+
+    /// チェックボックスは、枠の左に置かず見出しと横並びにする。
+    fn render_toggle_row(
+        &self,
+        definition: &SettingDefinition,
+        key: SettingKey,
+        current: Option<&SettingValue>,
+        cx: &mut Context<Self>,
+    ) -> gpui::Div {
+        let colors = theme::colors(cx);
+        let checked = matches!(current, Some(SettingValue::Flag(true)));
+        let mut label = div()
+            .flex()
+            .items_center()
+            .gap_1()
+            .text_size(tokens::typography::FONT_SM)
+            .text_color(colors.text_primary)
+            .child(self.t(definition.label));
+        if let Some(description) = definition.description {
+            label = label.child(self.render_description_hint(key.as_str(), description, cx));
+        }
+        let id = format!("settings-toggle-{}", key.as_str());
+        let on_click = cx.listener(move |this, _, _, cx| {
+            this.choose(key, SettingValue::flag(!checked), cx);
+        });
+        div()
+            .w_full()
+            .flex()
+            .items_center()
+            .gap_2()
+            .child(self.render_checkbox(id, checked, on_click, cx))
+            .child(label)
+    }
+
+    /// 真偽値のチェックボックス。押すと切り替える。
+    pub(super) fn render_checkbox(
+        &self,
+        id: String,
+        checked: bool,
+        on_click: impl Fn(&gpui::ClickEvent, &mut gpui::Window, &mut gpui::App) + 'static,
+        cx: &mut Context<Self>,
+    ) -> gpui::Stateful<gpui::Div> {
+        let colors = theme::colors(cx);
+        let box_color = if checked {
+            colors.text_accent
+        } else {
+            colors.border_default
+        };
+        div()
+            .id(gpui::SharedString::from(id.clone()))
+            .debug_selector(move || id)
+            .size(px(16.0))
+            .flex_shrink_0()
+            .rounded(px(4.0))
+            .border_1()
+            .border_color(box_color)
+            .when(checked, |box_| box_.bg(colors.text_accent))
+            .flex()
+            .items_center()
+            .justify_center()
+            .cursor_pointer()
+            .when(checked, |box_| {
+                box_.child(Icon::new(IconName::Check).size(px(11.0)))
+            })
+            .on_click(on_click)
+    }
+
+    /// 値を直接入力する欄。編集中だけ枠をテーマ色にする。
+    fn render_value_field(
+        &self,
+        key: SettingKey,
+        current: Option<&SettingValue>,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
+        let colors = theme::colors(cx);
+        let editing = self.editing.as_ref().filter(|edit| edit.key == key);
+        let shown = match current {
+            Some(SettingValue::Text(text)) if !text.is_empty() => text.clone(),
+            Some(SettingValue::Integer(number)) => number.to_string(),
+            Some(SettingValue::Flag(flag)) => flag.to_string(),
+            _ => self.t("settings.value.unset"),
+        };
+        let border = if editing.is_some() {
+            colors.text_accent
+        } else {
+            colors.border_default
+        };
+        let mut field = div()
+            .id(gpui::SharedString::from(format!(
+                "settings-value-{}",
+                key.as_str()
+            )))
+            .h(px(Self::CONTROL_HEIGHT))
+            .debug_selector({
+                let key = key.as_str();
+                move || format!("settings-value-{key}")
+            })
+            .w_full()
+            .min_w(px(0.0))
+            .px_3()
+            .rounded(tokens::radius::CONTROL)
+            .border_1()
+            .border_color(border)
+            .bg(colors.floating_background)
+            .text_size(tokens::typography::FONT_SM)
+            .text_color(colors.text_primary)
+            .flex()
+            .items_center();
+        match editing {
+            Some(edit) => {
+                field = field.child(edit.input.clone()).on_key_down(cx.listener(
+                    |this, event: &gpui::KeyDownEvent, _, cx| match event.keystroke.key.as_str() {
+                        "enter" => {
+                            cx.stop_propagation();
+                            this.commit_text_edit(cx);
+                        }
+                        "escape" => {
+                            cx.stop_propagation();
+                            this.cancel_text_edit(cx);
+                        }
+                        _ => {}
+                    },
+                ));
+            }
+            None => {
+                field = field
+                    .cursor_pointer()
+                    .child(div().min_w(px(0.0)).truncate().child(shown))
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.begin_text_edit(key, window, cx)
+                    }));
+            }
+        }
+        field
+    }
+
+    /// 説明の印。押したときだけ説明を浮かべ、常時は出さない。
+    pub(super) fn render_description_hint(
+        &self,
+        id: &'static str,
+        description: &'static str,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
+        let colors = theme::colors(cx);
+        let open = self.open_hint == Some(id);
+        let trigger = div()
+            .id(gpui::SharedString::from(format!("settings-hint-{id}")))
+            .debug_selector(move || format!("settings-hint-{id}"))
+            .size(px(14.0))
+            .flex_shrink_0()
+            .flex()
+            .items_center()
+            .justify_center()
+            .rounded_full()
+            .cursor_pointer()
+            .text_color(if open {
+                colors.text_primary
+            } else {
+                colors.text_tertiary
+            })
+            .hover(move |style| style.text_color(colors.text_primary))
+            .child(Icon::new(IconName::Info).size(px(12.0)))
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.open_choice = None;
+                this.open_hint = if this.open_hint == Some(id) {
+                    None
+                } else {
+                    Some(id)
+                };
+                cx.notify();
+            }));
+        Popup::new(trigger, PopupPlacement::BelowStart, PopupScope::default())
+            .on_dismiss(cx.listener(move |this, _: &(), _, cx| {
+                if this.open_hint == Some(id) {
+                    this.open_hint = None;
+                    cx.notify();
+                }
+            }))
+            .when(open, |popup| {
+                popup.content(
+                    surface(SurfaceVariant::Popover, cx)
+                        .max_w(px(260.0))
+                        .p_3()
+                        .text_size(tokens::typography::FONT_SM)
+                        .text_color(colors.text_secondary)
+                        .child(self.t(description)),
+                )
+            })
+    }
+
+}
+
+include!("part5.rs");

@@ -1,5 +1,5 @@
-use client_state::WorkspaceDialog;
 use sf_host::BackendHost;
+use sf_workspace::client_state::WorkspaceDialog;
 use std::{path::PathBuf, sync::Arc};
 
 pub(super) struct NoDialog;

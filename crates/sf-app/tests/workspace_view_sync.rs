@@ -1,16 +1,17 @@
 use std::sync::Arc;
 
-use client_state::{
-    EditorSession, SessionViewSync, SessionViewWatch, WorkspaceStateRepository, WorkspaceViewState,
-};
+use sf_editor::state::EditorSession;
 use sf_host::BackendHost;
+use sf_workspace::client_state::{
+    SessionViewSync, SessionViewWatch, WorkspaceStateRepository, WorkspaceViewState,
+};
 
 /// Desktop の DocumentClient と同じ順序で、購読 → snapshot 適用 → 送信を繰り返す。
 struct Client {
     editor: EditorSession,
     sync: Arc<SessionViewSync>,
     applied: u64,
-    published: Option<client_state::WorkspaceView>,
+    published: Option<sf_workspace::client_state::WorkspaceView>,
 }
 
 impl Client {
@@ -128,7 +129,10 @@ fn two_client_states_share_tab_set_and_active_document() {
     let id = second.editor.tabs()[1].id.clone();
     second
         .editor
-        .close_document(&id, client_state::DocumentCloseDisposition::DiscardChanges)
+        .close_document(
+            &id,
+            sf_workspace::client_state::DocumentCloseDisposition::DiscardChanges,
+        )
         .unwrap();
     second.publish();
     wait_until(|| {
@@ -231,7 +235,7 @@ impl WorkspaceStateRepository for ViewStore {
 
 struct NoDialog;
 
-impl client_state::WorkspaceDialog for NoDialog {
+impl sf_workspace::client_state::WorkspaceDialog for NoDialog {
     fn choose_workspace_path(&self) -> Option<std::path::PathBuf> {
         None
     }

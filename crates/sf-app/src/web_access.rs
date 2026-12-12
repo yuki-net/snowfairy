@@ -5,7 +5,7 @@
 
 use std::path::Path;
 
-use client_state::{HostDevice, WebAccessControl};
+use sf_workspace::client_state::{HostDevice, WebAccessControl};
 
 /// Desktop から接続中の Host の招待発行と端末管理を行う操作の実装。
 ///

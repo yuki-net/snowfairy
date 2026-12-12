@@ -1,6 +1,6 @@
 # Git 拡張
 
-Git の契約、拡張プロセスの実装、Client の画面と状態を配置する領域です。Git の値・操作・状態 DTO と port の正本は `git-contract/` が持ち、本体（`crates/sf-protocol`、`sf-host`、`client/state`）は Git を知りません。
+Git の契約、拡張プロセスの実装、Client の画面と状態を配置する領域です。Git の値・操作・状態 DTO と port の正本は `git-contract/` が持ち、本体（`crates/sf-protocol`、`sf-host`、`crates/sf-workspace/src/client_state`）は Git を知りません。
 
 #446 part 3 で Git は切り離し可能な拡張 package として配布され、Host 非依存の拡張プロセスで動きます（同梱（bundled）にはしない。バンドル拡張は Terminal だけ、#456）。
 
@@ -36,16 +36,16 @@ manifest は `dispatch` で操作ごとの能力と、Host が実行前に予約
 - `git-contract/`（crate `ext-git-contract`）: Git の値・操作・状態 DTO と `GitConnection` port の正本。
 - `git-adapter/`（crate `ext-git-adapter`）: `GitConnection` port の CLI 実装とリポジトリ監視。git 拡張プロセス（`git-native/`）が組み立てる。
 - `git-native/`（crate `ext-git-native`）: native 実行コードと package 宣言。
-- `git-ui/`（crate `ext-git-ui`）: Git / Changes Feature の画面と表示状態。本体はこの crate を参照しない（#576）。組み立ては `crates/sf-app-extensions`（crate `sf-app-extensions`）が行い、`client-ui` の `composition::ClientExtension` へ Feature の宣言・画面・購読だけを渡す。
-- `git-state/`（crate `ext-git-state`）: Git の Client 状態（`GitSession` と差分選択）と、汎用 `host.extensions.dispatch` / `extension.event` を `GitConnection` へ写す adapter。接続は `client-state` の `ExtensionDispatch` port で受け取る。
+- `git-ui/`（crate `ext-git-ui`）: Git / Changes Feature の画面と表示状態。本体はこの crate を参照しない（#576）。組み立ては `crates/sf-app-extensions`（crate `sf-app-extensions`）が行い、`sf-app` の `composition::ClientExtension` へ Feature の宣言・画面・購読だけを渡す。
+- `git-state/`（crate `ext-git-state`）: Git の Client 状態（`GitSession` と差分選択）と、汎用 `host.extensions.dispatch` / `extension.event` を `GitConnection` へ写す adapter。接続は `sf-workspace` の `ExtensionDispatch` port で受け取る。
 
 ## ディレクトリ規約の判断
 
 外部拡張も本体と同じ「1 ディレクトリ = 1 クレート、領域の直下 1 階層」に揃え、拡張単位の中間フォルダを作らず `external-extensions/<拡張名>-<役割>/` に置きます。workspace の `members` を 1 階層の path で解決でき、クレート名も `<領域プレフィックス>-<フォルダ名>`（`ext-git-contract` など）で一致するためです。
 
 - `git-contract/` は `crates/sf-protocol/` と同じ「models」層由来だが、本体の wire 契約から参照させないため `extension_contract` 層として `tools/check_architecture.py` が依存を検査する。`git-adapter/` と `git-native/` は `host/*` と同じ「infrastructure」層。
-- `git-ui/` は「ui」層、`git-state/` は `client/state` と同じ「client_state」層として扱う。どちらも本体から参照しない。
-- `git-ui/` は `client-ui` の内部パスを参照せず、`sf_ui_kit::*` / `client_runtime::*` / `sf_workspace::*` を直接使う。他 crate のソースを `#[path]` で読み込まない。
+- `git-ui/` は「ui」層、`git-state/` は `crates/sf-workspace/src/client_state` と同じ「client_state」層として扱う。どちらも本体から参照しない。
+- `git-ui/` は `sf-app` の内部パスを参照せず、`sf_ui_kit::*` / `sf_workspace::runtime::*` / `sf_workspace::*` を直接使う。他 crate のソースを `#[path]` で読み込まない。
 
 ## 検証
 

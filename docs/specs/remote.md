@@ -134,7 +134,7 @@ delta として受け取る。Desktop と Web の両方が購読する。
   誰も見ていない更新で workspace の event 連番を消費しないため。
 - Host は Workspace を閉じても最後に受理した view state を保持し、次に参加した Client へ
   snapshot として返す。永続化はせず、Host の終了で失う。
-- `WorkspaceView` は `client/state` の `WorkspaceViewState` のうち、Client 固有の
+- `WorkspaceView` は `crates/sf-workspace/src/client_state` の `WorkspaceViewState` のうち、Client 固有の
   `root`（絶対 path）と未保存内容（`draft_content`）を除いた形。Document の内容は
   保存済みのものだけを既存の Workbench 同期・Document API 経由で共有し、未保存 buffer の
   リアルタイム共有はこの契約に含めない。

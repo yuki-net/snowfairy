@@ -2,7 +2,7 @@
 //! 検証する (#577)。
 //!
 //! 拡張の操作名と payload の解釈は `ext-git-state` の単体テストが、切替・退避・破棄の
-//! 不変条件は `client-state` の単体テストが受け持つ。ここは Desktop が実際に使う
+//! 不変条件は `sf-workspace` の単体テストが受け持つ。ここは Desktop が実際に使う
 //! repository（保存先の実ファイル）と PTY へ、Worktree の作業環境を差し替えた状態を
 //! 書き出し、読み直しで復元できることだけを確認する。実拡張のプロセス・DLL は起こさない。
 
@@ -10,11 +10,12 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use client_state::{ConversationSession, EditorSession, WorkspaceDialog, WorktreeEnvironments};
-use client_terminal_state::TerminalSession;
 use sf_app_persistence::{LocalConversationRepository, LocalWorkspaceStateRepository};
+use sf_editor::state::{ConversationSession, EditorSession};
 use sf_host::{BackendClient, BackendHost};
 use sf_protocol::editor_core::{TaskId, WorkspaceId};
+use sf_terminal::state::TerminalSession;
+use sf_workspace::client_state::{WorkspaceDialog, WorktreeEnvironments};
 
 struct NoDialog;
 

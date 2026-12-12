@@ -5,8 +5,8 @@ use std::{
 };
 
 use ::sf_protocol::workspace::WorkspaceError;
-use client_state::{DocumentViewState, WorkspaceStateRepository, WorkspaceViewState};
 use sf_protocol::editor_core::DocumentId;
+use sf_workspace::client_state::{DocumentViewState, WorkspaceStateRepository, WorkspaceViewState};
 
 pub struct LocalWorkspaceStateRepository {
     path: PathBuf,

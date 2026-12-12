@@ -7,9 +7,10 @@ members = [
     "crates/sf-app-launcher",
     "crates/sf-app-persistence",
     "crates/sf-app-web-wasm",
+    "crates/sf-editor",
+    "crates/sf-files",
+    "crates/sf-terminal",
     "crates/sf-workspace",
-    # client 配下はすべて 1 階層の crate なので glob で列挙できる。
-    "client/*",
     "crates/sf-client",
     "crates/sf-host",
     "crates/sf-host-extension-runtime",

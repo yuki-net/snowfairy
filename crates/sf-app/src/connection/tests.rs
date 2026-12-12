@@ -96,7 +96,9 @@ fn explicit_worktree_state_keeps_settings_and_hosts_separate() {
         assert_eq!(startup.connector_directory, *directory);
         let settings =
             sf_app_persistence::LocalUserSettingsRepository::in_directory(&startup.directory);
-        let settings = client_state::SettingsSession::load(std::sync::Arc::new(settings)).unwrap();
+        let settings =
+            sf_workspace::client_state::SettingsSession::load(std::sync::Arc::new(settings))
+                .unwrap();
         if directory == &first {
             settings.set_theme("snowfairy.white".into()).unwrap();
         } else {

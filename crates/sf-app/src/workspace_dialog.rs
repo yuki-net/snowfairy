@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use client_state::WorkspaceDialog;
+use sf_workspace::client_state::WorkspaceDialog;
 
 #[derive(Default)]
 pub(super) struct NativeWorkspaceDialog;

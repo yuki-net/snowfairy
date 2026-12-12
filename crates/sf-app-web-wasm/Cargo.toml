@@ -11,8 +11,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 sf-protocol = { path = "../sf-protocol" }
-client-state = { path = "../../client/state" }
-client-terminal-state = { path = "../../client/terminal-state" }
+sf-workspace = { path = "../sf-workspace" }
 futures-channel = "0.3"
 futures-util = "0.3"
 serde_json.workspace = true
@@ -20,8 +19,11 @@ serde_json.workspace = true
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 sf-client = { path = "../sf-client" }
 console_error_panic_hook = "0.1"
+sf-app = { path = "../sf-app" }
 sf-app-extensions = { path = "../sf-app-extensions" }
-client-ui = { path = "../../client/ui" }
+sf-editor = { path = "../sf-editor" }
+sf-terminal = { path = "../sf-terminal" }
+getrandom = { workspace = true, features = ["wasm_js"] }
 gloo-timers = { version = "0.3", features = ["futures"] }
 gpui_preview = { package = "gpui-pre", version = "=0.3.9", default-features = false }
 gpui_platform = { package = "gpui-pre-platform", version = "=0.3.9", default-features = false }

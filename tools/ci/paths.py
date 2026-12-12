@@ -27,8 +27,8 @@ PATH_RULES = [
     (["tools/check.py", "tools/test_check.py", "tools/ci/", ".github/workflows/"],
      set(ALL_JOBS)),
     # Desktop 関連。
-    # client/state と client/ui は Web の wasm ビルド（crates/sf-app-web-wasm）でも
-    # コンパイルされる。clients/state と clients/ui は移設前の path で、削除差分として
+    # client_state と sf-app の UI は Web の wasm ビルド（crates/sf-app-web-wasm）でも
+    # コンパイルされる。clients/state と clients/ui は移設前の path で、削除差分とともに
     # 現れるため同じ面へ割り当てる。
     (["clients/state/"], {"desktop", "rust_core", "web"}),
     (["crates/sf-app-persistence/"], {"desktop", "rust_core"}),
@@ -42,21 +42,22 @@ PATH_RULES = [
     (["crates/sf-app/Dioxus.toml"], {"desktop", "rust_core"}),
     # 枠組み（Window / Panel / Tab / Extension UI）は Desktop と Web の両方が組み立てる。
     (["crates/sf-workspace/"], {"rust_core", "desktop", "web"}),
+    # 機能 crate は Desktop / Web の UI と wasm ビルドの両方に組み込まれる。
+    # Terminal は Host 側の描画契約も共有するため host 面も検証する。
+    (["crates/sf-editor/", "crates/sf-files/"], {"rust_core", "desktop", "web"}),
+    (["crates/sf-terminal/"], {"rust_core", "host", "desktop", "web"}),
     # app-identity の test は Cargo manifest と Web の表示名の直書きも include して
     # 検査する。単独の変更でも rust_core を起こさないと、改名の drift が CI 緑のまま残る。
     (["crates/sf-app/Cargo.toml"], {"desktop", "rust_core"}),
     (["apps/web/index.html"], {"web", "rust_core"}),
+    # 本体 UI は wasm でもビルドされるため、UI と assets の変更だけ Web も検証する。
+    (["crates/sf-app/src/ui/", "crates/sf-app/src/assets/"], {"desktop", "web"}),
     (["crates/sf-app/"], {"desktop"}),
     (["clients/ui/"], {"desktop", "web"}),
-    # Terminal の client 側 crate は client/terminal-state/ と client/terminal-ui/ に平坦化した。
     # wasm でもビルドされるため web 面も検証する。
-    (["client/terminal-state/", "client/terminal-ui/"], {"rust_core", "host", "desktop", "web"}),
     # protocol から移した Client 共通の通信実装。Host の remote/web からも参照する。
     (["crates/sf-client/"], {"rust_core", "host", "desktop", "web"}),
-    (["client/state/"], {"desktop", "rust_core", "web"}),
-    # devtools は debug の client-ui 内の module（wasm ではビルドしない）。
-    (["client/ui/src/devtools/"], {"desktop"}),
-    (["client/ui/"], {"desktop", "web"}),
+    # devtools は debug の sf-app 内 module（wasm ではビルドしない）。
     (["client/"], {"rust_core", "desktop", "web"}),
     (["vendor/gpui/"], {"desktop"}),
     (["tools/patches/gpui-"], {"desktop"}),
@@ -116,7 +117,6 @@ PATH_RULES = [
 
     # Extensions。
     # Terminal 拡張の契約は crates/sf-protocol/terminal、client 側 crate は
-    # client/terminal-state/ と client/terminal-ui/、Host 側実装は
     # crates/sf-host-local-terminal/ へ移した（#459-#461）。
     # 同梱 package 宣言は host/bundled/ へ移した（#462）。それぞれの新 path の規則に当たる。
     # Git の Host 実装は adapter（infrastructure）として external-extensions 配下へ

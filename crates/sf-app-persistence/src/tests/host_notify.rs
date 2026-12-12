@@ -1,11 +1,11 @@
 use std::sync::{Arc, Mutex};
 
 use ::sf_protocol::workspace::WorkspaceError;
-use client_state::{
+use sf_protocol::editor_core::{ConversationId, WorkspaceId};
+use sf_workspace::client_state::{
     ConversationRecord, ConversationRepository, ConversationState, Project, WorkbenchSync,
     WorkbenchWatch,
 };
-use sf_protocol::editor_core::{ConversationId, WorkspaceId};
 
 use crate::{HostConversationRepository, LocalConversationRepository};
 
@@ -91,7 +91,7 @@ fn remote_tab_changes_are_published_and_advance_the_next_local_save() {
     ] {
         assert!(matches!(
             remote.save(tabs_view(&tabs)).unwrap(),
-            client_state::WorkbenchSyncResult::Updated(_)
+            sf_workspace::client_state::WorkbenchSyncResult::Updated(_)
         ));
         let (revision, view) = wait_for_workbench(&watch, expected_revision - 1);
         assert_eq!(revision, expected_revision);

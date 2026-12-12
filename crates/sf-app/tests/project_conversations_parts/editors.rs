@@ -1,5 +1,5 @@
-use client_state::{ConversationSession, EditorSession};
 use sf_app_persistence::{LocalConversationRepository, LocalWorkspaceStateRepository};
+use sf_editor::state::{ConversationSession, EditorSession};
 use sf_host::BackendHost;
 use std::sync::Arc;
 
@@ -69,7 +69,7 @@ fn unchanged_window_adopts_latest_conversation_on_capture_and_switch_without_for
 
 #[test]
 fn concurrent_conversation_saves_preserve_both_drafts_and_allow_further_saves() {
-    use client_state::{ConversationViewState, ViewBindingState, ViewScopeState};
+    use sf_workspace::client_state::{ConversationViewState, ViewBindingState, ViewScopeState};
     let directory = tempfile::tempdir().unwrap();
     let root = directory.path().canonicalize().unwrap();
     for name in ["a.ts", "b.ts"] {
@@ -231,8 +231,8 @@ fn independently_started_clients_keep_both_initial_conversations_when_saving() {
 
 #[test]
 fn existing_sequential_conversation_id_is_preserved_when_reopened() {
-    use client_state::ConversationRepository;
     use sf_protocol::editor_core::ConversationId;
+    use sf_workspace::client_state::ConversationRepository;
 
     let directory = tempfile::tempdir().unwrap();
     let repository = Arc::new(LocalConversationRepository::new(
@@ -253,7 +253,7 @@ fn existing_sequential_conversation_id_is_preserved_when_reopened() {
 
 #[test]
 fn concurrent_removal_does_not_persist_a_missing_active_conversation() {
-    use client_state::ConversationRepository;
+    use sf_workspace::client_state::ConversationRepository;
 
     let directory = tempfile::tempdir().unwrap();
     let root = directory.path().canonicalize().unwrap();

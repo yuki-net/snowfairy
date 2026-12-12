@@ -39,7 +39,7 @@
 - 値は選択時に即時保存し、共有 state の更新購読で画面・テーマ・言語を反映する。保存を待つ間は選択だけを先行表示する。
 - 定義に無いキーの保存は拒否する。UI 側の分岐で新しい設定を追加しない。
 - Terminal の既定プロファイルの候補は Terminal Feature が Host から取得して登録した設定の供給元（`SettingsSourceProvider`）を読む。Settings は Terminal Feature の型や entity に依存せず、キーで登録された供給元だけを使う。
-- 候補や既定値が実行時の状態に依存する設定は、定義データで `OptionSource::Provided` と宣言し、その状態を所有する Feature が供給元として登録する。供給元を持つキーの登録・通知は `client/ui` の設定ソース置き場が担い、Settings 側にキー固有の直読みを置かない。
+- 候補や既定値が実行時の状態に依存する設定は、定義データで `OptionSource::Provided` と宣言し、その状態を所有する Feature が供給元として登録する。供給元を持つキーの登録・通知は `crates/sf-app/src/ui` の設定ソース置き場が担い、Settings 側にキー固有の直読みを置かない。
 - Host の招待発行や端末失効のような操作は永続設定値ではないため、設定画面内の独立した管理ページとして扱う。状態の正本は Host が持ち、UI は worker を介して取得・操作する。管理ページは `Provided { provider: PageProvider::WebControl }` と `on_open: RefreshWeb` を宣言し、開いたときの再取得も宣言から実行する。
 - 接続の表示と操作は管理ページ（「この Host 接続」）1 箇所に集約し、ワークスペースメニューへ接続の要約や接続の入口を置かない。管理ページは接続形態で項目を隠さない。Local Host でも Remote Host でも同じ項目を出し、招待を発行できるかは Host が capability で決める。接続中の Host 名と接続先は、ヘッダーの設定メニューへ表示専用の行として出す。
 - 招待リンクの接続先は Host が返す候補から発行時に 1 つ選ぶ。ページ URL は設定値としても発行する URL にも持たず、Host も知らない。

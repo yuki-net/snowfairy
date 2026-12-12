@@ -7,9 +7,7 @@ license.workspace = true
 
 [dependencies]
 sf-protocol = { path = "../sf-protocol" }
-client-state = { path = "../../client/state" }
 sf-workspace = { path = "../sf-workspace" }
-client-ui = { path = "../../client/ui" }
 ext-git-contract = { path = "../../external-extensions/git-contract" }
 ext-git-state = { path = "../../external-extensions/git-state" }
 ext-git-ui = { path = "../../external-extensions/git-ui" }

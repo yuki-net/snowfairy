@@ -263,7 +263,7 @@ fn restored_hidden_instances_do_not_collide_with_new_tabs() {
     let saved = original.layout.capture();
     let mut restored = ShellState {
         layout: DockLayout::restore(&saved, |raw| {
-            let client_state::TabRef::View { id, .. } = raw else {
+            let crate::client_state::TabRef::View { id, .. } = raw else {
                 return None;
             };
             let view = id

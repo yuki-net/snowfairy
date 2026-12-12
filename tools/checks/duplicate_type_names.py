@@ -16,7 +16,7 @@ PUBLIC_TYPE = re.compile(r"^[ \t]*pub[ \t]+(?:struct|enum|trait)[ \t]+([A-Za-z_]
 
 # 複数の旧 crate をモジュールへ統合した crate。同名公開型の検査を crate 単位から
 # モジュール単位へ広げ、統合前の crate 境界と同じ安全網を保つ（#493）。
-MODULE_SCOPED_CRATES = {"sf-protocol"}
+MODULE_SCOPED_CRATES = {"sf-protocol", "sf-app", "sf-editor", "sf-files", "sf-terminal", "sf-workspace"}
 
 
 def crate_root_of(path, root):

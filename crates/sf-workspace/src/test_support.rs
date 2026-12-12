@@ -1,6 +1,6 @@
 //! Test-only registry with the built-in View declarations the shell tests use.
 //!
-//! Production clients build the full registry in `client-ui`. Keeping a small
+//! Production clients build the full registry in `sf-app`. Keeping a small
 //! registry here avoids a dev-dependency cycle between the shell and its consumer.
 
 use crate::extension_ui::FeatureRegistry;

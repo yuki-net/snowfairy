@@ -40,13 +40,13 @@ fn parse<T: DeserializeOwned>(value: &Value, field: &str) -> Result<T, GitError>
 
 pub struct ExtensionGit {
     extension_id: String,
-    dispatch: std::sync::Arc<dyn client_state::ExtensionDispatch>,
+    dispatch: std::sync::Arc<dyn sf_workspace::client_state::ExtensionDispatch>,
 }
 
 impl ExtensionGit {
     pub fn new(
         extension_id: impl Into<String>,
-        dispatch: std::sync::Arc<dyn client_state::ExtensionDispatch>,
+        dispatch: std::sync::Arc<dyn sf_workspace::client_state::ExtensionDispatch>,
     ) -> Self {
         Self {
             extension_id: extension_id.into(),
@@ -69,10 +69,10 @@ impl ExtensionGit {
                 payload.to_string(),
             )
             .map_err(|error| match error {
-                client_state::ExtensionDispatchError::Failed(message) => {
+                sf_workspace::client_state::ExtensionDispatchError::Failed(message) => {
                     GitError::new(GitErrorKind::Io, message)
                 }
-                client_state::ExtensionDispatchError::Unavailable(message) => {
+                sf_workspace::client_state::ExtensionDispatchError::Unavailable(message) => {
                     GitError::new(GitErrorKind::Unavailable, message)
                 }
             })?;
@@ -232,7 +232,7 @@ impl ext_git_contract::GitConnection for ExtensionGit {
 }
 
 struct ExtensionGitSubscription {
-    stream: Box<dyn client_state::ExtensionEventStream>,
+    stream: Box<dyn sf_workspace::client_state::ExtensionEventStream>,
     extension_id: String,
     initial: bool,
     watermark: Option<u64>,
