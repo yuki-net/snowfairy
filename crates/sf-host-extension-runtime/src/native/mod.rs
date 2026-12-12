@@ -270,7 +270,7 @@ mod tests {
 
     #[cfg(windows)]
     #[test]
-    #[ignore = "cargo build --locked --manifest-path external-extensions/examples/native-extension/Cargo.toml --target-dir target/native-extension が必要"]
+    #[ignore = "cargo build --locked --manifest-path tests/fixtures/native-extension/Cargo.toml --target-dir target/native-extension が必要"]
     fn staged_image_is_locked_until_extension_is_unloaded() {
         let path = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../target/native-extension/debug/snowfairy_native_example.dll");

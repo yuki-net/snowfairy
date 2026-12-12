@@ -25,7 +25,7 @@ members = [
     "crates/sf-extension-api",
     "crates/sf-protocol",
     "crates/sf-ui-kit",
-    # external-extensions 直下には crate 以外（examples/・README）が
+    # external-extensions 直下には crate 以外（README）が
     # あるため glob にできない。Dependabot は `members` の glob を末尾1階層しか
     # 展開できない制約もあるため、git 拡張の各クレートを明示する。
     "external-extensions/git-adapter",

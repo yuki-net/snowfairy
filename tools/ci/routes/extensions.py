@@ -18,7 +18,7 @@ def py(*args):
 STEPS = (
     Step(
         "Build native extension fixture",
-        ["cargo", "build", "--locked", "--manifest-path", "external-extensions/examples/native-extension/Cargo.toml",
+        ["cargo", "build", "--locked", "--manifest-path", "tests/fixtures/native-extension/Cargo.toml",
          "--target-dir", "target/native-extension"],
     ),
     Step("Test extension-runtime native", ["cargo", "test", "--locked", "-p", "sf-host-extension-runtime", "--lib", "native::tests"]),
@@ -47,11 +47,11 @@ STEPS = (
     ),
     Step(
         "Build pty example extension",
-        ["cargo", "build", "--locked", "--manifest-path", "external-extensions/examples/pty-extension/Cargo.toml",
+        ["cargo", "build", "--locked", "--manifest-path", "tests/fixtures/pty-extension/Cargo.toml",
          "--target", "wasm32-wasip2", "--target-dir", "target/pty-extension"],
         # PTY 拡張の wasm と、それを動かす Host 側の PTY 実装だけが入力。
         paths=(
-            "external-extensions/examples/pty-extension/",
+            "tests/fixtures/pty-extension/",
             "crates/sf-extension-api/wit/pty-v1/",
             "crates/sf-host-local-process/",
             "crates/sf-host-extension-runtime/",
@@ -62,7 +62,7 @@ STEPS = (
         "Test approved wasm pty",
         ["cargo", "test", "--locked", "-p", "sf-host", "approved_wasm_uses_host_pty_and_shutdown_reclaims_it", "--", "--ignored"],
         paths=(
-            "external-extensions/examples/pty-extension/",
+            "tests/fixtures/pty-extension/",
             "crates/sf-extension-api/wit/pty-v1/",
             "crates/sf-host-local-process/",
             "crates/sf-host-extension-runtime/",

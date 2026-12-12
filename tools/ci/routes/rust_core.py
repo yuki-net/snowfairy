@@ -17,18 +17,13 @@ def py(*args):
 EXTENSION_STEPS = (
     Step(
         "Build native extension fixture",
-        ["cargo", "build", "--locked", "--manifest-path", "external-extensions/examples/native-extension/Cargo.toml",
+        ["cargo", "build", "--locked", "--manifest-path", "tests/fixtures/native-extension/Cargo.toml",
          "--target-dir", "target/native-extension"],
     ),
     Step("Test extension-runtime native", ["cargo", "test", "--locked", "-p", "sf-host-extension-runtime", "--lib", "native::tests"]),
     Step(
         "Test native extension host",
         ["cargo", "test", "--locked", "-p", "sf-host-extension-runtime", "--test", "native", "--", "--ignored"],
-    ),
-    Step(
-        "Build external extension example",
-        ["cargo", "build", "--locked", "--manifest-path", "external-extensions/examples/external-extension/Cargo.toml",
-         "--target", "wasm32-wasip2", "--target-dir", "target/external-extension"],
     ),
     Step(
         "Build extension host",
