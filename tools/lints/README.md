@@ -2,7 +2,8 @@
 
 アーキテクチャの境界は「ルール実装」と「理由カタログ」を 1 対 1 で持つ。
 違反の出力には理由ドキュメントの path が付き、出力だけで直し方まで分かる。
-arch-checker と dylint のどちらのルールも `docs/rules/<id>.md` を 1 つ持つ。
+arch-checker のルールは `docs/rules/<id>.md` を 1 つ持つ。HIR が要る dylint のルールは別リポジトリ
+`yuki-net/sf-lints` にあり、そちらも同じ形式のカタログを持つ。
 
 ```
 tools/lints/
@@ -12,10 +13,6 @@ tools/lints/
     tests/catalog.rs            # 実装と docs/rules の 1 対 1（arch-checker + dylint）
     tests/rules.rs              # ルールごとの違反・準拠 fixture
   docs/rules/<rule_id>.md       # 理由カタログ（What it does / Why / Bad / How to fix）
-  dylint-rules/                 # 独立 workspace（nightly + rustc-dev）
-    src/<rule>.rs               # 1 ルール 1 ファイル。file 名がそのまま lint 名になる
-    fixtures/<rule>/fail, pass/ # UI テストの入力（.rs と同名の .stderr を対で置く）
-    tests/ui.rs                 # fixtures を UI テストとして走らせる
 ```
 
 ## どの手段で止めるか（上から順に強い）
@@ -24,7 +21,7 @@ tools/lints/
 | --- | --- |
 | 型・境界・データ構造 | そのバグのクラス自体を消せるなら、設計で消す |
 | `tools/lints/arch-checker` | 構文・構造・依存・行数・path で判定できるもの |
-| `tools/lints/dylint-rules` | 名前ではなく rustc の解決結果（HIR）で判定する必要があるもの |
+| `yuki-net/sf-lints`（別リポジトリ、dylint） | 名前ではなく rustc の解決結果（HIR）で判定する必要があるもの |
 | 回帰テスト | 振る舞い・並行性・状態遷移・タイムアウト |
 | 人間の確認 | 検査・CI の仕組み自体の変更（`tools/checks/protected_paths.py`） |
 
@@ -54,32 +51,17 @@ cargo test  --manifest-path tools/lints/Cargo.toml                        # カ�
 
 ## dylint
 
-rustc の解決結果が要る検査だけ `dylint-rules/` に置く。
-
-1. `dylint-rules/src/<rule>.rs` に `declare_lint!` と lint pass を書く
-2. `dylint-rules/src/lib.rs` の `register_lints` に登録する
-3. `dylint-rules/fixtures/<rule>/fail` と `pass` に `.rs` と同名の `.stderr` を対で置き、`dylint-rules/tests/ui.rs` にテストを足す
-4. `docs/rules/<rule>.md` を 4 見出しで書く（`catalog.rs` が arch-checker と dylint の両方を突き合わせる）
-5. `tools/ci/routes/dylint.py` の `RULES` に足す（`tools/ci/test_routes_dylint.py` が実装との一致を検査する）
-
-CI では `dylint` route が本体 workspace 全体に `cargo dylint --all` を掛け、違反で落ちる
-（warn のままでは素通りするため、`DYLINT_RUSTFLAGS` で自作ルールだけ error に上げている）。
-ローカルでは次の 2 つで検証できる。
+HIR が要る検査は別リポジトリ `yuki-net/sf-lints`（公開）にある。ルールの追加・UI fixture・理由カタログはそちらで行う。
+本体はその release tag を `tools/ci/routes/dylint.py` の `LIBRARY_TAG` で固定し、`cargo dylint --git` で取り込んで本体 workspace 全体に掛ける。
 
 ```sh
-cd tools/lints/dylint-rules && cargo test   # UI テスト（fixture の fail/pass）
-cd tools/lints/dylint-rules && cargo dylint --all
+git clone https://github.com/yuki-net/sf-lints && cd sf-lints
+cargo test --locked                       # UI fixture とカタログ整合
 ```
 
-CI と同じ条件で本体 workspace に当てるには `python -m tools.ci.run dylint`。
-`cargo-dylint` / `dylint-link` が無ければ skip する。版と toolchain は
-`tools/ci/routes/dylint.py` と `dylint-rules/rust-toolchain.toml` が正本。
+本体で CI と同じ条件で当てるには `python -m tools.ci.run dylint`。`cargo-dylint` / `dylint-link` が無ければ skip する。
+版と toolchain、取り込む commit は `tools/ci/routes/dylint.py` が正本。取り込み先を変えるときは、sf-lints 側で
+`RULES` と同じ名前のルールが揃っていることを確認してから本体 PR で更新する。
 
 Windows で repo の path が長いと link が `LNK1104` で落ちる。その場合は
 `CARGO_TARGET_DIR` に短い path を渡す。
-
-## 保護パス
-
-`tools/lints/`・`tools/checks/`・`tools/ci/` 自体が保護パス。ルールを弱める変更（上限の
-引き上げ、fixture の削除、検査の無効化）は `Policy` が notice で通知し、
-`@yuki-net/reviews` の承認が必要になる。

@@ -2,7 +2,7 @@
 
 機能を追加・移行する開発者が、状態の所有者と配置先を判断するための正本。
 
-アーキテクチャ検査は `python -m tools.checks.architecture`（依存方向・共通型領域の言語データ分離・Desktop Layout・同名公開型・`#[path]`・禁止コメント）と `cargo run --manifest-path tools/lints/Cargo.toml -p arch-checker`（構文・構造・行数・path）、`cargo test --manifest-path tools/lints/Cargo.toml`（ルールと理由カタログの 1 対 1）で行う。HIR が要る規則は `tools/lints/dylint-rules` が持ち、UI fixture で固定する。
+アーキテクチャ検査は `python -m tools.checks.architecture`（依存方向・共通型領域の言語データ分離・Desktop Layout・同名公開型・`#[path]`・禁止コメント）と `cargo run --manifest-path tools/lints/Cargo.toml -p arch-checker`（構文・構造・行数・path）、`cargo test --manifest-path tools/lints/Cargo.toml`（ルールと理由カタログの 1 対 1）で行う。HIR が要る規則は別リポジトリ `yuki-net/sf-lints` が持ち、そちらの UI fixture で固定する。
 
 | 領域 | 所有するもの | 所有しないもの |
 | --- | --- | --- |

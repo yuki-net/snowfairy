@@ -166,9 +166,8 @@ PATH_RULES = [
     # launcher は tools/release/trusted-keys.json を build 時に埋め込む。
     (["tools/release/trusted-keys.json"], {"repository", "desktop"}),
     (["tools/release/"], {"repository"}),
-    # lint 基盤。検査コードと dylint ルールの単体テストは repository が持つ。
-    # dylint のルール実装を変えたときは、本体 workspace に当てて違反の増減が
-    # 起きないことも確かめる必要がある（その解析は dylint route だけが持つ）。
+    # lint 基盤（arch-checker）。検査コードと単体テストは repository が持つ。
+    # dylint のルールは sf-lints が持ち、取り込む版は dylint route が固定する。
     (["tools/lints/"], {"repository", "dylint"}),
     (["tools/"], {"repository"}),
 
