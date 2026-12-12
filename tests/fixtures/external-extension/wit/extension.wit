@@ -1,0 +1,6 @@
+package snowfairy:external-example@1.0.0;
+
+world extension {
+    include snowfairy:extension/extension@1.0.0;
+    include snowfairy:dispatch/extension-dispatch@1.0.0;
+}

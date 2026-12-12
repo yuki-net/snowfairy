@@ -1,0 +1,14 @@
+[workspace]
+
+[package]
+name = "ext-external-extension"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "example_snowfairy_extension"
+crate-type = ["cdylib"]
+
+[dependencies]
+wit-bindgen = "=0.57.1"

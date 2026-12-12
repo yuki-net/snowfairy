@@ -29,6 +29,11 @@ EXTENSION_STEPS = (
         "Build extension host",
         ["cargo", "build", "--locked", "-p", "sf-host-extension-runtime", "--bin", "lapis-extension-host"],
     ),
+    Step(
+        "Build external extension example",
+        ["cargo", "build", "--locked", "--manifest-path", "tests/fixtures/external-extension/Cargo.toml",
+         "--target", "wasm32-wasip2", "--target-dir", "target/external-extension"],
+    ),
     Step("Smoke extension host", py("-m", "tools.extensions.smoke")),
     Step("Smoke pty extension", py("-m", "tools.extensions.smoke_pty")),
     Step(
