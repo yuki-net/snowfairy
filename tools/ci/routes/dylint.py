@@ -1,9 +1,9 @@
 """Dylint route: HIR が要る自作 lint を本体 workspace 全体に掛ける。
 
-ルールの実装と UI テストは `tools/lints/dylint-rules`（nightly と rustc-dev が要るため本体から
-切り離した独立 workspace）。dylint はライブラリを
-ビルドした toolchain でしか check できないので、`rust-toolchain.toml` の channel を
-そのまま CI の toolchain にして両者を揃える。
+ルールの実装と UI テストは別リポジトリ `yuki-net/sf-lints`（公開。nightly と rustc-dev が要る）。
+本体はその commit を `LIBRARY_REV` で固定して `cargo dylint --git` で取り込み、
+`--all --workspace` で本体 workspace 全体を解析する。版を上げるときは本体 PR で
+`LIBRARY_REV` を更新し、tag を切ったら `--tag` へ移す。
 
 本体 workspace 全体を解析するため、違反はルールを触っていない PR でも本体コードの
 変更で出る。どの path で出るか予測できないので、`plan.py` が `format` / `lint` と
@@ -14,44 +14,33 @@
 `-D warnings` は使わない）。
 """
 
-import re
 import sys
-from pathlib import Path
 
-from tools.ci.model import ROOT, Route, Step
+from tools.ci.model import Route, Step
 
-# ライブラリ（`tools/lints/dylint-rules`）。cargo dylint には独立 workspace として渡す。
-LIBRARY = Path("tools/lints/dylint-rules")
+# ライブラリ（sf-lints）の取得元と固定 commit。タグを切ったら `--tag` 指定に置き換える。
+LIBRARY_GIT = "https://github.com/yuki-net/sf-lints"
+LIBRARY_REV = "c5feb5339279c0522c519db0c74dcb39b5989e1b"
 
 # rustc driver の置き場。既定の `~/.dylint_drivers` は rust-cache に載らないため、
 # target/ の内側に置いて route 単位のキャッシュで使い回す（無いと毎回 2 分前後
 # ビルドし直す）。dylint はこの directory を自分で作らない。
 DRIVER_PATH = "{root}/target/dylint-drivers"
 
-# cargo-dylint / dylint-link の版。ライブラリの `dylint_linting` と揃えないと
-# dylint が読み込みを拒否する（`tools/ci/test_routes_dylint.py` が一致を検査する）。
+# cargo-dylint / dylint-link の版。sf-lints の `dylint_linting` と揃えないと
+# dylint が読み込みを拒否する。
 VERSION = "6.4.0"
 
-# CI を落とすルール。`src/<rule>.rs` の file 名（kebab-case）がそのまま lint 名になる
-# （`tools/ci/test_routes_dylint.py` が実装との一致を検査する）。
+# sf-lints の `rust-toolchain.toml` の channel と揃える。
+TOOLCHAIN = "nightly-2026-08-20"
+
+# CI を落とすルール。sf-lints の `src/<rule>.rs`（file 名を kebab-case にした lint 名）と一致させる。
 RULES = (
     "ui-thread-blocking-io",
     "stale-async-write",
     "ui-no-notify-in-render",
     "boundary-no-raw-rpc-in-view",
 )
-
-
-def pinned_toolchain() -> str:
-    """dylint 層の toolchain。ライブラリのビルドと check を同じものに揃える。"""
-    path = ROOT / LIBRARY / "rust-toolchain.toml"
-    match = re.search(r'(?m)^\s*channel\s*=\s*"([^"]+)"', path.read_text(encoding="utf-8"))
-    if match is None:
-        raise ValueError(f"{path}: channel が無い")
-    return match.group(1)
-
-
-TOOLCHAIN = pinned_toolchain()
 
 ROUTE = Route(
     key="dylint",
@@ -79,9 +68,9 @@ ROUTE = Route(
             "Run dylint",
             [
                 "cargo", "dylint",
-                # ライブラリは本体 workspace の外にあるので path で渡し、
-                # --all で全ルールを読み込んで本体 workspace を解析する。
-                "--path", LIBRARY.as_posix(), "--all", "--workspace",
+                # ライブラリは sf-lints の固定 commit から取り、--all で全ルールを読み込んで
+                # 本体 workspace を解析する。
+                "--git", LIBRARY_GIT, "--rev", LIBRARY_REV, "--all", "--workspace",
             ],
             env={
                 # CI は matrix の toolchain を既定にしてから動くが、手元では

@@ -59,6 +59,6 @@
 - workspace は `crates/sf-*` のフラット構成。基盤（`sf-protocol`, `sf-extension-api`）、状態・UI（`sf-workspace`, `sf-ui-kit`, `sf-client`）、機能（`sf-editor`, `sf-files`, `sf-terminal`）、Host（`sf-host*`）、エントリ（`sf-app*`）を分ける。`external-extensions/*` は切り離し可能な拡張。
 - 状態の所有・配置・依存方向は `docs/specs/architecture.md` を正本とし、領域固有の判断はその `README.md` を参照する。
 - 変更時は `cargo run --manifest-path tools/lints/Cargo.toml -p arch-checker` を実行する。例外・allowlist は持たない。カタログ整合は `cargo test --manifest-path tools/lints/Cargo.toml` が検査する。
-- HIR が要る規則は `tools/lints/dylint-rules/` に置く。UI fixture は `cd tools/lints/dylint-rules && cargo test` で検証する。
+- HIR が要る規則は別リポジトリ `yuki-net/sf-lints` に置く。本体は公開 Git URL の commit（後にタグ）を `tools/ci/routes/dylint.py` で固定する。UI fixture は sf-lints の `cargo test` で検証する。
 
 DesktopのLayoutを変更するときは、Panel/Featureごとの独自Tab管理を追加せず、`crates/sf-workspace/src/layout.rs` の共通Layout APIと、`crates/sf-app/README.md` および `docs/specs/architecture.md` の責務分離を先に確認する。

@@ -43,7 +43,7 @@ Client は focus、selection、scroll、画面構成、描画 cache を所有し
 - 構文・構造・依存・行数・path で判定できる規則は `tools/lints/arch-checker` が持ちます。
   `docs/rules/<rule_id>.md` と `tools/lints/arch-checker/src/rules/<rule_id>.rs` を同じ変更で
   足し、`cargo test --manifest-path tools/lints/Cargo.toml` が両方向の一致を検査します。
-- rustc の解決結果（HIR）が要る規則は `tools/lints/dylint-rules` が持ちます。こちらも
+- rustc の解決結果（HIR）が要る規則は別リポジトリ `yuki-net/sf-lints` が持ちます。こちらも
   `docs/rules/<rule_id>.md` を 1 つ持ち、UI fixture（`fixtures/<rule>/fail,pass`）で挙動を固定します。
 - arch-checker は例外ファイル・allowlist を持たず、`crates/sf-*` を含む全ソースを検査します。
   違反を回避するのではなく、依存方向か配置を直します。
