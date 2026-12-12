@@ -59,7 +59,7 @@
 
 - クレートは `crates/sf-*` の直下 1 階層に置き、1 ディレクトリ = 1 クレートとする。クレートの入れ子と、クレートを包む中間フォルダを作らない。
 - package 名はディレクトリ名と同じ `sf-*` にする。基盤は `sf-protocol` / `sf-extension-api`、状態・UI は `sf-workspace` / `sf-ui-kit` / `sf-client`、機能は `sf-editor` / `sf-files` / `sf-terminal`、Host は `sf-host` / `sf-host-*`、エントリは `sf-app` / `sf-app-*`。
-- `web/`・`docs/specs/mobile`・`crates/sf-host/bundled/`・`external-extensions/examples/`・`external-extensions/language-ja/` は Cargo package ではない配布物・宣言なので、crate の配置規則の外に置く。
+- `web/`・`docs/specs/mobile`・`crates/sf-host/bundled/`・`external-extensions/examples/` は Cargo package ではない配布物・宣言なので、crate の配置規則の外に置く。
 - 外部拡張は拡張単位の中間フォルダを作らず、`external-extensions/<拡張名>-<役割>/` にフラット化する（Git は `git-contract` / `git-adapter` / `git-native` / `git-ui` / `git-state`）。native package は `git-native/extension.json` と `git-native/native-build.json` を同じディレクトリに置く。
 - 層の分類と依存方向は `tools/checks/dependency.py` が検査する。配置・命名の例外ファイルは持たず、規約から外れる場合はレビューで配置を直す。
 

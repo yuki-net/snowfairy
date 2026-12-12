@@ -10,7 +10,7 @@
 - `git-adapter/`（crate `ext-git-adapter`）: git CLI 実装とリポジトリ監視。
 - `git-native/`（crate `ext-git-native`）: native ABI v1 の実行コードと package 宣言（package id `snowfairy.git`）。
 - `git-ui/`（crate `ext-git-ui`）・`git-state/`（crate `ext-git-state`）: Git の Client 実装。
-- `language-ja/`: 日本語翻訳の拡張宣言（リリース時に同梱 package として扱う）。
+- 日本語言語パック: 別リポジトリ `yuki-net/sf-ext-language-ja`（private）へ移設した（#664）。release workflow が pinned tag を取得して同梱する。
 - `examples/`: 外部拡張のサンプル（`external-extension/`、`native-extension/`、`pty-extension/`）。それぞれ独立した Cargo workspace であり、本体の workspace メンバーではない。`native-extension/` だけは公開 native ABI の crate `crates/sf-extension-api` を参照し、他の本体 crate には依存しない。
 
 `crates/sf-host/bundled/` は Host と一緒にコンパイルされる bundled 拡張の宣言であり、この領域の切り離し可能な拡張とは区別します。

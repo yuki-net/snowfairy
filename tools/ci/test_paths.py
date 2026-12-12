@@ -161,8 +161,6 @@ class TestPathRouting(unittest.TestCase):
             "external-extensions/new-plugin/manifest.json",
             "external-extensions/new-plugin/host/src/lib.rs",
             "external-extensions/new-plugin/assets/messages/ja.json",
-            "external-extensions/language-ja/extension.json",
-            "external-extensions/language-ja/contributions.json",
         ):
             self.assertEqual(jobs_for_paths([path]), expected, path)
 
@@ -192,7 +190,6 @@ class TestPathRouting(unittest.TestCase):
             ("extensions/git/native/src/lib.rs", "external-extensions/git-native/src/lib.rs"),
             ("extensions/git/native-build.json", "external-extensions/git-native/native-build.json"),
             ("extensions/git/contract/src/lib.rs", "external-extensions/git-contract/src/lib.rs"),
-            ("extensions/language-ja/extension.json", "external-extensions/language-ja/extension.json"),
             ("examples/native-extension/src/lib.rs", "external-extensions/examples/native-extension/src/lib.rs"),
         ):
             self.assertEqual(jobs_for_paths([old]), jobs_for_paths([new]), old)

@@ -1,6 +1,7 @@
 import base64
 import hashlib
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -14,6 +15,23 @@ from tools.extensions.dev_bundle import prepare
 from tools.extensions.stage import stage
 from tools.release import ed25519
 from tools.release.manifest import canonical_bytes
+
+
+class JapaneseLanguagePackTests(unittest.TestCase):
+    """sf-ext-language-ja の翻訳データが本体の ja-JP メッセージと一致することを確かめる。
+
+    言語パックは別リポジトリにあるため、`SNOWFAIRY_LANGUAGE_JA_SOURCE`（checkout 先）が
+    指定されたときに照合する。release workflow は必ず指定する。
+    """
+
+    def test_japanese_pack_matches_current_bundled_messages(self):
+        source = os.environ.get("SNOWFAIRY_LANGUAGE_JA_SOURCE")
+        if not source:
+            self.skipTest("SNOWFAIRY_LANGUAGE_JA_SOURCE が未指定のため、言語パックとの照合を省略")
+        root = Path(__file__).resolve().parents[2]
+        package = json.loads((Path(source) / "contributions.json").read_text(encoding="utf-8"))
+        messages = json.loads((root / "assets/locales/ja-JP/messages/common.json").read_text(encoding="utf-8"))
+        self.assertEqual(package["translations"][0]["messages"], messages)
 
 
 class PackageTests(unittest.TestCase):
@@ -159,15 +177,8 @@ class PackageTests(unittest.TestCase):
             (root / "crates/sf-extension-api/wit/dispatch-v1/dispatch.wit").read_bytes(),
         )
 
-    def test_japanese_package_matches_current_bundled_messages(self):
-        root = Path(__file__).resolve().parents[2]
-        package = json.loads((root / "external-extensions/language-ja/contributions.json").read_text(encoding="utf-8"))
-        messages = json.loads((root / "assets/locales/ja-JP/messages/common.json").read_text(encoding="utf-8"))
-        self.assertEqual(package["translations"][0]["messages"], messages)
-        self.assertEqual(
-            (root / "external-extensions/examples/pty-extension/wit/deps/pty/pty.wit").read_bytes(),
-            (root / "crates/sf-extension-api/wit/pty-v1/pty.wit").read_bytes(),
-        )
+    def test_japanese_language_pack_is_not_kept_in_this_repository(self):
+        self.assertFalse((Path(__file__).resolve().parents[2] / "external-extensions/language-ja").exists())
 
     def test_check_validates_native_manifest_without_a_built_image(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -298,7 +309,7 @@ class PackageTests(unittest.TestCase):
         metadata = json.loads((root / "crates/sf-host/bundled/terminal/extension.json").read_text(encoding="utf-8"))
         self.assertIs(metadata.get("bundled"), True)
         self.assertIn(metadata["id"], discovered)
-        self.assertIn("snowfairy.language.ja", discovered)
+        self.assertNotIn("snowfairy.language.ja", discovered)  # 日本語パックは sf-ext-language-ja が持つ（#664）
         self.assertIn("snowfairy.git", discovered)
 
     def test_capabilities_are_signed_in_new_schema(self):

@@ -22,6 +22,8 @@ concurrency:
 
 env:
   RUST_TOOLCHAIN: 1.96.0
+  # 日本語言語パックの取得元 tag（yuki-net/sf-ext-language-ja）。更新時はここを上げる。
+  LANGUAGE_JA_REF: v1.0.0
 
 jobs:
   build:
@@ -65,9 +67,25 @@ jobs:
       - name: Build binaries
         run: cargo build --locked --release -p sf-app -p sf-host -p sf-app-launcher -p sf-host-extension-runtime --bins
 
+      - name: Check out sf-ext-language-ja
+        # 日本語言語パックは private リポジトリの pinned tag から取る（#664）。既定の token では読めない。
+        uses: actions/checkout@v4
+        with:
+          repository: yuki-net/sf-ext-language-ja
+          ref: ${{ env.LANGUAGE_JA_REF }}
+          token: ${{ secrets.SF_EXT_LANGUAGE_JA_TOKEN }}
+          path: target/external-extension-sources/language-ja
+          persist-credentials: false
+
+      - name: Verify language pack matches host ja-JP messages
+        env:
+          SNOWFAIRY_LANGUAGE_JA_SOURCE: target/external-extension-sources/language-ja
+        run: python -m unittest tools.extensions.test_package.JapaneseLanguagePackTests -v
+
       - name: Build bundled extensions
-        # external-extensions/（切り離し可能な拡張）と crates/sf-host/bundled/（バンドル拡張、#462）の宣言を対象にする。
-        run: python -m tools.extensions.stage external-extensions crates/sf-host/bundled target/bundled-extension-input
+        # external-extensions/（切り離し可能な拡張）、crates/sf-host/bundled/（バンドル拡張、#462）、
+        # 取得した外部言語パックの宣言を対象にする。
+        run: python -m tools.extensions.stage external-extensions crates/sf-host/bundled target/external-extension-sources target/bundled-extension-input
 
       - name: Assemble package input
         shell: pwsh
