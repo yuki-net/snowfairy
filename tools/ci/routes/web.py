@@ -12,11 +12,11 @@ ROUTE = Route(
     timeout_minutes=30,
     node=NODE_VERSION,
     node_cache="npm",
-    node_cache_path="apps/web/package-lock.json",
+    node_cache_path="web/package-lock.json",
     rust=True,
     rust_targets="wasm32-unknown-unknown",
     wasm_bindgen=WASM_BINDGEN_VERSION,
-    working_directory="apps/web",
+    working_directory="web",
     steps=(
         Step("Install dependencies", ["{npm}", "ci"]),
         Step("Build Web", ["{npm}", "run", "build"]),
@@ -26,7 +26,7 @@ ROUTE = Route(
         Step(
             "Test Web page server",
             ["cargo", "test", "--locked", "-p", "sf-host-web"],
-            paths=("crates/sf-host-web/", "protocol/", "Cargo.toml", "Cargo.lock"),
+            paths=("crates/sf-host-web/", "crates/sf-protocol/", "Cargo.toml", "Cargo.lock"),
         ),
     ),
 )

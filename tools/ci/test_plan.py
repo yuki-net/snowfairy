@@ -298,12 +298,12 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(json.loads(buffer.getvalue()), ["repository"])
 
     def test_default_mode_combines_pull_request_and_worktree(self):
-        with patch.object(plan, "changed_paths", return_value=["apps/web/package.json"]) as changed:
+        with patch.object(plan, "changed_paths", return_value=["web/package.json"]) as changed:
             scope, paths = plan.select_paths(
                 type("Args", (), {"full": False, "worktree": False, "base": "origin/develop"})()
             )
         changed.assert_called_once_with("origin/develop")
-        self.assertEqual(paths, ["apps/web/package.json"])
+        self.assertEqual(paths, ["web/package.json"])
         self.assertIn("origin/develop", scope)
 
     def test_unknown_base_falls_back_to_every_route(self):

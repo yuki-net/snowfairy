@@ -1,0 +1,10 @@
+warning: 描画中に `notify` を呼んでいる
+  --> $DIR/notify_in_render.rs:17:9
+   |
+LL |         cx.notify();
+   |         ^^^^^^^^^^^
+   |
+   = note: `#[warn(ui_no_notify_in_render)]` on by default
+
+warning: 1 warning emitted
+

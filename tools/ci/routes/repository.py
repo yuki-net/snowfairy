@@ -16,6 +16,8 @@ ROUTE = Route(
     timeout_minutes=20,
     checkout_depth=0,
     python=PYTHON_VERSION,
+    # tools/checks/architecture.py が cargo metadata を実行する。
+    rust=True,
     steps=(
         Step("Run repository checks", py("tools/check.py", "repository", "architecture")),
     ),

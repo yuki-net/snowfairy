@@ -21,7 +21,7 @@ impl Rule for MaxFileLines {
             .workspace
             .files()
             .iter()
-            .filter(|file| context.checkable(ID, file.relative()) && file.line_count() > LIMIT)
+            .filter(|file| file.line_count() > LIMIT)
             .map(|file| {
                 Diagnostic::new(
                     ID,

@@ -7,14 +7,14 @@
 use std::fs;
 use std::path::Path;
 
-use arch_checker::{Allowlist, Diagnostic, SourceTree, run};
+use arch_checker::{Diagnostic, SourceTree, run};
 use tempfile::TempDir;
 
 fn diagnostics(files: &[(&str, &str)]) -> Vec<Diagnostic> {
     let directory = TempDir::new().unwrap();
     write_files(directory.path(), files);
     let workspace = SourceTree::load(directory.path()).unwrap();
-    run(&workspace, &Allowlist::empty()).unwrap()
+    run(&workspace).unwrap()
 }
 
 fn write_files(root: &Path, files: &[(&str, &str)]) {
@@ -249,7 +249,7 @@ fn workspace_dependency_inheritance_resolves_package_name() {
         ],
     );
     let workspace = SourceTree::load(directory.path()).unwrap();
-    let diagnostics = run(&workspace, &Allowlist::empty()).unwrap();
+    let diagnostics = run(&workspace).unwrap();
     let found = hits(&diagnostics, "protocol_no_upstream");
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].line, 6);
@@ -271,15 +271,6 @@ fn dependency_line_prefers_the_matching_table() {
 }
 
 #[test]
-fn allowlist_outside_legacy_directories_is_rejected() {
-    let allowlist = Allowlist::parse(
-        "common_max_file_lines crates/sf-protocol/src/text/mod.rs\ncommon_max_file_lines apps/legacy/src/lib.rs\n",
-    )
-    .unwrap();
-    assert_eq!(allowlist.outside_legacy().len(), 1);
-}
-
-#[test]
 fn ui_kit_is_inspected_as_view() {
     let diagnostics = diagnostics(&[("crates/sf-ui-kit/src/button.rs", "use std::fs::File;\n")]);
     assert_eq!(hits(&diagnostics, "view_no_direct_io").len(), 1);
@@ -292,28 +283,4 @@ fn view_without_io_passes() {
         "use crate::state::Entries;\n\npub fn render(entries: &Entries) -> usize {\n    entries.len()\n}\n",
     )]);
     assert!(hits(&diagnostics, "view_no_direct_io").is_empty());
-}
-
-#[test]
-fn allowlist_suppresses_matching_rule_and_prefix() {
-    let directory = TempDir::new().unwrap();
-    write_files(
-        directory.path(),
-        &[
-            ("apps/legacy/src/state.rs", ""),
-            ("apps/legacy/src/state/mod.rs", "use gpui::App;\n"),
-        ],
-    );
-    let workspace = SourceTree::load(directory.path()).unwrap();
-    let allowlist = Allowlist::parse("common_no_orphan_file_dir apps/legacy/\n").unwrap();
-    let diagnostics = run(&workspace, &allowlist).unwrap();
-    assert!(hits(&diagnostics, "common_no_orphan_file_dir").is_empty());
-}
-
-#[test]
-fn allowlist_rejects_unknown_rule_and_stale_path() {
-    let allowlist = Allowlist::parse("unknown_rule apps/\ncommon_max_file_lines gone/\n").unwrap();
-    assert_eq!(allowlist.unknown_rules(arch_checker::rule_ids()).len(), 1);
-    let existing = ["apps".to_string()].into_iter().collect();
-    assert_eq!(allowlist.stale_paths(&existing).len(), 1);
 }

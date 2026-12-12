@@ -22,17 +22,11 @@ class ProtectedPathTests(unittest.TestCase):
     def test_split_checks_are_protected(self):
         """分割後の検査ディレクトリも、検査ロジックを黙って緩められないよう保護する（#586）。"""
         for path in (
-            "tools/checks/file_length.py",
-            "tools/checks/test_file_length.py",
+            "tools/checks/architecture.py",
+            "tools/checks/dependency.py",
             "tools/checks/protected_paths.py",
         ):
             self.assertEqual(pattern_for(path), "tools/checks/*", path)
-
-    def test_architecture_exceptions_are_protected(self):
-        self.assertEqual(
-            pattern_for("tools/architecture-exceptions.json"),
-            "tools/architecture-exceptions.json",
-        )
 
     def test_workspace_lint_settings_are_protected(self):
         """`[workspace.lints]` を緩める変更も承認ゲートに載せる。"""

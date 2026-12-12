@@ -13,7 +13,7 @@ class DirectPathModuleTests(unittest.TestCase):
         """`..` を含む `#[path]` で crate 外のソースを読む参照は、path ごとの免除なしでエラーにする。"""
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            source = root / "client/ui/src/lib.rs"
+            source = root / "crates/sf-app/src/ui/lib.rs"
             source.parent.mkdir(parents=True)
             source.write_text(
                 '#[path = "../../../tools/devtools/mod.rs"]\nmod devtools;\n',

@@ -1,0 +1,10 @@
+warning: view が wire protocol の `RequestBody` を使っている
+  --> $DIR/raw_type.rs:6:17
+   |
+LL | fn render(body: RequestBody) -> usize {
+   |                 ^^^^^^^^^^^
+   |
+   = note: `#[warn(boundary_no_raw_rpc_in_view)]` on by default
+
+warning: 1 warning emitted
+

@@ -237,10 +237,10 @@ name = "example-cli"
         // index.html は prepare-dist でそのまま配信されるため、Rust 側の表示名と
         // 一致していなければ改名時にタブだけが旧名で残る。main.ts の APP_NAME と
         // 直書きは web_app_name_matches_the_web_display_name が検査する。
-        let html = include_str!("../../../apps/web/index.html");
+        let html = include_str!("../../../web/index.html");
         assert!(
             html.contains(&format!("<title>{}</title>", WEB.display_name)),
-            "apps/web/index.html の title が Web の表示名と一致しない"
+            "web/index.html の title が Web の表示名と一致しない"
         );
     }
 
@@ -248,18 +248,18 @@ name = "example-cli"
     fn web_app_name_matches_the_web_display_name() {
         // main.ts の APP_NAME はローディング・h1・document.title の元になる。定義の
         // 書き方を変えても拾えるよう、行全体ではなく引用符で囲まれた値だけを比べる。
-        let source = include_str!("../../../apps/web/src/main.ts");
+        let source = include_str!("../../../web/src/main.ts");
         let definition = source
             .lines()
             .find(|line| line.trim().starts_with("const APP_NAME ="))
-            .expect("apps/web/src/main.ts に APP_NAME の定義がない");
+            .expect("web/src/main.ts に APP_NAME の定義がない");
         let app_name = definition
             .split('"')
             .nth(1)
             .expect("APP_NAME が文字列リテラルで定義されていない");
         assert_eq!(
             app_name, WEB.display_name,
-            "apps/web/src/main.ts の APP_NAME が Web の表示名と一致しない"
+            "web/src/main.ts の APP_NAME が Web の表示名と一致しない"
         );
         // 定義以外の直書きが戻ると、h1 やローディングだけが旧名で残る。
         assert_eq!(

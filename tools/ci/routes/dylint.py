@@ -1,6 +1,6 @@
 """Dylint route: HIR が要る自作 lint を本体 workspace 全体に掛ける。
 
-ルールの実装と UI テストは `tools/lints/dylint`（nightly と rustc-dev が要るため本体から
+ルールの実装と UI テストは `tools/lints/dylint-rules`（nightly と rustc-dev が要るため本体から
 切り離した独立 workspace）。dylint はライブラリを
 ビルドした toolchain でしか check できないので、`rust-toolchain.toml` の channel を
 そのまま CI の toolchain にして両者を揃える。
@@ -20,8 +20,8 @@ from pathlib import Path
 
 from tools.ci.model import ROOT, Route, Step
 
-# ライブラリ（`tools/lints/dylint`）。cargo dylint には独立 workspace として渡す。
-LIBRARY = Path("tools/lints/dylint")
+# ライブラリ（`tools/lints/dylint-rules`）。cargo dylint には独立 workspace として渡す。
+LIBRARY = Path("tools/lints/dylint-rules")
 
 # rustc driver の置き場。既定の `~/.dylint_drivers` は rust-cache に載らないため、
 # target/ の内側に置いて route 単位のキャッシュで使い回す（無いと毎回 2 分前後
@@ -34,7 +34,12 @@ VERSION = "6.4.0"
 
 # CI を落とすルール。`src/<rule>.rs` の file 名（kebab-case）がそのまま lint 名になる
 # （`tools/ci/test_routes_dylint.py` が実装との一致を検査する）。
-RULES = ("ui-thread-blocking-io", "stale-async-write")
+RULES = (
+    "ui-thread-blocking-io",
+    "stale-async-write",
+    "ui-no-notify-in-render",
+    "boundary-no-raw-rpc-in-view",
+)
 
 
 def pinned_toolchain() -> str:

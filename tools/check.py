@@ -15,7 +15,7 @@ STAGES = ("architecture", "format", "check", "test", "lint", "build")
 
 # surface → cargo scopeのマップ
 SURFACE_SCOPES = {
-    "repository": [],  # repositoryはcargoコマンドを使わない
+    "repository": [],  # repository の check/test/lint/build は cargo を使わない
     "rust_core": ["--workspace", "--all-targets", "--exclude", "sf-app", "--exclude", "sf-app-extensions", "--exclude", "sf-editor", "--exclude", "sf-files", "--exclude", "sf-terminal", "--exclude", "ext-git-ui", "--exclude", "sf-host", "--exclude", "sf-ui-kit", "--exclude", "sf-workspace"],
     "host": ["-p", "sf-host", "--all-targets"],
     "desktop": ["-p", "sf-app", "--all-targets", "-p", "sf-app-extensions", "-p", "sf-editor", "-p", "sf-files", "-p", "sf-terminal", "-p", "ext-git-ui", "-p", "sf-app-launcher", "-p", "sf-ui-kit", "-p", "sf-workspace"],
@@ -34,12 +34,12 @@ def commands(surface, stage):
             cmds.append([sys.executable, "-m", "unittest", "discover", "-s", "tools", "-p", "test_dev_commands.py"])
         if surface in ("repository", "backend", "rust_core", "host"):
             cmds.append([sys.executable, "-m", "unittest", "discover", "-s", "tools", "-p", "test_*.py"])
-        cmds.append([sys.executable, "tools/check_architecture.py"])
+        cmds.append([sys.executable, "-m", "tools.checks.architecture"])
         return cmds if cmds else [[sys.executable, "-c", "pass"]]
     if stage == "format":
         return [["cargo", "fmt", "--all", "--", "--check"]]
     
-    # repositoryはcargoコマンドを持たない
+    # repository の check/test/lint/build は cargo コマンドを持たない
     if surface == "repository":
         return [[sys.executable, "-c", "pass"]]
     

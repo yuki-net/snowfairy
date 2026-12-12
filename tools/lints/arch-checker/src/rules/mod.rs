@@ -14,29 +14,22 @@ mod view_no_direct_io;
 
 use std::cell::RefCell;
 
-use crate::{Allowlist, Diagnostic, SourceFile, SourceTree};
+use crate::{Diagnostic, SourceFile, SourceTree};
 
 pub use common_max_file_lines::LIMIT as MAX_FILE_LINES;
 
-/// ルールに渡す検査対象と暫定除外。
+/// ルールに渡す検査対象。
 pub struct CheckContext<'a> {
     pub workspace: &'a SourceTree,
-    allowlist: &'a Allowlist,
     errors: RefCell<Vec<String>>,
 }
 
 impl<'a> CheckContext<'a> {
-    pub fn new(workspace: &'a SourceTree, allowlist: &'a Allowlist) -> Self {
+    pub fn new(workspace: &'a SourceTree) -> Self {
         Self {
             workspace,
-            allowlist,
             errors: RefCell::new(Vec::new()),
         }
-    }
-
-    /// この path をこのルールで検査してよいか。除外された file は解析もしない。
-    pub fn checkable(&self, rule: &str, path: &str) -> bool {
-        !self.allowlist.allows(rule, path)
     }
 
     /// 構文木。解析できない file は握り潰さず、実行全体を失敗させる。
@@ -88,17 +81,12 @@ pub fn rule_ids() -> &'static [&'static str] {
     ]
 }
 
-/// 全ルールを 1 度ずつ走らせ、除外を適用して返す。
-pub fn run(workspace: &SourceTree, allowlist: &Allowlist) -> Result<Vec<Diagnostic>, String> {
-    let context = CheckContext::new(workspace, allowlist);
+/// 全ルールを 1 度ずつ走らせて返す。
+pub fn run(workspace: &SourceTree) -> Result<Vec<Diagnostic>, String> {
+    let context = CheckContext::new(workspace);
     let mut diagnostics = Vec::new();
     for rule in rules() {
-        for diagnostic in rule.check(&context) {
-            if allowlist.allows(diagnostic.rule, &diagnostic.path) {
-                continue;
-            }
-            diagnostics.push(diagnostic);
-        }
+        diagnostics.extend(rule.check(&context));
     }
     let errors = context.take_errors();
     if !errors.is_empty() {

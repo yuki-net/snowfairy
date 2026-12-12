@@ -22,8 +22,8 @@ Ed25519 seed を file から読む。秘密鍵を repository や package に含�
 発行者公開鍵は Host 管理者が信頼鍵一覧へ明示的に追加する。読み込み時の厳密な manifest・
 署名・ハッシュ・互換性の検証は Host が行う。
 
-同梱拡張は source 根（`external-extensions/` と `host/bundled/`。バンドル拡張の宣言は #462 で
-Host 側の `host/bundled/` へ集約）の `<name>/extension.json` の存在で自動発見し、
+同梱拡張は source 根（`external-extensions/` と `crates/sf-host/bundled/`。バンドル拡張の宣言は #462 で
+Host 側の `crates/sf-host/bundled/` へ集約）の `<name>/extension.json` の存在で自動発見し、
 repository check で package 作成を検証する。まだ package 化していない既存のディレクトリは対象にしない。
 
 実行コードを持つ拡張は `<name>/component/extension.json`（wasm component）または
@@ -45,4 +45,4 @@ requires へ追加する。`native-build.json` を持つ拡張は native-only �
 `extension.json` に `"bundled": true` を追加すると、署名対象の `manifest.json` に
 `"bundled": true` が記録される（#458）。値は `true` だけを受理し、省略時は `false`。
 Host は同梱経路での導入時だけこの宣言を目録へ反映し、ストア一覧でバッジ表示する。
-現在は `host/bundled/terminal/extension.json` が同梱拡張としてこの宣言を持つ（#462）。
+現在は `crates/sf-host/bundled/terminal/extension.json` が同梱拡張としてこの宣言を持つ（#462）。

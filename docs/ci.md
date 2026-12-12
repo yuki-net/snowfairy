@@ -7,14 +7,14 @@ CI で走る検証は、ローカルでも同じものが同じコマンドで�
 - `tools/ci/routes/<route>.py`（1 route 1 ファイル）が route の検証内容の正本。OS ごとの差分 step は `tools/ci/routes/platforms/<route>_<os>.py` に置くだけで効く。
 - `tools/ci/paths.py` が変更 path → route の対応の正本。`tools/ci/plan.py` が両者を route × OS の matrix にし、`tools/ci/run.py` が 1 route をローカル / GitHub 共通で実行する。
 - `.github/workflows/ci.yml` は `plan` / `ci`（matrix）/ `policy` / `gate` の 4 job だけを持ち、step は書かない。検証を追加するときは route ファイルを、path の振り分けを変えるときは `paths.py` を編集する（`plan.py` のテストが YAML への直書きを検出して落とす）。
-- アーキテクチャ検査は `tools/checks/`（1 検査 1 ファイル＋単体テスト）。入口の `tools/check_architecture.py` は呼び出しとエラー集約だけを持ち、検査の定義（カタログ）は持たない。HIR が要るルールは `tools/lints/dylint/` のライブラリに入り、`dylint` route が `cargo dylint --all` で本体 workspace 全体に掛ける（Linux は desktop を check できないため Windows だけで走らせる）。
+- アーキテクチャ検査は `tools/checks/`（1 検査 1 ファイル＋単体テスト）。入口の `tools/checks/architecture.py` は呼び出しとエラー集約だけを持ち、検査の定義（カタログ）は持たない。HIR が要るルールは `tools/lints/dylint-rules/` のライブラリに入り、`dylint` route が `cargo dylint --all` で本体 workspace 全体に掛ける（Linux は desktop を check できないため Windows だけで走らせる）。
 
 ## route と OS の決め方
 
 - ファイル名・route key・`name` に OS は書かない。走らせる OS は `Route.runs_on` が持ち、GitHub の job 名はそこから組み立てる。`runs_on` に無い OS では job 自体が生まれず、**skip で緑にならない**。
 - `runs_on` に無い OS の step が要るときは `platforms/<route>_<os>.py` に `STEPS` を置くだけ（route ファイルは編集しない）。`python -m tools.ci.run --list` の `platform` 列で読み込みを確認できる。
 - runner を絞るときは `python -m tools.ci.plan --only-os linux`。route 定義も ci.yml も変えずに済む。
-- `format`・`lint`・`dylint` は path 規則ではなく、Rust を含む route が選ばれたら自動で足す（`plan.py`）。領域ごとに重複させない。`dylint` は本体 workspace 全体を解析するので、ルールを触っていない PR でも本体コードの違反を拾う。toolchain（`tools/lints/dylint/rust-toolchain.toml` の nightly）と `cargo-dylint` の版はその route が持つ。
+- `format`・`lint`・`dylint` は path 規則ではなく、Rust を含む route が選ばれたら自動で足す（`plan.py`）。領域ごとに重複させない。`dylint` は本体 workspace 全体を解析するので、ルールを触っていない PR でも本体コードの違反を拾う。toolchain（`tools/lints/dylint-rules/rust-toolchain.toml` の nightly）と `cargo-dylint` の版はその route が持つ。
 
 ## どの範囲を見るか（plan / watch のモード）
 
@@ -50,7 +50,7 @@ route が選ばれても、その中の step が変更 path に無関係なこ�
 
 ## 保護パス（policy）
 
-`tools/checks/`・`tools/lints/`・`AGENTS.md`・`.github/`・`tools/check*.py`・`tools/ci/`・`tools/architecture-exceptions.json` などの**保護パス**を PR が変更したら、`Policy` チェックが **notice と job summary で通知**する。
+`tools/checks/`・`tools/lints/`・`AGENTS.md`・`Cargo.toml`・`.github/`・`tools/check*.py`・`tools/ci/` などの**保護パス**を PR が変更したら、`Policy` チェックが **notice と job summary で通知**する。
 このチェックは失敗しない。**マージのゲートは CODEOWNERS**（`@yuki-net/reviews`）で、保護パスを変更する PR は `reviews` の承認が必要。ラベル・コメントによる免除は無い（AI と人間が同じアカウントのため）。`Gate` は policy に依存しない。ローカルでは `python -m tools.ci.policy --base origin/develop` で確認できる（notice を出しても終了コードは 0）。
 
 ## サイト（sites/）

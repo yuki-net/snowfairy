@@ -123,8 +123,8 @@ fn mode(arguments: &[OsString]) -> Result<Mode, Box<dyn std::error::Error>> {
 }
 
 /// 同梱拡張宣言の source 根。切り離し可能な拡張は `external-extensions/`、バンドル拡張は
-/// Host 側の `host/bundled/` に置く（#462）。
-const BUNDLED_SOURCES: [&str; 2] = ["external-extensions", "host/bundled"];
+/// Host 側の `crates/sf-host/bundled/` に置く（#462）。
+const BUNDLED_SOURCES: [&str; 2] = ["external-extensions", "crates/sf-host/bundled"];
 
 fn prepare_extensions(
     root: &Path,

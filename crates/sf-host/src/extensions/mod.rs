@@ -4,7 +4,7 @@
 //! `host.extensions.list` は `extensions.read` を要求する読み取りで、状態を変えない。
 //!
 //! `.snowfairy` package の読み込みと有効化・無効化は Host の管理操作であり、標準入力から
-//! 行う（`host/README.md`）。反映は入口の再起動で行うため、読み込み・状態変更は目録の
+//! 行う（`crates/sf-host/README.md`）。反映は入口の再起動で行うため、読み込み・状態変更は目録の
 //! 宣言を書き換えるだけにする。
 
 use std::sync::Mutex;

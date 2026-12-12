@@ -1,5 +1,5 @@
 [workspace]
-# クレートは各領域の直下 1 階層に置く。`apps/web`・`apps/mobile` は
+# クレートは各領域の直下 1 階層に置く。`web`・`docs/specs/mobile.md` は
 # Cargo package ではないページ資材・設計メモなので、apps は glob にしない。
 members = [
     "crates/sf-app",
@@ -35,7 +35,7 @@ members = [
     "external-extensions/git-ui",
 ]
 # dylint 用の独立 workspace。nightly と rustc-dev が要るため本体から切り離す。
-exclude = ["vendor/gpui", "vendor/portable-pty", "tools/lints/dylint"]
+exclude = ["vendor/gpui", "vendor/portable-pty", "tools/lints/dylint-rules"]
 resolver = "3"
 
 [workspace.package]

@@ -16,7 +16,6 @@
 /.github/                              @yuki-net/reviews
 /tools/ci/                             @yuki-net/reviews
 /tools/check*.py                       @yuki-net/reviews
-/tools/architecture-exceptions.json    @yuki-net/reviews
 
 # 公開契約・リリース
 /crates/sf-protocol/                  @yuki-net/reviews

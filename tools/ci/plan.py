@@ -28,7 +28,9 @@ def route_keys(paths: list[str] | None) -> list[str]:
     paths が None（base が見つからない）場合は全 route を返す。
     """
     selected = ALL_JOBS if paths is None else jobs_for_paths(paths)
-    if any(ROUTES[key].rust for key in selected):
+    # repository の rust は `cargo metadata` のためだけ。workspace の
+    # format / lint / dylint を自動で足す対象ではない。
+    if any(ROUTES[key].rust and key != "repository" for key in selected):
         selected = selected | {"format", "lint", "dylint"}
     return [key for key in ORDER if key in selected]
 

@@ -17,9 +17,6 @@ impl Rule for NoDeepSuper {
     fn check(&self, context: &CheckContext<'_>) -> Vec<Diagnostic> {
         let mut diagnostics = Vec::new();
         for file in context.workspace.files() {
-            if !context.checkable(ID, file.relative()) {
-                continue;
-            }
             let Some(syntax) = context.syntax(file) else {
                 continue;
             };

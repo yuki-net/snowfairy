@@ -6,8 +6,7 @@ Cargo metadata から crate の層を決め、`ALLOWED` に無い層への依存
 
 直し方:
 - 禁止依存は逆向きにせず、共有する契約を models / protocol へ移して参照させる
-- 例外は `tools/architecture-exceptions.json` の `A -> B`（または `A -> B::module`）
-  だけ。使われなくなった例外は残すと抜け道になるためエラーにする
+- 例外ファイルは持たない。依存方向そのものを直す
 """
 
 import re
@@ -108,12 +107,18 @@ ALLOWED = {
     "sf_workspace": {"sf_workspace", "ui_kit", "client_state", "sf_client", "models", "protocol", "extension_contract"},
 }
 
+# 層の許可だけでは表せない、参照してよい module を限定した恒久ルール。
+# launcher は Desktop と同じ表示名・保存先を使うため app_identity だけを参照する。
+ALLOWED_MODULES = {
+    "sf-app-launcher -> sf-protocol": ("app_identity",),
+}
+
 # OS API を直接持たない Client 共通層。ネイティブ window 操作は Desktop entry
 # （crates/sf-app）が所有し、sf-workspace は adapter 経由でだけ使う（#495）。
 CLIENT_OS_FREE_LAYERS = {"sf_workspace", "client_state", "sf_client", "ui_kit"}
 CLIENT_OS_DEPENDENCIES = {"windows", "raw-window-handle"}
 
-# 共通型領域（protocol/）は表示言語データを所有しない（#521）。
+# 共通型領域（crates/sf-protocol）は表示言語データを所有しない（#521）。
 # 文言の所有者は `sf-ui-kit` で、外部拡張は自分の pack を持つ。
 COMMON_TYPE_AREA = "sf-protocol"
 # 言語リソース（`assets/locales`）への path リテラル。ディレクトリごと列挙する
@@ -260,6 +265,11 @@ def check(metadata, exceptions, root=ROOT):
                             module_reference_errors(name, target, module, packages, root)
                         )
                         used.add(key)
+                elif ALLOWED_MODULES.get(edge):
+                    for module in ALLOWED_MODULES[edge]:
+                        errors.extend(
+                            module_reference_errors(name, target, module, packages, root)
+                        )
                 else:
                     errors.append(f"{edge}: {layers[name]} から {layers[target]} への禁止依存")
     # 共通型領域の翻訳データ分離（#521）を、層の禁止依存と同じ並びで検査する。

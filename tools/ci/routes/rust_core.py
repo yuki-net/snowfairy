@@ -38,7 +38,7 @@ EXTENSION_STEPS = (
     Step("Smoke pty extension", py("-m", "tools.extensions.smoke_pty")),
     Step(
         "Stage bundled extensions",
-        # 宣言の source 根は external-extensions/（切り離し可能な拡張）と host/bundled/（バンドル拡張、#462）。
+        # 宣言の source 根は external-extensions/（切り離し可能な拡張）と crates/sf-host/bundled/（バンドル拡張、#462）。
         py("-m", "tools.extensions.stage", *BUNDLED_SOURCES, "{runner_temp}/lapis-bundled-input",
            "--debug"),
     ),

@@ -13,7 +13,7 @@ UI やウィンドウの変更は、ユニットテストやビルドが通る�
 
 | 変更 | 必須の検証 |
 | --- | --- |
-| Web UI・Web 画面（`apps/web/`、`crates/sf-app/src/ui` など Web に現れる UI） | **Playwright** で実ブラウザーの描画・入力・操作を確認 |
+| Web UI・Web 画面（`web/`、`crates/sf-app/src/ui` など Web に現れる UI） | **Playwright** で実ブラウザーの描画・入力・操作を確認 |
 | Desktop UI・描画・入力・クリック・キー操作 | `#[gpui::test]` などで実ウィンドウ上の状態と描画を検証。`crates/sf-app/src/ui` など Web と共通の変更では Playwright も必須 |
 | ウィンドウ・Dock・起動経路 | `cargo build -p snowfairy` 後に `./tools/test_window_host.ps1` |
 | Inspector の表示・計測・開閉 | `./tools/test_inspector.ps1 -Binary target/debug/snowfairy.exe` |
@@ -27,7 +27,7 @@ UI やウィンドウの変更は、ユニットテストやビルドが通る�
 
 ```powershell
 cargo test --locked -p sf-workspace <test名>
-cargo test --locked -p terminal-ui <test名>
+cargo test --locked -p sf-terminal <test名>
 cargo test --locked -p sf-app <test名>
 cargo test --locked -p snowfairy <test名>
 ```
@@ -43,7 +43,7 @@ Web UI と、Web に現れる共通 UI の変更では、Playwright で実ブラ
 ### 準備
 
 ```powershell
-cd apps/web
+cd web
 npm ci
 npm run build
 ```
@@ -53,7 +53,7 @@ npm run build
 `Run Web` を起動するか、次を実行する。
 
 ```powershell
-cargo run -p sf-host-web -- --listen 127.0.0.1:4747 --dist apps/web/dist
+cargo run -p sf-host-web -- --listen 127.0.0.1:4747 --dist web/dist
 ```
 
 Playwright で `http://127.0.0.1:4747/?demo=1` を開く。`?demo=1` はメモリー上のサンプル Workspace で UI を起動する。

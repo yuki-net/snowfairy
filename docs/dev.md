@@ -8,7 +8,7 @@ Windows で Desktop と Web を起動して確認する手順の正本です。�
 | --- | --- |
 | `Run Host` | Host だけ。Desktop と Web の両方がここへ繋がる |
 | `Run Desktop` | Desktop だけ。Host の招待を待って接続する |
-| `Run Web` | ページ配信だけ。TCP `4747`。`apps/web` の `npm run build` が先に必要 |
+| `Run Web` | ページ配信だけ。TCP `4747`。`web` の `npm run build` が先に必要 |
 
 通常の Web 接続は `cargo dev` の Local Host と Desktop の設定から利用します。招待の発行と端末の失効は接続中の Host の設定ページ（「この Host 接続」）1 箇所で行い、別起動 Host へ接続した Desktop でも同じページを使います。
 
@@ -69,8 +69,8 @@ Hot Reload は次を守ります。
 
 通常の初回接続は、Desktop が管理する Local Host を使います。招待の発行と端末管理は、接続中の Host の設定ページで行います。
 
-1. `apps/web` で `npm ci` と `npm run build` を実行します。Node.js 24、`wasm32-unknown-unknown`、`wasm-bindgen-cli` 0.2.129 が必要です。
- 2. Web ページサーバーを別プロセスで起動します。`Run Web`（`snowfairy-web --listen 127.0.0.1:4747 --dist apps/web/dist`）が既定で `http://127.0.0.1:4747/` を配信します。
+1. `web` で `npm ci` と `npm run build` を実行します。Node.js 24、`wasm32-unknown-unknown`、`wasm-bindgen-cli` 0.2.129 が必要です。
+ 2. Web ページサーバーを別プロセスで起動します。`Run Web`（`snowfairy-web --listen 127.0.0.1:4747 --dist web/dist`）が既定で `http://127.0.0.1:4747/` を配信します。
  3. `cargo dev` で Desktop と Local Host を起動し、設定の「この Host 接続」を開きます。
  4. 「この Host 接続」ページで接続先を選び「作成してコピー」を押します。コピーされるのは Host が組み立てた `snowfairy://connect?host=…&token=…&sha256=…` です。ブラウザーでは、配信ページの URL に同じ query を `#/connect?…` として付けて開きます。ページ URL は Desktop も Host も保存しません。
  5. 同じ PC またはページへ到達できる端末のブラウザーで、`#/connect?…` を付けた URL を開きます。リンクは5分間有効で一回限りです。
@@ -101,7 +101,7 @@ Desktop からは設定ナビ末尾の「この Host 接続」（`host.web`）�
 
 | 用途 | 値 | 理由 |
 | --- | --- | --- |
-| ページ配信 | `4747` 固定 | `Run Web` は `--listen 127.0.0.1:4747 --dist apps/web/dist` で配信する。ブラウザーはこの URL だけを開く |
+| ページ配信 | `4747` 固定 | `Run Web` は `--listen 127.0.0.1:4747 --dist web/dist` で配信する。ブラウザーはこの URL だけを開く |
 | Host（QUIC / WebSocket） | `4787` 固定 | Desktop の保存済み profile と Workspace ID が変わらないようにする。UDP を QUIC、TCP を WebSocket が使う |
 
 外部公開は `--host`（ページ）で行います。
@@ -126,13 +126,13 @@ loopback で待ち受けているときは `open` の 1 行だけです。`hostn
 
 ## Web の UI を確認する
 
-変更のたびに Web を再ビルドするときは、`Run Web` の代わりに `cargo run -p sf-host-web -- --dev --dist apps/web/dist` で起動します（`--dev` は起動時にも `npm run build` を実行します）。Host に接続する場合は `npm run build` を実行し、`snowfairy-web` を別プロセスで起動してから、Desktop の設定の「この Host 接続」で招待リンクをコピーします。
+変更のたびに Web を再ビルドするときは、`Run Web` の代わりに `cargo run -p sf-host-web -- --dev --dist web/dist` で起動します（`--dev` は起動時にも `npm run build` を実行します）。Host に接続する場合は `npm run build` を実行し、`snowfairy-web` を別プロセスで起動してから、Desktop の設定の「この Host 接続」で招待リンクをコピーします。
 
 - 反映は再読み込みで行います。Desktop の Hot Reload のように State を保ったまま差し替えるものではありません。
 - 初回と依存 crate を変えたときは数十秒かかります。2回目以降は cargo の増分ビルドで数秒です。
 - 250ms 以内の連続保存は1回にまとまり、ビルド中に保存した分は終わってから1回だけ追加で走ります。ビルドは常に1本です。
 - 失敗すると `snowfairy-web` のコンソールに `web: build failed` と出力の末尾20行が出て、古い `dist` を配り続けます。画面は壊れず、修正して保存すれば再試行します。
-- 監視するのは `crates/sf-app/src/ui`・`crates/sf-workspace/src/client_state`・`protocol`・`external-extensions/git-contract`・`external-extensions/git-ui`・`external-extensions/git-state` の `.rs` と `apps/web` のページ一式です。`vendor/`（patched GPUI）や `apps/web/src/generated` 配下は監視しません。必要なら `npm run wasm` を手で実行してください。
+- 監視するのは `crates/sf-app/src/ui`・`crates/sf-workspace/src/client_state`・`crates/sf-protocol`・`external-extensions/git-contract`・`external-extensions/git-ui`・`external-extensions/git-state` の `.rs` と `web` のページ一式です。`vendor/`（patched GPUI）や `web/src/generated` 配下は監視しません。必要なら `npm run wasm` を手で実行してください。
 - 再ビルドは開発サーバーだけの機能です。`npm run build` と CI は起動時に1回だけ生成します。
 
 ## Windows でのプロセス表示

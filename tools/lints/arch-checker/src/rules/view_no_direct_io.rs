@@ -35,7 +35,7 @@ impl Rule for ViewNoDirectIo {
         let mut diagnostics = Vec::new();
         for file in context.workspace.files() {
             let path = file.relative();
-            if !is_view(path) || !context.checkable(ID, path) {
+            if !is_view(path) {
                 continue;
             }
             let Some(syntax) = context.syntax(file) else {

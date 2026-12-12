@@ -2,7 +2,7 @@
 
 ルーティングは「route 同士の関係」なので、route ごとの定義
 （`tools/ci/routes/`）ではなく 1 箇所にまとめる。1 つの path が
-複数の route を要求する（例: `host/` 配下は rust_core / host / desktop）
+複数の route を要求する（例: `crates/sf-host*` 配下は rust_core / host / desktop）
 ため、`PATH_RULES` は パターン群 → route 集合 の表として持つ。
 
 判定は次に一致した規則を採用する（上から順に見て、そこで打ち切る）。
@@ -49,7 +49,7 @@ PATH_RULES = [
     # app-identity の test は Cargo manifest と Web の表示名の直書きも include して
     # 検査する。単独の変更でも rust_core を起こさないと、改名の drift が CI 緑のまま残る。
     (["crates/sf-app/Cargo.toml"], {"desktop", "rust_core"}),
-    (["apps/web/index.html"], {"web", "rust_core"}),
+    (["web/index.html"], {"web", "rust_core"}),
     # 本体 UI は wasm でもビルドされるため、UI と assets の変更だけ Web も検証する。
     (["crates/sf-app/src/ui/", "crates/sf-app/src/assets/"], {"desktop", "web"}),
     (["crates/sf-app/"], {"desktop"}),
@@ -58,14 +58,13 @@ PATH_RULES = [
     # protocol から移した Client 共通の通信実装。Host の remote/web からも参照する。
     (["crates/sf-client/"], {"rust_core", "host", "desktop", "web"}),
     # devtools は debug の sf-app 内 module（wasm ではビルドしない）。
-    (["client/"], {"rust_core", "desktop", "web"}),
     (["vendor/gpui/"], {"desktop"}),
     (["tools/patches/gpui-"], {"desktop"}),
 
     # Host 関連。
     # 領域の README はコード変更ではないため repository だけで検証する
     # （未分類のままだと全 job が走る）。
-    (["host/README.md"], {"repository"}),
+    (["crates/sf-host/README.md"], {"repository"}),
     # Desktop が直接利用する公開境界は両 surface を検証する。
     (["crates/sf-host/Cargo.toml"], {"host", "desktop", "rust_core"}),
     (["crates/sf-host/src/lib.rs", "crates/sf-host/src/client.rs", "crates/sf-host/src/profile.rs"],
@@ -73,6 +72,9 @@ PATH_RULES = [
     # git 拡張の e2e（#446 part 3）。host route は fixture が無いため実 git を
     # 実行しない（skip する）。実プロセスの検証は git_extensions route が持つ。
     (["crates/sf-host/tests/git_extension_e2e.rs"], {"host", "git_extensions"}),
+    # バンドル拡張の同梱 package 宣言（#462 で crates/sf-host/bundled/ へ集約）。stage/package の
+    # 検証に加え、Client の表示・設定宣言を読む test があるため広く検証する。
+    (["crates/sf-host/bundled/"], {"repository", "rust_core", "host", "desktop", "web", "extensions"}),
     (["crates/sf-host/"], {"host"}),
 
     # Backend 共通（Host 以外）。
@@ -88,12 +90,6 @@ PATH_RULES = [
     (["crates/sf-host-platform/"], {"rust_core", "host", "desktop"}),
     (["crates/sf-host-remote/"], {"rust_core", "host", "desktop"}),
     (["crates/sf-host-web/"], {"rust_core", "host", "desktop", "web"}),
-    # バンドル拡張の同梱 package 宣言（#462 で host/bundled/ へ集約）。stage/package の
-    # 検証に加え、Client の表示・設定宣言を読む test があるため広く検証する。
-    (["host/bundled/"], {"repository", "rust_core", "host", "desktop", "web", "extensions"}),
-    # 上記より狭い規則に当たらない Host 配下（削除された crate の path を
-    # 含む）。未分類のままにすると全 job が走るため、Host の面へ割り当てる。
-    (["host/"], {"rust_core", "host", "desktop"}),
 
     # Protocol / Client transport。
     # 領域の README はコード変更ではないため repository だけで検証する。
@@ -118,7 +114,7 @@ PATH_RULES = [
     # Extensions。
     # Terminal 拡張の契約は crates/sf-protocol/terminal、client 側 crate は
     # crates/sf-host-local-terminal/ へ移した（#459-#461）。
-    # 同梱 package 宣言は host/bundled/ へ移した（#462）。それぞれの新 path の規則に当たる。
+    # 同梱 package 宣言は crates/sf-host/bundled/ へ移した（#462）。それぞれの新 path の規則に当たる。
     # Git の Host 実装は adapter（infrastructure）として external-extensions 配下へ
     # 移した。契約と異なり Client の wasm ではビルドせず、#446 part 2 で
     # Host 側の依存もなくなったため host / desktop は起こさない。
@@ -161,8 +157,8 @@ PATH_RULES = [
     (["clients/web/"], {"web"}),
     # main.ts と prototype.rs の表示名は app-identity の一致 test が読む。
     # Dioxus.toml と同じく、変更時は Web に加えて rust_core も起こす。
-    (["apps/web/src/main.ts", "crates/sf-app-web-wasm/src/prototype/mod.rs"], {"web", "rust_core"}),
-    (["apps/web/"], {"web"}),
+    (["web/src/main.ts", "crates/sf-app-web-wasm/src/prototype/mod.rs"], {"web", "rust_core"}),
+    (["web/"], {"web"}),
 
     # 運用ツール（tools/）。狭い規則を汎用の tools/ より先に置く。
     # package 生成と Host の読み込みを同じ fixture で検証する。

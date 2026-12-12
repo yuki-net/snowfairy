@@ -25,7 +25,6 @@ PROTECTED = (
     "Cargo.toml",
     ".github/*",
     "tools/check*.py",
-    "tools/architecture-exceptions.json",
     "tools/ci/*",
 )
 

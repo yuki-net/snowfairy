@@ -82,7 +82,7 @@ class Route:
     rust: bool = False
     wasm_bindgen: str = ""
     # cargo-dylint / dylint-link の版。空なら dylint を使わない route。
-    # ライブラリ（`tools/lints/dylint`）の `dylint_linting` と同じ版にする。
+    # ライブラリ（`tools/lints/dylint-rules`）の `dylint_linting` と同じ版にする。
     dylint: str = ""
     # route が使う Rust toolchain。rustc_private を使う dylint だけ nightly にする。
     toolchain: str = RUST_TOOLCHAIN

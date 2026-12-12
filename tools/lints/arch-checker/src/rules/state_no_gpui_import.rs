@@ -20,10 +20,7 @@ impl Rule for StateNoGpuiImport {
         let mut diagnostics = Vec::new();
         for file in context.workspace.files() {
             let path = file.relative();
-            if !util::under(path, "crates")
-                || !util::has_directory(path, "state")
-                || !context.checkable(ID, path)
-            {
+            if !util::under(path, "crates") || !util::has_directory(path, "state") {
                 continue;
             }
             let Some(syntax) = context.syntax(file) else {

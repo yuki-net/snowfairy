@@ -39,19 +39,17 @@ impl Rule for ProtocolNoUpstream {
                 if !FORBIDDEN.contains(&dependency.name.as_str()) {
                     continue;
                 }
-                if context.checkable(ID, &krate.manifest_path) {
-                    diagnostics.push(Diagnostic::new(
-                        ID,
-                        &krate.manifest_path,
-                        dependency.line,
-                        1,
-                        format!(
-                            "契約クレート `{}` が上位クレート `{}` に依存している",
-                            krate.name, dependency.name
-                        ),
-                        "契約は最下層に置く。共有する型は `sf-protocol` へ、UI 部品は `sf-ui-kit` へ移す",
-                    ));
-                }
+                diagnostics.push(Diagnostic::new(
+                    ID,
+                    &krate.manifest_path,
+                    dependency.line,
+                    1,
+                    format!(
+                        "契約クレート `{}` が上位クレート `{}` に依存している",
+                        krate.name, dependency.name
+                    ),
+                    "契約は最下層に置く。共有する型は `sf-protocol` へ、UI 部品は `sf-ui-kit` へ移す",
+                ));
             }
         }
         diagnostics
