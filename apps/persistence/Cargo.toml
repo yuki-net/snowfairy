@@ -15,3 +15,6 @@ tempfile.workspace = true
 [dev-dependencies]
 protocol-types = { path = "../../protocol/types" }
 client-terminal-state = { path = "../../client/terminal-state" }
+
+[lints]
+workspace = true

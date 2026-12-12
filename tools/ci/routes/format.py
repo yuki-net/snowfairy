@@ -18,5 +18,9 @@ ROUTE = Route(
             "Check dev-session formatting",
             ["cargo", "fmt", "--manifest-path", "tools/dev-session/Cargo.toml", "--", "--check"],
         ),
+        Step(
+            "Check lints formatting",
+            ["cargo", "fmt", "--manifest-path", "tools/lints/Cargo.toml", "--all", "--", "--check"],
+        ),
     ),
 )

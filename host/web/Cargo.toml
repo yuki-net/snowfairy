@@ -21,3 +21,6 @@ tower-http.workspace = true
 [build-dependencies]
 protocol-types = { path = "../../protocol/types" }
 winresource.workspace = true
+
+[lints]
+workspace = true

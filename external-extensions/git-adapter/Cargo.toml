@@ -12,3 +12,6 @@ notify = "8.2.0"
 serde.workspace = true
 serde_json.workspace = true
 tempfile.workspace = true
+
+[lints]
+workspace = true

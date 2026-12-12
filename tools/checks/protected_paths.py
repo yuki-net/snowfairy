@@ -20,6 +20,9 @@ PROTECTED = (
     "tools/lints/*",
     "tools/checks/*",
     "AGENTS.md",
+    # workspace の lint 水準（[workspace.lints]）はここで決まる。緩める変更を
+    # lint 基盤と同じ承認ゲートに載せる。
+    "Cargo.toml",
     ".github/*",
     "tools/check*.py",
     "tools/architecture-exceptions.json",

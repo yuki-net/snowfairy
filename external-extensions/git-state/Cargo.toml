@@ -14,3 +14,6 @@ serde.workspace = true
 serde_json.workspace = true
 # wasm32 でも performance.now を使える Instant。
 web-time = "1.1"
+
+[lints]
+workspace = true

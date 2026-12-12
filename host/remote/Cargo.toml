@@ -29,3 +29,6 @@ protocol-types = { path = "../../protocol/types" }
 # 実接続テストの Client 側だけが `connect_async` を使う。
 tokio-tungstenite = { version = "0.29", features = ["connect"] }
 tempfile.workspace = true
+
+[lints]
+workspace = true

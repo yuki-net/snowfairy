@@ -50,13 +50,14 @@
     - **コミット**: 7桁SHA（例: `bffb2ab`）
 
 ## 保護パス（改変検知）
-- 次の path は **保護パス**。変更すると `Policy` が notice で通知し、`@yuki-net/reviews` の承認が必要になる：`tools/checks/`、`tools/lints/`、`AGENTS.md`、`.github/`、`tools/check*.py`、`tools/ci/`、`tools/architecture-exceptions.json`
+- 次の path は **保護パス**。変更すると `Policy` が notice で通知し、`@yuki-net/reviews` の承認が必要になる：`tools/checks/`、`tools/lints/`、`AGENTS.md`、`Cargo.toml`、`.github/`、`tools/check*.py`、`tools/ci/`、`tools/architecture-exceptions.json`
 - 保護パスを変更する PR は `reviews` team の承認を得てマージする。`Policy` はサインで、**マージのゲートは CODEOWNERS**。ラベル・コメントによる免除は作らない（AI と人間が同じアカウントで動くため、AI が自分で免除できてしまう）。
 - bootstrap も同じ扱い。`reviews` の承認、または管理者の bypass でマージする。
-- 一度直した指摘をルールにするときは、`tools/checks/` に検査と単体テスト（正常・違反ケース）を、HIR が要るものは `tools/lints/README.md` の手順で dylint ルールを同じ PR で足す。検査の定義を Markdown で別に持たない（正本はコードとテスト）。
+- 一度直した指摘をルールにするときは、構造・依存・行数などは `tools/lints/arch-checker/src/rules/<rule_id>.rs` と理由カタログ `tools/lints/docs/rules/<rule_id>.md` を同じ PR で 1 対 1 に足す（整合は `cargo test --manifest-path tools/lints/Cargo.toml` が検査する）。HIR が要るものは `tools/lints/README.md` の手順で dylint ルールを足す。
 
 ## アーキテクチャ
 - 状態の所有・配置・依存方向は `docs/specs/architecture.md` を正本とし、領域固有の判断はその `README.md` を参照する。
-- 変更時は `python tools/check_architecture.py` を実行し、例外を増やして回避しない。
+- 変更時は `cargo run --manifest-path tools/lints/Cargo.toml -p arch-checker` を実行し、`crates/sf-*` の違反を allowlist で回避しない（`migration-allowlist.txt` は移設前の旧ディレクトリ専用）。
+- 旧構成の検査は `python tools/check_architecture.py`。移行完了（Issue #655）で arch-checker へ一本化する。
 
 DesktopのLayoutを変更するときは、Panel/Featureごとの独自Tab管理を追加せず、`client/shell/src/layout.rs` の共通Layout APIと、`apps/desktop/README.md` および `docs/specs/architecture.md` の責務分離を先に確認する。
