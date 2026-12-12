@@ -17,7 +17,7 @@ def py(*args):
 EXTENSION_STEPS = (
     Step(
         "Build native extension fixture",
-        ["cargo", "build", "--locked", "--manifest-path", "external-extensions/examples/native-extension/Cargo.toml",
+        ["cargo", "build", "--locked", "--manifest-path", "tests/fixtures/native-extension/Cargo.toml",
          "--target-dir", "target/native-extension"],
     ),
     Step("Test extension-runtime native", ["cargo", "test", "--locked", "-p", "sf-host-extension-runtime", "--lib", "native::tests"]),
@@ -26,13 +26,13 @@ EXTENSION_STEPS = (
         ["cargo", "test", "--locked", "-p", "sf-host-extension-runtime", "--test", "native", "--", "--ignored"],
     ),
     Step(
-        "Build external extension example",
-        ["cargo", "build", "--locked", "--manifest-path", "external-extensions/examples/external-extension/Cargo.toml",
-         "--target", "wasm32-wasip2", "--target-dir", "target/external-extension"],
-    ),
-    Step(
         "Build extension host",
         ["cargo", "build", "--locked", "-p", "sf-host-extension-runtime", "--bin", "lapis-extension-host"],
+    ),
+    Step(
+        "Build external extension example",
+        ["cargo", "build", "--locked", "--manifest-path", "tests/fixtures/external-extension/Cargo.toml",
+         "--target", "wasm32-wasip2", "--target-dir", "target/external-extension"],
     ),
     Step("Smoke extension host", py("-m", "tools.extensions.smoke")),
     Step("Smoke pty extension", py("-m", "tools.extensions.smoke_pty")),

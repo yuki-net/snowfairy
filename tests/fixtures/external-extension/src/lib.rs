@@ -1,3 +1,6 @@
+// wit-bindgen が生成するコードは引数が多く、clippy::too_many_arguments に掛かる。生成物なので許可する。
+#![allow(clippy::too_many_arguments)]
+
 wit_bindgen::generate!({
     path: "wit",
     world: "extension",

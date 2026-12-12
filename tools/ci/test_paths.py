@@ -190,7 +190,7 @@ class TestPathRouting(unittest.TestCase):
             ("extensions/git/native/src/lib.rs", "external-extensions/git-native/src/lib.rs"),
             ("extensions/git/native-build.json", "external-extensions/git-native/native-build.json"),
             ("extensions/git/contract/src/lib.rs", "external-extensions/git-contract/src/lib.rs"),
-            ("examples/native-extension/src/lib.rs", "external-extensions/examples/native-extension/src/lib.rs"),
+            ("examples/native-extension/src/lib.rs", "tests/fixtures/native-extension/src/lib.rs"),
         ):
             self.assertEqual(jobs_for_paths([old]), jobs_for_paths([new]), old)
 
@@ -234,7 +234,7 @@ class TestPathRouting(unittest.TestCase):
     def test_examples_run_repository_and_the_routes_that_build_them(self):
         """例は rust_core と extensions route がビルドし、repository が検査する。"""
         self.assertEqual(
-            jobs_for_paths(["external-extensions/examples/native-extension/src/lib.rs"]),
+            jobs_for_paths(["tests/fixtures/native-extension/src/lib.rs"]),
             {"repository", "rust_core", "extensions"},
         )
 
