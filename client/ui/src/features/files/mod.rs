@@ -3,7 +3,7 @@ use sf_protocol::extension_ui::{ActivationCondition, FeatureDescriptor, UiContri
 
 mod view;
 
-pub(crate) use client_shell::file_display::display_info;
+pub(crate) use sf_workspace::file_display::display_info;
 
 pub(super) fn descriptor() -> FeatureDescriptor {
     FeatureDescriptor::bundled(id::FEATURE_FILES, [ActivationCondition::OnWorkspaceOpen])

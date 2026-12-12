@@ -26,7 +26,7 @@ UI やウィンドウの変更は、ユニットテストやビルドが通る�
 変更した UI のクレートを対象に、`#[gpui::test]` のテストを実行する。まず対象のテスト名を確認し、次にそのテストを単独で実行する。
 
 ```powershell
-cargo test --locked -p client-shell <test名>
+cargo test --locked -p sf-workspace <test名>
 cargo test --locked -p terminal-ui <test名>
 cargo test --locked -p client-ui <test名>
 cargo test --locked -p snowfairy <test名>
@@ -115,7 +115,7 @@ PR 本文の `## 検証エビデンス` に、次を書く。`run-ci` の結果�
 - `python -m tools.ci.run repository` → pass
 - Playwright: `http://127.0.0.1:4747/?demo=1` を開き、パネル divider をドラッグ
   → 幅が変わり、リロード後も保持。コンソールエラーなし。`after-panel-resize.png` を添付
-- `cargo test --locked -p client-shell gpui_panels_fit_after_window_shrink_and_restore` → pass
+- `cargo test --locked -p sf-workspace gpui_panels_fit_after_window_shrink_and_restore` → pass
 - `./tools/test_window_host.ps1` → WINDOW_HOST_SMOKE_PASS、exit 0
 ```
 

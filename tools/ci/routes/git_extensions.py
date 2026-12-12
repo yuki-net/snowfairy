@@ -4,7 +4,7 @@
 基盤だけを見る。Git 拡張はその基盤の利用側で、検証の入力が Git 固有の crate と
 実 git に限られるため、route を分けて個別拡張の変更だけで回せるようにする。
 
-app-desktop（GPUI）とそれを組み立てる crate はここでビルドしない。この route の
+sf-app（GPUI）とそれを組み立てる crate はここでビルドしない。この route の
 時間を本体アプリのフルビルドに引きずらせないための前提で、
 `tools/ci/test_routes_git_extensions.py` が step のコマンド列で固定する。
 """

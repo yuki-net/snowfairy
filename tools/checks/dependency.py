@@ -30,7 +30,7 @@ CRATE_LAYERS = {
     "apps": {
         "desktop": "desktop_entry",
         # 導入する外部拡張の Client 実装の組み立て。entry の代わりに ext-* を参照する。
-        "extensions": "app_extensions",
+        "extensions": "sf_app_extensions",
         "launcher": "desktop_launcher",
         "persistence": "desktop_persistence",
         "web-wasm": "web_entry",
@@ -38,7 +38,7 @@ CRATE_LAYERS = {
     "client": {
         "core": "sf_client",
         "runtime": "client_runtime",
-        "shell": "client_shell",
+        "shell": "sf_workspace",
         "state": "client_state",
         "terminal-state": "client_state",
         "terminal-ui": "ui",
@@ -61,6 +61,11 @@ CRATE_LAYERS = {
     # アプリ共通の値・規則・port と拡張の公開契約は models、transport 契約は protocol。
     # crates/ 配下は 1 階層フラット構成で、ディレクトリ名がそのまま package 名になる。
     "crates": {
+        "sf-app": "desktop_entry",
+        "sf-app-extensions": "sf_app_extensions",
+        "sf-app-launcher": "desktop_launcher",
+        "sf-app-persistence": "desktop_persistence",
+        "sf-app-web-wasm": "web_entry",
         "sf-client": "sf_client",
         "sf-extension-api": "models",
         "sf-host": "host",
@@ -75,6 +80,7 @@ CRATE_LAYERS = {
         "sf-mcp": "runtime",
         "sf-protocol": "models",
         "sf-ui-kit": "ui_kit",
+        "sf-workspace": "sf_workspace",
     },
     "protocol": {
         "extension-api": "models",
@@ -95,24 +101,24 @@ ALLOWED = {
     "infrastructure": {"infrastructure", "application", "runtime", "models", "extension_contract"},
     "transport": {"transport", "runtime", "protocol", "models", "sf_client"},
     "host": {"host", "runtime", "application", "infrastructure", "transport", "models", "protocol"},
-    "ui": {"ui", "client_shell", "client_runtime", "ui_kit", "client_state", "models", "protocol", "extension_contract"},
+    "ui": {"ui", "sf_workspace", "client_runtime", "ui_kit", "client_state", "models", "protocol", "extension_contract"},
     "client_state": {"client_state", "models", "protocol", "sf_client", "extension_contract"},
     "desktop_persistence": {"desktop_persistence", "client_state", "models"},
-    "desktop_entry": {"desktop_entry", "app_extensions", "ui", "client_state", "client_runtime", "client_shell", "ui_kit", "desktop_persistence", "desktop_launcher", "host", "runtime", "application", "infrastructure", "transport", "models", "protocol", "extension_contract"},
+    "desktop_entry": {"desktop_entry", "sf_app_extensions", "ui", "client_state", "client_runtime", "sf_workspace", "ui_kit", "desktop_persistence", "desktop_launcher", "host", "runtime", "application", "infrastructure", "transport", "models", "protocol", "extension_contract"},
     "desktop_launcher": {"desktop_launcher"},
     # 外部拡張の Client 実装の組み立て。UI の継ぎ目と拡張の契約だけを参照し、
     # Host の実装や wire 契約へは依存しない（#576）。
-    "app_extensions": {"app_extensions", "ui", "client_state", "client_runtime", "client_shell", "ui_kit", "models", "protocol", "extension_contract"},
-    "web_entry": {"web_entry", "app_extensions", "ui", "client_state", "models", "protocol", "sf_client", "extension_contract"},
+    "sf_app_extensions": {"sf_app_extensions", "ui", "client_state", "client_runtime", "sf_workspace", "ui_kit", "models", "protocol", "extension_contract"},
+    "web_entry": {"web_entry", "sf_app_extensions", "ui", "client_state", "models", "protocol", "sf_client", "extension_contract"},
     "sf_client": {"sf_client", "models", "protocol"},
     "ui_kit": {"ui_kit", "models", "protocol"},
     "client_runtime": {"client_runtime", "client_state", "ui_kit", "models", "protocol", "extension_contract"},
-    "client_shell": {"client_shell", "ui_kit", "client_state", "models", "protocol", "extension_contract"},
+    "sf_workspace": {"sf_workspace", "ui_kit", "client_state", "models", "protocol", "extension_contract"},
 }
 
 # OS API を直接持たない Client 共通層。ネイティブ window 操作は Desktop entry
-# （apps/desktop）が所有し、client-shell は adapter 経由でだけ使う（#495）。
-CLIENT_OS_FREE_LAYERS = {"client_shell", "client_runtime", "client_state", "sf_client", "ui_kit"}
+# （crates/sf-app）が所有し、sf-workspace は adapter 経由でだけ使う（#495）。
+CLIENT_OS_FREE_LAYERS = {"sf_workspace", "client_runtime", "client_state", "sf_client", "ui_kit"}
 CLIENT_OS_DEPENDENCIES = {"windows", "raw-window-handle"}
 
 # 共通型領域（protocol/）は表示言語データを所有しない（#521）。

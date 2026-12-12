@@ -3,7 +3,7 @@ pub mod composition;
 #[cfg(target_family = "wasm")]
 extern crate gpui_preview as gpui;
 pub(crate) use client_runtime::client_adapter;
-pub(crate) use client_shell::commands;
+pub(crate) use sf_workspace::commands;
 mod desktop;
 // 開発時のみ使う Inspector・診断 UI。crate 内の module として持ち、
 // 他領域のソースを #[path] で読み込まない。
@@ -18,11 +18,11 @@ pub(crate) use sf_ui_kit::gpui_compat;
 mod hot_reload;
 pub mod keymap;
 mod root;
-pub(crate) use client_shell as shell;
 pub(crate) use sf_ui_kit::time;
 pub(crate) use sf_ui_kit::timer;
+pub(crate) use sf_workspace as shell;
 pub mod web_bridge;
-pub(crate) use client_shell::workbench;
+pub(crate) use sf_workspace::workbench;
 
 pub(crate) use desktop::window_host;
 pub(crate) use sf_ui_kit::components;

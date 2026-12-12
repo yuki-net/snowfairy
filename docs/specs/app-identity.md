@@ -8,18 +8,18 @@
 
 | アプリ | 定数 | 表示名 | 実行ファイル | package 名 | 保存先 | client_name |
 | --- | --- | --- | --- | --- | --- | --- |
-| Desktop | `DESKTOP` | `Snowfairy` | `snowfairy` | `app-desktop` | `<LOCALAPPDATA>/Snowfairy` | `Desktop` |
+| Desktop | `DESKTOP` | `Snowfairy` | `snowfairy` | `sf-app` | `<LOCALAPPDATA>/Snowfairy` | `Desktop` |
 | Host | `HOST` | `Snowfairy Host` | `snowfairy-host` | `sf-host` | `<LOCALAPPDATA>/Snowfairy` | なし |
-| Launcher | `LAUNCHER` | `Snowfairy Launcher` | `snowfairy-launcher` | `app-launcher` | `<home>/.snowfairy` | なし |
+| Launcher | `LAUNCHER` | `Snowfairy Launcher` | `snowfairy-launcher` | `sf-app-launcher` | `<home>/.snowfairy` | なし |
 | Web | `WEB` | `Snowfairy Web` | `snowfairy-web` | `sf-host-web` | なし | `snowfairy-web` |
 
 - Windows の `ProductName` は配布物全体の製品名 `PRODUCT_NAME`、`FileDescription` は各アプリの `display_name` を使う。`PRODUCT_NAME` は Desktop の表示名とは独立した定数で、現在は同じ `Snowfairy`。`app-identity` のテストが一致を検査するので、Desktop だけを改名するときは `PRODUCT_NAME` を追従させるかを同じ PR で決める。`PRODUCT_NAME` は全 exe 共通の製品名であり、Web のページ title には使わない（Web は `WEB.display_name` を使う）。
 - `client_name` は Host の Hello で名乗るクライアント名で、credential の識別子ではない。Hello を組み立てるアプリは定義から取る（Desktop は固定値 `Desktop`、Web は `snowfairy-web`）。
-- package 名は領域プレフィックス付きの内部 crate 名（`app-desktop` / `sf-host` / `app-launcher` / `sf-host-web`）とし、製品名を含めない。表示名と実行ファイル名は `Snowfairy` / `snowfairy`、`Snowfairy Host` / `snowfairy-host` などブランド名を保つ。
+- package 名は領域プレフィックス付きの内部 crate 名（`sf-app` / `sf-host` / `sf-app-launcher` / `sf-host-web`）とし、製品名を含めない。表示名と実行ファイル名は `Snowfairy` / `snowfairy`、`Snowfairy Host` / `snowfairy-host` などブランド名を保つ。
 - Desktop と Host は現在同じ保存先名 `Snowfairy` を持つ。片方だけ変えると Local Host と Desktop が同じ状態ディレクトリを共有しなくなるため、保存先を変えるときは両方の定義と起動経路を同時に確認する。Launcher の保存先 `.snowfairy`（ホーム配下のディレクトリ名）は拡張 package の拡張子 `.snowfairy`（ファイル名の接尾辞）とは別物である。
 - package 名は `Cargo.toml` の `[package]`、実行ファイル名は `[[bin]]` と一致していなければならない。両者は別名でよく、crate 名には領域プレフィックスのみを付け、ブランド名は実行ファイル名に残す。`app-identity` は参照用の定義を持ち、テストが manifest との不一致を拒否する。
 - dx（Hot Reload）は `Dioxus.toml` の `application.name` と `bundle.short_description` を独立して使う。`app-identity` のテストが `DESKTOP.display_name` との一致を検査する。生成に寄せるまでの手動箇所であり、改名時は同じ PR で更新する。
-- Web の表示名は `WEB.display_name` を正本とし、`apps/web/index.html` の `<title>`、`apps/web/src/main.ts` の `APP_NAME`（ローディング・ログイン画面と Workspace 一覧の `<h1>`・エラー文言はこの定数から組む）、`apps/web-wasm/src/prototype.rs` のプロトタイプ Workspace のルートと README が同じ値を使う。`app-identity` のテストが、title・`APP_NAME` の値・`main.ts` に `APP_NAME` 以外の直書きが無いこと・`prototype.rs` のルートと README が `WEB.display_name` から作られることを検査するため、Web だけを改名したときに旧名が残らない。
+- Web の表示名は `WEB.display_name` を正本とし、`apps/web/index.html` の `<title>`、`apps/web/src/main.ts` の `APP_NAME`（ローディング・ログイン画面と Workspace 一覧の `<h1>`・エラー文言はこの定数から組む）、`crates/sf-app-web-wasm/src/prototype/mod.rs` のプロトタイプ Workspace のルートと README が同じ値を使う。`app-identity` のテストが、title・`APP_NAME` の値・`main.ts` に `APP_NAME` 以外の直書きが無いこと・`prototype.rs` のルートと README が `WEB.display_name` から作られることを検査するため、Web だけを改名したときに旧名が残らない。
 
 ## 内部識別子
 
@@ -38,7 +38,7 @@
 
 次は変更側の都合では動かせないため旧名称を残す。動かすときは、ここに書いた前提ごと更新する。
 
-- 改名前に署名・公開した履歴 fixture（`apps/launcher/tests/fixtures/` 配下の package 名、`apps/launcher/src/layout.rs`・`apps/launcher/src/manifest.rs` が参照する `lapis-*.zip` の file 名、中の `lapis.exe`）。manifest の署名と SHA-256 が名前を含むため、名前を変えると fixture が検証を通らなくなる
+- 改名前に署名・公開した履歴 fixture（`crates/sf-app-launcher/tests/fixtures/` 配下の package 名、`crates/sf-app-launcher/src/layout.rs`・`crates/sf-app-launcher/src/manifest.rs` が参照する `lapis-*.zip` の file 名、中の `lapis.exe`）。manifest の署名と SHA-256 が名前を含むため、名前を変えると fixture が検証を通らなくなる
 - `assets/lapis.ico`。ファイル名は `.github/workflows/release.yml` が参照し、内容はアイコン制作（別 Issue）の範囲にある
 - 拡張ホスト実行ファイル `lapis-extension-host` と、その path を渡す環境変数 `LAPIS_DEV_EXTENSION_HOST`、git 拡張の fixture を渡す `LAPIS_GIT_EXTENSION_DLL` / `LAPIS_REQUIRE_GIT_FIXTURE`。`tools/ci/routes/` が `--bin` 名と env 名を直接指定しているため、片側だけ変えると CI がその拡張テストを静かに skip する
 - リリース署名の key id `lapis-release` と環境変数 `LAPIS_RELEASE_SIGNING_KEY`（`tools/release/cli.py` の `keygen --key-id` と `tools/release/trusted-keys.json`）。key id は署名鍵ファイルの中身に埋め込まれ、そのファイルは GitHub Secret が持つ。repo 側だけ変えると release の署名検証が通らない

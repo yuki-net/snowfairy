@@ -35,7 +35,7 @@ fn generated_artifacts_do_not_trigger_rebuilds() {
     assert!(is_relevant(Path::new(
         "external-extensions/git-state/src/lib.rs"
     )));
-    assert!(is_relevant(Path::new("apps/web-wasm/src/lib.rs")));
+    assert!(is_relevant(Path::new("crates/sf-app-web-wasm/src/lib.rs")));
     assert!(!is_relevant(Path::new(
         "apps/web/src/generated/wasm/snowfairy_ui.js"
     )));

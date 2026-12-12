@@ -6,12 +6,12 @@
 #[cfg(target_family = "wasm")]
 extern crate gpui_preview as gpui;
 
-use client_shell::ids as id;
 use ext_git_contract::ChangeKind;
 use sf_protocol::extension_ui::{
     ActivationCondition, FeatureDescriptor, UiContribution, UiSlot, ViewId,
 };
 use sf_ui_kit::theme;
+use sf_workspace::ids as id;
 
 mod branch_picker;
 mod changes;

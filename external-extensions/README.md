@@ -36,6 +36,6 @@ python -m tools.extensions.stage external-extensions host/bundled <output>
 ## 検証
 
 - `cargo test -p ext-git-ui -p ext-git-state -p ext-git-native -p ext-git-adapter`
-- `cargo check -p app-web-wasm --target wasm32-unknown-unknown`
+- `cargo check -p sf-app-web-wasm --target wasm32-unknown-unknown`
 - `python tools/check_architecture.py`
 - native / PTY の基盤（ABI・署名・ロック・PTY）は CI の `extensions` route がダミー fixture で検証する。実 git を使う Git 拡張の検証は `git_extensions` route が持つ。

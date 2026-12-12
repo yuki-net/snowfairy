@@ -313,7 +313,7 @@ fn hot_reload(root: &Path, arguments: &[OsString]) -> Result<i32, Box<dyn std::e
                 "--open",
                 "false",
                 "--package",
-                "app-desktop",
+                "sf-app",
                 "--features",
                 "hot-reload",
                 "--profile",

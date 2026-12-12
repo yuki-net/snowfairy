@@ -37,11 +37,11 @@ class ProtectedPathTests(unittest.TestCase):
     def test_workspace_lint_settings_are_protected(self):
         """`[workspace.lints]` を緩める変更も承認ゲートに載せる。"""
         self.assertEqual(pattern_for("Cargo.toml"), "Cargo.toml")
-        self.assertIsNone(pattern_for("apps/desktop/Cargo.toml"))
+        self.assertIsNone(pattern_for("crates/sf-app/Cargo.toml"))
 
     def test_product_code_is_not_protected(self):
         for path in (
-            "apps/desktop/src/main.rs",
+            "crates/sf-app/src/main.rs",
             "clients/state/src/lib.rs",
             "docs/ci.md",
         ):

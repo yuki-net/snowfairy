@@ -12,7 +12,7 @@ ext-git-contract = { package = "ext-git-contract", path = "../git-contract" }
 ext-git-state = { path = "../git-state" }
 sf-ui-kit = { path = "../../crates/sf-ui-kit" }
 client-runtime = { path = "../../client/runtime" }
-client-shell = { path = "../../client/shell" }
+sf-workspace = { path = "../../crates/sf-workspace" }
 
 [dev-dependencies]
 gpui = { workspace = true, features = ["test-support"] }

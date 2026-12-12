@@ -63,7 +63,7 @@ jobs:
           python-version: "3.12"
 
       - name: Build binaries
-        run: cargo build --locked --release -p app-desktop -p sf-host -p app-launcher -p sf-host-extension-runtime --bins
+        run: cargo build --locked --release -p sf-app -p sf-host -p sf-app-launcher -p sf-host-extension-runtime --bins
 
       - name: Build bundled extensions
         # external-extensions/（切り離し可能な拡張）と host/bundled/（バンドル拡張、#462）の宣言を対象にする。

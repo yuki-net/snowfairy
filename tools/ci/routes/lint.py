@@ -17,11 +17,11 @@ BACKEND_SCOPE = [
     "--workspace",
     "--all-targets",
     "--exclude",
-    "app-desktop",
+    "sf-app",
     "--exclude",
     "client-ui",
     "--exclude",
-    "app-launcher",
+    "sf-app-launcher",
     "--exclude",
     "sf-host",
 ]

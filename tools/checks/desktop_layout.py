@@ -4,7 +4,7 @@
 dialog・スクロールへ直接触る経路を検出する。コメントと文字列リテラルは履歴や文言を
 含み得るため、識別子の検査は Rust のコードだけを対象にする。
 
-直し方: 旧 API は共通 Layout API（`client/shell/src/layout.rs`）へ、Feature の共通操作は
+直し方: 旧 API は共通 Layout API（`crates/sf-workspace/src/layout.rs`）へ、Feature の共通操作は
 client 側の wrapper（`scroll_viewport`・DocumentClient など）へ寄せる。
 """
 
@@ -49,7 +49,7 @@ def is_feature_path(path, root=ROOT):
 def check_desktop_layout(root=ROOT):
     errors = []
     # Desktop の entry は apps/ 側にもあるため、Layout の旧識別子は両方から検査する。
-    sources = [root / "apps", root / "client", root / "tools", root / "external-extensions"]
+    sources = [root / "apps", root / "crates", root / "client", root / "tools", root / "external-extensions"]
     for path in (path for source in sources if source.exists() for path in source.rglob("*.rs")):
         text = path.read_text(encoding="utf-8")
         identifiers = set(rust_identifiers(text))
@@ -81,12 +81,13 @@ def check_desktop_layout(root=ROOT):
                 )
         if "/shell/main/" in path.as_posix() and identifiers & {"PanelLayout", "ZonePolicy", "Arrangement"}:
             errors.append(f"{path.relative_to(root)}: 描画・操作からLayout内部表現へ依存")
-        if ("/shell/" in path.as_posix() and "/main/header/" not in path.as_posix()
-                or path.as_posix().endswith("/state/src/lib.rs")):
+        posix = path.as_posix()
+        if ((("/shell/" in posix or "/sf-workspace/" in posix)
+                and "/main/header/" not in posix) or posix.endswith("/state/src/lib.rs")):
             for name in ("main-panel", "left-panel", "right-panel", "bottom-panel"):
                 if re.search(rf'"{name}"', code_text):
                     errors.append(f"{path.relative_to(root)}: 旧Zone保存識別子 {name}")
-    shell_mod = root / "client/shell/src/lib.rs"
+    shell_mod = root / "crates/sf-workspace/src/lib.rs"
     if shell_mod.exists():
         module_text = shell_mod.read_text(encoding="utf-8")
         for module in ("panel_layout", "zone_policy", "zone"):
