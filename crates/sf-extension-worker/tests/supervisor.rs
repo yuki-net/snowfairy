@@ -4,9 +4,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use sf_host_extension_runtime::supervisor::{
-    ComponentImage, ExtensionSupervisor, SupervisorStatus,
-};
+use sf_extension_worker::supervisor::{ComponentImage, ExtensionSupervisor, SupervisorStatus};
 
 #[path = "images/mod.rs"]
 mod images;
@@ -16,12 +14,12 @@ use images::*;
 #[test]
 fn worker_reports_each_supported_contract_version() {
     let worker = PathBuf::from(env!("CARGO_BIN_EXE_lapis-extension-host"));
-    let capabilities = sf_host_extension_runtime::supervisor::probe_worker(&worker).unwrap();
+    let capabilities = sf_extension_worker::supervisor::probe_worker(&worker).unwrap();
     assert_eq!(capabilities.lifecycle_version.as_deref(), Some("1.0.0"));
     assert_eq!(capabilities.pty_version.as_deref(), Some("1.0.0"));
     assert_eq!(capabilities.process_info_version.as_deref(), Some("1.0.0"));
     assert_eq!(capabilities.dispatch_version.as_deref(), Some("1.0.0"));
-    let legacy: sf_host_extension_runtime::Response =
+    let legacy: sf_extension_worker::Response =
         serde_json::from_str(r#"{"ok":true,"lifecycle_version":"1.0.0"}"#).unwrap();
     assert!(legacy.pty_version.is_none());
     assert!(legacy.process_info_version.is_none());
@@ -32,7 +30,7 @@ fn worker_reports_each_supported_contract_version() {
 #[test]
 #[ignore = "cargo build --locked --manifest-path tests/fixtures/native-extension/Cargo.toml --target-dir target/native-extension が必要"]
 fn native_image_runs_in_worker_and_preserves_invocation_context() {
-    use sf_host_extension_runtime::{InvocationContext, supervisor::HostCallHandler};
+    use sf_extension_worker::{InvocationContext, supervisor::HostCallHandler};
     use std::sync::{Arc, Mutex};
     struct Handler(Mutex<Vec<(String, String)>>);
     impl HostCallHandler for Handler {
@@ -140,7 +138,7 @@ fn dispatch_reaches_only_the_requested_active_component() {
             .unwrap(),
         "host-internal"
     );
-    let context = sf_host_extension_runtime::InvocationContext {
+    let context = sf_extension_worker::InvocationContext {
         session: "session-123".into(),
         workspace: "workspace-456".into(),
     };
@@ -170,7 +168,7 @@ fn dispatch_reaches_only_the_requested_active_component() {
             .dispatch_host_internal(
                 "test.dispatch",
                 "inspect",
-                &"x".repeat(sf_host_extension_runtime::MAX_DISPATCH_BYTES + 1)
+                &"x".repeat(sf_extension_worker::MAX_DISPATCH_BYTES + 1)
             )
             .is_err()
     );

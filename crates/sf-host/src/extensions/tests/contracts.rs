@@ -8,8 +8,8 @@ fn dispatch_contract_is_checked_against_the_startup_package() {
     let state = tempfile::tempdir().unwrap();
     let mut contracts = HostContracts::current();
     for name in [
-        sf_host_extension_runtime::LIFECYCLE_CONTRACT,
-        sf_host_extension_runtime::DISPATCH_CONTRACT,
+        sf_extension_worker::LIFECYCLE_CONTRACT,
+        sf_extension_worker::DISPATCH_CONTRACT,
     ] {
         contracts.add_version(
             ContractId::try_new(name).unwrap(),
@@ -26,9 +26,9 @@ fn dispatch_contract_is_checked_against_the_startup_package() {
         ("dev.example.legacy", false),
     ] {
         let component = b"fixture component";
-        let mut entries = vec![(sf_host_extension_runtime::LIFECYCLE_CONTRACT, "1.0.0")];
+        let mut entries = vec![(sf_extension_worker::LIFECYCLE_CONTRACT, "1.0.0")];
         if dispatch {
-            entries.push((sf_host_extension_runtime::DISPATCH_CONTRACT, "1.0.0"));
+            entries.push((sf_extension_worker::DISPATCH_CONTRACT, "1.0.0"));
         }
         let manifest = serde_json::json!({
             "schema": PACKAGE_SCHEMA, "kind":"extension", "id":id, "version":"1.0.0",
@@ -79,8 +79,8 @@ fn git_capabilities_default_to_unapproved_and_follow_extension_approval() {
     let state = tempfile::tempdir().unwrap();
     let mut contracts = HostContracts::current();
     for name in [
-        sf_host_extension_runtime::LIFECYCLE_CONTRACT,
-        sf_host_extension_runtime::DISPATCH_CONTRACT,
+        sf_extension_worker::LIFECYCLE_CONTRACT,
+        sf_extension_worker::DISPATCH_CONTRACT,
         sf_protocol::extension_paths::CONTRACT,
     ] {
         contracts.add_version(
@@ -100,8 +100,8 @@ fn git_capabilities_default_to_unapproved_and_follow_extension_approval() {
         "name": "Git",
         "requires": requires(&[
             ("snowfairy.extension", "1.0.0"),
-            (sf_host_extension_runtime::LIFECYCLE_CONTRACT, "1.0.0"),
-            (sf_host_extension_runtime::DISPATCH_CONTRACT, "1.0.0"),
+            (sf_extension_worker::LIFECYCLE_CONTRACT, "1.0.0"),
+            (sf_extension_worker::DISPATCH_CONTRACT, "1.0.0"),
             (sf_protocol::extension_paths::CONTRACT, "1.0.0"),
         ]),
         "capabilities": [

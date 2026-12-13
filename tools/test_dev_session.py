@@ -317,7 +317,7 @@ fn main() {
         fs::write("cargo-called", "yes").unwrap();
         assert_eq!(args, ["build", "--locked", "--target-dir", "target", "--target",
             "x86_64-pc-windows-msvc", "--profile", "hot-reload", "--package", "sf-host",
-            "--package", "sf-host-extension-runtime", "--bins"]);
+            "--package", "sf-extension-worker", "--bins"]);
         if env::var("SNOWFAIRY_TEST_SCENARIO").unwrap() == "build-failure" { process::exit(23); }
         let host = Path::new("target/x86_64-pc-windows-msvc/hot-reload/snowfairy-host.exe");
         fs::create_dir_all(host.parent().unwrap()).unwrap();

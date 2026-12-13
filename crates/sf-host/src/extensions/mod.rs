@@ -9,7 +9,7 @@
 
 use std::sync::Mutex;
 
-use sf_host_extension_runtime::supervisor::ComponentImage;
+use sf_extension_worker::supervisor::ComponentImage;
 use sf_host_extensions_entry::{
     ContractId, ExtensionCatalog, ExtensionDeclarations, ExtensionLoader, ExtensionPackageId,
     HostContracts, InstallOutcome, Registration, TrustedKeys,

@@ -109,7 +109,7 @@ impl crate::HostInner {
         let request = self.workspace_dispatch_request(request, workspace)?;
         if request
             .operation
-            .starts_with(sf_host_extension_runtime::SYSTEM_OPERATION_PREFIX)
+            .starts_with(sf_extension_worker::SYSTEM_OPERATION_PREFIX)
         {
             return Err("reserved extension operation".into());
         }
@@ -143,7 +143,7 @@ impl crate::HostInner {
             .extension_host
             .as_ref()
             .ok_or("拡張ホストが停止しています")?;
-        let context = sf_host_extension_runtime::InvocationContext {
+        let context = sf_extension_worker::InvocationContext {
             session: session.as_str().to_owned(),
             workspace: workspace.as_str().to_owned(),
         };

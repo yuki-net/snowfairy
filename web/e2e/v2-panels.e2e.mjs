@@ -165,7 +165,7 @@ function zipStore(files) {
 // 拡張 runtime の既定 feature（wasmtime）はダミー拡張に不要なので外し、Host と依存を共有する。
 for (const args of [
   ["-p", "sf-host", "--bin", "snowfairy-host"],
-  ["-p", "sf-host-extension-runtime", "--no-default-features", "--bin", "v2-echo-extension"],
+  ["-p", "sf-extension-worker", "--no-default-features", "--bin", "v2-echo-extension"],
 ]) {
   const built = spawnSync("cargo", ["build", "--locked", ...args], {
     cwd: REPO_ROOT,

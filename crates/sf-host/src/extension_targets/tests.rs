@@ -1,6 +1,6 @@
 //! レジストリと振り分けの単体テスト。
 //!
-//! 実プロセスの起動は `crates/sf-host-extension-runtime` の `tests/v2.rs` が担う。ここでは
+//! 実プロセスの起動は `crates/sf-extension-worker` の `tests/v2.rs` が担う。ここでは
 //! 振り分けの規則だけを見るため、拡張の応答を共有の [`MockTarget`] で差し替える。
 
 use std::sync::{Arc, Mutex};
@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use sf_extension_api::v2::{
     INTERNAL_ERROR, INVALID_PARAMS, METHOD_NOT_FOUND, target, target::TargetStatus,
 };
-use sf_host_extension_runtime::v2::HostMethodHandler;
+use sf_extension_worker::v2::HostMethodHandler;
 
 use super::*;
 use crate::extension_targets::mock::{CallLog, MockTarget};

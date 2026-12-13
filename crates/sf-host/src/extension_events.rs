@@ -10,8 +10,8 @@ use std::sync::{Arc, OnceLock};
 
 use serde::Deserialize;
 use serde_json::{Value, json};
-use sf_host_extension_runtime::InvocationContext;
-use sf_host_extension_runtime::supervisor::{HostCallHandler, WatchEventQueue, push_watch_event};
+use sf_extension_worker::InvocationContext;
+use sf_extension_worker::supervisor::{HostCallHandler, WatchEventQueue, push_watch_event};
 use sf_host_runtime::{BackendService, BackendServiceError};
 use sf_protocol::wire::WorkspaceId;
 

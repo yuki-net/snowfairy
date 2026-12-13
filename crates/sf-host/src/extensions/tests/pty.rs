@@ -3,7 +3,7 @@ use super::support::*;
 #[cfg(windows)]
 #[test]
 fn pty_requires_approval_and_revocation_reclaims_sessions() {
-    use sf_host_extension_runtime::supervisor::HostCallHandler;
+    use sf_extension_worker::supervisor::HostCallHandler;
     use std::sync::Arc;
 
     let _test_lock = PTY_TEST_LOCK
@@ -203,7 +203,7 @@ version = "1.0.0"
 #[test]
 #[ignore = "Wasm fixture と拡張ホストの事前ビルドが必要"]
 fn approved_wasm_uses_host_pty_and_shutdown_reclaims_it() {
-    use sf_host_extension_runtime::supervisor::{ExtensionSupervisor, SupervisorStatus};
+    use sf_extension_worker::supervisor::{ExtensionSupervisor, SupervisorStatus};
     use std::{
         sync::Arc,
         time::{Duration, Instant},

@@ -1,5 +1,5 @@
 //! smoke 用の模擬 Host。OS の PTY は起動しない。
-use sf_host_extension_runtime::supervisor::{
+use sf_extension_worker::supervisor::{
     ComponentImage, ExtensionSupervisor, HostCallHandler, SupervisorStatus,
 };
 use std::{

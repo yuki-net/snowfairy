@@ -3,7 +3,7 @@
 導入済み拡張の目録・状態、`.sfext` package の読み込み、package・拡張データの置き場所を
 持つ crate。配布や販売を意味する `store` ではなく、拡張の入口としての最小実装。
 
-Wasm component の実行はこの crate の対象外で、別プロセスの `sf-host-extension-runtime` が担う。
+Wasm component の実行はこの crate の対象外で、別プロセスの `sf-extension-worker` が担う。
 
 ## 構成
 

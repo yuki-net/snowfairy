@@ -1,6 +1,6 @@
 //! テスト用の拡張接続。
 //!
-//! 実プロセスの起動は `crates/sf-host-extension-runtime` の `tests/v2.rs` が持つ。ここでは
+//! 実プロセスの起動は `crates/sf-extension-worker` の `tests/v2.rs` が持つ。ここでは
 //! 振り分けと wire の応答だけを見たいので、拡張の応答を固定する。
 
 use std::sync::{Arc, Mutex};

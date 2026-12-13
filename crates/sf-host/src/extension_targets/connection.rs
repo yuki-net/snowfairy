@@ -1,6 +1,6 @@
 //! v2 拡張の接続を [`TargetTransport`] として扱う adapter。
 //!
-//! `crates/sf-host-extension-runtime` の [`JsonRpcExtension`] は 1 本の接続を同期で操作する。
+//! `crates/sf-extension-worker` の [`JsonRpcExtension`] は 1 本の接続を同期で操作する。
 //! この adapter はそれを `TargetRouter` の要求（`sf.target.*` の転送と通知の取り出し）
 //! へ写すだけで、状態は持たない。
 //!
@@ -14,7 +14,7 @@ use std::{
 
 use serde_json::Value;
 use sf_extension_api::v2::RpcNotification;
-use sf_host_extension_runtime::v2::{HostMethodHandler, JsonRpcExtension};
+use sf_extension_worker::v2::{HostMethodHandler, JsonRpcExtension};
 
 use super::TargetTransport;
 

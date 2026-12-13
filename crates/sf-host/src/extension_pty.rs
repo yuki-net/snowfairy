@@ -7,8 +7,8 @@ use std::{
 
 use serde::Deserialize;
 use serde_json::{Value, json};
-use sf_host_extension_runtime::InvocationContext;
-use sf_host_extension_runtime::supervisor::HostCallHandler;
+use sf_extension_worker::InvocationContext;
+use sf_extension_worker::supervisor::HostCallHandler;
 use sf_protocol::process::pty::{
     PtyAttachmentId, PtyOwnerId, PtyService, PtySessionId, PtySize, PtySpawn,
 };
