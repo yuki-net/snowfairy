@@ -328,10 +328,7 @@ fn environment_requests_carry_the_workspace_root_and_resolve_needs_host_manage()
     )));
 }
 
-/// 拡張を実行できても Workspace へ書き込めない Session には操作を渡さない。
-///
-/// `workspaceRoot` を渡さないことは認可の代わりにならない。拡張は以前に受け取った
-/// root を保持できるため、権限そのものを要求する。
+/// 拡張を実行できても書き込み権限が無い Session には操作を渡さない。
 #[test]
 fn panels_require_write_for_actions() {
     let env = env();
@@ -343,7 +340,6 @@ fn panels_require_write_for_actions() {
     )
     .unwrap();
     let (_credential, executor) = grant(&env, Scope::Workspace, "executor", &requested);
-
     assert!(forbidden(handle(
         &rt,
         &env,
