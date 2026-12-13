@@ -225,15 +225,9 @@ fn every_window_can_type_and_the_last_one_drives_the_width() {
     let mut screen = Screen::new(160, 40);
     wait_ready(&published, &id, &mut screen);
 
-    // 入力は接続中の全 Session が行える。
-    service
-        .input(
-            "workspace-1",
-            "client-b",
-            &id,
-            &TerminalInput::Text("x".to_owned()),
-        )
-        .unwrap();
+    // 入力は接続中の全 Session が行える。1 文字だけ送ると、ConPTY がそれを処理し終える
+    // 前に次の行を送ったときに連結するため、行として送って出力まで待つ。
+    type_line(&service, "client-b", &id, "echo snowfairy-owner");
     // 最後に入力した Session が画面サイズの優先権を得る。
     assert!(
         service
@@ -261,6 +255,7 @@ fn every_window_can_type_and_the_last_one_drives_the_width() {
         std::thread::sleep(Duration::from_millis(20));
     }
     assert!(resized, "resize must publish a delta with the new size");
+    wait_for(&published, &id, &mut screen, "snowfairy-owner");
 
     type_line(&service, "client-a", &id, "echo snowfairy-shared");
     wait_for(&published, &id, &mut screen, "snowfairy-shared");
