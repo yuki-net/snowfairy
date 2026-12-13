@@ -211,6 +211,23 @@ impl WebSession {
         self.state_json()
     }
 
+    /// v2 パネルの wire 要求を送り、応答を JSON で返す。他の要求は受け付けない。
+    #[wasm_bindgen(js_name = panelsRequestJson)]
+    pub async fn panels_request_json(&self, body_json: String) -> Result<String, JsValue> {
+        let body: RequestBody = serde_json::from_str(&body_json)
+            .map_err(|_| JsValue::from_str("要求の形式が不正です"))?;
+        if !matches!(
+            body,
+            RequestBody::HostV2PanelsList(_) | RequestBody::HostV2PanelsAction(_)
+        ) {
+            return Err(JsValue::from_str("パネル以外の要求は送れません"));
+        }
+        let response = AsyncHostConnection::request(&*self.connection, body)
+            .await
+            .map_err(|error| JsValue::from_str(&error))?;
+        serde_json::to_string(&response).map_err(|_| JsValue::from_str("応答をJSONにできません"))
+    }
+
     /// 他のClientの変更通知を購読する。通知後はページがrefreshJsonで正本を取り直す。
     #[wasm_bindgen(js_name = startEvents)]
     pub fn start_events(&mut self, callback: js_sys::Function) -> Result<(), JsValue> {

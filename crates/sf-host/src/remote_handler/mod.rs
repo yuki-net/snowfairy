@@ -91,6 +91,7 @@ impl RemoteRequestHandler for HostRemoteHandler {
                 | RequestBody::DocumentRelocate(_)
                 | RequestBody::Terminal(_)
         ) && !remote_targets::is_host_handled(&request.body)
+            && !remote_targets::is_panels_handled(&request.body)
         {
             return self.inner.handle(grant, request);
         }
@@ -123,6 +124,8 @@ impl RemoteRequestHandler for HostRemoteHandler {
                     .iter()
                     .any(|capability| capability.as_str() == capability::WORKSPACE_TERMINAL)
             } else if let Some(ok) = remote_targets::allowed(&request.body, &grant) {
+                ok
+            } else if let Some(ok) = remote_targets::allowed_panels(&request.body, &grant) {
                 ok
             } else if matches!(
                 request.body,

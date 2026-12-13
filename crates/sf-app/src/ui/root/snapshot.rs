@@ -25,6 +25,9 @@ impl DesktopRoot {
         self.resources.update(cx, |resources, cx| {
             resources.set_workspace(snapshot.workspace.clone(), cx)
         });
+        self.v2_panels.update(cx, |panels, cx| {
+            panels.set_workspace(snapshot.workspace.clone(), cx)
+        });
         // 拡張は Workspace と表示文脈だけを受け取り、意味は自分で決める。
         let context_label = format!(
             "{} · {}",

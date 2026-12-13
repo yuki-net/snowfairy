@@ -1,6 +1,6 @@
 //! v2 拡張ランタイムの実プロセス検証。
 //!
-//! ダミー拡張（`src/bin/v2-echo-extension.rs`）を起動し、交渉・双方向呼び出し・
+//! ダミー拡張（`src/bin/v2-echo-extension/main.rs`）を起動し、交渉・双方向呼び出し・
 //! 通知・異常終了・子孫回収を確かめる。既存 v1 の経路はこの file では触らない。
 
 use std::{
@@ -84,15 +84,16 @@ fn spawning_negotiates_the_protocol_and_registers_declared_methods() {
     assert_eq!(extension.id(), ECHO_ID);
     assert_eq!(extension.capabilities().get("sf.target"), Some("1.0"));
     assert!(extension.capabilities().implements_target());
+    assert_eq!(extension.capabilities().get("sf.ui"), Some("1.0"));
     assert_eq!(extension.effect(PING_METHOD), Some(MethodEffect::Read));
     assert_eq!(extension.effect(FAIL_METHOD), Some(MethodEffect::Write));
-    assert_eq!(extension.methods().len(), 4);
+    assert_eq!(extension.methods().len(), 6);
 
     // 独自メソッドは OpenRPC 文書として Client へ渡せる形になっている。
     let document = extension.openrpc();
     assert_eq!(document["openrpc"], json!("1.2.6"));
     let methods = document["methods"].as_array().unwrap();
-    assert_eq!(methods.len(), 4);
+    assert_eq!(methods.len(), 6);
     assert!(
         methods
             .iter()

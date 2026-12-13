@@ -103,6 +103,7 @@ pub struct DesktopServices {
     pub(crate) conversation: ConversationSession,
     pub(crate) settings: SettingsSession,
     pub(crate) process: ProcessSession,
+    pub(crate) panels: sf_workspace::client_state::PanelsSession,
     /// Desktop からの Web 招待発行と端末管理。リモート接続では `None`。
     pub(crate) web_access_control:
         Option<std::sync::Arc<dyn sf_workspace::client_state::WebAccessControl>>,
@@ -158,3 +159,14 @@ impl UpdaterHandle {
 }
 
 include!("part1.rs");
+
+impl DesktopServices {
+    /// 接続先の v2 拡張の宣言パネルを有効にする。
+    pub fn with_panels_session(
+        mut self,
+        panels: sf_workspace::client_state::PanelsSession,
+    ) -> Self {
+        self.panels = panels;
+        self
+    }
+}

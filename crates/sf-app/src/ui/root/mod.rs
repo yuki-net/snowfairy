@@ -10,6 +10,7 @@ use crate::ui::{
         settings::SettingsFeature,
         settings_sources::SettingsSources,
         update::UpdateFeature,
+        v2_panels::{PanelsWorker, V2PanelsFeature},
     },
     shell::main::Shell,
     workbench::{ViewScope, WorkbenchState},
@@ -112,6 +113,7 @@ pub(crate) struct DesktopRoot {
     /// Composition Root が組み立てた外部拡張。本体は具体型を知らない。
     extensions: Vec<Box<dyn ClientExtension>>,
     resources: Entity<ResourceManagerFeature>,
+    v2_panels: Entity<V2PanelsFeature>,
     conversation: Entity<ConversationFeature>,
     line_ending_cache: Option<(
         (

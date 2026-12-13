@@ -213,7 +213,8 @@ fn selecting_an_unknown_or_unready_target_is_refused() {
 #[test]
 fn extension_calls_are_relayed_to_the_provider() {
     let (router, calls) = router_with_extension();
-    let routes = TargetHostRoutes::new(Arc::new(Mutex::new(router)));
+    let router = Arc::new(Mutex::new(router));
+    let routes = TargetHostRoutes::new(Arc::downgrade(&router));
 
     let listed = routes
         .call("dev.example.agent", target::LIST_METHOD, None)
@@ -250,7 +251,8 @@ fn extension_calls_are_relayed_to_the_provider() {
 #[test]
 fn an_extension_cannot_relay_a_call_to_its_own_target() {
     let (router, _) = router_with_extension();
-    let routes = TargetHostRoutes::new(Arc::new(Mutex::new(router)));
+    let router = Arc::new(Mutex::new(router));
+    let routes = TargetHostRoutes::new(Arc::downgrade(&router));
     let error = routes
         .call(
             "dev.example.sandbox",
@@ -265,7 +267,8 @@ fn an_extension_cannot_relay_a_call_to_its_own_target() {
 #[test]
 fn unknown_and_local_targets_are_refused_for_relaying() {
     let (router, _) = router_with_extension();
-    let routes = TargetHostRoutes::new(Arc::new(Mutex::new(router)));
+    let router = Arc::new(Mutex::new(router));
+    let routes = TargetHostRoutes::new(Arc::downgrade(&router));
     let local = routes
         .call(
             "dev.example.agent",

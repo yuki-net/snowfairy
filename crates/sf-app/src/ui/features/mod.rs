@@ -5,6 +5,7 @@ pub(crate) mod conversation;
 pub(crate) mod settings;
 pub(crate) use sf_workspace::runtime::{settings_coordinator, settings_sources};
 pub(crate) mod update;
+pub(crate) mod v2_panels;
 
 pub mod id {
     pub use sf_workspace::ids::*;

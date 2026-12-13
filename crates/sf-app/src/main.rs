@@ -21,7 +21,7 @@ use sf_app_persistence::{
 use sf_editor::state::{ConversationSession, EditorSession};
 use sf_files::ProcessSession;
 use sf_terminal::state::TerminalSession;
-use sf_workspace::client_state::{ConversationRepository, SettingsSession};
+use sf_workspace::client_state::{ConversationRepository, PanelsSession, SettingsSession};
 
 /// Starts the Desktop Client. Host関連のモード (--managed-host / --task-worker) は
 /// `snowfairy-host.exe` が担当するため、このbinaryでは処理しない。
@@ -294,6 +294,7 @@ fn main() {
         let local: Arc<dyn sf_protocol::process::ProcessRegistry> = local_processes;
         Some(local)
     }))
+    .with_panels_session(PanelsSession::new(host.panels()))
     .with_host_connector(move || connection::open_picker(startup.connector_directory.clone()))
     // クリップボードの招待リンクは、選択を求めずそのまま接続へ渡す。
     .with_invite_connector(|link| connection::open_invite(&link))

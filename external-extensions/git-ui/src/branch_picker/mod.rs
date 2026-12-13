@@ -44,7 +44,9 @@ impl BranchPicker {
         let subscriptions =
             vec![
                 cx.subscribe(&input, |this, _, event, cx| {
-                    let SearchInputEvent::Changed(query) = event;
+                    let SearchInputEvent::Changed(query) = event else {
+                        return;
+                    };
                     this.query = query.clone();
                     this.highlighted = None;
                     cx.notify();

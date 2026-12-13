@@ -53,6 +53,6 @@ Job Object への割り当ては spawn 直後に行うため、割り当て前�
 出る（`std::process::Command` が作成を停止状態にできない制約）。また Host 自身が入れ子を
 許さない job に属する環境では割り当てに失敗するため、その場合は直接の子だけを終了する。
 
-`tests/v2.rs` はダミー拡張（`src/bin/v2-echo-extension.rs`）を実プロセスで起動し、
+`tests/v2.rs` はダミー拡張（`src/bin/v2-echo-extension/main.rs`）を実プロセスで起動し、
 交渉・双方向呼び出し・通知・異常終了・子孫回収を検証する。
 

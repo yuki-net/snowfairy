@@ -79,6 +79,9 @@ impl DesktopRoot {
         let files = cx.new(|_| FilesFeature::new());
         let resources =
             cx.new(|_| ResourceManagerFeature::new(process_worker, initial_workspace.clone()));
+        // Workspace は最初の snapshot で反映する。
+        let panels_worker = ClientWorker::new(PanelsWorker::new(services.panels.clone(), None));
+        let v2_panels = cx.new(|_| V2PanelsFeature::new(panels_worker));
         let conversation = cx.new(|_| ConversationFeature::new());
         // 設定画面より先に供給元の置き場を用意する。Settings はここだけを購読する。
         SettingsSources::init(cx);
@@ -149,6 +152,7 @@ impl DesktopRoot {
         let mut views = HashMap::<ViewId, AnyView>::from([
             (id::VIEW_FILES.into(), files.clone().into()),
             (id::VIEW_RESOURCES.into(), resources.clone().into()),
+            (id::VIEW_V2_PANELS.into(), v2_panels.clone().into()),
             (id::VIEW_PROJECT_TASKS.into(), conversation.clone().into()),
             (id::VIEW_SETTINGS.into(), settings.clone().into()),
             (id::VIEW_COMMAND_SEARCH.into(), quick_search.clone().into()),
@@ -214,14 +218,12 @@ impl DesktopRoot {
                 shell.restore_view(view, cx);
             }
         });
-        // Resource Manager は表示中だけ取得する。初期 Layout の表示状態を反映する。
-        resources.update(cx, |resources, cx| {
-            let visible = shell
-                .read(cx)
-                .shell
-                .view_visible_in_layout(id::VIEW_RESOURCES);
-            resources.set_visible(visible, cx);
-        });
+        // Resource Manager と v2 パネルは表示中だけ取得する。初期 Layout を反映する。
+        let visible = |view| shell.read(cx).shell.view_visible_in_layout(view);
+        let resources_visible = visible(id::VIEW_RESOURCES);
+        let panels_visible = visible(id::VIEW_V2_PANELS);
+        resources.update(cx, |view, cx| view.set_visible(resources_visible, cx));
+        v2_panels.update(cx, |view, cx| view.set_visible(panels_visible, cx));
         let group = cx.new(|_| {
             crate::ui::window_host::WindowGroup::new(
                 window,
@@ -300,6 +302,7 @@ impl DesktopRoot {
             files,
             extensions,
             resources,
+            v2_panels,
             conversation,
             line_ending_cache: None,
             settings,

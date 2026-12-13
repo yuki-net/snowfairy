@@ -15,6 +15,7 @@ mod extension_dispatch;
 #[cfg(any(target_arch = "wasm32", test))]
 mod extension_management;
 mod notifications;
+mod panels;
 mod settings_resolve;
 mod settings_store;
 mod update;
@@ -36,6 +37,7 @@ pub use document_tab::DocumentTab;
 pub use extension_contributions::{ExtensionContributionSession, ExtensionContributionSnapshot};
 pub use extension_dispatch::{ExtensionDispatch, ExtensionDispatchError, ExtensionEventStream};
 pub use notifications::{SessionViewHandle, SyncEvent, SyncNotifications};
+pub use panels::PanelsSession;
 pub use session_view::{SessionViewCursor, SessionViewReplica, SessionViewWatch};
 #[cfg(not(target_arch = "wasm32"))]
 pub use session_view::{SessionViewSession, SessionViewSync};
