@@ -17,6 +17,8 @@ import {
   mkdtempSync,
   mkdirSync,
   readFileSync,
+  readdirSync,
+  chmodSync,
   rmSync,
   writeFileSync,
   copyFileSync,
@@ -45,6 +47,19 @@ function browserLaunchOptions() {
     options.args = ["--no-sandbox"];
   }
   return options;
+}
+
+/** 導入された実行ファイルに Unix の実行権限を付ける。展開は ZIP の mode を保たない。 */
+function grantExecutable(root, name) {
+  if (process.platform === "win32") return;
+  for (const entry of readdirSync(root, { withFileTypes: true })) {
+    const path = join(root, entry.name);
+    if (entry.isDirectory()) {
+      grantExecutable(path, name);
+    } else if (entry.name === name) {
+      chmodSync(path, 0o755);
+    }
+  }
 }
 
 async function launchBrowser() {
@@ -259,16 +274,16 @@ test(
       return { host, inviteFile, outputLines: () => output.split("\n") };
     };
 
-    let running = startHost();
-    const browser = await launchBrowser();
-    if (!browser) {
-      running.host.kill();
-      await new Promise((resolve) => server.close(resolve));
-      rmSync(temp, { recursive: true, force: true });
-      t.skip("Chromium が見つからないため E2E をスキップします");
-      return;
-    }
+    let running = null;
+    let browser = null;
+    // 資源の取得より前に try を開く。途中で失敗しても server と Host を残さない。
     try {
+      running = startHost();
+      browser = await launchBrowser();
+      if (!browser) {
+        t.skip("Chromium が見つからないため E2E をスキップします");
+        return;
+      }
       // package を導入する。v2 接続は再起動で反映される。
       await waitFor(() => existsSync(running.inviteFile), 120_000, "招待 URL が発行されません");
       running.host.stdin.write(`ext-install "${packagePath}"\n`);
@@ -282,6 +297,8 @@ test(
         const tail = running.outputLines().slice(-20).join("\n");
         throw new Error(`${error.message}\n--- host output ---\n${tail}`);
       }
+      // 展開した実行ファイルは書き込みだけで作られる。Unix は実行権限を足してから再起動する。
+      grantExecutable(stateDir, ECHO_FILE);
       running.host.kill();
       await new Promise((resolve) => {
         const timer = setTimeout(resolve, 10_000);
@@ -434,8 +451,8 @@ test(
 
       assert.deepEqual(pageErrors, [], `ページエラーが出ました: ${pageErrors.join("; ")}`);
     } finally {
-      await browser.close().catch(() => {});
-      if (!running.host.killed) running.host.kill();
+      await browser?.close().catch(() => {});
+      if (running && !running.host.killed) running.host.kill();
       await new Promise((resolve) => server.close(resolve));
       let cleaned = false;
       for (let attempt = 0; attempt < 10 && !cleaned; attempt++) {

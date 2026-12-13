@@ -74,8 +74,9 @@ export function resolveBool(
 export function resolveItems(
   binding: UiBinding,
   state: UiState,
+  item?: Record<string, UiValue>,
 ): Array<{ key: string; values: Record<string, UiValue> }> {
-  const value = resolveValue(binding, state);
+  const value = resolveValue(binding, state, item);
   if (value?.type !== "items") return [];
   return value.value.slice(0, MAX_PANEL_ROWS);
 }
@@ -88,9 +89,13 @@ export function escapeHtml(text: string): string {
     .replaceAll('"', "&quot;");
 }
 
-function visible(binding: UiBinding | undefined, state: UiState): boolean {
+function visible(
+  binding: UiBinding | undefined,
+  state: UiState,
+  item?: Record<string, UiValue>,
+): boolean {
   if (binding === undefined) return true;
-  return resolveBool(binding, state);
+  return resolveBool(binding, state, item);
 }
 
 class Renderer {
@@ -104,7 +109,7 @@ class Renderer {
   ): string {
     if (this.count >= MAX_PANEL_NODES) return "";
     this.count += 1;
-    if (!visible(node.visible, state)) return "";
+    if (!visible(node.visible, state, item)) return "";
     const kind = node.kind;
     switch (kind) {
       case "column":
@@ -128,21 +133,32 @@ class Renderer {
           ? escapeHtml(resolveText(node.placeholder as UiBinding, state, item))
           : "";
         const action = typeof node.action === "string" ? ` data-action="${escapeHtml(node.action)}"` : "";
-        return `<input class="v2-input" data-node="${escapeHtml(node.id)}" data-input-node="${escapeHtml(node.id)}" value="${escapeHtml(value)}" placeholder="${placeholder}"${action}>`;
+        const itemAttr =
+          itemKey !== undefined ? ` data-item="${escapeHtml(itemKey)}"` : "";
+        return `<input class="v2-input" data-node="${escapeHtml(node.id)}" data-input-node="${escapeHtml(node.id)}" value="${escapeHtml(value)}" placeholder="${placeholder}"${itemAttr}${action}>`;
       }
       case "list":
       case "tree": {
-        const rows = resolveItems(node.items as UiBinding, state);
+        const rows = resolveItems(node.items as UiBinding, state, item);
         const template = node.item as UiNode;
+        const indent = kind === "tree" ? Number(node.indent ?? 12) : 0;
         return `<div class="v2-list" data-node="${escapeHtml(node.id)}">${rows
-          .map((row) =>
-            this.render(
-              { ...template, id: `${template.id}::${row.key}` },
-              state,
-              row.values,
-              row.key,
-            ),
-          )
+          .map((row) => {
+            const html = this.render(template, state, row.values, row.key);
+            if (indent === 0) return html;
+            const depth =
+              row.values["depth"]?.type === "number" ? row.values["depth"].value : 0;
+            return `<div style="padding-left:${indent * depth}px">${html}</div>`;
+          })
+          .join("")}</div>`;
+      }
+      case "split": {
+        const children = Array.isArray(node.children)
+          ? (node.children as Array<UiNode>)
+          : [];
+        const axis = node.direction === "horizontal" ? "row" : "column";
+        return `<div class="v2-split v2-${axis}" data-node="${escapeHtml(node.id)}">${children
+          .map((child) => this.render(child, state, item, itemKey))
           .join("")}</div>`;
       }
       case "scroll":
@@ -193,7 +209,7 @@ export function mountPanel(
 ): () => void {
   const onClick = (event: Event) => {
     const target = event.target as HTMLElement | null;
-    const button = target?.closest?.("[data-action]") as HTMLElement | null;
+    const button = target?.closest?.("button[data-action]") as HTMLElement | null;
     if (button === null || button === undefined) return;
     onAction({
       action: button.dataset["action"] ?? "",
@@ -211,6 +227,7 @@ export function mountPanel(
     onAction({
       action,
       node: target.dataset["node"] ?? "",
+      item: target.dataset["item"],
       value: (target as HTMLInputElement).value,
     });
   };

@@ -23,6 +23,10 @@ pub(crate) struct V2PanelsFeature {
     busy: bool,
     visible: bool,
     workspace: Option<sf_protocol::editor_core::WorkspaceId>,
+    /// Workspace を切り替えるたびに進める。非同期待ちの結果を世代で選り分ける。
+    generation: u64,
+    /// パネルが 1 件も無いときにも出す取得エラー。
+    fetch_error: Option<String>,
     pending: Option<state::PendingAction>,
     dialog: Option<Entity<PanelDialog>>,
     _dialog_subscription: Option<gpui::Subscription>,

@@ -13,7 +13,7 @@ use sf_protocol::extension_ui::{
 };
 
 use crate::ui::client_adapter::ClientWorker;
-use sf_ui_kit::components::{PanelDialog, SearchInput};
+use sf_ui_kit::components::{PanelDialog, PanelInputKey, SearchInput};
 
 use sf_workspace::client_state::PanelsSession;
 
@@ -54,13 +54,17 @@ pub(super) struct PanelViewState {
     pub(super) extension_id: String,
     pub(super) panel: sf_protocol::extension_ui::PanelUi,
     pub(super) state: UiState,
-    pub(super) inputs: BTreeMap<sf_protocol::extension_ui::UiNodeId, Entity<SearchInput>>,
+    pub(super) inputs: BTreeMap<PanelInputKey, Entity<SearchInput>>,
+    /// 入力欄の確定を購読する。Entity と同じ寿命で持つ。
+    pub(super) input_subscriptions: Vec<gpui::Subscription>,
     pub(super) error: Option<String>,
 }
 
 pub(super) struct PendingAction {
     pub(super) extension_id: String,
     pub(super) event: UiActionEvent,
+    /// 操作を受け付けたときの Workspace 世代。
+    pub(super) generation: u64,
 }
 
 impl V2PanelsFeature {
@@ -71,6 +75,8 @@ impl V2PanelsFeature {
             busy: false,
             visible: false,
             workspace: None,
+            generation: 0,
+            fetch_error: None,
             pending: None,
             dialog: None,
             _dialog_subscription: None,
@@ -94,7 +100,10 @@ impl V2PanelsFeature {
             return;
         }
         self.workspace = workspace.clone();
+        // 切り替え前に出した要求の結果を、この先の表示へ混ぜない。
+        self.generation = self.generation.wrapping_add(1);
         self.panels.clear();
+        self.fetch_error = None;
         self.pending = None;
         self.dialog = None;
         self._dialog_subscription = None;
@@ -125,10 +134,15 @@ impl V2PanelsFeature {
             return;
         }
         self.busy = true;
+        let generation = self.generation;
         let admitted = self.worker.submit(
             cx,
             |worker| worker.refresh(),
-            |feature, result: Result<Vec<HostPanel>, String>, cx| {
+            move |feature, result: Result<Vec<HostPanel>, String>, cx| {
+                if generation != feature.generation {
+                    // 切り替え前の Workspace の結果。今の取得は別の要求が持つ。
+                    return;
+                }
                 feature.busy = false;
                 match result {
                     Ok(panels) => feature.apply_panels(panels),
@@ -145,6 +159,7 @@ impl V2PanelsFeature {
     }
 
     fn apply_panels(&mut self, panels: Vec<HostPanel>) {
+        self.fetch_error = None;
         self.panels = panels
             .into_iter()
             .map(|panel| PanelViewState {
@@ -152,12 +167,14 @@ impl V2PanelsFeature {
                 panel: panel.panel,
                 state: panel.state,
                 inputs: BTreeMap::new(),
+                input_subscriptions: Vec::new(),
                 error: None,
             })
             .collect();
     }
 
     fn apply_error(&mut self, error: String) {
+        self.fetch_error = Some(error.clone());
         for panel in &mut self.panels {
             panel.error = Some(error.clone());
         }
@@ -170,6 +187,7 @@ impl V2PanelsFeature {
         event: UiActionEvent,
         cx: &mut Context<Self>,
     ) {
+        let generation = self.generation;
         let worker_extension = extension_id.to_owned();
         let worker_event = event.clone();
         let dialog_extension = extension_id.to_owned();
@@ -178,7 +196,7 @@ impl V2PanelsFeature {
             cx,
             move |worker| worker.act(&worker_extension, &worker_event, false),
             move |feature, result, cx| {
-                feature.finish_action(&dialog_extension, &dialog_event, result, cx);
+                feature.finish_action(&dialog_extension, &dialog_event, generation, result, cx);
             },
         );
         if admitted.is_err() {
@@ -191,9 +209,14 @@ impl V2PanelsFeature {
         &mut self,
         extension_id: &str,
         event: &UiActionEvent,
+        generation: u64,
         result: Result<PanelsActionOutcome, String>,
         cx: &mut Context<Self>,
     ) {
+        if generation != self.generation {
+            // 切り替え前の Workspace への操作。別の Workspace では実行しない。
+            return;
+        }
         match result {
             Ok(PanelsActionOutcome::Called(_)) => self.refresh(cx),
             Ok(PanelsActionOutcome::NeedsConfirmation) => {
@@ -213,17 +236,16 @@ impl V2PanelsFeature {
         event: &UiActionEvent,
         cx: &mut Context<Self>,
     ) {
-        let request = DialogRequest::new(
-            format!("{}.confirm", event.node.as_str()),
-            "破壊的な操作を実行しますか？",
-            "実行",
-        )
-        .message(format!(
-            "{} の操作は元に戻せません。",
-            event.action.as_str()
-        ))
-        .cancel("戻る")
-        .tone(DialogTone::Warning);
+        // ダイアログの ID は元ノード ID から作らない。共通の上限（128 バイト）に
+        // 内部の接頭辞と接尾辞を足すと、長いノード ID で検証に落ちる。
+        let request =
+            DialogRequest::new("v2-panels.confirm", "破壊的な操作を実行しますか？", "実行")
+                .message(format!(
+                    "{} の操作は元に戻せません。",
+                    event.action.as_str()
+                ))
+                .cancel("戻る")
+                .tone(DialogTone::Warning);
         if request.validate_ui().is_err() {
             return;
         }
@@ -236,6 +258,7 @@ impl V2PanelsFeature {
         self.pending = Some(PendingAction {
             extension_id: extension_id.to_owned(),
             event: event.clone(),
+            generation: self.generation,
         });
         cx.notify();
     }
@@ -252,13 +275,19 @@ impl V2PanelsFeature {
             cx.notify();
             return;
         };
+        if pending.generation != self.generation {
+            // 確認している間に Workspace が変わった。別の Workspace では実行しない。
+            cx.notify();
+            return;
+        }
         let dialog_extension = pending.extension_id.clone();
         let dialog_event = pending.event.clone();
+        let generation = pending.generation;
         let admitted = self.worker.submit(
             cx,
             move |worker| worker.act(&pending.extension_id, &pending.event, true),
             move |feature, result, cx| {
-                feature.finish_action(&dialog_extension, &dialog_event, result, cx);
+                feature.finish_action(&dialog_extension, &dialog_event, generation, result, cx);
             },
         );
         if admitted.is_err() {
