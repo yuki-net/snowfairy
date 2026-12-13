@@ -101,6 +101,9 @@ impl TargetTransport for MockPanelTarget {
                 Ok(result)
             }
             RUN_METHOD | WIPE_METHOD => Ok(json!({ "ok": true, "params": params })),
+            ui::ENVIRONMENT_RESOLVE_METHOD | ui::ENVIRONMENT_DISCARD_METHOD => {
+                Ok(json!({ "path": "/repo/tree", "params": params }))
+            }
             other => Err(format!("mock has no method {other}")),
         }
     }
@@ -277,5 +280,50 @@ fn panels_require_read_for_list_and_execute_for_actions() {
         &grant,
         2,
         action(EXTENSION, RUN_METHOD, false)
+    )));
+}
+
+/// 作業環境の依頼は Host が root を付け、解決は絶対 path を返すため `host.manage` を要する。
+#[test]
+fn environment_requests_carry_the_workspace_root_and_resolve_needs_host_manage() {
+    let env = env();
+    let rt = runtime();
+    attach(&env);
+    let request = |method: &str| {
+        RequestBody::HostV2PanelsAction(HostV2PanelsActionRequest {
+            extension_id: EXTENSION.to_owned(),
+            action: method.to_owned(),
+            node: method.to_owned(),
+            item: Some("tree-1".to_owned()),
+            value: None,
+            confirmed: true,
+        })
+    };
+    let (_credential, owner) = grant(&env, Scope::Owner, "owner", &common::owner_capabilities());
+    let ResponseBody::HostV2PanelsAction(resolved) = handle(
+        &rt,
+        &env,
+        &owner,
+        1,
+        request(ui::ENVIRONMENT_RESOLVE_METHOD),
+    ) else {
+        panic!("resolve failed");
+    };
+    let result = resolved.result.unwrap();
+    assert_eq!(result["params"]["id"], json!("tree-1"));
+    assert!(result["params"]["workspaceRoot"].is_string(), "{result}");
+
+    let requested = CapabilitySet::try_new(
+        [capability::FILES_READ, capability::FILES_WRITE]
+            .map(|name| CapabilityId::try_new(name).unwrap()),
+    )
+    .unwrap();
+    let (_credential, writer) = grant(&env, Scope::Workspace, "writer", &requested);
+    assert!(forbidden(handle(
+        &rt,
+        &env,
+        &writer,
+        2,
+        request(ui::ENVIRONMENT_RESOLVE_METHOD)
     )));
 }

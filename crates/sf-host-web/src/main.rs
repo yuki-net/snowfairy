@@ -34,7 +34,7 @@ mod addresses;
 const DEFAULT_LISTEN: &str = "127.0.0.1:4747";
 const DEFAULT_DIST: &str = "web/dist";
 /// Wasm UI の依存が収まるディレクトリ。ここにある `.rs` を監視する。
-const WATCHED_DIRECTORIES: [&str; 13] = [
+const WATCHED_DIRECTORIES: [&str; 10] = [
     "crates/sf-app/src/ui",
     "crates/sf-workspace/src/client_state",
     "crates/sf-workspace/src/runtime",
@@ -43,9 +43,6 @@ const WATCHED_DIRECTORIES: [&str; 13] = [
     "crates/sf-terminal/src",
     "crates/sf-ui-kit/src",
     "crates/sf-protocol/src",
-    "external-extensions/git-contract",
-    "external-extensions/git-ui",
-    "external-extensions/git-state",
     "web/src",
     "crates/sf-app-web-wasm/src",
 ];

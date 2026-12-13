@@ -7,6 +7,7 @@
 mod activation;
 mod chrome;
 mod contribution;
+mod effects;
 mod feature;
 mod ids;
 mod panel;
@@ -27,6 +28,9 @@ pub use contribution::{
     PanelScrollPolicy, ScrollAxis, TabReference, ToolInstancePolicy, UiContribution, UiSlot,
     ViewPlacementCapabilities, ViewVisibility, ZonePosition,
 };
+pub use effects::{
+    ENVIRONMENT_DISCARD_METHOD, ENVIRONMENT_RESOLVE_METHOD, UiEffect, parse_effects,
+};
 pub use feature::{FeatureDescriptor, FeatureKind};
 pub use ids::{
     CommandId, FeatureId, IconId, IconThemeId, KeymapId, ThemeId, ViewId, ViewInstanceId,
@@ -37,11 +41,14 @@ pub use panel::{
     DialogResult, DialogTone, DialogValues, MAX_PANEL_UI_DEPTH, MAX_PANEL_UI_NODES,
     MAX_PANEL_UI_ROWS, MenuCondition, MenuContext, PANEL_UI_CONTRACT, PANEL_UI_SCHEMA,
     PANEL_UI_VERSION, PanelMenu, PanelUi, PanelUiId, UiAction, UiActionEvent, UiAxis, UiBinding,
-    UiBox, UiButton, UiFill, UiForm, UiInput, UiItem, UiItemKey, UiJustify, UiList, UiNode,
+    UiBox, UiButton, UiDiff, UiFill, UiForm, UiInput, UiItem, UiItemKey, UiJustify, UiList, UiNode,
     UiNodeId, UiNodeKind, UiScroll, UiSeparator, UiSplit, UiState, UiText, UiTone, UiTree, UiValue,
     UiWeight,
 };
-pub use panels::{HostPanel, PanelsActionOutcome, PanelsConnection, PanelsError, PanelsErrorKind};
+
+pub use panels::{
+    HostPanel, PanelsActionOutcome, PanelsConnection, PanelsError, PanelsErrorKind, PanelsFuture,
+};
 pub use persistence::PersistedResource;
 pub use static_chrome::{
     CORE_MENUS, CORE_OWNER, STATIC_CHROME_CONTRACT, STATIC_CHROME_VERSION, StaticChrome,

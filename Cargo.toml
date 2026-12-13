@@ -3,7 +3,6 @@
 # Cargo package ではないページ資材・設計メモなので、apps は glob にしない。
 members = [
     "crates/sf-app",
-    "crates/sf-app-extensions",
     "crates/sf-app-launcher",
     "crates/sf-app-persistence",
     "crates/sf-app-web-wasm",
@@ -25,14 +24,6 @@ members = [
     "crates/sf-extension-api",
     "crates/sf-protocol",
     "crates/sf-ui-kit",
-    # external-extensions 直下には crate 以外（README）が
-    # あるため glob にできない。Dependabot は `members` の glob を末尾1階層しか
-    # 展開できない制約もあるため、git 拡張の各クレートを明示する。
-    "external-extensions/git-adapter",
-    "external-extensions/git-contract",
-    "external-extensions/git-native",
-    "external-extensions/git-state",
-    "external-extensions/git-ui",
 ]
 exclude = ["vendor/gpui", "vendor/portable-pty"]
 resolver = "3"
@@ -77,7 +68,7 @@ debug = 0
 
 [workspace.dependencies]
 # Extension API v2 の契約の正本（公開リポジトリ）。版はタグで固定し、拡張と同じ版を参照する。
-sf-ext-sdk = { git = "https://github.com/yuki-net/sf-ext-sdk", tag = "v0.2.0-rc.2" }
+sf-ext-sdk = { git = "https://github.com/yuki-net/sf-ext-sdk", tag = "v0.2.0-rc.3" }
 axum = { version = "0.8" }
 axum-server = { version = "0.8", features = ["tls-rustls"] }
 gpui = { version = "0.2.2", path = "vendor/gpui" }

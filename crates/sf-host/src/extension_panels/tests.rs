@@ -94,6 +94,9 @@ fn sample_panel() -> Value {
             label: UiBinding::item("title"),
             action: UiAction::new("dev.example.ui.run"),
             primary: false,
+            item: None,
+            confirm: None,
+            prompt: None,
         }),
     );
     let list = UiNode::new(
@@ -110,6 +113,9 @@ fn sample_panel() -> Value {
             label: UiBinding::text("Run"),
             action: UiAction::new("dev.example.ui.run"),
             primary: false,
+            item: None,
+            confirm: None,
+            prompt: None,
         }),
     );
     let root = UiNode::new(
@@ -154,7 +160,7 @@ fn declared_panels_validate_to_the_owner_namespace() {
     let mut transport = PanelTransport::new(vec![sample_entry()]);
     let panels = fetch_panels(&mut transport, "dev.example.ui", None).unwrap();
     assert_eq!(panels.len(), 1);
-    let (_, state) = &panels[0];
+    let state = &panels[0].state;
     assert!(state.get("jobs").and_then(UiValue::items).is_some());
 }
 

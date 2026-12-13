@@ -2,7 +2,6 @@ use crate::ui::{
     app::{ConnectionIdentity, DesktopServices, InitialView},
     client_adapter::{ClientWorker, DocumentClient},
     commands::UiCommand,
-    composition::ClientExtension,
     features::{
         command_search::{DoubleShiftDetector, QuickSearch, QuickSearchEvent},
         conversation::ConversationFeature,
@@ -10,7 +9,7 @@ use crate::ui::{
         settings::SettingsFeature,
         settings_sources::SettingsSources,
         update::UpdateFeature,
-        v2_panels::{PanelsWorker, V2PanelsFeature},
+        v2_panels::{PanelsHeader, V2PanelsEvent, V2PanelsFeature},
     },
     shell::main::Shell,
     workbench::{ViewScope, WorkbenchState},
@@ -30,7 +29,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 mod background;
 mod command;
 mod conversation;
-mod extensions;
+mod environments;
 mod session_view;
 mod snapshot;
 #[cfg(test)]
@@ -110,8 +109,6 @@ pub(crate) struct DesktopRoot {
     terminal_view: ViewId,
     pub(crate) editor: Entity<Editor>,
     files: Entity<FilesFeature>,
-    /// Composition Root が組み立てた外部拡張。本体は具体型を知らない。
-    extensions: Vec<Box<dyn ClientExtension>>,
     resources: Entity<ResourceManagerFeature>,
     v2_panels: Entity<V2PanelsFeature>,
     conversation: Entity<ConversationFeature>,
@@ -131,7 +128,6 @@ pub(crate) struct DesktopRoot {
     universal_search_open: bool,
     universal_previous_focus: Option<gpui::FocusHandle>,
     path_request: Option<PathRequest>,
-    extension_input: Option<crate::ui::composition::ExtensionInput>,
     _subscriptions: Vec<Subscription>,
     double_shift: DoubleShiftDetector,
     pub(crate) worker: ClientWorker<DocumentClient>,

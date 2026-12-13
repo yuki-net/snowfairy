@@ -54,6 +54,9 @@ fn tree(owner: &str) -> PanelUi {
                         label: UiBinding::text("Refresh"),
                         action: UiAction::new(format!("{actions}.refresh")),
                         primary: true,
+                        item: None,
+                        confirm: None,
+                        prompt: None,
                     }),
                 ),
                 UiNode::new(
@@ -227,4 +230,67 @@ fn scroll_in_a_column_keeps_its_sibling_and_stays_bounded(cx: &mut gpui::TestApp
         body.size.height < window_height,
         "scroll must take the remaining height instead of the whole column"
     );
+}
+
+#[gpui::test]
+fn a_hunk_button_sends_the_item_with_the_hunk_index(cx: &mut gpui::TestAppContext) {
+    cx.update(|cx| {
+        crate::theme::init(
+            &sf_protocol::extension_ui::ThemeId::new("snowfairy.dark"),
+            None,
+            cx,
+        )
+    });
+    let ui = PanelUi::new(UiNode::new(
+        "snowfairy.core.diff",
+        UiNodeKind::Diff(sf_protocol::extension_ui::UiDiff {
+            patch: UiBinding::text("@@ -1 +1 @@\n-one\n+two\n@@ -5 +5 @@\n-five\n+six\n"),
+            action: Some(UiAction::new("snowfairy.core.stage")),
+            action_label: Some("Stage".into()),
+            item: Some("file-a".into()),
+        }),
+    ));
+    let events = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let recorded = events.clone();
+    let (_, visual) = cx.add_window_view(|_, _| Recording {
+        ui,
+        events: recorded,
+    });
+    visual.update(|window, cx| {
+        window.refresh();
+        window.draw(cx).clear();
+    });
+    let button = visual
+        .debug_bounds("snowfairy.core.diff/hunk-1")
+        .expect("the second hunk has its own button");
+    visual.simulate_click(button.center(), gpui::Modifiers::default());
+
+    let events = events.borrow();
+    assert_eq!(events.len(), 1);
+    assert_eq!(events[0].action.as_str(), "snowfairy.core.stage");
+    assert_eq!(
+        events[0].item.as_ref().map(|item| item.as_str()),
+        Some("file-a#1")
+    );
+}
+
+struct Recording {
+    ui: PanelUi,
+    events: std::rc::Rc<std::cell::RefCell<Vec<sf_protocol::extension_ui::UiActionEvent>>>,
+}
+
+impl gpui::Render for Recording {
+    fn render(
+        &mut self,
+        _: &mut gpui::Window,
+        cx: &mut gpui::Context<Self>,
+    ) -> impl gpui::IntoElement {
+        let events = self.events.clone();
+        panel_ui(
+            &self.ui,
+            &UiState::new(),
+            move |event, _, _| events.borrow_mut().push(event),
+            cx,
+        )
+    }
 }

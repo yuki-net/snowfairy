@@ -8,7 +8,6 @@ impl DesktopServices {
             connect_host: None,
             connect_invite: None,
             connection: None,
-            extensions: std::sync::Arc::new(Vec::new),
             terminal,
             extension_terminal: false,
             conversation,
@@ -38,14 +37,6 @@ impl DesktopServices {
     /// 宣言とウィンドウ配置のローカルキャッシュを有効にする。
     pub fn with_declaration_cache(mut self, cache: sf_workspace::client_state::DeclarationCache) -> Self {
         self.declaration_cache = Some(cache);
-        self
-    }
-    /// Composition Root が組み立てる外部拡張の Client 実装を設定する。
-    pub fn with_extensions(
-        mut self,
-        build: impl Fn() -> Vec<Box<dyn crate::ui::composition::ClientExtension>> + Send + Sync + 'static,
-    ) -> Self {
-        self.extensions = std::sync::Arc::new(build);
         self
     }
     /// 拡張版 Terminal を使用する構成では Host の宣言で利用可否を決める。
@@ -221,7 +212,6 @@ pub(crate) struct WindowFactory {
     dialog: std::sync::Arc<dyn sf_workspace::client_state::WorkspaceDialog>,
     state: std::sync::Arc<dyn sf_workspace::client_state::WorkspaceStateRepository>,
     documents: std::sync::Arc<dyn sf_protocol::document::DocumentConnection>,
-    extensions: ExtensionsFactory,
     terminal: std::sync::Arc<dyn sf_protocol::terminal::TerminalBackend>,
     extension_terminal: bool,
     conversation: std::sync::Arc<dyn sf_workspace::client_state::ConversationRepository>,
@@ -251,7 +241,6 @@ impl WindowFactory {
             dialog: editor.file_dialog(),
             state: editor.state_repository(),
             documents: editor.document_connection(),
-            extensions: services.extensions.clone(),
             terminal: services.terminal.backend(),
             extension_terminal: services.extension_terminal,
             conversation: services.conversation.repository(),
@@ -278,7 +267,6 @@ impl WindowFactory {
             conversation,
             self.settings,
         );
-        services.extensions = self.extensions;
         services.connect_host = self.connect_host;
         services.connect_invite = self.connect_invite;
         services.extension_terminal = self.extension_terminal;

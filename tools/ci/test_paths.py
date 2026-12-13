@@ -97,62 +97,17 @@ class TestPathRouting(unittest.TestCase):
             jobs_for_paths(["crates/sf-host-extensions-entry/src/lib.rs"]),
             {"rust_core", "host", "desktop"},
         )
+
+    def test_removed_git_paths_fall_back_to_the_generic_extension_rule(self):
+        """Git 拡張は別リポジトリへ移した。削除差分は汎用の拡張規則で検証する。"""
         self.assertEqual(
-            jobs_for_paths(["external-extensions/git-contract/src/lib.rs"]),
-            {"repository", "rust_core", "host", "desktop", "web", "git_extensions"},
-        )
-
-    def test_moved_git_adapter_runs_rust_core_and_the_git_extensions_route(self):
-        """#446 part 2 で Host は git adapter へ依存しないため host / desktop は起こさず、
-        実 git を使う検証の受け皿となる git_extensions route を起こす。"""
-        expected = {"rust_core", "git_extensions"}
-        for path in (
-            "external-extensions/git-adapter/src/lib.rs",
-            "external-extensions/git-adapter/Cargo.toml",
-            "external-extensions/git-adapter/src/git_action/mod.rs",
-            "external-extensions/git-adapter/src/git_watch.rs",
-        ):
-            self.assertEqual(jobs_for_paths([path]), expected, path)
-
-    def test_git_native_package_runs_repository_rust_core_and_the_git_extensions_route(self):
-        """#446 part 3 の git 拡張 native package。native image のビルドと e2e は
-        git_extensions route が持ち、宣言の検査は repository が持つ。"""
-        expected = {"repository", "rust_core", "git_extensions"}
-        for path in (
-            "external-extensions/git-native/src/lib.rs",
-            "external-extensions/git-native/Cargo.toml",
-            "external-extensions/git-native/extension.json",
-            "external-extensions/git-native/native-build.json",
-        ):
-            self.assertEqual(jobs_for_paths([path]), expected, path)
-
-    def test_git_client_crates_do_not_run_the_git_extensions_route(self):
-        """git-ui / git-state は Desktop / Web が組み立てる Client 実装で、native image と
-        e2e の入力ではない。ext-git-ui の test は Desktop route が持つ（#578）。"""
-        expected = {"repository", "rust_core", "host", "desktop", "web"}
-        for path in (
-            "external-extensions/git-ui/src/lib.rs",
-            "external-extensions/git-state/src/lib.rs",
-        ):
-            self.assertEqual(jobs_for_paths([path]), expected, path)
-
-    def test_git_extension_tests_split_between_the_git_route_and_desktop(self):
-        """実プロセスの e2e は git_extensions route、Worktree の UI 接続テストは Desktop（#578）。
-
-        接続テストは実拡張を起こさないため extensions route を必要としない
-        （route の緑 = 実 git の実行、を保つ）。
-        """
-        self.assertEqual(
-            jobs_for_paths(["crates/sf-host/tests/git_extension_e2e.rs"]),
-            {"host", "git_extensions"},
+            jobs_for_paths(["external-extensions/git-ui/src/lib.rs"]),
+            {"repository", "rust_core", "host", "desktop", "web", "extensions"},
         )
         self.assertEqual(
-            jobs_for_paths(["crates/sf-app/tests/git_extension_worktrees.rs"]),
+            jobs_for_paths(["crates/sf-app/tests/environment_worktrees.rs"]),
             {"desktop"},
         )
-        # それ以外の host / desktop の test は拡張の route を起こさない。
-        self.assertEqual(jobs_for_paths(["crates/sf-host/tests/extensions.rs"]), {"host"})
-        self.assertEqual(jobs_for_paths(["crates/sf-app/tests/project_conversations.rs"]), {"desktop"})
 
     def test_new_extension_paths_run_repository_and_all_rust_surfaces(self):
         """拡張の事前登録がなくても、コードと宣言・アセットを検証する。"""
@@ -164,35 +119,12 @@ class TestPathRouting(unittest.TestCase):
         ):
             self.assertEqual(jobs_for_paths([path]), expected, path)
 
-    def test_legacy_extension_and_example_paths_stay_in_their_surfaces(self):
+    def test_legacy_example_paths_stay_in_their_surfaces(self):
         """#500 の移設前 path は削除差分として現れるため、同じ面へ割り当てる。"""
-        self.assertEqual(
-            jobs_for_paths(["extensions/git/contract/src/lib.rs"]),
-            {"repository", "rust_core", "host", "desktop", "web", "git_extensions"},
-        )
-        self.assertEqual(
-            jobs_for_paths(["extensions/git/adapter/src/lib.rs"]),
-            {"rust_core", "git_extensions"},
-        )
-        self.assertEqual(
-            jobs_for_paths(["extensions/git/native/src/lib.rs"]),
-            {"repository", "rust_core", "git_extensions"},
-        )
         self.assertEqual(
             jobs_for_paths(["examples/native-extension/src/lib.rs"]),
             {"repository", "rust_core", "extensions"},
         )
-
-    def test_legacy_extension_routes_match_the_current_paths(self):
-        """legacy rule が新配置と同じ route 集合を選ぶことを固定する（#500）。"""
-        for old, new in (
-            ("extensions/git/adapter/src/lib.rs", "external-extensions/git-adapter/src/lib.rs"),
-            ("extensions/git/native/src/lib.rs", "external-extensions/git-native/src/lib.rs"),
-            ("extensions/git/native-build.json", "external-extensions/git-native/native-build.json"),
-            ("extensions/git/contract/src/lib.rs", "external-extensions/git-contract/src/lib.rs"),
-            ("examples/native-extension/src/lib.rs", "tests/fixtures/native-extension/src/lib.rs"),
-        ):
-            self.assertEqual(jobs_for_paths([old]), jobs_for_paths([new]), old)
 
     def test_extension_readme_runs_only_repository(self):
         """外部拡張領域の README は記述だけなので、コードの job を起こさない。"""
@@ -205,31 +137,15 @@ class TestPathRouting(unittest.TestCase):
 
     def test_extension_runtime_and_process_adapters_run_the_extensions_route(self):
         """拡張の native 実行と PTY の実装は extensions route でも検証する。
-
-        extension-runtime は Git 拡張の native image も読み込むため、Git route も
-        起こす。local-process は Git 拡張の入力ではない。
-        """
+"""
         self.assertEqual(
             jobs_for_paths(["crates/sf-host-extension-runtime/src/lib.rs"]),
-            {"rust_core", "host", "desktop", "extensions", "git_extensions"},
+            {"rust_core", "host", "desktop", "extensions"},
         )
         self.assertEqual(
             jobs_for_paths(["crates/sf-host-local-process/src/lib.rs"]),
             {"rust_core", "host", "desktop", "extensions"},
         )
-
-    def test_git_route_follows_the_shared_native_inputs(self):
-        """native ABI とその実装の変更でも Git 拡張の e2e を走らせる。
-
-        route が選ばれなければ step の paths は評価されないため、共有入力を
-        Git route のトリガーにも入れる（#578）。
-        """
-        for path in (
-            "crates/sf-extension-api/Cargo.toml",
-            "crates/sf-extension-api/wit/pty-v1/world.wit",
-            "crates/sf-host-extension-runtime/src/lib.rs",
-        ):
-            self.assertIn("git_extensions", jobs_for_paths([path]), path)
 
     def test_examples_run_repository_and_the_routes_that_build_them(self):
         """例は rust_core と extensions route がビルドし、repository が検査する。"""
@@ -258,7 +174,7 @@ class TestPathRouting(unittest.TestCase):
         )
         self.assertEqual(
             jobs_for_paths(["crates/sf-extension-api/src/lib.rs"]),
-            {"rust_core", "host", "desktop", "extensions", "git_extensions"},
+            {"rust_core", "host", "desktop", "extensions"},
         )
         # Terminal の Host 実装は crates/sf-host-local-terminal/ に集約した（#492, #494）。
         for path in (

@@ -1,6 +1,5 @@
 mod connection;
 mod desktop;
-mod extension_dispatch;
 mod extension_poll;
 mod install;
 mod scheme;
@@ -199,11 +198,6 @@ fn main() {
         std::sync::Arc::new(sf_app_persistence::LocalDeclarationCacheRepository::user_default()),
         cache_scope,
     );
-    let extension_dispatch: std::sync::Arc<dyn sf_workspace::client_state::ExtensionDispatch> =
-        std::sync::Arc::new(extension_dispatch::DesktopExtensionDispatch::new(
-            host.clone(),
-            !is_remote,
-        ));
     let local_processes = sf_host_local_process::LocalProcessRegistry::new(
         sf_protocol::process::ProcessOrigin::Desktop,
     );
@@ -235,10 +229,6 @@ fn main() {
         conversation_session,
         settings_session.clone(),
     )
-    .with_extensions({
-        let dispatch = extension_dispatch.clone();
-        move || vec![sf_app_extensions::git(dispatch.clone())]
-    })
     .with_declaration_cache(declaration_cache)
     .with_extension_terminal(true)
     .with_workbench_watch(workbench_watch)

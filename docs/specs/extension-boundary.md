@@ -10,7 +10,7 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | 本体機能（core） | Editor / Files / Search / Resource Manager | 各 module の型 | 本体 crate に直結 | `crates/sf-workspace/src/chrome/declaration` の表（binary に埋め込む） | `crates/sf-app/src/ui/features/*` | 不可 |
 | バンドル拡張（bundled） | Terminal | `crates/sf-protocol` の `terminal` / `terminal_session_api`、`crates/sf-protocol` | `crates/sf-host-local-terminal` | `crates/sf-host/bundled/terminal/*.json` | `crates/sf-terminal/src/state` / `crates/sf-terminal/src/view` | 不可（版更新のみ） |
-| 切り離し可能な拡張（external） | Git（package id `snowfairy.git`） | `external-extensions/git-contract` | `ext-git-native`（別プロセス） | `ext-git-native/extension.json` | `ext-git-state` / `ext-git-ui` | 可 |
+| 切り離し可能な拡張（external） | Git（package id `snowfairy.git`） | Extension API v2（`sf-ext-sdk`） | `yuki-net/sf-ext-git`（別プロセス、JSON-RPC） | 拡張の `sf.ui.describe` | なし（本体の共通描画器） | 可 |
 
 3 形態は「宣言の運び方」だけが違う。宣言スキーマ・検証・描画器は共有する（[パネル外](chrome.md)・[パネル内](panel-ui.md)）。違ってよいのは実行場所と取り外し可否だけである。
 
@@ -37,6 +37,8 @@ R1〜R10 を、外部拡張を足すときに守る規則とする。
 
 ## 解消状況（#576 で実施した分）
 
+> #672 で Git の crate と静的な組み込み（`sf-app-extensions`、`composition::ClientExtension`、`ExtensionDispatch`、`git_extensions` route）を本体から削除し、Git は `yuki-net/sf-ext-git` へ移した。この節と次の一覧の Git に関する項目（#1、#3〜#7、#15）は当時の記録である。
+
 | # | 状態 | 内容 |
 | --- | --- | --- |
 | 1 | 解消 | `sf-app` は `ext-git-ui` を参照しない。拡張の Feature 組み立ては `crates/sf-app-extensions`（crate `sf-app-extensions`）が行い、`sf-app` は `composition::ClientExtension` の継ぎ目だけを持つ |
@@ -53,7 +55,7 @@ R1〜R10 を、外部拡張を足すときに守る規則とする。
 | 14 | 未解消 | `extension_ui` のモジュール分離は未実施 |
 | 15 | 解消 | 個別拡張の重い統合テストは `crates/sf-app` から外した。会話状態の不変条件は `sf-workspace`、拡張の port は `ext-git-state` の単体テストが持ち、`crates/sf-app` には実 repository へつなぐ薄い接続テストだけを残す。本体＋拡張の実プロセス結合スモークは `crates/sf-host/tests/git_extension_e2e.rs` の 2 件。CI は #578 で拡張実行基盤（`extensions` route）と Git 拡張（`git_extensions` route）に分け、Worktree の接続テストは Desktop route が持つ。キャッシュキーの付け替えは次の子 Issue |
 
-`sf-workspace` に置いた `ExtensionDispatch` は、拡張の操作名と payload を決めるのは拡張側、接続だけを本体が持つ形にしたものである。`host-*` は `client-*` を参照しないという R2 の例外（R7）とは別で、Client 側の port なので #8・#9 とは独立している。
+当時 `sf-workspace` に置いた `ExtensionDispatch` は、拡張の操作名と payload を決めるのは拡張側、接続だけを本体が持つ形にしたものである。`host-*` は `client-*` を参照しないという R2 の例外（R7）とは別で、Client 側の port なので #8・#9 とは独立している。
 
 ## 逆流ポイント一覧
 

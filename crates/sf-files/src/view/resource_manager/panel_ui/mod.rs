@@ -54,6 +54,9 @@ fn button(suffix: &str, action: &str, label: &str, primary: bool) -> UiNode {
             label: UiBinding::text(label),
             action: UiAction::new(action),
             primary,
+            item: None,
+            confirm: None,
+            prompt: None,
         }),
     )
 }

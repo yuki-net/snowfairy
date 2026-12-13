@@ -78,14 +78,12 @@ impl DoubleShiftDetector {
 pub(crate) enum QuickSearchEvent {
     Execute(CommandId),
     SubmitPath(String),
-    SubmitText(String),
     Dismiss,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum QuickInputMode {
     Path,
-    Text,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

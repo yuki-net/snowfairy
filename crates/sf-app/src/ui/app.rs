@@ -39,10 +39,6 @@ pub type ExtensionCapabilityManager = std::sync::Arc<
         + Sync,
 >;
 
-/// 外部拡張の Client 実装を作る。Window ごとに 1 度だけ呼ぶ。
-pub type ExtensionsFactory =
-    std::sync::Arc<dyn Fn() -> Vec<Box<dyn crate::ui::composition::ClientExtension>> + Send + Sync>;
-
 /// 招待リンクを受け取って接続を開く経路。
 pub(crate) type InviteConnector =
     std::sync::Arc<dyn Fn(String) -> Result<(), String> + Send + Sync>;
@@ -96,8 +92,6 @@ pub struct DesktopServices {
     /// 招待リンクを渡して接続を開く経路。リンクの検証と起動は受け取る側が行う。
     pub(crate) connect_invite: Option<InviteConnector>,
     pub(crate) connection: Option<ConnectionIdentity>,
-    /// 外部拡張の Client 実装。Window ごとに個体を作り直す。
-    pub(crate) extensions: ExtensionsFactory,
     pub(crate) terminal: TerminalSession,
     pub(crate) extension_terminal: bool,
     pub(crate) conversation: ConversationSession,

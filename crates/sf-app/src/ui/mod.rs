@@ -37,5 +37,3 @@ pub use app::{
 #[cfg(target_family = "wasm")]
 pub use entry::web_fonts;
 pub use entry::{application_assets, boot};
-/// 外部拡張と本体 UI の継ぎ目。実体は crate 循環を避けるため `sf-workspace` が持つ。
-pub use sf_workspace::extension_seam as composition;

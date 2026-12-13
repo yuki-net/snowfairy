@@ -1,83 +1,113 @@
-//! v2 パネル機能の状態と worker 往復。
+//! v2 パネル機能の状態と接続の往復。
 //!
-//! 宣言の取得と操作は専用 worker で直列化する。表示中だけ取得し、破壊的操作は
-//! 共通ダイアログで確認してから `confirmed` で再送する。
+//! 取得と操作は接続の Future を実行して反映する。表示中のパネルは宣言された間隔で、
+//! それ以外は低い頻度で取り直し、上部バーの入口と後から起動した拡張を反映する。
 
 use std::collections::BTreeMap;
+use std::time::Duration;
 
-use gpui::{AppContext, Context, Entity};
-use sf_protocol::editor_core::WorkspaceId;
-use sf_protocol::extension_ui::{
-    DialogOutcome, DialogRequest, DialogResult, DialogTone, HostPanel, PanelsActionOutcome,
-    UiActionEvent, UiState,
-};
-
-use crate::ui::client_adapter::ClientWorker;
-use sf_ui_kit::components::{PanelDialog, SearchInput};
-
+use gpui::{Context, Entity, EventEmitter, Subscription, Task};
+use sf_protocol::editor_core::{TaskId, WorkspaceId};
+use sf_protocol::extension_ui::{HostPanel, PanelsError, PanelsFuture, UiActionEvent, UiNodeId};
+use sf_ui_kit::components::{PanelDialog, ScrollState, SearchInput};
 use sf_workspace::client_state::PanelsSession;
 
-use super::V2PanelsFeature;
+/// 前面に無いときの取り直し間隔。
+const IDLE_REFRESH: Duration = Duration::from_secs(5);
+/// 拡張が指定できる最短の取り直し間隔。
+const MIN_REFRESH: Duration = Duration::from_millis(500);
 
-/// 宣言の取得と操作を worker thread で行う。
-pub(crate) struct PanelsWorker {
-    session: PanelsSession,
-    workspace: Option<WorkspaceId>,
+/// 操作の結果として本体へ頼む作業環境の切り替え。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum V2PanelsEvent {
+    Open {
+        workspace: WorkspaceId,
+        environment: TaskId,
+    },
+    Close {
+        workspace: WorkspaceId,
+    },
+    Discard {
+        workspace: WorkspaceId,
+        environment: TaskId,
+    },
 }
 
-impl PanelsWorker {
-    pub(crate) fn new(session: PanelsSession, workspace: Option<WorkspaceId>) -> Self {
-        Self { session, workspace }
-    }
-
-    fn refresh(&mut self) -> Result<Vec<HostPanel>, String> {
-        self.session.refresh(self.workspace.as_ref());
-        if let Some(error) = self.session.error() {
-            return Err(error.to_owned());
-        }
-        Ok(self.session.panels().to_vec())
-    }
-
-    fn act(
-        &mut self,
-        extension_id: &str,
-        event: &UiActionEvent,
-        confirmed: bool,
-    ) -> Result<PanelsActionOutcome, String> {
-        self.session
-            .act(self.workspace.as_ref(), extension_id, event, confirmed)
-    }
-}
-
-/// 1 拡張分の表示状態。入力欄の Entity は描画時に作って保持する。
-pub(super) struct PanelViewState {
+/// 提供元とルートノードで 1 つのパネルを指す。
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) struct PanelKey {
     pub(super) extension_id: String,
-    pub(super) panel: sf_protocol::extension_ui::PanelUi,
-    pub(super) state: UiState,
-    pub(super) inputs: BTreeMap<sf_protocol::extension_ui::UiNodeId, Entity<SearchInput>>,
-    pub(super) error: Option<String>,
+    pub(super) root: UiNodeId,
+}
+
+impl PanelKey {
+    pub(super) fn of(panel: &HostPanel) -> Self {
+        Self {
+            extension_id: panel.extension_id.clone(),
+            root: panel.panel.root.id.clone(),
+        }
+    }
 }
 
 pub(super) struct PendingAction {
     pub(super) extension_id: String,
     pub(super) event: UiActionEvent,
+    pub(super) prompt: bool,
 }
 
+pub(crate) struct V2PanelsFeature {
+    pub(super) session: PanelsSession,
+    pub(super) workspace: Option<WorkspaceId>,
+    /// Workspace が変わるたびに進め、古い応答を捨てる。
+    pub(super) generation: u64,
+    pub(super) panels: Vec<HostPanel>,
+    pub(super) inputs: BTreeMap<(PanelKey, UiNodeId), Entity<SearchInput>>,
+    pub(super) error: Option<String>,
+    busy: bool,
+    refresh_again: bool,
+    visible: bool,
+    pub(super) selected: Option<PanelKey>,
+    /// 上部バーから開いているパネル。
+    pub(super) header_open: Option<PanelKey>,
+    pub(super) scroll: ScrollState,
+    pub(super) header_scroll: ScrollState,
+    pub(super) pending: Option<PendingAction>,
+    pub(super) dialog: Option<Entity<PanelDialog>>,
+    pub(super) _dialog_subscription: Option<Subscription>,
+    poll: Option<Task<()>>,
+}
+
+impl EventEmitter<V2PanelsEvent> for V2PanelsFeature {}
+
 impl V2PanelsFeature {
-    pub(crate) fn new(worker: ClientWorker<PanelsWorker>) -> Self {
+    pub(crate) fn new(session: PanelsSession) -> Self {
         Self {
-            worker,
-            panels: Vec::new(),
-            busy: false,
-            visible: false,
+            session,
             workspace: None,
+            generation: 0,
+            panels: Vec::new(),
+            inputs: BTreeMap::new(),
+            error: None,
+            busy: false,
+            refresh_again: false,
+            visible: false,
+            selected: None,
+            header_open: None,
+            scroll: ScrollState::new(),
+            header_scroll: ScrollState::new(),
             pending: None,
             dialog: None,
             _dialog_subscription: None,
+            poll: None,
         }
     }
 
-    /// パネルの表示状態を Shell から受け取る。表示中だけ取得する。
+    /// 本体が画面全体へ重ねる確認ダイアログ。
+    pub(crate) fn dialog(&self) -> Option<Entity<PanelDialog>> {
+        self.dialog.clone()
+    }
+
+    /// パネルの表示状態を Shell から受け取る。表示し始めたら取り直す。
     pub(crate) fn set_visible(&mut self, visible: bool, cx: &mut Context<Self>) {
         if self.visible == visible {
             return;
@@ -93,177 +123,126 @@ impl V2PanelsFeature {
         if self.workspace == workspace {
             return;
         }
-        self.workspace = workspace.clone();
+        self.workspace = workspace;
+        self.generation += 1;
         self.panels.clear();
-        self.pending = None;
-        self.dialog = None;
-        self._dialog_subscription = None;
-        // 進行中の取得は旧 Workspace のものなので、切り替えを worker に積んでから取り直す。
-        let admitted = self.worker.submit(
-            cx,
-            move |worker| {
-                worker.workspace = workspace;
-                Ok(())
-            },
-            |feature, _: Result<(), String>, cx| {
-                feature.busy = false;
-                feature.refresh(cx);
-            },
-        );
-        if let Err(error) = admitted {
-            self.apply_error(error);
+        self.inputs.clear();
+        self.error = None;
+        self.busy = false;
+        self.refresh_again = false;
+        self.header_open = None;
+        self.close_dialog();
+        self.poll = None;
+        if self.workspace.is_some() {
+            self.refresh(cx);
         }
         cx.notify();
     }
 
-    /// 宣言を取り直す。非表示の間は要求を出さない。
-    pub(crate) fn refresh(&mut self, cx: &mut Context<Self>) {
-        if !self.visible {
-            return;
+    /// 上部バーの入口の開閉。
+    pub(super) fn toggle_header(&mut self, key: PanelKey, cx: &mut Context<Self>) {
+        self.header_open = (self.header_open.as_ref() != Some(&key)).then_some(key);
+        if self.header_open.is_some() {
+            self.refresh(cx);
         }
+        cx.notify();
+    }
+
+    pub(super) fn close_header(&mut self, cx: &mut Context<Self>) {
+        if self.header_open.take().is_some() {
+            cx.notify();
+        }
+    }
+
+    /// 宣言を取り直す。取得中の要求があれば、完了後にもう一度取る。
+    pub(crate) fn refresh(&mut self, cx: &mut Context<Self>) {
         if self.busy {
+            self.refresh_again = true;
             return;
         }
         self.busy = true;
-        let admitted = self.worker.submit(
-            cx,
-            |worker| worker.refresh(),
-            |feature, result: Result<Vec<HostPanel>, String>, cx| {
-                feature.busy = false;
-                match result {
-                    Ok(panels) => feature.apply_panels(panels),
-                    Err(error) => feature.apply_error(error),
-                }
-                cx.notify();
-            },
-        );
-        if let Err(error) = admitted {
-            self.busy = false;
-            self.apply_error(error);
-            cx.notify();
-        }
+        self.poll = None;
+        let generation = self.generation;
+        let future = self.session.list(self.workspace.as_ref());
+        run(future, cx, move |feature, result, cx| {
+            if feature.generation != generation {
+                return;
+            }
+            feature.busy = false;
+            feature.apply_panels(result, cx);
+            if std::mem::take(&mut feature.refresh_again) {
+                feature.refresh(cx);
+            } else {
+                feature.schedule_refresh(cx);
+            }
+        });
     }
 
-    fn apply_panels(&mut self, panels: Vec<HostPanel>) {
-        self.panels = panels
-            .into_iter()
-            .map(|panel| PanelViewState {
-                extension_id: panel.extension_id,
-                panel: panel.panel,
-                state: panel.state,
-                inputs: BTreeMap::new(),
-                error: None,
-            })
-            .collect();
-    }
-
-    fn apply_error(&mut self, error: String) {
-        for panel in &mut self.panels {
-            panel.error = Some(error.clone());
-        }
-    }
-
-    /// 宣言ツリーの描画器から返る操作を処理する。
-    pub(super) fn on_panel_action(
+    /// 変化がない取得では再描画しない。
+    fn apply_panels(
         &mut self,
-        extension_id: &str,
-        event: UiActionEvent,
-        cx: &mut Context<Self>,
-    ) {
-        let worker_extension = extension_id.to_owned();
-        let worker_event = event.clone();
-        let dialog_extension = extension_id.to_owned();
-        let dialog_event = event.clone();
-        let admitted = self.worker.submit(
-            cx,
-            move |worker| worker.act(&worker_extension, &worker_event, false),
-            move |feature, result, cx| {
-                feature.finish_action(&dialog_extension, &dialog_event, result, cx);
-            },
-        );
-        if admitted.is_err() {
-            self.apply_error("パネル操作を受け付けられません".to_owned());
-            cx.notify();
-        }
-    }
-
-    fn finish_action(
-        &mut self,
-        extension_id: &str,
-        event: &UiActionEvent,
-        result: Result<PanelsActionOutcome, String>,
+        result: Result<Vec<HostPanel>, PanelsError>,
         cx: &mut Context<Self>,
     ) {
         match result {
-            Ok(PanelsActionOutcome::Called(_)) => self.refresh(cx),
-            Ok(PanelsActionOutcome::NeedsConfirmation) => {
-                self.confirm_destructive(extension_id, event, cx);
-            }
-            Err(error) => {
-                self.apply_error(error);
+            Ok(panels) if panels != self.panels => {
+                self.panels = panels;
+                let keys: Vec<_> = self.panels.iter().map(PanelKey::of).collect();
+                self.inputs.retain(|(key, _), _| keys.contains(key));
                 cx.notify();
             }
+            Ok(_) => {}
+            Err(error) => {
+                let error = Some(error.to_string());
+                if self.error != error {
+                    self.error = error;
+                    cx.notify();
+                }
+            }
         }
     }
 
-    /// 破壊的操作の確認を求める。ダイアログの確定で `confirmed` を送る。
-    pub(super) fn confirm_destructive(
-        &mut self,
-        extension_id: &str,
-        event: &UiActionEvent,
-        cx: &mut Context<Self>,
-    ) {
-        let request = DialogRequest::new(
-            format!("{}.confirm", event.node.as_str()),
-            "破壊的な操作を実行しますか？",
-            "実行",
-        )
-        .message(format!(
-            "{} の操作は元に戻せません。",
-            event.action.as_str()
-        ))
-        .cancel("戻る")
-        .tone(DialogTone::Warning);
-        if request.validate_ui().is_err() {
-            return;
+    fn refresh_interval(&self) -> Duration {
+        if !self.visible && self.header_open.is_none() {
+            return IDLE_REFRESH;
         }
-        let dialog = cx.new(|cx| PanelDialog::new(request, cx));
-        let subscription = cx.subscribe(&dialog, |this, _, result: &DialogResult, cx| {
-            this.finish_dialog(result, cx)
-        });
-        self.dialog = Some(dialog);
-        self._dialog_subscription = Some(subscription);
-        self.pending = Some(PendingAction {
-            extension_id: extension_id.to_owned(),
-            event: event.clone(),
-        });
-        cx.notify();
+        self.panels
+            .iter()
+            .filter_map(|panel| panel.refresh_after_ms)
+            .min()
+            .map_or(IDLE_REFRESH, |millis| {
+                Duration::from_millis(millis).max(MIN_REFRESH)
+            })
     }
 
-    fn finish_dialog(&mut self, result: &DialogResult, cx: &mut Context<Self>) {
-        let pending = self.pending.take();
-        self.dialog = None;
-        self._dialog_subscription = None;
-        if !matches!(result.outcome, DialogOutcome::Confirmed(_)) {
-            cx.notify();
-            return;
-        }
-        let Some(pending) = pending else {
-            cx.notify();
-            return;
-        };
-        let dialog_extension = pending.extension_id.clone();
-        let dialog_event = pending.event.clone();
-        let admitted = self.worker.submit(
-            cx,
-            move |worker| worker.act(&pending.extension_id, &pending.event, true),
-            move |feature, result, cx| {
-                feature.finish_action(&dialog_extension, &dialog_event, result, cx);
-            },
-        );
-        if admitted.is_err() {
-            self.apply_error("パネル操作を受け付けられません".to_owned());
-            cx.notify();
-        }
+    fn schedule_refresh(&mut self, cx: &mut Context<Self>) {
+        let interval = self.refresh_interval();
+        self.poll = Some(cx.spawn(async move |this, cx| {
+            #[cfg(not(target_family = "wasm"))]
+            cx.background_executor().timer(interval).await;
+            #[cfg(target_family = "wasm")]
+            {
+                let _ = &cx;
+                crate::ui::timer::Timer::after(interval).await;
+            }
+            let _ = this.update(cx, |feature, cx| feature.refresh(cx));
+        }));
     }
+}
+
+/// 接続の Future を実行し、結果を Feature へ戻す。Desktop は待ちが worker を
+/// 塞がないよう background で、ブラウザーは event loop で実行する。
+pub(super) fn run<T: Send + 'static>(
+    future: PanelsFuture<T>,
+    cx: &mut Context<V2PanelsFeature>,
+    done: impl FnOnce(&mut V2PanelsFeature, Result<T, PanelsError>, &mut Context<V2PanelsFeature>)
+    + 'static,
+) {
+    #[cfg(not(target_family = "wasm"))]
+    let future = cx.background_executor().spawn(future);
+    cx.spawn(async move |this, cx| {
+        let result = future.await;
+        let _ = this.update(cx, |feature, cx| done(feature, result, cx));
+    })
+    .detach();
 }

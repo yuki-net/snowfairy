@@ -137,33 +137,6 @@ pub async fn set_extension_capability(
     )
 }
 
-/// Host 全体の拡張操作。実際の認可は Host が行う。
-pub async fn dispatch_extension(
-    input: sf_protocol::wire::HostExtensionDispatchRequest,
-) -> Result<sf_protocol::wire::HostExtensionDispatchResponse, String> {
-    let connection = BACKEND
-        .with(|backend| {
-            let backend = backend.borrow();
-            let state = backend.as_ref().ok_or("Host に接続していません")?;
-            if !state.extensions_connected {
-                return Err("Host に接続していません");
-            }
-            Ok(state.connection.clone())
-        })
-        .map_err(str::to_owned)?;
-    let response = super::transport::request_dispatch(
-        &connection,
-        RequestBody::HostExtensionDispatch(input.clone()),
-    )
-    .await;
-    let current = BACKEND.with(|backend| {
-        backend.borrow().as_ref().is_some_and(|state| {
-            state.extensions_connected && Rc::ptr_eq(&state.connection, &connection)
-        })
-    });
-    crate::client_state::extension_management::validate_dispatch_response(response, current, &input)
-}
-
 /// 古い接続の終了通知で新しい接続を解除しない。
 pub(super) fn disconnect_extensions(connection: &Rc<BrowserConnection>) {
     BACKEND.with(|backend| {

@@ -47,3 +47,25 @@ fn a_panel_keeps_the_same_json_through_the_host_and_the_sdk_types() {
     assert_eq!(host.validate("dev.example"), Ok(()));
     assert_eq!(sdk.validate("dev.example"), Ok(()));
 }
+
+#[test]
+fn environment_effects_match_the_sdk() {
+    let result = json!({ "effects": [
+        { "open_environment": "a" }, "close_environment", { "discard_environment": "b" }, "unknown"
+    ] });
+    let host = sf_protocol::extension_ui::parse_effects(&result);
+    let sdk = sf_ext_sdk::ui::parse_effects(&result);
+    assert_eq!(host.len(), 3);
+    assert_eq!(
+        serde_json::to_value(&host).expect("serialize host"),
+        serde_json::to_value(&sdk).expect("serialize SDK")
+    );
+    assert_eq!(
+        sf_protocol::extension_ui::ENVIRONMENT_RESOLVE_METHOD,
+        sf_ext_sdk::ui::ENVIRONMENT_RESOLVE_METHOD
+    );
+    assert_eq!(
+        sf_protocol::extension_ui::ENVIRONMENT_DISCARD_METHOD,
+        sf_ext_sdk::ui::ENVIRONMENT_DISCARD_METHOD
+    );
+}

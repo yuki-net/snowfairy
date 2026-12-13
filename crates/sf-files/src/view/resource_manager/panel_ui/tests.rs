@@ -174,6 +174,7 @@ fn collect_state_keys(node: &UiNode, keys: &mut BTreeSet<String>) {
         }
         UiNodeKind::Scroll(scroll) => collect_state_keys(&scroll.child, keys),
         UiNodeKind::Separator(_) => {}
+        UiNodeKind::Diff(_) => {}
     }
 }
 
@@ -230,6 +231,7 @@ fn check_item_keys(
         }
         UiNodeKind::Scroll(scroll) => check_item_keys(&scroll.child, item, state, missing),
         UiNodeKind::Separator(_) => {}
+        UiNodeKind::Diff(_) => {}
     }
 }
 

@@ -18,6 +18,8 @@ use sf_protocol::extension_ui::{
 use crate::components::{SearchInput, action_button_with_id, separator};
 use crate::theme;
 
+mod diff;
+mod diff_rows;
 mod facade;
 mod values;
 use facade::Handler;
@@ -59,6 +61,7 @@ impl Renderer<'_> {
             UiNodeKind::Form(form) => self.form(node, form, item),
             UiNodeKind::Scroll(scroll) => self.scroll(node, scroll, item),
             UiNodeKind::Separator(separator) => self.separator(separator),
+            UiNodeKind::Diff(diff) => self.diff(node, diff, item),
         })
     }
 

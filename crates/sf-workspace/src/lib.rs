@@ -21,7 +21,6 @@ pub mod command_search;
 pub mod commands;
 mod dock_geometry;
 pub mod drag_preview;
-pub mod extension_seam;
 pub mod extension_ui;
 pub mod file_display;
 pub mod ids;
@@ -44,7 +43,6 @@ mod zone;
 mod zone_policy;
 
 pub use commands::InvokeCommand;
-pub use extension_seam::{ClientExtension, ExtensionActions, ExtensionInput, ExtensionViews};
 pub use layout::{DockLayout, PanelDrop};
 pub use panel::PanelHost;
 pub use panel_layout::PanelEdge;

@@ -16,7 +16,6 @@ hot-reload = ["dep:async-channel", "dep:dioxus-devtools", "dep:subsecond", "gpui
 [dependencies]
 sf-protocol = { path = "../sf-protocol" }
 zeroize.workspace = true
-sf-app-extensions = { path = "../sf-app-extensions" }
 sf-workspace = { path = "../sf-workspace" }
 sf-editor = { path = "../sf-editor" }
 sf-files = { path = "../sf-files" }

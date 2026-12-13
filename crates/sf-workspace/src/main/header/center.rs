@@ -46,7 +46,7 @@ impl Shell {
             .child(popup)
             .child(Icon::new(IconName::ChevronRight).size(px(12.)))
             .child(self.render_top_bar_region(ChromeRegion::Center, window, cx))
-            .when_some(self.branch_picker.clone(), |header, picker| {
+            .when_some(self.header_panels.clone(), |header, picker| {
                 header.child(picker)
             })
     }

@@ -5,9 +5,9 @@
 // `state`（パネル全体）と `item`（描画中のリスト項目）で、値は `UiValue` の形で運ぶ。
 //
 // 大量ノードの仮想化は持たない。行リストは件数を絞って供給する前提で、描画側でも
-// 上限（Desktop と同じ 1024 ノード / 256 行）で切り捨てる。
+// 上限（Desktop と同じ 4096 ノード / 256 行）で切り捨てる。
 
-export const MAX_PANEL_NODES = 1024;
+export const MAX_PANEL_NODES = 4096;
 export const MAX_PANEL_ROWS = 256;
 
 export type UiValue =

@@ -11,7 +11,6 @@ mod declaration_cache;
 mod document_close;
 mod document_tab;
 mod extension_contributions;
-mod extension_dispatch;
 #[cfg(any(target_arch = "wasm32", test))]
 mod extension_management;
 mod notifications;
@@ -35,7 +34,6 @@ pub use declaration_cache::{
 pub use document_close::{DocumentCloseFailure, DocumentCloseProgress, DocumentCloseStage};
 pub use document_tab::DocumentTab;
 pub use extension_contributions::{ExtensionContributionSession, ExtensionContributionSnapshot};
-pub use extension_dispatch::{ExtensionDispatch, ExtensionDispatchError, ExtensionEventStream};
 pub use notifications::{SessionViewHandle, SyncEvent, SyncNotifications};
 pub use panels::PanelsSession;
 pub use session_view::{SessionViewCursor, SessionViewReplica, SessionViewWatch};

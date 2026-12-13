@@ -302,7 +302,7 @@ class PackageTests(unittest.TestCase):
         self.assertIs(metadata.get("bundled"), True)
         self.assertIn(metadata["id"], discovered)
         self.assertNotIn("snowfairy.language.ja", discovered)  # 日本語パックは sf-ext-language-ja が持つ（#664）
-        self.assertIn("snowfairy.git", discovered)
+        self.assertNotIn("snowfairy.git", discovered)  # Git 拡張は sf-ext-git が持つ（#672）
 
     def test_capabilities_are_signed_in_new_schema(self):
         self.metadata["capabilities"] = [{"id": "process.pty", "version": "1.0.0"}]

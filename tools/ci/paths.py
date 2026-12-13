@@ -35,7 +35,7 @@ PATH_RULES = [
     (["crates/sf-app-launcher/"], {"desktop", "rust_core"}),
     # Worktree の UI 接続テスト（#577）。実拡張のプロセス・DLL を起こさず Desktop の
     # 状態と保存先だけを見るため、Desktop のテストとしてだけ実行する（#578）。
-    (["crates/sf-app/tests/git_extension_worktrees.rs"], {"desktop"}),
+    (["crates/sf-app/tests/environment_worktrees.rs"], {"desktop"}),
     # Dioxus.toml の application.name / bundle.short_description は dx（Hot Reload）が
     # 独立に読む。表示名との一致は app-identity の test が検査するため、Dioxus.toml
     # だけの変更でも rust_core を起こす。crates/sf-app/ の汎用規則より先に置く。
@@ -69,9 +69,6 @@ PATH_RULES = [
     (["crates/sf-host/Cargo.toml"], {"host", "desktop", "rust_core"}),
     (["crates/sf-host/src/lib.rs", "crates/sf-host/src/client.rs", "crates/sf-host/src/profile.rs"],
      {"host", "desktop"}),
-    # git 拡張の e2e（#446 part 3）。host route は fixture が無いため実 git を
-    # 実行しない（skip する）。実プロセスの検証は git_extensions route が持つ。
-    (["crates/sf-host/tests/git_extension_e2e.rs"], {"host", "git_extensions"}),
     # バンドル拡張の同梱 package 宣言（#462 で crates/sf-host/bundled/ へ集約）。stage/package の
     # 検証に加え、Client の表示・設定宣言を読む test があるため広く検証する。
     (["crates/sf-host/bundled/"], {"repository", "rust_core", "host", "desktop", "web", "extensions"}),
@@ -81,10 +78,9 @@ PATH_RULES = [
     (["crates/sf-host-extensions-entry/"], {"rust_core", "host", "desktop"}),
     (["crates/sf-host-runtime/"], {"rust_core", "host", "desktop"}),
     # 拡張の native 実行と PTY は extensions route が持つため、その実装を
-    # 含む adapter だけを先に拾う。extension-runtime は native 拡張の ABI 実装
-    # でもあるため、それを読み込む Git 拡張の e2e も同じ入力で走らせる。
+    # 含む adapter だけを先に拾う。
     (["crates/sf-host-extension-runtime/"],
-     {"rust_core", "host", "desktop", "extensions", "git_extensions"}),
+     {"rust_core", "host", "desktop", "extensions"}),
     (["crates/sf-host-local-process/"], {"rust_core", "host", "desktop", "extensions"}),
     (["crates/sf-host-local-terminal/"], {"rust_core", "host", "desktop"}),
     (["crates/sf-host-platform/"], {"rust_core", "host", "desktop"}),
@@ -95,12 +91,11 @@ PATH_RULES = [
     # 領域の README はコード変更ではないため repository だけで検証する。
     (["crates/sf-protocol/README.md", "crates/sf-extension-api/README.md"], {"repository"}),
     # native ABI の crate 本体は wasm ではビルドしない。WIT を含む領域全体は
-    # extensions / web の検証も必要なので、狭い規則を先に置く。native ABI は
-    # Git 拡張の native image の入力でもあるため git_extensions も起こす。
+    # extensions / web の検証も必要なので、狭い規則を先に置く。
     (["crates/sf-extension-api/src/", "crates/sf-extension-api/Cargo.toml"],
-     {"rust_core", "host", "desktop", "extensions", "git_extensions"}),
+     {"rust_core", "host", "desktop", "extensions"}),
     (["crates/sf-extension-api/"],
-     {"rust_core", "host", "desktop", "web", "extensions", "git_extensions"}),
+     {"rust_core", "host", "desktop", "web", "extensions"}),
     (["crates/sf-protocol/"], {"rust_core", "host", "desktop", "web"}),
     # UI プリミティブは Desktop と Web の両方が組み立てる。
     (["crates/sf-ui-kit/"], {"rust_core", "desktop", "web"}),
@@ -115,40 +110,18 @@ PATH_RULES = [
     # Terminal 拡張の契約は crates/sf-protocol/terminal、client 側 crate は
     # crates/sf-host-local-terminal/ へ移した（#459-#461）。
     # 同梱 package 宣言は crates/sf-host/bundled/ へ移した（#462）。それぞれの新 path の規則に当たる。
-    # Git の Host 実装は adapter（infrastructure）として external-extensions 配下へ
-    # 移した。契約と異なり Client の wasm ではビルドせず、#446 part 2 で
-    # Host 側の依存もなくなったため host / desktop は起こさない。
-    (["external-extensions/git-adapter/"],
-     {"rust_core", "git_extensions"}),
-    # git 拡張の native package（実行コード・package 宣言・ビルド定義、#446 part 3）。
-    # native image のビルドと e2e は git_extensions route が持つ（#578）。
-    (["external-extensions/git-native/", "external-extensions/git-native/native-build.json"],
-     {"repository", "rust_core", "git_extensions"}),
-    # git 拡張の契約は native image と Desktop / Web の Composition Root の両方が
-    # 入力にするため、git_extensions route も起こす。
-    (["external-extensions/git-contract/"],
-     {"repository", "rust_core", "host", "desktop", "web", "git_extensions"}),
-    # git 拡張の Client 実装は Desktop / Web が組み立てる。ext-git-ui の test は
-    # Desktop route が持つため、git_extensions route は起こさない。
-    (["external-extensions/git-ui/", "external-extensions/git-state/"],
-     {"repository", "rust_core", "host", "desktop", "web"}),
     # 拡張の例は rust_core がビルドし、extensions route が native / PTY を
     # 実行する。fixture 自体は repository の検査対象でもある。外部拡張の
     # 実体と同じ領域に置き、generic の external-extensions/ より先に評価する。
     (["tests/fixtures/"], {"repository", "rust_core", "extensions"}),
     # 領域の README はコード変更ではないため repository だけで検証する。
-    (["external-extensions/README.md", "external-extensions/git.md"], {"repository"}),
+    (["external-extensions/README.md"], {"repository"}),
     # 未登録の拡張・宣言・アセットも Client へ影響し得るため、既知の Host
     # 専用箇所以外は広く検証する。native / PTY は extensions route も見る。
     (["external-extensions/"], {"repository", "rust_core", "host", "desktop", "web", "extensions"}),
 
     # 移設前の path は削除差分として現れるため、同じ面へ割り当てる（#500）。
     # 全 route を起こすと削除だけの差分で CI が過剰になる。
-    (["extensions/git/adapter/"], {"rust_core", "git_extensions"}),
-    (["extensions/git/native/", "extensions/git/native-build.json"],
-     {"repository", "rust_core", "git_extensions"}),
-    (["extensions/git/contract/"],
-     {"repository", "rust_core", "host", "desktop", "web", "git_extensions"}),
     (["extensions/"], {"repository", "rust_core", "host", "desktop", "web", "extensions"}),
     (["examples/"], {"repository", "rust_core", "extensions"}),
 

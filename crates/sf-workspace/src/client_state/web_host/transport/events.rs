@@ -56,11 +56,7 @@ pub(crate) async fn event_pump(
     session_view_changes: Rc<RefCell<Vec<mpsc::UnboundedSender<()>>>>,
     workbench_changes: Rc<RefCell<Vec<mpsc::UnboundedSender<()>>>>,
 ) {
-    let generation = crate::client_state::web_host::session::connection_generation();
     while let Some(event) = events.next().await {
-        // 拡張の client 実装は Desktop と同じ Host 連番を見る。本体の処理より先に
-        // 分配し、どの event を取りこぼした場合も同じ位置で検出できるようにする。
-        crate::client_state::web_host::extension_events::forward(&event, generation);
         match event.body {
             // Terminal の出力は要求への応答ではなく、接続の event として届く。
             EventBody::TerminalOutput {
@@ -201,7 +197,6 @@ pub(crate) async fn event_pump(
         }
     }
     // 接続が切れて event が来なくなった。共有中のタブ構成は最新ではない可能性がある。
-    crate::client_state::web_host::extension_events::disconnect(generation);
     disconnect_extensions(&connection);
     SESSION_VIEW.with(|session| session.borrow().watch().mark_stale());
     notify_session_view(&session_view_changes);

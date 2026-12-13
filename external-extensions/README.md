@@ -1,15 +1,12 @@
 # External extensions
 
-製品本体のコードと分離した**外部拡張**の実装・サンプルを置く領域です。Host / sf-protocol の本体はこの領域へ依存せず、拡張の内部実装を所有しません。Desktop / Web の Composition Root は、導入する拡張の Client 実装（Git の `ui/` / `state/`）を組み立てるために参照する場合があります。トップレベルで本体（`crates/sf-*`、`crates/sf-*`、`crates/sf-*`、`crates/sf-protocol`）と外部拡張の境界が分かるようにするため、`external-extensions/` という名前で独立させています（#500）。
+製品本体のコードと分離した**外部拡張**の実装・サンプルを置く領域です。Host / sf-protocol の本体はこの領域へ依存せず、拡張の内部実装を所有しません。Desktop / Web も拡張の crate を組み込まず、拡張が宣言するパネルを共通の描画器で表示します。トップレベルで本体（`crates/sf-*`、`crates/sf-*`、`crates/sf-*`、`crates/sf-protocol`）と外部拡張の境界が分かるようにするため、`external-extensions/` という名前で独立させています（#500）。
 
 ## 何を置くか
 
 外部拡張もクレート配置の規則（1 ディレクトリ = 1 クレート、領域の直下 1 階層）に合わせ、`external-extensions/<拡張名>-<役割>/` のフラットなディレクトリに置きます。拡張単位で `git/` のような中間フォルダを作らないため、workspace のメンバーも 1 階層の path で解決できます。
 
-- `git-contract/`（crate `ext-git-contract`）: Git 固有の値・操作・状態 DTO と port。
-- `git-adapter/`（crate `ext-git-adapter`）: git CLI 実装とリポジトリ監視。
-- `git-native/`（crate `ext-git-native`）: native ABI v1 の実行コードと package 宣言（package id `snowfairy.git`）。
-- `git-ui/`（crate `ext-git-ui`）・`git-state/`（crate `ext-git-state`）: Git の Client 実装。
+- Git 拡張: 別リポジトリ `yuki-net/sf-ext-git`（Extension API v2 の独立プロセス）へ移設した（#672）。
 - 日本語言語パック: 別リポジトリ `yuki-net/sf-ext-language-ja`（private）へ移設した（#664）。release workflow が pinned tag を取得して同梱する。
 - 外部拡張の雛形（`external-extension/`）は `yuki-net/sf-ext-templates` へ移した（#667）。本体の CI が使う native・PTY の fixture は `tests/fixtures/` にあり、本体のテスト専用。
 
@@ -35,7 +32,7 @@ python -m tools.extensions.stage external-extensions crates/sf-host/bundled <out
 
 ## 検証
 
-- `cargo test -p ext-git-ui -p ext-git-state -p ext-git-native -p ext-git-adapter`
+- `cargo test -p sf-protocol -p sf-host`
 - `cargo check -p sf-app-web-wasm --target wasm32-unknown-unknown`
 - `python tools/check.py repository architecture`
-- native / PTY の基盤（ABI・署名・ロック・PTY）は CI の `extensions` route がダミー fixture で検証する。実 git を使う Git 拡張の検証は `git_extensions` route が持つ。
+- native / PTY の基盤（ABI・署名・ロック・PTY）は CI の `extensions` route がダミー fixture で検証する。Git 拡張の検証は `yuki-net/sf-ext-git` の CI が持つ。

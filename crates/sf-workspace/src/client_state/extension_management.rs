@@ -2,24 +2,6 @@
 
 use sf_protocol::wire::ResponseBody;
 
-pub(crate) fn validate_dispatch_response(
-    response: Result<ResponseBody, String>,
-    current: bool,
-    request: &sf_protocol::wire::HostExtensionDispatchRequest,
-) -> Result<sf_protocol::wire::HostExtensionDispatchResponse, String> {
-    if !current {
-        return Err("Host の接続が変更されました".into());
-    }
-    match response? {
-        ResponseBody::HostExtensionDispatch(value)
-            if value.id == request.id && value.operation == request.operation =>
-        {
-            Ok(value)
-        }
-        _ => Err("Host の拡張操作応答が不正です".into()),
-    }
-}
-
 pub(crate) fn validate_capabilities_response(
     response: Result<ResponseBody, String>,
     current: bool,
@@ -79,33 +61,6 @@ pub(crate) fn validate_response(
 mod tests {
     use super::*;
     use sf_protocol::wire::HostExtensionSetEnabledResponse;
-
-    #[test]
-    fn dispatch_response_requires_current_connection_and_matching_request() {
-        let input = sf_protocol::wire::HostExtensionDispatchRequest {
-            id: "dev.example".into(),
-            operation: "inspect".into(),
-            payload: "{}".into(),
-        };
-        let reply = || {
-            Ok(ResponseBody::HostExtensionDispatch(
-                sf_protocol::wire::HostExtensionDispatchResponse {
-                    id: input.id.clone(),
-                    operation: input.operation.clone(),
-                    result: "ok".into(),
-                },
-            ))
-        };
-        assert!(validate_dispatch_response(reply(), true, &input).is_ok());
-        assert!(validate_dispatch_response(reply(), false, &input).is_err());
-        let mut different = input.clone();
-        different.operation = "delete".into();
-        assert!(validate_dispatch_response(reply(), true, &different).is_err());
-        different.operation = input.operation.clone();
-        different.id = "dev.other".into();
-        assert!(validate_dispatch_response(reply(), true, &different).is_err());
-        assert!(validate_dispatch_response(Err("forbidden".into()), true, &input).is_err());
-    }
 
     #[test]
     fn failed_or_stale_web_responses_never_report_success() {
