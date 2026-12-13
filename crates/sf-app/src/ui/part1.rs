@@ -86,7 +86,7 @@ impl DesktopServices {
     pub fn with_extension_loader(
         mut self,
         loader: impl Fn(
-            sf_protocol::editor_core::WorkspaceId,
+            sf_protocol::ids::WorkspaceId,
             u64,
             sf_workspace::client_state::ExtensionContributionSession,
             std::sync::mpsc::Receiver<()>,
@@ -100,7 +100,7 @@ impl DesktopServices {
     #[cfg(not(target_family = "wasm"))]
     pub fn with_extension_manager(
         mut self,
-        manager: impl Fn(sf_protocol::editor_core::WorkspaceId, String, bool) -> Result<(), String>
+        manager: impl Fn(sf_protocol::ids::WorkspaceId, String, bool) -> Result<(), String>
         + Send
         + Sync
         + 'static,
@@ -112,7 +112,7 @@ impl DesktopServices {
     pub fn with_extension_capability_manager(
         mut self,
         manager: impl Fn(
-            sf_protocol::editor_core::WorkspaceId,
+            sf_protocol::ids::WorkspaceId,
             String,
             Option<sf_workspace::client_state::HostExtensionSetCapabilityRequest>,
         ) -> Result<sf_workspace::client_state::HostExtensionCapabilitiesResponse, String>

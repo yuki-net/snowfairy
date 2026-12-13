@@ -231,7 +231,7 @@ fn independently_started_clients_keep_both_initial_conversations_when_saving() {
 
 #[test]
 fn existing_sequential_conversation_id_is_preserved_when_reopened() {
-    use sf_protocol::editor_core::ConversationId;
+    use sf_protocol::ids::ConversationId;
     use sf_workspace::client_state::ConversationRepository;
 
     let directory = tempfile::tempdir().unwrap();

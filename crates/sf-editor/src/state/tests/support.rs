@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use sf_protocol::document::{DocumentError, DocumentRepository, FileData, FileFingerprint};
-use sf_protocol::editor_core::{ConversationId, WorkspaceId};
+use sf_protocol::ids::{ConversationId, WorkspaceId};
 use sf_protocol::workspace::{FileEntry, FileEntryKind, WorkspaceError, WorkspaceIdentity};
 
 use crate::state::EditorSession;

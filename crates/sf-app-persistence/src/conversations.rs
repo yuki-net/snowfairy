@@ -2,7 +2,7 @@ use std::{fs, path::PathBuf};
 
 use ::sf_protocol::workspace::WorkspaceError;
 use serde::{Deserialize, Serialize};
-use sf_protocol::editor_core::ConversationId;
+use sf_protocol::ids::ConversationId;
 use sf_workspace::client_state::{
     ConversationRecord, ConversationRepository, ConversationState, Project, ZoneLayoutViewState,
 };

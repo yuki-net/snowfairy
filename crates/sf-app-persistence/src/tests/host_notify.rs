@@ -1,7 +1,7 @@
 use std::sync::{Arc, Mutex};
 
 use ::sf_protocol::workspace::WorkspaceError;
-use sf_protocol::editor_core::{ConversationId, WorkspaceId};
+use sf_protocol::ids::{ConversationId, WorkspaceId};
 use sf_workspace::client_state::{
     ConversationRecord, ConversationRepository, ConversationState, Project, WorkbenchSync,
     WorkbenchWatch,

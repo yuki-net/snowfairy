@@ -120,7 +120,7 @@ fn presentation_refresh_activates_a_new_active_document() {
 
 fn test_document(id: &str, active: bool) -> DocumentTab {
     DocumentTab {
-        id: sf_protocol::editor_core::DocumentId::new(id),
+        id: sf_protocol::ids::DocumentId::new(id),
         display_name: id.to_owned(),
         path: None,
         dirty: false,

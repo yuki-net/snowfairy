@@ -4,10 +4,10 @@
 
 use std::sync::Arc;
 
-use sf_protocol::editor_core::WorkspaceId;
 use sf_protocol::extension_ui::{
     HostPanel, PanelsActionOutcome, PanelsConnection, PanelsError, UiActionEvent,
 };
+use sf_protocol::ids::WorkspaceId;
 
 /// 宣言パネルの保持と操作。接続の寿命は呼び出し側が持つ。
 #[derive(Clone)]

@@ -47,7 +47,7 @@ fn update_is_applied_to_other_subscribers_as_the_latest_value() {
     let (_, view) = wait_for(&reader_watch, &workspace, 0);
     assert_eq!(
         view.active_document_id,
-        Some(sf_protocol::editor_core::DocumentId::new("document-a"))
+        Some(sf_protocol::ids::DocumentId::new("document-a"))
     );
     // 自分の更新は自分の watch へ戻さない。loop しない。
     assert!(writer_watch.take_if_changed(&workspace, 0).is_none());
@@ -120,7 +120,7 @@ fn resync_replaces_a_stale_local_revision_with_the_host_value() {
     let (_, view) = wait_for(&watch, &workspace, last);
     assert_eq!(
         view.active_document_id,
-        Some(sf_protocol::editor_core::DocumentId::new("document-b"))
+        Some(sf_protocol::ids::DocumentId::new("document-b"))
     );
     session.close();
 }
@@ -182,7 +182,7 @@ fn resubscribe_adopts_the_snapshot_of_a_restarted_host() {
     assert_eq!(revision, 1, "Host の新しい系列をそのまま適用する");
     assert_eq!(
         view.active_document_id,
-        Some(sf_protocol::editor_core::DocumentId::new(
+        Some(sf_protocol::ids::DocumentId::new(
             "document-restarted"
         ))
     );
@@ -204,7 +204,7 @@ fn failed_update_reports_an_error_and_keeps_the_current_view() {
     assert!(session.publish(SharedView::view("document-b")).is_err());
     assert_eq!(
         shared.state.lock().unwrap().view.as_ref().unwrap().active_document_id,
-        Some(sf_protocol::editor_core::DocumentId::new("document-a"))
+        Some(sf_protocol::ids::DocumentId::new("document-a"))
     );
     session.close();
 }

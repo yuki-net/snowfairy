@@ -117,7 +117,7 @@ mod tests {
         sf_protocol::workbench::WorkspaceView {
             open_documents: vec![],
             active_path: None,
-            active_document_id: Some(sf_protocol::editor_core::DocumentId::new("doc-a")),
+            active_document_id: Some(sf_protocol::ids::DocumentId::new("doc-a")),
         }
     }
 

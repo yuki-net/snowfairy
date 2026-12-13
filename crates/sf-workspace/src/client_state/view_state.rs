@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
-use sf_protocol::editor_core::{DocumentId, WorkspaceId};
+use sf_protocol::ids::{DocumentId, WorkspaceId};
 use sf_protocol::workbench::{SharedDocumentView, SharedWorkspaceView};
 use sf_protocol::workspace::WorkspaceError;
 

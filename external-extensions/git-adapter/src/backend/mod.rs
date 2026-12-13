@@ -37,7 +37,7 @@ impl LocalGitBackend {
         Self::new(base.join("git-v1"), base.join("worktrees"))
     }
 
-    fn record_path(&self, task_id: &sf_protocol::editor_core::TaskId) -> PathBuf {
+    fn record_path(&self, task_id: &sf_protocol::ids::TaskId) -> PathBuf {
         self.state_root
             .join(format!("worktree-{}.json", task_id.as_str()))
     }
@@ -84,7 +84,7 @@ impl GitBackend for LocalGitBackend {
     fn create_worktree(
         &self,
         repository: &Path,
-        task_id: &sf_protocol::editor_core::TaskId,
+        task_id: &sf_protocol::ids::TaskId,
     ) -> Result<TaskWorktree, GitError> {
         worktrees::create_worktree(self, repository, task_id)
     }

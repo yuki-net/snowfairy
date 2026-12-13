@@ -14,7 +14,7 @@
 use std::collections::VecDeque;
 
 use sf_protocol::document::ExternalChange;
-use sf_protocol::editor_core::WorkspaceId;
+use sf_protocol::ids::WorkspaceId;
 use sf_protocol::wire::{DocumentExternalChange, DocumentSnapshot, WorkspaceSnapshot};
 
 use crate::client_state::web_replica::{DocumentState, Replica, document_from_snapshot, owner_of};

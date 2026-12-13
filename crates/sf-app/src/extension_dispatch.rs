@@ -23,14 +23,14 @@ impl DesktopExtensionDispatch {
     }
 }
 
-fn api_workspace(workspace: &sf_protocol::editor_core::WorkspaceId) -> Result<WorkspaceId, String> {
+fn api_workspace(workspace: &sf_protocol::ids::WorkspaceId) -> Result<WorkspaceId, String> {
     WorkspaceId::try_from(workspace).map_err(|error| error.to_string())
 }
 
 impl ExtensionDispatch for DesktopExtensionDispatch {
     fn dispatch(
         &self,
-        workspace: &sf_protocol::editor_core::WorkspaceId,
+        workspace: &sf_protocol::ids::WorkspaceId,
         extension: &str,
         operation: &str,
         payload: String,
@@ -51,7 +51,7 @@ impl ExtensionDispatch for DesktopExtensionDispatch {
 
     fn subscribe(
         &self,
-        workspace: &sf_protocol::editor_core::WorkspaceId,
+        workspace: &sf_protocol::ids::WorkspaceId,
         _: &str,
     ) -> Result<Box<dyn ExtensionEventStream>, String> {
         let workspace = api_workspace(workspace)?;

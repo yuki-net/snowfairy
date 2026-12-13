@@ -3,8 +3,8 @@ use ext_git_contract::{ChangeKind, GitFileSnapshot};
 use super::*;
 use ext_git_contract::{GitDiffSnapshot, GitRepositorySnapshot, GitSnapshot, WorktreeSnapshot};
 use ext_git_state::GitSession;
-use sf_protocol::editor_core::{TaskId, WorkspaceId};
 use sf_protocol::extension_ui::ThemeId;
+use sf_protocol::ids::{TaskId, WorkspaceId};
 
 struct Backend;
 

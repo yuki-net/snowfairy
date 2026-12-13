@@ -6,7 +6,7 @@ use std::{
 };
 
 use ::sf_protocol::document::{DocumentCache, DocumentConnection, DocumentError, Revision};
-use sf_protocol::editor_core::DocumentId;
+use sf_protocol::ids::DocumentId;
 
 use super::HostDocuments;
 
@@ -14,13 +14,10 @@ impl DocumentConnection for HostDocuments {
     fn fork(&self) -> std::sync::Arc<dyn DocumentConnection> {
         std::sync::Arc::new(Self::new(self.host.clone()))
     }
-    fn workspace(
-        &self,
-        root: &Path,
-    ) -> Result<sf_protocol::editor_core::WorkspaceId, DocumentError> {
+    fn workspace(&self, root: &Path) -> Result<sf_protocol::ids::WorkspaceId, DocumentError> {
         self.host
             .register_workspace(root)
-            .map(|id| sf_protocol::editor_core::WorkspaceId::new(id.as_str()))
+            .map(|id| sf_protocol::ids::WorkspaceId::new(id.as_str()))
             .map_err(|error| DocumentError::io(error.to_string()))
     }
     fn create(&self, root: Option<&Path>) -> Result<DocumentCache, DocumentError> {

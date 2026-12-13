@@ -7,7 +7,7 @@
 
 use std::time::Duration;
 
-use crate::editor_core::WorkspaceId;
+use crate::ids::WorkspaceId;
 
 use crate::workbench::WorkspaceView;
 

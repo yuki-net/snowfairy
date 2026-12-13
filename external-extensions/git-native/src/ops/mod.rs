@@ -72,7 +72,7 @@ pub(crate) fn handle(
             let worktree = request
                 .worktree_id
                 .as_deref()
-                .map(sf_protocol::editor_core::TaskId::new);
+                .map(sf_protocol::ids::TaskId::new);
             let mut snapshot =
                 project_status(&status, &request.common.workspace_id, worktree.clone())?;
             // worktree の status は repository 一覧の id にはならないため event としては出さず、

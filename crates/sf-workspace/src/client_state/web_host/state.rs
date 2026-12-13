@@ -6,7 +6,7 @@ use std::{collections::HashMap, path::PathBuf};
 use std::path::Path;
 
 use sf_protocol::document::{Document, DocumentCache, Encoding, ExternalChange, Revision};
-use sf_protocol::editor_core::{DocumentId, SessionId, WorkspaceId};
+use sf_protocol::ids::{DocumentId, SessionId, WorkspaceId};
 use sf_protocol::wire::{
     DocumentEncoding, DocumentId as ApiDocumentId, DocumentSnapshot, Revision as ApiRevision,
     WorkbenchSnapshot, WorkspaceRelativePath,

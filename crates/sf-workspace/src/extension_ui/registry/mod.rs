@@ -74,7 +74,7 @@ pub trait ViewLifecycle {
     }
 
     /// 機能が所有する Resource の所有者（Task）。
-    fn resource_owner(&self, _cx: &App) -> Option<sf_protocol::editor_core::ConversationId> {
+    fn resource_owner(&self, _cx: &App) -> Option<sf_protocol::ids::ConversationId> {
         None
     }
 }

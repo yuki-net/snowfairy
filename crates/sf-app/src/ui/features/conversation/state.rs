@@ -1,6 +1,6 @@
 use crate::ui::components::action_button;
 use gpui::{Context, Render, Window, div, prelude::*};
-use sf_protocol::editor_core::{ConversationId, ProjectId};
+use sf_protocol::ids::{ConversationId, ProjectId};
 use sf_ui_kit::theme;
 use sf_workspace::client_state::{ConversationRecord, Project, SourceRole};
 use std::path::PathBuf;

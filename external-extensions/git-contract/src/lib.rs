@@ -3,7 +3,7 @@
 use std::{fmt, path::PathBuf};
 
 use serde::{Deserialize, Serialize};
-use sf_protocol::editor_core::TaskId;
+use sf_protocol::ids::TaskId;
 
 mod action;
 mod connection;

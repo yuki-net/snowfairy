@@ -10,8 +10,8 @@
 use std::sync::Arc;
 
 use gpui::{AnyView, App, Window};
-use sf_protocol::editor_core::{TaskId, WorkspaceId};
 use sf_protocol::extension_ui::{FeatureDescriptor, ViewId};
+use sf_protocol::ids::{TaskId, WorkspaceId};
 
 /// 拡張から本体への要求。拡張の callback ではなく、本体が実行できる操作だけを型で表す。
 pub trait ExtensionActions {

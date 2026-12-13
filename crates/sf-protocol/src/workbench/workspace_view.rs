@@ -1,4 +1,4 @@
-use crate::editor_core::{DocumentId, WorkspaceId};
+use crate::ids::{DocumentId, WorkspaceId};
 use crate::workspace::WorkspaceRelativePath;
 use serde::{Deserialize, Serialize};
 

@@ -5,7 +5,7 @@ use std::{
 };
 
 use ::sf_protocol::workspace::WorkspaceError;
-use sf_protocol::editor_core::DocumentId;
+use sf_protocol::ids::DocumentId;
 use sf_workspace::client_state::{DocumentViewState, WorkspaceStateRepository, WorkspaceViewState};
 
 pub struct LocalWorkspaceStateRepository {

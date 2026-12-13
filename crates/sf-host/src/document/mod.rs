@@ -4,7 +4,7 @@ use ::sf_protocol::document::{
     Document, DocumentCache, DocumentError, DocumentSubscription, Encoding, ExternalChange,
     Revision,
 };
-use sf_protocol::editor_core::DocumentId;
+use sf_protocol::ids::DocumentId;
 use std::{
     collections::HashMap,
     path::{Path, PathBuf},
@@ -158,7 +158,7 @@ impl HostDocuments {
         let owner = snapshot
             .owner
             .as_ref()
-            .map(|owner| sf_protocol::editor_core::SessionId::new(owner.as_str()));
+            .map(|owner| sf_protocol::ids::SessionId::new(owner.as_str()));
         let is_owner = owner.as_ref().is_some_and(|owner| {
             client
                 .session_id()

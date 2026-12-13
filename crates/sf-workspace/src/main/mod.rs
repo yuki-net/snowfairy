@@ -109,7 +109,7 @@ pub struct ShellPresentation {
     pub workspace_name: String,
     pub workspace_id: Option<String>,
     pub connection: Option<crate::ConnectionIdentity>,
-    pub active: Option<sf_protocol::editor_core::DocumentId>,
+    pub active: Option<sf_protocol::ids::DocumentId>,
     pub cursor: (usize, usize),
     pub line_ending: &'static str,
     pub encoding: crate::client_state::Encoding,
@@ -125,7 +125,7 @@ impl ShellPresentation {
     fn workspace_name(&self) -> &str {
         &self.workspace_name
     }
-    fn active_document_id(&self) -> Option<&sf_protocol::editor_core::DocumentId> {
+    fn active_document_id(&self) -> Option<&sf_protocol::ids::DocumentId> {
         self.active.as_ref()
     }
     fn active_path(&self) -> Option<&std::path::Path> {

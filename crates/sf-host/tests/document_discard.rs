@@ -145,7 +145,7 @@ fn untitled_and_never_saved_named_documents_discard_to_empty_without_reserving_a
         panic!("create failed")
     };
     let named = documents
-        .attach(&sf_protocol::editor_core::DocumentId::new(
+        .attach(&sf_protocol::ids::DocumentId::new(
             created.document.document_id.as_str(),
         ))
         .unwrap();

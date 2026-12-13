@@ -223,7 +223,7 @@ mod tests {
         let draft = "x".repeat(3 * 1024 * 1024);
         let view = ConversationViewState {
             workspace: Some(sf_protocol::workbench::SharedWorkspaceView {
-                workspace_id: sf_protocol::editor_core::WorkspaceId::new("workspace-1"),
+                workspace_id: sf_protocol::ids::WorkspaceId::new("workspace-1"),
                 open_documents: vec![sf_protocol::workbench::SharedDocumentView {
                     document_id: None,
                     path: None,

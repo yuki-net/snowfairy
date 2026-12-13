@@ -1,5 +1,5 @@
 use crate::BackendStateError;
-use sf_protocol::editor_core::WorkspaceId;
+use sf_protocol::ids::WorkspaceId;
 use sf_protocol::wire::{WorkspaceOperation as Operation, WorkspaceOperationResponse as Outcome};
 use std::{path::Path, sync::Arc};
 

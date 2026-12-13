@@ -6,7 +6,7 @@
 use std::{cell::RefCell, rc::Rc};
 
 use futures_channel::mpsc;
-use sf_protocol::editor_core::WorkspaceId;
+use sf_protocol::ids::WorkspaceId;
 use sf_protocol::wire::{EventEnvelope, HostExtensionDispatchRequest};
 use sf_workspace::client_state::web_host;
 use sf_workspace::extension_seam::ClientExtension;

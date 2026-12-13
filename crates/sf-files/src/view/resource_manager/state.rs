@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use crate::state::ProcessSession;
 use gpui::Context;
-use sf_protocol::editor_core::WorkspaceId;
+use sf_protocol::ids::WorkspaceId;
 use sf_protocol::process::{ProcessOrigin, ProcessRootId, ProcessSnapshot};
 
 use crate::client_adapter::ClientWorker;

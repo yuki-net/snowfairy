@@ -7,7 +7,7 @@
 use std::fmt;
 
 use super::{PanelUi, UiActionEvent, UiState};
-use crate::editor_core::WorkspaceId;
+use crate::ids::WorkspaceId;
 
 /// 1 つの拡張の宣言パネル。
 #[derive(Clone, Debug, PartialEq)]

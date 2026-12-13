@@ -3,7 +3,7 @@ use sf_host_runtime::{
     WorkspaceRegistration,
 };
 use sf_protocol::document::{DocumentError, DocumentRepository, FileData, FileFingerprint};
-use sf_protocol::editor_core::WorkspaceId as CoreWorkspaceId;
+use sf_protocol::ids::WorkspaceId as CoreWorkspaceId;
 use sf_protocol::process::{
     ProcessError, ProcessErrorKind, ProcessKind, ProcessOwner, ProcessRegistry, ProcessRoot,
     ProcessRootId, ProcessRootSpec, ProcessSnapshot, ProcessState,

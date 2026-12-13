@@ -6,11 +6,11 @@
 use std::collections::BTreeMap;
 
 use gpui::{AppContext, Context, Entity};
-use sf_protocol::editor_core::WorkspaceId;
 use sf_protocol::extension_ui::{
     DialogOutcome, DialogRequest, DialogResult, DialogTone, HostPanel, PanelsActionOutcome,
     UiActionEvent, UiState,
 };
+use sf_protocol::ids::WorkspaceId;
 
 use crate::ui::client_adapter::ClientWorker;
 use sf_ui_kit::components::{PanelDialog, PanelInputKey, SearchInput};

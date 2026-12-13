@@ -1,4 +1,4 @@
-use crate::editor_core::DocumentId;
+use crate::ids::DocumentId;
 use serde::{Deserialize, Deserializer, Serialize};
 
 /// Panelに置かれたタブが参照するResource。Viewの所有権は持たない。

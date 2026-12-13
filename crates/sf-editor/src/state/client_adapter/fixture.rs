@@ -3,7 +3,7 @@
 
 use super::*;
 use sf_protocol::document::DocumentCache;
-use sf_protocol::editor_core::{ConversationId, DocumentId, WorkspaceId};
+use sf_protocol::ids::{ConversationId, DocumentId, WorkspaceId};
 use sf_protocol::workspace::FileEntry;
 use sf_workspace::client_state::ConversationRecord;
 use std::path::PathBuf;
@@ -200,7 +200,7 @@ impl sf_workspace::client_state::WorktreeEnvironments for Fixture {
     fn open_worktree(
         &self,
         _: &WorkspaceId,
-        _: &sf_protocol::editor_core::TaskId,
+        _: &sf_protocol::ids::TaskId,
     ) -> Result<std::path::PathBuf, String> {
         Err("git unavailable".to_owned())
     }
@@ -208,7 +208,7 @@ impl sf_workspace::client_state::WorktreeEnvironments for Fixture {
     fn discard_worktree(
         &self,
         _: &WorkspaceId,
-        _: &sf_protocol::editor_core::TaskId,
+        _: &sf_protocol::ids::TaskId,
     ) -> Result<(), String> {
         Err("git unavailable".to_owned())
     }

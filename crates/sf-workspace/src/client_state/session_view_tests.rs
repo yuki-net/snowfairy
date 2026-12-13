@@ -1,7 +1,7 @@
 use super::*;
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::Duration;
-use sf_protocol::editor_core::WorkspaceId;
+use sf_protocol::ids::WorkspaceId;
 use sf_protocol::workbench::{
     SessionViewConnection, SessionViewEvent, SessionViewEvents, SessionViewSnapshot, WorkspaceView,
 };
@@ -37,12 +37,12 @@ impl SharedView {
     fn view(active: &str) -> WorkspaceView {
         WorkspaceView {
             open_documents: vec![sf_protocol::workbench::WorkspaceDocumentView {
-                document_id: Some(sf_protocol::editor_core::DocumentId::new(active)),
+                document_id: Some(sf_protocol::ids::DocumentId::new(active)),
                 path: Some(sf_protocol::workspace::WorkspaceRelativePath::parse("src/main.rs").unwrap()),
                 ..Default::default()
             }],
             active_path: Some(sf_protocol::workspace::WorkspaceRelativePath::parse("src/main.rs").unwrap()),
-            active_document_id: Some(sf_protocol::editor_core::DocumentId::new(active)),
+            active_document_id: Some(sf_protocol::ids::DocumentId::new(active)),
         }
     }
 

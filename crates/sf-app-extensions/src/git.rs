@@ -7,8 +7,8 @@ use std::sync::Arc;
 
 use ext_git_ui::{BranchPicker, ChangesFeature, GitEvent, GitFeature};
 use gpui::{App, AppContext, Entity, Subscription, Window};
-use sf_protocol::editor_core::WorkspaceId;
 use sf_protocol::extension_ui::{FeatureDescriptor, ViewId};
+use sf_protocol::ids::WorkspaceId;
 use sf_workspace::client_state::{ExtensionDispatch, WorktreeEnvironments};
 use sf_workspace::extension_seam::{
     ClientExtension, ExtensionActions, ExtensionInput, ExtensionViews,
