@@ -47,7 +47,7 @@ fn a_removal_interrupted_before_the_catalog_write_restores_the_files() {
     drop(catalog);
 
     let mut recovered = ExtensionCatalog::open(workspace.path().join("extensions")).unwrap();
-    sf_host_extensions_entry::recover_pending_installs(&mut recovered).unwrap();
+    sf_host_extensions::recover_pending_installs(&mut recovered).unwrap();
     let entry = recovered.get(&id("dev.example.terminal")).unwrap();
     assert!(entry.state.is_installed(), "除去の中断は宣言を戻す");
     assert_eq!(

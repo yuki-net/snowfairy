@@ -37,7 +37,7 @@ v1 の拡張ホスト（Wasm component / native ABI）とは独立した経路�
 ### 配置とマニフェスト
 
 package 形式は v1 と同じ `.sfext`（`extension.toml` + `[[files]]` の sha256）を使う。拡張の
-実行バイナリは `files` に宣言し、署名・互換性・配置の検証は `crates/sf-host-extensions-entry` の
+実行バイナリは `files` に宣言し、署名・互換性・配置の検証は `crates/sf-host-extensions` の
 既存経路が担う。v2 ランタイムは「検証済み image の絶対 path」と拡張 ID だけを受け取り、
 目録や配置を自分で持たない（マニフェスト形式を二重に作らない）。
 

@@ -96,7 +96,7 @@ impl BackendHost {
         &self,
         package: &Path,
         enabled: bool,
-    ) -> Result<sf_host_extensions_entry::InstallOutcome, String> {
+    ) -> Result<sf_host_extensions::InstallOutcome, String> {
         self.inner.extensions.install(package, enabled)
     }
 
@@ -105,7 +105,7 @@ impl BackendHost {
         &self,
         id: &str,
         enabled: bool,
-    ) -> Result<Option<sf_host_extensions_entry::Registration>, String> {
+    ) -> Result<Option<sf_host_extensions::Registration>, String> {
         self.inner.extensions.set_enabled(id, enabled)
     }
 
@@ -133,11 +133,10 @@ impl BackendHost {
                     if request.approved {
                         return Err("この Host は PTY 能力を提供していません".into());
                     }
-                    let id = sf_host_extensions_entry::ExtensionPackageId::try_new(&request.id)
+                    let id = sf_host_extensions::ExtensionPackageId::try_new(&request.id)
                         .map_err(|error| error.to_string())?;
-                    let capability =
-                        sf_host_extensions_entry::ContractId::try_new(&request.capability)
-                            .map_err(|error| error.to_string())?;
+                    let capability = sf_host_extensions::ContractId::try_new(&request.capability)
+                        .map_err(|error| error.to_string())?;
                     self.inner.extensions.revoke_capability(&id, &capability)?;
                 }
             }

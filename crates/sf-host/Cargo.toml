@@ -15,7 +15,7 @@ sf-protocol = { path = "../../crates/sf-protocol" }
 sf-extension-api = { path = "../../crates/sf-extension-api" }
 futures-channel = "0.3"
 sf-host-runtime = { path = "../sf-host-runtime" }
-sf-host-extensions-entry = { path = "../sf-host-extensions-entry" }
+sf-host-extensions = { path = "../sf-host-extensions" }
 sf-extension-worker = { path = "../sf-extension-worker", default-features = false }
 sf-terminal = { path = "../sf-terminal", default-features = false, features = ["host"] }
 semver = "1"

@@ -16,7 +16,7 @@ Snowfairyの状態・実行・外部環境への接続を扱う実装領域で�
 - `runtime/`（crate `sf-host-runtime`）：正規状態、操作判断、実行リソースの寿命。Workbench / Document / Workspace / Auth の値・検証・port は `src/domain/` のモジュールとして持つ（#494 で domains クレートを統合）。
 - `platform/`（crate `sf-host-platform`）：ファイルシステム、検索、Workspace / Workbench の永続化、credential、Host 同一性（証明書・DPAPI）、OS プロセスの spawn・計測・終了と PTY のローカル実装。独立したプロセスを持たないため 1 crate のモジュールとして持ち、プロセスと PTY は `src/process/` に置く（#494 で credentials / identity / search / workbench / workspace / workspace-store を統合）。Desktop も同じ実装を使う。
 - `extension-worker/`（crate `sf-extension-worker`）：別バイナリ `lapis-extension-host` と wasm / native 拡張の実行、およびワーカーを起動・監視する supervisor。
-- `extensions-entry/`（crate `sf-host-extensions-entry`）：拡張 package の読み込み・互換照合・署名検証・目録。
+- `sf-host-extensions/`（crate `sf-host-extensions`）：拡張 package の読み込み・互換照合・署名検証・目録。
 - `remote/`（crate `sf-host-remote`）：Remote 認証・wire・接続と Runtime への配送。
 - `web/`（crate `sf-host-web`）：Web ページサーバー。実行ファイル名は `snowfairy-web`。
 - `app/`（crate `sf-host`）：Runtime と具体実装の組み立て、Desktop向けport、実行リソースの起動・終了。Desktop の接続を破棄しても Host 自体は終了しない。実行ファイル名は `snowfairy-host`。
@@ -41,7 +41,7 @@ Hostの標準入力で `invite [<Clientから到達可能なip:port>]` を実行
 
 Terminal の PTY とセッションサービスは `local-terminal/` が Host の組み込みとして持ち、profile とセッションを管理します。Host は承認された拡張に汎用 PTY 能力を提供します。
 
-`.sfext` package の読み込みは標準入力の `ext-install <file.sfext> [--disabled]` で行います。manifest の署名・SHA-256・`requires` の契約と版を検証し、合わなければ読み込まずに「非互換」として目録へ宣言します。署名が一致しない package は目録にも載せません。`ext-enable <id>` / `ext-disable <id>` は目録の状態を変えるだけで、反映は Host の再起動です。`ext-remove <id>` は導入済み package を取り除き、拡張データは残します。宣言は `host.extensions.list` に現れます。形式と配置は [拡張の入口](extensions-entry/README.md) を参照してください。拡張ホストの実行ファイルは通常は現在の実行ファイルと同じディレクトリの `lapis-extension-host.exe` ですが、開発モード（`--development-extensions`）では環境変数 `LAPIS_DEV_EXTENSION_HOST` で絶対 path を指定できます（cargo test の実行ファイルは別ディレクトリに置かれるため）。本番モードではこの環境変数を見ません。
+`.sfext` package の読み込みは標準入力の `ext-install <file.sfext> [--disabled]` で行います。manifest の署名・SHA-256・`requires` の契約と版を検証し、合わなければ読み込まずに「非互換」として目録へ宣言します。署名が一致しない package は目録にも載せません。`ext-enable <id>` / `ext-disable <id>` は目録の状態を変えるだけで、反映は Host の再起動です。`ext-remove <id>` は導入済み package を取り除き、拡張データは残します。宣言は `host.extensions.list` に現れます。形式と配置は [拡張の入口](../sf-host-extensions/README.md) を参照してください。拡張ホストの実行ファイルは通常は現在の実行ファイルと同じディレクトリの `lapis-extension-host.exe` ですが、開発モード（`--development-extensions`）では環境変数 `LAPIS_DEV_EXTENSION_HOST` で絶対 path を指定できます（cargo test の実行ファイルは別ディレクトリに置かれるため）。本番モードではこの環境変数を見ません。
 
 Git は Host の組み込みではなく、切り離し可能な拡張です（#446 / #672）。別リポジトリ `yuki-net/sf-ext-git` の Extension API v2 拡張（id `snowfairy.git`）を接続すると、Client は拡張が宣言するパネルを表示して操作します。Host は Git の型・状態・操作を持ちません。
 

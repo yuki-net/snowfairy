@@ -147,7 +147,7 @@ pub(super) fn privileged(
             remote_targets::dispatch_panels(&host, &grant, body).unwrap_or_else(|| error(INTERNAL))
         }
         RequestBody::HostExtensionSetEnabled(request) => {
-            if sf_host_extensions_entry::ExtensionPackageId::try_new(&request.id).is_err() {
+            if sf_host_extensions::ExtensionPackageId::try_new(&request.id).is_err() {
                 return error(INVALID_REQUEST);
             }
             match host.set_extension_enabled(&request.id, request.enabled) {
