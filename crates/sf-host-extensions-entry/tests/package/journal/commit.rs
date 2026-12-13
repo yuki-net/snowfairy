@@ -6,10 +6,10 @@ fn a_removal_interrupted_before_the_catalog_write_restores_the_files() {
     let mut catalog = ExtensionCatalog::open(workspace.path().join("extensions")).unwrap();
     let manifest = extension_manifest(
         "dev.example.terminal",
-        &[(EXTENSION_CONTRACT, &host_version(), &host_version())],
+        &[(EXTENSION_CONTRACT, &host_version())],
     );
     let files: &[(&str, &[u8])] = &[("extension.wasm", b"\0asm")];
-    let package = write_package(workspace.path(), "terminal.snowfairy", &manifest, files);
+    let package = write_package(workspace.path(), "terminal.sfext", &manifest, files);
     let loader = loader();
     loader.install(&mut catalog, &package, true).unwrap();
 

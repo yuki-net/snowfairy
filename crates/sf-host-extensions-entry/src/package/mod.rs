@@ -125,7 +125,7 @@ pub struct PackageManifest {
 
 impl PackageManifest {
     /// 契約を要求しているか。拡張の宣言は契約 ID の完全一致で分岐する。
-    pub fn requires(&self, contract: &str) -> bool {
+    pub fn requires_contract(&self, contract: &str) -> bool {
         self.requires
             .iter()
             .any(|requirement| requirement.contract.as_str() == contract)

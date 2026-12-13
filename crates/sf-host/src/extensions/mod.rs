@@ -67,12 +67,7 @@ type StartupExtensions = (
 /// 共有する。`#[cfg(windows)]` を付けていた頃は、能力一覧を組み立てる側が全 OS で
 /// この関数を参照するため、Windows 以外の `sf-host` がコンパイルできなかった。
 fn declares_pty_contract(package: &sf_host_extensions_entry::VerifiedPackage) -> bool {
-    let version = semver::Version::new(1, 0, 0);
-    package.manifest.requires.iter().any(|requirement| {
-        requirement.contract.as_str() == "snowfairy.process.pty"
-            && requirement.minimum.cmp_precedence(&version).is_le()
-            && requirement.maximum.cmp_precedence(&version).is_ge()
-    })
+    package.manifest.requires_contract("snowfairy.process.pty")
 }
 
 impl StartupContribution {

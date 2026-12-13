@@ -8,10 +8,10 @@ fn an_extension_package_is_verified_extracted_and_declared() {
     let mut catalog = ExtensionCatalog::open(workspace.path().join("extensions")).unwrap();
     let manifest = extension_manifest(
         "dev.example.terminal",
-        &[(EXTENSION_CONTRACT, &host_version(), &host_version())],
+        &[(EXTENSION_CONTRACT, &host_version())],
     );
     let files: &[(&str, &[u8])] = &[("extension.wasm", b"\0asm")];
-    let package = write_package(workspace.path(), "terminal.snowfairy", &manifest, files);
+    let package = write_package(workspace.path(), "terminal.sfext", &manifest, files);
 
     let outcome = loader()
         .install(&mut catalog, &package, true)
@@ -65,11 +65,11 @@ fn installed_package_is_rechecked_before_use() {
     let mut catalog = ExtensionCatalog::open(workspace.path().join("extensions")).unwrap();
     let manifest = extension_manifest(
         "dev.example.terminal",
-        &[(EXTENSION_CONTRACT, &host_version(), &host_version())],
+        &[(EXTENSION_CONTRACT, &host_version())],
     );
     let package = write_package(
         workspace.path(),
-        "terminal.snowfairy",
+        "terminal.sfext",
         &manifest,
         &[("extension.wasm", b"\0asm")],
     );
@@ -111,11 +111,11 @@ fn installed_package_must_match_catalog_and_current_contracts() {
     let mut catalog = ExtensionCatalog::open(workspace.path().join("extensions")).unwrap();
     let manifest = extension_manifest(
         "dev.example.terminal",
-        &[(EXTENSION_CONTRACT, &host_version(), &host_version())],
+        &[(EXTENSION_CONTRACT, &host_version())],
     );
     let package = write_package(
         workspace.path(),
-        "terminal.snowfairy",
+        "terminal.sfext",
         &manifest,
         &[("extension.wasm", b"\0asm")],
     );
@@ -128,7 +128,7 @@ fn installed_package_must_match_catalog_and_current_contracts() {
     let directory = catalog.installed_directory(&id).unwrap();
     let other = extension_manifest(
         "dev.example.other",
-        &[(EXTENSION_CONTRACT, &host_version(), &host_version())],
+        &[(EXTENSION_CONTRACT, &host_version())],
     );
     std::fs::write(
         directory.join(MANIFEST_NAME),
@@ -145,11 +145,11 @@ fn reinstall_restores_manifest_for_legacy_packages() {
     let mut catalog = ExtensionCatalog::open(workspace.path().join("extensions")).unwrap();
     let manifest = extension_manifest(
         "dev.example.terminal",
-        &[(EXTENSION_CONTRACT, &host_version(), &host_version())],
+        &[(EXTENSION_CONTRACT, &host_version())],
     );
     let package = write_package(
         workspace.path(),
-        "terminal.snowfairy",
+        "terminal.sfext",
         &manifest,
         &[("extension.wasm", b"\0asm")],
     );
@@ -169,10 +169,10 @@ fn reinstalling_the_same_package_does_not_rewrite_the_catalog() {
     let mut catalog = ExtensionCatalog::open(workspace.path().join("extensions")).unwrap();
     let manifest = extension_manifest(
         "dev.example.terminal",
-        &[(EXTENSION_CONTRACT, &host_version(), &host_version())],
+        &[(EXTENSION_CONTRACT, &host_version())],
     );
     let files: &[(&str, &[u8])] = &[("extension.wasm", b"\0asm")];
-    let package = write_package(workspace.path(), "terminal.snowfairy", &manifest, files);
+    let package = write_package(workspace.path(), "terminal.sfext", &manifest, files);
 
     let loader = loader();
     loader.install(&mut catalog, &package, true).unwrap();
@@ -189,12 +189,9 @@ fn an_incompatible_package_is_declared_but_not_installed() {
     let workspace = tempfile::tempdir().unwrap();
     let mut catalog = ExtensionCatalog::open(workspace.path().join("extensions")).unwrap();
     // Host の版より新しい契約を要求する。
-    let manifest = extension_manifest(
-        "dev.example.future",
-        &[(EXTENSION_CONTRACT, "99.0.0", "99.9.0")],
-    );
+    let manifest = extension_manifest("dev.example.future", &[(EXTENSION_CONTRACT, "99")]);
     let files: &[(&str, &[u8])] = &[("extension.wasm", b"\0asm")];
-    let package = write_package(workspace.path(), "future.snowfairy", &manifest, files);
+    let package = write_package(workspace.path(), "future.sfext", &manifest, files);
 
     let outcome = loader()
         .install(&mut catalog, &package, true)
@@ -242,12 +239,9 @@ fn an_incompatible_package_is_declared_but_not_installed() {
 fn a_package_that_requires_an_unprovided_contract_is_incompatible() {
     let workspace = tempfile::tempdir().unwrap();
     let mut catalog = ExtensionCatalog::open(workspace.path().join("extensions")).unwrap();
-    let manifest = extension_manifest(
-        "dev.example.wasm",
-        &[("snowfairy.extension.wasm", "1.0.0", "1.0.0")],
-    );
+    let manifest = extension_manifest("dev.example.wasm", &[("snowfairy.extension.wasm", "1.0.0")]);
     let files: &[(&str, &[u8])] = &[("extension.wasm", b"\0asm")];
-    let package = write_package(workspace.path(), "wasm.snowfairy", &manifest, files);
+    let package = write_package(workspace.path(), "wasm.sfext", &manifest, files);
 
     let outcome = loader().install(&mut catalog, &package, true).unwrap();
     assert!(matches!(

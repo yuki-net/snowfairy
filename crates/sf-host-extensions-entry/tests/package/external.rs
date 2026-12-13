@@ -6,11 +6,11 @@ fn explicit_publisher_key_can_authorize_an_external_package() {
     let mut catalog = ExtensionCatalog::open(workspace.path().join("extensions")).unwrap();
     let manifest = extension_manifest(
         "dev.example.terminal",
-        &[(EXTENSION_CONTRACT, &host_version(), &host_version())],
+        &[(EXTENSION_CONTRACT, &host_version())],
     );
     let package = write_package(
         workspace.path(),
-        "terminal.snowfairy",
+        "terminal.sfext",
         &manifest,
         &[("extension.wasm", b"\0asm")],
     );
@@ -41,13 +41,13 @@ fn unsigned_packages_require_explicit_development_mode() {
     let mut catalog = ExtensionCatalog::open(workspace.path().join("extensions")).unwrap();
     let mut manifest = extension_manifest(
         "dev.example.terminal",
-        &[(EXTENSION_CONTRACT, &host_version(), &host_version())],
+        &[(EXTENSION_CONTRACT, &host_version())],
     );
     manifest.as_object_mut().unwrap().remove("key_id");
     manifest.as_object_mut().unwrap().remove("signature");
     let package = write_package(
         workspace.path(),
-        "terminal.snowfairy",
+        "terminal.sfext",
         &manifest,
         &[("extension.wasm", b"\0asm")],
     );
@@ -78,7 +78,7 @@ fn unsigned_packages_require_explicit_development_mode() {
     manifest["signature"] = json!("AA==");
     let signed = write_package(
         workspace.path(),
-        "bad-signature.snowfairy",
+        "bad-signature.sfext",
         &manifest,
         &[("extension.wasm", b"\0asm")],
     );
@@ -101,7 +101,7 @@ fn independent_source_directory_can_be_packaged_and_installed() {
         .unwrap(),
     )
     .unwrap();
-    let output = workspace.path().join("external.snowfairy");
+    let output = workspace.path().join("external.sfext");
     let seed_file = workspace.path().join("test-seed");
     std::fs::write(&seed_file, SEED).unwrap();
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -168,7 +168,7 @@ fn independent_component_is_packaged_installed_and_activated() {
     .unwrap();
     let seed_file = workspace.path().join("seed");
     std::fs::write(&seed_file, SEED).unwrap();
-    let archive = workspace.path().join("external.snowfairy");
+    let archive = workspace.path().join("external.sfext");
     assert!(
         Command::new("python")
             .current_dir(&root)

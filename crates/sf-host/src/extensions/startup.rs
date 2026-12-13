@@ -73,20 +73,17 @@ impl HostExtensions {
         for id in ids {
             match loader.load_installed(&mut catalog, &id) {
                 Ok(mut package) => {
-                    let requires_runtime = package.manifest.requires.iter().any(|requirement| {
-                        requirement.contract.as_str()
-                            == sf_host_extension_runtime::LIFECYCLE_CONTRACT
-                    });
+                    let requires_runtime = package
+                        .manifest
+                        .requires_contract(sf_host_extension_runtime::LIFECYCLE_CONTRACT);
                     let view_bytes = package.files.remove("views.json");
-                    let views_declared = package.manifest.requires.iter().any(|requirement| {
-                        requirement.contract.as_str()
-                            == sf_protocol::extension_ui::STATIC_VIEWS_CONTRACT
-                    });
+                    let views_declared = package
+                        .manifest
+                        .requires_contract(sf_protocol::extension_ui::STATIC_VIEWS_CONTRACT);
                     let chrome_bytes = package.files.remove("chrome.json");
-                    let chrome_declared = package.manifest.requires.iter().any(|requirement| {
-                        requirement.contract.as_str()
-                            == sf_protocol::extension_ui::STATIC_CHROME_CONTRACT
-                    });
+                    let chrome_declared = package
+                        .manifest
+                        .requires_contract(sf_protocol::extension_ui::STATIC_CHROME_CONTRACT);
                     if view_bytes.is_some() != views_declared
                         || chrome_bytes.is_some() != chrome_declared
                         || ((view_bytes.is_some() || chrome_bytes.is_some())
@@ -107,10 +104,9 @@ impl HostExtensions {
                     let contribution = match package.files.remove("contributions.json") {
                         None => None,
                         Some(bytes) => {
-                            if !package.manifest.requires.iter().any(|requirement| {
-                                requirement.contract.as_str()
-                                    == sf_protocol::extension_ui::STATIC_CONTRIBUTIONS_CONTRACT
-                            }) {
+                            if !package.manifest.requires_contract(
+                                sf_protocol::extension_ui::STATIC_CONTRIBUTIONS_CONTRACT,
+                            ) {
                                 failures.insert(
                                     id.as_str().to_owned(),
                                     "拡張宣言の契約が指定されていません".to_owned(),
@@ -208,10 +204,9 @@ impl HostExtensions {
                             }
                         }
                     };
-                    let requires_native = package.manifest.requires.iter().any(|requirement| {
-                        requirement.contract.as_str()
-                            == sf_host_extension_runtime::NATIVE_ABI_CONTRACT
-                    });
+                    let requires_native = package
+                        .manifest
+                        .requires_contract(sf_host_extension_runtime::NATIVE_ABI_CONTRACT);
                     if requires_native && !requires_runtime {
                         failures.insert(
                             id.as_str().to_owned(),
@@ -220,10 +215,9 @@ impl HostExtensions {
                         continue;
                     }
                     if requires_native
-                        && !package.manifest.requires.iter().any(|requirement| {
-                            requirement.contract.as_str()
-                                == sf_host_extension_runtime::DISPATCH_CONTRACT
-                        })
+                        && !package
+                            .manifest
+                            .requires_contract(sf_host_extension_runtime::DISPATCH_CONTRACT)
                     {
                         failures.insert(
                             id.as_str().to_owned(),
@@ -271,11 +265,8 @@ impl HostExtensions {
                                 components.push(ComponentImage {
                                     id: id.as_str().to_owned(),
                                     bytes,
-                                    require_dispatch: package.manifest.requires.iter().any(
-                                        |requirement| {
-                                            requirement.contract.as_str()
-                                                == sf_host_extension_runtime::DISPATCH_CONTRACT
-                                        },
+                                    require_dispatch: package.manifest.requires_contract(
+                                        sf_host_extension_runtime::DISPATCH_CONTRACT,
                                     ),
                                 });
                             }

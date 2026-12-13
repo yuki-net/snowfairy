@@ -6,10 +6,10 @@ fn removing_a_package_keeps_the_extension_data() {
     let mut catalog = ExtensionCatalog::open(workspace.path().join("extensions")).unwrap();
     let manifest = extension_manifest(
         "dev.example.terminal",
-        &[(EXTENSION_CONTRACT, &host_version(), &host_version())],
+        &[(EXTENSION_CONTRACT, &host_version())],
     );
     let files: &[(&str, &[u8])] = &[("extension.wasm", b"\0asm")];
-    let package = write_package(workspace.path(), "terminal.snowfairy", &manifest, files);
+    let package = write_package(workspace.path(), "terminal.sfext", &manifest, files);
     let loader = loader();
     loader.install(&mut catalog, &package, true).unwrap();
     std::fs::write(
@@ -76,11 +76,8 @@ fn contract_ids_and_ranges_are_validated() {
     let workspace = tempfile::tempdir().unwrap();
     let mut catalog = ExtensionCatalog::open(workspace.path().join("extensions")).unwrap();
     let files: &[(&str, &[u8])] = &[("extension.wasm", b"\0asm")];
-    let manifest = extension_manifest(
-        "dev.example.reversed",
-        &[("snowfairy.extension", "2.0.0", "1.0.0")],
-    );
-    let package = write_package(workspace.path(), "reversed.snowfairy", &manifest, files);
+    let manifest = extension_manifest("dev.example.reversed", &[("snowfairy.extension", "2")]);
+    let package = write_package(workspace.path(), "reversed.sfext", &manifest, files);
     assert!(matches!(
         loader().install(&mut catalog, &package, true),
         Err(PackageError::Malformed(_))
@@ -93,10 +90,10 @@ fn declarations_are_aggregated_from_the_catalog() {
     let mut catalog = ExtensionCatalog::open(workspace.path().join("extensions")).unwrap();
     let manifest = extension_manifest(
         "dev.example.terminal",
-        &[(EXTENSION_CONTRACT, &host_version(), &host_version())],
+        &[(EXTENSION_CONTRACT, &host_version())],
     );
     let files: &[(&str, &[u8])] = &[("extension.wasm", b"\0asm")];
-    let package = write_package(workspace.path(), "terminal.snowfairy", &manifest, files);
+    let package = write_package(workspace.path(), "terminal.sfext", &manifest, files);
     loader().install(&mut catalog, &package, true).unwrap();
     catalog
         .register(ExtensionEntry::new(
