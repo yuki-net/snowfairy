@@ -22,6 +22,7 @@ class DylintRouteTests(unittest.TestCase):
         self.assertIn("--git", step.command)
         self.assertEqual(step.command[step.command.index("--git") + 1], route.LIBRARY_GIT)
         self.assertEqual(step.command[step.command.index("--tag") + 1], route.LIBRARY_TAG)
+        self.assertEqual(step.command[step.command.index("--pattern") + 1], "crates/sf-dylint")
 
     def test_every_rule_is_kebab_case_and_fails_the_build(self):
         """CI で落とす対象（`RULES`）は lint 名（kebab-case）で、空にしない。"""
