@@ -19,17 +19,17 @@ from tools.ci.console import configure
 from tools.ci.model import ROOT
 
 REPOSITORY = "https://github.com/yuki-net/sf-lints"
-VERSION = "v0.0.1"
+VERSION = "v0.0.2"
 
 # (OS, machine) -> (release の asset 名, SHA-256)
 ASSETS = {
     ("Linux", "x86_64"): (
         "sf-lint-cli-x86_64-unknown-linux-gnu",
-        "35e2c8c7f365193ba866a54ade807282101a315d93ae76701096997122088cdb",
+        "70d2c68956e9e247ce3ef502454e62ffc9bbcbbb558a07daa728f29a0edbd0f0",
     ),
     ("Windows", "amd64"): (
         "sf-lint-cli-x86_64-pc-windows-msvc.exe",
-        "61a0a2bdd191bf53db5b6f48ed10f4d4dfe70ea07fc7d677c95b4adbca81e2f7",
+        "f4a20ece140acb6a6bcfc596d7df99e2ecc20498a30442ea0edc328bc9fb5799",
     ),
 }
 
