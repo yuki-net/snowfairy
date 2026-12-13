@@ -67,6 +67,13 @@ impl DesktopRoot {
             .view_visible_in_layout(id::VIEW_RESOURCES);
         self.resources
             .update(cx, |resources, cx| resources.set_visible(visible, cx));
+        let visible = self
+            .shell
+            .read(cx)
+            .shell
+            .view_visible_in_layout(id::VIEW_V2_PANELS);
+        self.v2_panels
+            .update(cx, |panels, cx| panels.set_visible(visible, cx));
     }
 
     /// 復元したLayoutのタブと実体を一致させ、表示中のタブへ自動起動を促す。

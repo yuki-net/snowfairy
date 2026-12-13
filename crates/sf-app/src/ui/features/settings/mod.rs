@@ -144,7 +144,9 @@ impl SettingsFeature {
         ));
         let search = cx.new(|cx| crate::ui::components::SearchInput::new(&placeholder, cx));
         let search_subscription = cx.subscribe(&search, |this, _, event, cx| {
-            let crate::ui::components::SearchInputEvent::Changed(text) = event;
+            let crate::ui::components::SearchInputEvent::Changed(text) = event else {
+                return;
+            };
             this.query = text.clone();
             this.open_choice = None;
             this.content_scroll

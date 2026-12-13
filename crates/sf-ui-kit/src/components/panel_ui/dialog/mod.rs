@@ -15,7 +15,7 @@ use sf_protocol::extension_ui::{
     DialogValues, PanelUi, UiActionEvent, UiNodeId, UiState,
 };
 
-use super::{PanelUiInputs, panel_ui_with_inputs};
+use super::{PanelInputKey, PanelUiInputs, panel_ui_with_inputs};
 use crate::components::{SearchInput, SurfaceVariant, floating_panel};
 use crate::theme;
 
@@ -142,7 +142,7 @@ impl PanelDialog {
         for field in &self.request.fields {
             if let Some(input) = self.inputs.get(&field.key) {
                 nodes.insert(
-                    UiNodeId::new(self.request.field_node_id(&field.key)),
+                    PanelInputKey::node(&UiNodeId::new(self.request.field_node_id(&field.key))),
                     input.clone(),
                 );
             }

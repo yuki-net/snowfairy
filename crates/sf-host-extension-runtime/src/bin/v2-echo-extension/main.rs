@@ -12,6 +12,8 @@
 //! - `--noisy`: 最初に JSON でない行を標準出力へ書く
 //! - `--host-call-method <name>`: 独自メソッドが Host へ呼ぶ先（既定は `sf.target.list`）
 
+mod panels;
+
 use std::{
     io::{BufRead, BufReader, Write},
     path::PathBuf,
@@ -34,6 +36,9 @@ const FAIL_METHOD: &str = "dev.example.echo.fail";
 const HOST_CALL_METHOD: &str = "dev.example.echo.host";
 const NOTIFY_METHOD: &str = "dev.example.echo.notify";
 const PROGRESS_NOTIFICATION: &str = "dev.example.echo.progress";
+const UI_DESCRIBE_METHOD: &str = "sf.ui.describe";
+const UI_RUN_METHOD: &str = "dev.example.echo.ui.run";
+const UI_WIPE_METHOD: &str = "dev.example.echo.ui.wipe";
 
 fn main() {
     let options = Options::parse(std::env::args().skip(1));
@@ -166,6 +171,11 @@ impl Echo {
                 )));
                 RpcResponse::ok(request.id.clone(), json!({ "notified": true }))
             }
+            UI_DESCRIBE_METHOD => RpcResponse::ok(request.id.clone(), panels::describe(&self.id)),
+            UI_RUN_METHOD | UI_WIPE_METHOD => RpcResponse::ok(
+                request.id.clone(),
+                json!({ "ok": true, "method": request.method, "params": request.params }),
+            ),
             HOST_CALL_METHOD => {
                 // 拡張 → Host の呼び出し。Host が返した結果をそのまま返す。
                 let method = self.options.host_call_method.clone();
@@ -220,6 +230,20 @@ impl Echo {
                 json!({ "type": "object", "properties": { "notified": {} } }),
                 "応答の前に通知を 1 件流す",
             ),
+            MethodSpec::new(
+                UI_RUN_METHOD,
+                MethodEffect::Write,
+                json!({ "type": "object", "properties": {} }),
+                json!({ "type": "object", "properties": { "ok": {} } }),
+                "宣言 UI のボタン操作",
+            ),
+            MethodSpec::new(
+                UI_WIPE_METHOD,
+                MethodEffect::Destructive,
+                json!({ "type": "object", "properties": {} }),
+                json!({ "type": "object", "properties": { "ok": {} } }),
+                "宣言 UI の破壊的操作（確認が必要）",
+            ),
         ];
         if self.options.claim_sf_namespace {
             methods.push(MethodSpec::new(
@@ -235,12 +259,15 @@ impl Echo {
             json!({
                 "protocolVersion": protocol_version,
                 "extensionId": self.id,
-                "capabilities": { "sf.target": "1.0" },
+                "capabilities": { "sf.target": "1.0", "sf.ui": "1.0" },
                 "methods": methods,
             }),
         )
     }
 
+    /// `--id` で渡した拡張 ID 名前空間の宣言パネルを組み立てる。
+    /// kind は隣接タグ（`"kind": "column"`＋ field 並列）で書く。
+    /// `state` はフォームの初期値と一覧の行を運ぶ。
     /// Host へ 1 件要求し、対応する応答が来るまで読む。
     fn call_host(&mut self, method: &str, params: Value) -> Result<Value, RpcError> {
         let id = RpcId::Number(self.next_id);
