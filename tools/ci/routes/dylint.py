@@ -19,10 +19,8 @@ from tools.ci.model import Route, Step
 from tools.ci.sf_lints import REPOSITORY
 from tools.ci.sf_lints import VERSION as VERSION_TAG
 
-# ライブラリ（sf-lints）の取得元と固定 tag。版は sf-lint-cli と揃える。
 LIBRARY_GIT = REPOSITORY
 LIBRARY_TAG = VERSION_TAG
-# リポジトリ内の dylint ライブラリの位置。
 LIBRARY_PATTERN = "crates/sf-dylint"
 
 # rustc driver の置き場。既定の `~/.dylint_drivers` は rust-cache に載らないため、

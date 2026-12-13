@@ -30,6 +30,23 @@ class SfLintsTests(unittest.TestCase):
                 sf_lints.download("tool", digest, destination)
             self.assertTrue(sf_lints.matches(destination, digest))
 
+    def test_failed_write_leaves_no_temporary_file(self):
+        content = b"binary"
+        digest = hashlib.sha256(content).hexdigest()
+        with tempfile.TemporaryDirectory() as directory:
+            destination = Path(directory) / "tool"
+            with patch.object(sf_lints.urllib.request, "urlopen", return_value=io.BytesIO(content)):
+                with patch.object(sf_lints.os, "chmod", side_effect=OSError("disk full")):
+                    with self.assertRaises(OSError):
+                        sf_lints.download("tool", digest, destination)
+            self.assertEqual(list(Path(directory).iterdir()), [])
+
+    def test_source_install_returns_the_platform_executable(self):
+        for system, name in (("Windows", "sf-lint-cli.exe"), ("Darwin", "sf-lint-cli")):
+            with patch.object(sf_lints.subprocess, "run"):
+                with patch.object(sf_lints.platform, "system", return_value=system):
+                    self.assertEqual(sf_lints.install_from_source().name, name, system)
+
 
 if __name__ == "__main__":
     unittest.main()

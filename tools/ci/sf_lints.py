@@ -51,16 +51,18 @@ def download(asset: str, digest: str, destination: Path) -> None:
     destination.parent.mkdir(parents=True, exist_ok=True)
     # route は並列に走るため、書き切ったファイルを置き換える。
     handle, temporary = tempfile.mkstemp(dir=destination.parent)
-    with os.fdopen(handle, "wb") as output:
-        output.write(content)
-    os.chmod(temporary, 0o755)
     try:
-        os.replace(temporary, destination)
-    except PermissionError:
-        # Windows は実行中のファイルを置き換えられない。並列の取得が先に置いたなら使う。
-        Path(temporary).unlink()
-        if not matches(destination, digest):
-            raise
+        with os.fdopen(handle, "wb") as output:
+            output.write(content)
+        os.chmod(temporary, 0o755)
+        try:
+            os.replace(temporary, destination)
+        except PermissionError:
+            # Windows は実行中のファイルを置き換えられない。並列の取得が先に置いたなら使う。
+            if not matches(destination, digest):
+                raise
+    finally:
+        Path(temporary).unlink(missing_ok=True)
 
 
 def install_from_source() -> Path:
@@ -70,7 +72,8 @@ def install_from_source() -> Path:
          "--root", str(CACHE), "sf-lint-cli"],
         check=True,
     )
-    return CACHE / "bin" / "sf-lint-cli"
+    suffix = ".exe" if platform.system() == "Windows" else ""
+    return CACHE / "bin" / f"sf-lint-cli{suffix}"
 
 
 def binary() -> Path:
