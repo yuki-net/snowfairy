@@ -21,7 +21,7 @@
 | `crates/sf-protocol/src/extension_ui/` | 拡張が公開する UI 宣言の語彙（配置・表示名・アイコン・表示条件、`UiContribution` / `FeatureDescriptor`） | GPUI の View・Entity 生成、表示状態の解決、Feature の実装 |
 | `crates/sf-protocol/src/wire/` | request/response/event、revision、認可可能な操作契約と transport 固有 DTO。crate `sf-protocol` のモジュールとして持つ | OS 実装、Client の画面構成 |
 | `crates/sf-protocol/src/terminal/` | Terminal の値・wire DTO（状態・delta・入力・snapshot）と `TerminalBackend` port の正本 | PTY 実装、Client の Window・Panel・Tab の正規状態 |
-| `crates/sf-protocol/src/terminal_renderer/` | Host と Client が共有する画面モデル。PTY bytes を画面へ反映するネイティブエンジンと、wasm でもビルドできる portable エンジンを cfg で分ける。PTY・セッションは所有しない | PTY 実装、Host のセッション判断、Client の画面構成 |
+| `crates/sf-terminal/src/engine/` | Host と Client が共有する画面モデル。PTY bytes を画面へ反映するネイティブエンジンと、wasm でもビルドできる portable エンジンを cfg で分ける。`sf-terminal` の feature `app`（Client）と `host`（Host）のどちらからも使う。PTY・セッションは所有しない | PTY 実装、Host のセッション判断、Client の画面構成 |
 | `crates/sf-host/bundled/` | バンドル拡張の同梱 package 宣言（`terminal/` の `extension.json` / `contributions.json` / `views.json`。設定・翻訳・表示。#462 で `extensions/terminal/` から移動し、ディレクトリごと廃止した） | 実行時の挙動（Host の組み込みが持つ）、Client の画面モデル・状態、PTY 実装 |
 | `crates/sf-app-core/`（crate `sf-app-core`） | GPUI 非依存の Client 基盤。共通の非同期要求・応答照合と接続世代、Host への QUIC 接続・自動再接続・購読配布（#493 で protocol から移し、#549 で Host 側 transport にあったクライアント接続処理を移した）、GPUI 非依存の Client 状態（`client_state`。`sf-app-shell` から移した） | UI、GPUI、具体的な Host の server 実行 |
 | `crates/sf-host-runtime/`（crate `sf-host-runtime`） | 正規状態、操作の直列化、購読・revision・実行資源の寿命。Workbench / Document / Workspace / Auth の値・検証・port は `src/domain/` のモジュールとして持つ（#494） | Window、Panel、focus |
@@ -68,7 +68,7 @@
 ### protocol のクレートとモジュール境界（#493）
 
 - アプリ共通の値・規則・port は `crates/sf-protocol`（crate `sf-protocol`）のモジュールで分割する。通信契約は同じ crate の `wire` モジュールが request/response/event と transport 固有 DTO を持ち、値のモジュールを参照する。値が wire を参照する逆方向の依存は作らない。
-- 画面モデルのようにターゲット固有の重い依存（vt100 / wezterm）を持つものは、同じ crate の `terminal_renderer` モジュールへ閉じる。値のモジュールへエンジンを混ぜない。
+- 画面モデルのようにターゲット固有の重い依存（vt100 / wezterm）を持つものは、それを必要とする機能 crate の `engine` モジュール（`crates/sf-terminal/src/engine/`）へ閉じる。値の crate（`crates/sf-protocol`）へエンジンを混ぜない。
 - 拡張の公開契約（WIT / Native ABI / UI 宣言）は実装を持たない契約なので `crates/sf-extension-api` に置く。配置の最終判断は外部拡張整理 Issue（#500）に委ねる。
 - クレート内のモジュール境界は依存検査で強制しない。アーキテクチャ検査は crate 間の層と、crate および統合 crate 内のモジュールをまたぐ同名公開型を検査し、モジュール分割はコンパイル時の参照とレビューで保つ。
 
@@ -87,7 +87,7 @@
 - アプリの表示名・実行ファイル名・package 名・保存先・クライアント名は `crates/sf-protocol` を正本とする。Desktop と Host は別アプリとして別の定数を持つ。拡張コントラクト ID・環境変数名・テーマ ID・プロトコル識別子は固定の内部識別子であり、アプリ名変更に追従させない（[アプリの同一性と名称定義](app-identity.md)）。
 - 状態・値・エラーは各機能の domain crate（`document` / `workspace` / `workbench` / `settings` など）が所有する。Git の型は `yuki-net/sf-ext-git` が持ち、本体には置かない。機能をまたぐ移動は、複数 crate が同じ型を必要とする場合だけ行う。
 - 拡張へ自己完結させる機能は、型・port を自分の contract crate が正本として持つ。Terminal は値・wire DTO と `TerminalBackend` port を `crates/sf-protocol` が正本として持つ。正本が二重にならないよう、移動は正本の移送と同じ PR で完結させる。
-- Host と Client の双方が参照する画面モデルは、値の crate に実装を混ぜず、`crates/sf-protocol` の `terminal_renderer` モジュールのように分離して置く。Terminal はバイト列を画面へ反映するエンジンだけを共有し、PTY・セッション・画面構成は Host または Client の実装が持つ。
+- Host と Client の双方が参照する画面モデルは、値の crate に実装を混ぜず、`crates/sf-terminal` の `engine` モジュールのように分離して置く。Terminal はバイト列を画面へ反映するエンジンだけを共有し、PTY・セッション・画面構成は Host または Client の実装が持つ。
 - 自己完結した拡張は `external-extensions/<機能>-<役割>/` の 1 階層に置く。`contract` は契約、`host` は Host 側の正規状態、`adapter` は OS に触れる具体実装、`assets` は拡張が配布する固定データを持つ。役割を追加するときは、その領域の README に「誰が何を判断するために置くか」を書いてから増やす。層の意味は拡張の中でも変えない（`-host` は runtime、`-adapter` は infrastructure として依存検査する）。未登録の役割のディレクトリへ crate を置くと依存検査がエラーになる。
 - port（`WorkspaceRepository` / `TerminalBackend` / `WorkspaceSearchBackend` / `DocumentRepository` / `WorkbenchConnection` / `SettingsRepository`）は、実装ではなく利用側が正本を持つ crate に置く。`TerminalBackend` は `crates/sf-protocol`、それ以外は `crates/sf-host-runtime` の `domain` モジュールが持つ。拡張が提供する作業環境の切り替えは `crates/sf-app-core/src/client_state` の `WorktreeEnvironments` を経由する。実装は `crates/sf-host*`（Terminal は `crates/sf-host-local-terminal/`）、および自己完結した拡張の `external-extensions/<機能>-host` / `external-extensions/<機能>-adapter` が持つ。（Task の port・値型は #443 part 2 と #444 で削除済み）
 

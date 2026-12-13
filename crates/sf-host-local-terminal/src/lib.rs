@@ -33,7 +33,7 @@ use sf_protocol::terminal::{
     TerminalProfile, TerminalProfileId, TerminalProfiles, TerminalSize,
 };
 
-use sf_protocol::terminal_renderer::{TerminalEngine, normalized_size};
+use sf_terminal::engine::{TerminalEngine, normalized_size};
 
 /// OS ごとの既定 profile。Host はこれを設定として差し替えられる。
 pub fn default_profiles() -> TerminalProfiles {

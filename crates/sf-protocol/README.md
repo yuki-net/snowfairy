@@ -1,6 +1,6 @@
 # sf-protocol
 
-Client と Host の双方が利用する型・通信契約・画面モデルを置く crate です。通信の実装や
+Client と Host の双方が利用する型・通信契約を置く crate です。通信の実装や
 OS 固有の処理は置きません。
 
 - ルート（`app_identity` / `document` / `workspace` / `workbench` / `settings` /
@@ -10,9 +10,6 @@ OS 固有の処理は置きません。
 - `wire/`: Request・Response・Event、Revision、Capability などの公開契約と、接続識別子・
   host 接続情報などの transport 固有 DTO。OS パスや UI 状態をそのまま公開しない。
   JSON 表現は `wire/tests` の fixture で固定する。
-- `terminal_renderer/`: Host と Client が共有する画面モデル。PTY bytes を画面へ反映する
-  ネイティブエンジンと、wasm でもビルドできる portable エンジンを cfg で分ける。
-  vt100 / wezterm への依存はこの crate の中だけに閉じる。
 
 `extension_ui` は拡張が公開する UI 宣言の型の正本で、GPUI の View 生成や配置の解決は
 持ちません。拡張ホストと拡張が共有する native ABI と WIT の契約は独立 crate

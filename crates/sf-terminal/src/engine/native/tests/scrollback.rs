@@ -154,7 +154,7 @@ fn scrollback_grows_and_delta_appends() {
 fn assert_scrollback_roundtrip(
     old: &[&str],
     new: &[&str],
-) -> crate::terminal::TerminalScrollbackDelta {
+) -> sf_protocol::terminal::TerminalScrollbackDelta {
     let size = TerminalSize::new(40, 4);
     let rows = |texts: &[&str]| {
         texts

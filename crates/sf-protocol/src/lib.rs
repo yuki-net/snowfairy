@@ -15,7 +15,6 @@ pub mod process;
 pub mod project;
 pub mod settings;
 pub mod terminal;
-pub mod terminal_renderer;
 pub mod text;
 pub mod wire;
 pub mod workbench;
