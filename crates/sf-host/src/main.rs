@@ -171,7 +171,7 @@ fn run() -> Result<(), Error> {
             sf_host::write_invite_url_replacing(path, &url)?;
             println!("invite_url={}", path.display());
         }
-        println!("Commands: pair / pair-user / register <directory> / invite [<address:port>] / devices / approve <device-id> / revoke-device <device-id> / revoke <credential-id> / ext-install <file.snowfairy> [--disabled] / ext-enable <id> / ext-disable <id> / ext-remove <id> / quit");
+        println!("Commands: pair / pair-user / register <directory> / invite [<address:port>] / devices / approve <device-id> / revoke-device <device-id> / revoke <credential-id> / ext-install <file.sfext> [--disabled] / ext-enable <id> / ext-disable <id> / ext-remove <id> / quit");
         std::io::stdout().flush()?;
         let console = console::Console {
             host: &host,
