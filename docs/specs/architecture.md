@@ -109,9 +109,9 @@
 - Local Host実行ファイルの選択はDesktopのComposition Rootが行う。既定はDesktopと同じ出力先とし、`--local-host-executable` の明示指定はLocal接続へ注入する。開発launcherがビルドを準備し、UIやBackendに開発ツールの出力先探索を持ち込まない。
 - Host が登録した Workspace ごとに Runtime が Document の内容・revision・undo/redo、Terminal の出力・状態を所有する。Client の Document は表示 cache であり、編集は revision を指定して正本へ送る。Git の状態は拡張が所有し、Runtime は持たない。（Task の操作範囲は #443 part 2 で削除済み・再設計待ち）
 - 埋め込み接続と Remote は同じ request/response/event と Runtime を使う。Transport は認可と配送を担い、別の正規状態を作らない。
-- Git の実行・監視・状態 cache は Git 拡張が所有する（#491）。Runtime は Git の操作・状態・型を持たず、Workspace snapshot にも Git を含めない。Client の Git UI は `host.extensions.dispatch` を呼び、状態は拡張の `extension.event` から更新する。
-- Git の外部 I/O は拡張プロセスで実行する。Host は dispatch 前に Session と Workspace の対応だけを検証し、payload に Workspace の `root` と `workspace_id` を補う。他 Workspace や Document・Terminal の更新を Git の完了待ちにしない。
-- Worktree の公開操作は Workspace・Worktree の ID を指定する。Client は Host の絶対 path を知らず、`host.worktree_path` が必要な場合だけ Host が `git.v1.worktree` の結果から path を解決して返す。Worktree ID は Git 拡張が発行する。
+- Git の実行・監視・状態・画面は別リポジトリの Extension API v2 拡張が所有する（#672）。Runtime と Client は Git の操作・状態・型を持たず、Workspace snapshot にも Git を含めない。Client は拡張の宣言パネルを `host.v2panels.list` で取得し、`host.v2panels.action` で操作する（[Git の拡張境界](remote.md#git-の拡張境界-672)）。
+- 拡張の外部 I/O は拡張プロセスで実行する。他 Workspace や Document・Terminal の更新を拡張の完了待ちにしない。
+- Worktree を会話の作業対象にする操作は、拡張の result の `effects` で本体へ頼む。Client は Host の絶対 path を知らず、Host が `sf.environment.resolve` で解決する。
 - Document の close や接続切断は attachment の解除であり、未保存内容・履歴・Terminal・Agent の終了ではない。実行終了には明示的な終了操作が必要。
 - Document の古い revision は拒否する。保存済みの Client 表示状態を復元しても、すでに存在する正規 Document の新しい内容を上書きしない。正規内容と復旧用 draft が異なる場合は、draft を別の未保存文書として保持する。
 - Workspaceの共有Workbench表示状態はHostのRuntimeが所有する。更新時は取得済みrevisionを指定し、不一致なら現在値を返して変更しない。更新通知は同じWorkspaceの購読者へ、Clientのローカル保存完了を待たずに配信する。未登録状態と既定表示を区別し、書き込みには専用capabilityを要求する。管理Hostと保存先を指定した独立Hostでは状態を永続化する。
