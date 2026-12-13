@@ -2,7 +2,7 @@
 
 機能を追加・移行する開発者が、状態の所有者と配置先を判断するための正本。
 
-アーキテクチャ検査は `python -m tools.checks.architecture`（依存方向・共通型領域の言語データ分離・Desktop Layout・同名公開型・`#[path]`・禁止コメント）と `cargo run --manifest-path tools/lints/Cargo.toml -p arch-checker`（構文・構造・行数・path）、`cargo test --manifest-path tools/lints/Cargo.toml`（ルールと理由カタログの 1 対 1）で行う。HIR が要る規則は別リポジトリ `yuki-net/sf-lints` が持ち、そちらの UI fixture で固定する。
+アーキテクチャ検査は別リポジトリ `yuki-net/sf-lints` が持つ。`python tools/check.py repository architecture` が固定した版の `sf-lint-cli`（依存方向・共通型領域の言語データ分離・Desktop Layout・同名公開型・`#[path]`・禁止コメント・構文・行数）を実行し、HIR が要る規則は `dylint` route が `sf-dylint` で実行する。規則のテストは sf-lints 側で行う。
 
 | 領域 | 所有するもの | 所有しないもの |
 | --- | --- | --- |
@@ -61,7 +61,7 @@
 - package 名はディレクトリ名と同じ `sf-*` にする。基盤は `sf-protocol` / `sf-extension-api`、状態・UI は `sf-workspace` / `sf-ui-kit` / `sf-client`、機能は `sf-editor` / `sf-files` / `sf-terminal`、Host は `sf-host` / `sf-host-*`、エントリは `sf-app` / `sf-app-*`。
 - `web/`・`docs/specs/mobile`・`crates/sf-host/bundled/`・`tests/fixtures/` は本体の CI が使うテスト fixture（Cargo package）で、配布物ではない。`tests/fixtures/` の外に出すテンプレートは sf-ext-templates にある。、crate の配置規則の外に置く。
 - 外部拡張は拡張単位の中間フォルダを作らず、`external-extensions/<拡張名>-<役割>/` にフラット化する（Git は `git-contract` / `git-adapter` / `git-native` / `git-ui` / `git-state`）。native package は `git-native/extension.json` と `git-native/native-build.json` を同じディレクトリに置く。
-- 層の分類と依存方向は `tools/checks/dependency.py` が検査する。配置・命名の例外ファイルは持たず、規約から外れる場合はレビューで配置を直す。
+- 層の分類と依存方向は `sf-lint-cli` の `boundary_layer_dependency` が検査する。配置・命名の例外ファイルは持たず、規約から外れる場合はレビューで配置を直す。
 
 ### protocol のクレートとモジュール境界（#493）
 
@@ -74,14 +74,14 @@
 
 - Client の役割は `crates/sf-*` のモジュールと crate に分ける。`crates/sf-client`（共通通信の要求・応答照合）、`crates/sf-workspace/src/client_state`（GPUI 非依存の Client 状態）、`crates/sf-workspace/src/runtime`（worker・設定購読・拡張宣言の読み込み）、`crates/sf-workspace`（Layout / Tab / Window のプレゼンテーション）、`crates/sf-app/src/ui`（Feature 画面）、機能 crate の `src/state` / `src/view`（Terminal・Editor・Files の Client 実装）。Widget / Theme / Asset は基盤 `crates/sf-ui-kit` が持つ。
 - `sf-workspace` は GPUI に依存させない。`sf-ui-kit` / `sf-app` は GPUI を使ってよいが、`sf-workspace` への依存方向を逆転させない。
-- Wasm と Desktop の境界は crate ではなく cfg と注入で持つ。`sf-workspace` は OS API を直接参照せず、`platform::NativeWindowAdapter` を起動時に受け取る。Desktop entry（`crates/sf-app/src/window_platform.rs`）が Windows 実装を登録し、未登録の wasm / 非 Windows は座標変換とネイティブ drag preview を行わない。`sf-workspace` / `sf-client` / `sf-ui-kit` の `windows` / `raw-window-handle` 依存は `tools/checks/dependency.py` が拒否する。debug の Inspector / native smoke は `sf-app` の cfg 付き module に残るが、製品の window 操作を行うのは Desktop entry の adapter だけである。
+- Wasm と Desktop の境界は crate ではなく cfg と注入で持つ。`sf-workspace` は OS API を直接参照せず、`platform::NativeWindowAdapter` を起動時に受け取る。Desktop entry（`crates/sf-app/src/window_platform.rs`）が Windows 実装を登録し、未登録の wasm / 非 Windows は座標変換とネイティブ drag preview を行わない。`sf-workspace` / `sf-client` / `sf-ui-kit` の `windows` / `raw-window-handle` 依存は `boundary_layer_dependency` が拒否する。debug の Inspector / native smoke は `sf-app` の cfg 付き module に残るが、製品の window 操作を行うのは Desktop entry の adapter だけである。
 - UI アセット（アイコン・フォント・テーマ）は `crates/sf-ui-kit/assets` と `crates/sf-app/assets` に残す。Web も Desktop と同じアセットを読む。
 - クレート内のモジュール境界は依存検査で強制しない。アーキテクチャ検査は crate 間の層方向と、crate および統合 crate（`sf-protocol` / `sf-extension-api`）内の同名公開型を検査し、Client のモジュール分割はコンパイル時の参照とレビューで保つ。
 
 ### `crates/sf-protocol` の集約方針
 
 - ID は `crates/sf-protocol` に集約する（`ProjectId` / `WorkspaceId` / `ConversationId` / `DocumentId` / `TaskId` / `ExecutionId`）。複数機能が同じ ID を参照するため、機能別 crate へ分散させない。（`TaskId` / `ExecutionId` は現状 Git Worktree の ID として残る。Task 機能は #443/#444 で削除済み）
-- 表示言語の責務は分離する。`crates/sf-protocol` の `localization` は言語コード（`LocaleId`）・メッセージキー（`MessageId`）・現在言語の取得とフォールバック解決の公開契約（`ActiveLocale` / `resolve_with_fallback`）・言語パックの検証型だけを持ち、アプリ本体の翻訳文言データは埋め込まない。本体の同梱文言（`assets/locales/*`）と `Localizer` は `crates/sf-ui-kit/src/localization` が所有する。外部拡張は自分の locale pack を `ExtensionLocalizations` に登録して保持し、解決時はアプリが公開する現在言語コードと既定言語へのフォールバック規則を使う。未訳は選択言語→拡張/本体の既定言語→メッセージ ID の順で解決する。この分担は `tools/checks/dependency.py` が検査し、共通型領域での言語リソースの読み込みと言語パックのデータ埋め込みは失敗する（#523）。
+- 表示言語の責務は分離する。`crates/sf-protocol` の `localization` は言語コード（`LocaleId`）・メッセージキー（`MessageId`）・現在言語の取得とフォールバック解決の公開契約（`ActiveLocale` / `resolve_with_fallback`）・言語パックの検証型だけを持ち、アプリ本体の翻訳文言データは埋め込まない。本体の同梱文言（`assets/locales/*`）と `Localizer` は `crates/sf-ui-kit/src/localization` が所有する。外部拡張は自分の locale pack を `ExtensionLocalizations` に登録して保持し、解決時はアプリが公開する現在言語コードと既定言語へのフォールバック規則を使う。未訳は選択言語→拡張/本体の既定言語→メッセージ ID の順で解決する。この分担は `boundary_layer_dependency` が検査し、共通型領域での言語リソースの読み込みと言語パックのデータ埋め込みは失敗する（#523）。
 - アプリの表示名・実行ファイル名・package 名・保存先・クライアント名は `crates/sf-protocol` を正本とする。Desktop と Host は別アプリとして別の定数を持つ。拡張コントラクト ID・環境変数名・テーマ ID・プロトコル識別子は固定の内部識別子であり、アプリ名変更に追従させない（[アプリの同一性と名称定義](app-identity.md)）。
 - 状態・値・エラーは各機能の domain crate（`document` / `workspace` / `workbench` / `settings` など）が所有する。Git は `external-extensions/git-contract` が正本を持つ。機能をまたぐ移動は、複数 crate が同じ型を必要とする場合だけ行う。
 - 拡張へ自己完結させる機能は、型・port を自分の contract crate が正本として持つ。Terminal は値・wire DTO と `TerminalBackend` port を `crates/sf-protocol` が正本として持つ。正本が二重にならないよう、移動は正本の移送と同じ PR で完結させる。
@@ -157,8 +157,8 @@
 
 ## 依存の検査
 
-`python -m tools.checks.architecture` は `cargo metadata --locked --no-deps` の全 workspace member と全 dependency（dev/build/target 条件を含む）を検査する。`tools/lints/arch-checker` は構文・構造・path を別に検査する。
-許可行列は `tools/checks/dependency.py` が実行上の正本。models（`sf-protocol` は wire を内包するため models 層）は models のみ、application は models、runtime は application/models/protocol、infrastructure は application/runtime/models、transport は runtime/protocol/models へ依存できる。各層内の依存も許可する。
+`boundary_layer_dependency` は `cargo metadata --locked --no-deps` の全 workspace member と全 dependency（dev/build/target 条件を含む）を検査する。
+許可行列は `sf-lints` の `crates/sf-lint-spec`（`Role::allowed_dependencies`）が実行上の正本。models（`sf-protocol` は wire を内包するため models 層）は models のみ、application は models、runtime は application/models/protocol、infrastructure は application/runtime/models、transport は runtime/protocol/models へ依存できる。各層内の依存も許可する。
 Desktop の Composition Root は `crates/sf-app/` として具体実装を組み立てる。Client 側の crate（`crates/sf-workspace/src/client_state`・`crates/sf-app/src/ui` 等）は models/protocol への依存に限定し、Backend の実装に直接依存させない。`crates/sf-app/src/ui` は `crates/sf-workspace/src/client_state` / `crates/sf-workspace/src/runtime` / `crates/sf-workspace` / `sf-ui-kit` と models/protocol へ依存できる。`crates/sf-workspace/src/client_state` は models/protocol のみ（と `sf-client`）へ依存し、GPUI と OS 実装へ依存しない。Desktop 表示状態を保存する `sf-app-persistence` は state/models のみへ依存できる。Backend からこれらの Client 実装への依存は dev-dependency も禁止する。
 Backend と共通契約から GPUI/native dialog への依存は禁止。
 

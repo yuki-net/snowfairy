@@ -1,4 +1,4 @@
-"""保護パス通知（tools/ci/policy.py）のテスト。規則の判定は tools/checks が持つ。"""
+"""保護パス通知（tools/ci/policy.py）のテスト。規則の判定は protected_paths が持つ。"""
 
 import io
 import os
@@ -31,13 +31,13 @@ class BaseResolutionTests(unittest.TestCase):
 
 class MainTests(unittest.TestCase):
     def test_protected_change_is_noticed_without_failing(self):
-        with patch.object(policy, "pr_paths", return_value=["tools/lints/README.md", "web/src/x.ts"]):
+        with patch.object(policy, "pr_paths", return_value=["tools/ci/plan.py", "web/src/x.ts"]):
             with patch.object(policy.report, "on_github", return_value=True), \
                  patch.object(policy.report, "write_summary") as summary, \
                  redirect_stdout(io.StringIO()) as output, \
                  redirect_stderr(io.StringIO()) as errors:
                 self.assertEqual(invoke([]), 0)
-        self.assertIn("::notice file=tools/lints/README.md", output.getvalue())
+        self.assertIn("::notice file=tools/ci/plan.py", output.getvalue())
         self.assertNotIn("web", output.getvalue())
         self.assertEqual(errors.getvalue(), "")
         summary.assert_called_once()

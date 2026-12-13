@@ -50,7 +50,7 @@ route が選ばれても、その中の step が変更 path に無関係なこ�
 
 ## 保護パス（policy）
 
-`tools/checks/`・`tools/lints/`・`AGENTS.md`・`Cargo.toml`・`.github/`・`tools/check*.py`・`tools/ci/` などの**保護パス**を PR が変更したら、`Policy` チェックが **notice と job summary で通知**する。
+`AGENTS.md`・`Cargo.toml`・`.github/`・`tools/check*.py`・`tools/ci/` の**保護パス**を PR が変更したら、`Policy` チェックが **notice と job summary で通知**する。
 このチェックは失敗しない。**マージのゲートは CODEOWNERS**（`@yuki-net/reviews`）で、保護パスを変更する PR は `reviews` の承認が必要。ラベル・コメントによる免除は無い（AI と人間が同じアカウントのため）。`Gate` は policy に依存しない。ローカルでは `python -m tools.ci.policy --base origin/develop` で確認できる（notice を出しても終了コードは 0）。
 
 ## サイト（sites/）

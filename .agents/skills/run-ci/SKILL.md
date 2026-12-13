@@ -43,7 +43,7 @@ python -m tools.ci.watch --worktree
 
 | route | 対象 |
 | --- | --- |
-| `repository` | Python の検査、アーキテクチャ検査（`python -m tools.checks.architecture`）、拡張の宣言・構成、ドキュメントや `.agents/` の変更 |
+| `repository` | Python の検査、アーキテクチャ検査（`sf-lint-cli`）、拡張の宣言・構成、ドキュメントや `.agents/` の変更 |
 | `format` | `cargo fmt --all -- --check` |
 | `lint` | workspace の clippy |
 | `dev_commands` | Windows の開発用スクリプト・`.run` |
@@ -83,8 +83,8 @@ python -m tools.ci.watch --worktree
 ## 判断指針
 
 - ドキュメント、`.agents/`、Python の運用ツールだけなら `repository` で足りる。
-- `tools/ci/`、`tools/check.py`、`tools/test_check.py`、`.github/workflows/` の変更は、どの route が壊れたか分からないため全 route が選ばれる（OS は `--prefer-os windows` の対象）。`tools/checks/architecture.py` だけの変更は `tools/` 規則により `repository` のみ。
-- アーキテクチャの構文・path 規則は `cargo run --manifest-path tools/lints/Cargo.toml -p arch-checker`、カタログ整合は `cargo test --manifest-path tools/lints/Cargo.toml`、HIR 規則の UI fixture は sf-lints の `cargo test` で確認する。
+- `tools/ci/`、`tools/check.py`、`tools/test_check.py`、`.github/workflows/` の変更は、どの route が壊れたか分からないため全 route が選ばれる（OS は `--prefer-os windows` の対象）。`tools/release/` だけの変更は `repository` のみ。
+- アーキテクチャの構文・依存・path 規則は `python tools/check.py repository architecture`（`sf-lint-cli`）、HIR 規則は `dylint` route で確認する。規則そのもののテストは sf-lints の `cargo test` が持つ。
 - 未知の path は安全側に倒して全 route が選ばれる。恒久的に追加した path なら `tools/ci/paths.py` に規則を足す。
 - 前提が無くて route が実行できない場合、`run.py` は既定で終了コード 1 を返す（`--no-strict` で従来の skip に戻せるが、これは「検証済み」ではない）。未実行の route と不足している前提を報告する。
 - macOS など CI に無い OS の挙動は、ローカルで代替できない。確認していない OS を「確認済み」と書かない。
@@ -99,10 +99,8 @@ python -m tools.ci.watch --worktree
 
 ## 保護パス
 
-保護パスの正本は `tools/checks/protected_paths.py` の `PROTECTED` と `.github/CODEOWNERS`。代表例:
+保護パスの正本は `tools/ci/protected_paths.py` の `PROTECTED` と `.github/CODEOWNERS`。代表例:
 
-- `tools/checks/`
-- `tools/lints/`
 - `tools/ci/`
 - `tools/check*.py`
 - `AGENTS.md`
