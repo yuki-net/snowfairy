@@ -203,11 +203,12 @@ fn unsigned_package_is_available_only_in_development_mode() {
     let state = tempfile::tempdir().unwrap();
     let bytes = b"language data";
     let manifest = serde_json::json!({
-        "schema": 1,
+        "schema": sf_host_extensions_entry::PACKAGE_SCHEMA,
         "kind": "extension",
         "id": "dev.example.unsigned",
         "version": "0.1.0",
-        "requires": [{"contract": "snowfairy.extension", "minimum": "1.0.0", "maximum": "1.0.0"}],
+        "name": "Unsigned",
+        "requires": requires(&[("snowfairy.extension", "1.0.0")]),
         "files": [{"path": "language.json", "sha256": format!("{:x}", sha2::Sha256::digest(bytes))}]
     });
     let package = write_package(state.path(), &[("language.json", bytes)], &manifest);

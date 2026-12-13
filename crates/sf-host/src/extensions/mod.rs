@@ -103,6 +103,7 @@ fn trusted_keys(directory: Option<&std::path::Path>) -> Result<TrustedKeys, Stri
 }
 
 mod catalog;
+mod declaration;
 mod install;
 mod load;
 mod runtime;

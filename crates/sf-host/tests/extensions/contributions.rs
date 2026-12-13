@@ -138,10 +138,10 @@ fn contributions_without_versioned_contract_or_over_the_limit_are_not_published(
     let state = tempfile::tempdir().unwrap();
     let host =
         BackendHost::start_development_with_state_directory(state.path().to_owned()).unwrap();
-    let make_package = |id: &str, contents: &[u8], requires: serde_json::Value| {
+    let make_package = |id: &str, contents: &[u8], declared: &[(&str, &str)]| {
         let manifest = serde_json::json!({
             "schema": sf_host_extensions_entry::PACKAGE_SCHEMA, "kind": "extension", "id": id, "version": "0.1.0", "name": id,
-            "requires": requires,
+            "requires": requires(declared),
             "files": [{"path": "contributions.json", "sha256": format!("{:x}", sha2::Sha256::digest(contents))}]
         });
         write_package(state.path(), &[("contributions.json", contents)], &manifest)
@@ -149,18 +149,14 @@ fn contributions_without_versioned_contract_or_over_the_limit_are_not_published(
     let package = make_package(
         "dev.example.no-contract",
         br#"{"schema":1}"#,
-        serde_json::json!([
-            {"contract": "snowfairy.extension", "minimum": "1.0.0", "maximum": "1.0.0"}
-        ]),
+        &[("snowfairy.extension", "1.0.0")],
     );
     host.install_extension(&package, true).unwrap();
     let oversized = vec![b' '; 256 * 1024 + 1];
     let package = make_package(
         "dev.example.oversized",
         &oversized,
-        serde_json::json!([
-            {"contract": "snowfairy.extension.contributions", "minimum": "1.0.0", "maximum": "1.0.0"}
-        ]),
+        &[("snowfairy.extension.contributions", "1.0.0")],
     );
     host.install_extension(&package, true).unwrap();
     drop(host);
@@ -224,6 +220,49 @@ fn unsigned_development_package_translations_survive_a_restart() {
         contributions[0].declaration.translations[1].messages["command.save-document"],
         "Enregistrer"
     );
+}
+
+/// manifest の `localizations` だけで宣言した翻訳も、`contributions.json` と同じ宣言として
+/// Client へ届く。
+#[test]
+fn manifest_localizations_are_published_without_contributions_json() {
+    use sha2::Digest as _;
+    let state = tempfile::tempdir().unwrap();
+    let pack = br#"{"command.save-document":"Enregistrer"}"#;
+    let manifest = serde_json::json!({
+        "schema": sf_host_extensions_entry::PACKAGE_SCHEMA, "kind": "extension",
+        "id": "dev.example.localized", "version": "0.1.0", "name": "Localized",
+        "requires": requires(&[("snowfairy.extension.contributions", "1.0.0")]),
+        "localizations": [{"locale": "fr-FR", "path": "messages/fr-FR.json", "name": "Français"}],
+        "files": [{"path": "messages/fr-FR.json", "sha256": format!("{:x}", sha2::Sha256::digest(pack))}]
+    });
+    let package = write_package(
+        state.path(),
+        &[("messages/fr-FR.json", pack.as_slice())],
+        &manifest,
+    );
+    let installer =
+        BackendHost::start_development_with_state_directory(state.path().to_owned()).unwrap();
+    assert!(
+        installer
+            .install_extension(&package, true)
+            .unwrap()
+            .is_installed()
+    );
+    drop(installer);
+
+    let restarted =
+        BackendHost::start_development_with_state_directory(state.path().to_owned()).unwrap();
+    assert!(restarted.extension_startup_errors().is_empty());
+    let contributions = restarted.extensions().unwrap().contributions;
+    assert_eq!(contributions.len(), 1);
+    assert_eq!(contributions[0].extension_id, "dev.example.localized");
+    assert!(contributions[0].views.is_none());
+    assert!(contributions[0].chrome.is_none());
+    let translation = &contributions[0].declaration.translations[0];
+    assert_eq!(translation.target, "snowfairy.core");
+    assert_eq!(translation.locale, "fr-FR");
+    assert_eq!(translation.messages["command.save-document"], "Enregistrer");
 }
 
 /// バンドル拡張は `host.extensions.list` に `bundled: true` で載るが、取り外しは
