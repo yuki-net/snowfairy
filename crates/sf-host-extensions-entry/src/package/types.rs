@@ -5,6 +5,8 @@ use std::collections::BTreeMap;
 use crate::compatibility::ContractRequirement;
 use crate::{ExtensionPackageId, ExtensionVersion};
 
+use super::PackageError;
+
 /// package の種別。`.snowfairy` は同じ zip 形式で、manifest のこの値だけが種別を決める。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PackageKind {
@@ -134,5 +136,142 @@ impl VerifiedPackage {
     }
     pub(crate) fn declares(&self, capability: &PackageCapability) -> bool {
         self.verified_capabilities.contains(capability)
+    }
+}
+
+/// manifest が宣言した言語パック 1 件と、その中身。
+///
+/// `target` が `None` のものは、その拡張ではなく本体（`snowfairy.core`）の訳である。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct VerifiedLocalization {
+    pub locale: String,
+    pub name: Option<String>,
+    pub target: Option<String>,
+    messages: BTreeMap<String, String>,
+}
+
+impl VerifiedLocalization {
+    pub fn messages(&self) -> &BTreeMap<String, String> {
+        &self.messages
+    }
+}
+
+/// 言語パック 1 file の上限。壊れた package で memory を使い切らない。
+const MAX_LOCALIZATION_ENTRIES: usize = 4096;
+const MAX_LOCALIZATION_VALUE_BYTES: usize = 4096;
+
+impl VerifiedPackage {
+    /// manifest が宣言した言語パックを読む。
+    ///
+    /// 翻訳は Key-Value の JSON であり、値は文字列だけを受理する。1 file でも読めなければ
+    /// package 全体を失敗させる（一部の言語だけ黙って欠ける状態を作らない）。
+    pub fn localizations(&self) -> Result<Vec<VerifiedLocalization>, PackageError> {
+        let mut localizations = Vec::with_capacity(self.manifest.localizations.len());
+        for declared in &self.manifest.localizations {
+            let bytes = self.files.get(&declared.path).ok_or_else(|| {
+                PackageError::Malformed(format!("言語パックの file がない: {}", declared.path))
+            })?;
+            let messages: BTreeMap<String, String> =
+                serde_json::from_slice(bytes).map_err(|error| {
+                    PackageError::Malformed(format!(
+                        "言語パック {} が Key-Value の JSON でない: {error}",
+                        declared.path
+                    ))
+                })?;
+            if messages.is_empty() || messages.len() > MAX_LOCALIZATION_ENTRIES {
+                return Err(PackageError::Malformed(format!(
+                    "言語パック {} の項目数が範囲外です",
+                    declared.path
+                )));
+            }
+            if messages
+                .values()
+                .any(|value| value.is_empty() || value.len() > MAX_LOCALIZATION_VALUE_BYTES)
+            {
+                return Err(PackageError::Malformed(format!(
+                    "言語パック {} の訳が空か大きすぎます",
+                    declared.path
+                )));
+            }
+            localizations.push(VerifiedLocalization {
+                locale: declared.locale.clone(),
+                name: declared.name.clone(),
+                target: declared.target.clone(),
+                messages,
+            });
+        }
+        Ok(localizations)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ExtensionPackageId;
+
+    fn package(localizations: Vec<PackageLocalization>, pack: &str) -> VerifiedPackage {
+        let mut files = BTreeMap::new();
+        files.insert("messages/ja.json".to_owned(), pack.as_bytes().to_vec());
+        VerifiedPackage {
+            manifest: PackageManifest {
+                kind: PackageKind::Extension,
+                id: ExtensionPackageId::try_new("dev.example.localized").unwrap(),
+                version: ExtensionVersion::parse("0.1.0").unwrap(),
+                name: "Localized".to_owned(),
+                requires: Vec::new(),
+                capabilities: Vec::new(),
+                bundled: false,
+                dispatch: None,
+                localizations,
+                files: Vec::new(),
+            },
+            files,
+            manifest_digest: String::new(),
+            verified_id: ExtensionPackageId::try_new("dev.example.localized").unwrap(),
+            verified_capabilities: Vec::new(),
+            signature_verified: false,
+        }
+    }
+
+    fn declared(target: Option<&str>) -> PackageLocalization {
+        PackageLocalization {
+            locale: "ja-JP".to_owned(),
+            name: Some("日本語".to_owned()),
+            path: "messages/ja.json".to_owned(),
+            target: target.map(str::to_owned),
+        }
+    }
+
+    #[test]
+    fn declared_language_packs_are_read_from_the_package() {
+        let package = package(vec![declared(None)], r#"{"title":"タイトル"}"#);
+        let packs = package.localizations().unwrap();
+        assert_eq!(packs.len(), 1);
+        assert_eq!(packs[0].locale, "ja-JP");
+        assert_eq!(packs[0].name.as_deref(), Some("日本語"));
+        assert_eq!(packs[0].target, None);
+        assert_eq!(packs[0].messages()["title"], "タイトル");
+    }
+
+    #[test]
+    fn a_pack_that_is_not_key_value_json_or_empty_is_rejected() {
+        for broken in [r#"{"title":1}"#, "{}", "[1]"] {
+            let package = package(vec![declared(Some("snowfairy.terminal"))], broken);
+            assert!(
+                matches!(package.localizations(), Err(PackageError::Malformed(_))),
+                "{broken}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_declared_pack_without_its_file_is_rejected() {
+        let package = package(vec![declared(None)], "{}");
+        let mut package = package;
+        package.files.clear();
+        assert!(matches!(
+            package.localizations(),
+            Err(PackageError::Malformed(_))
+        ));
     }
 }
