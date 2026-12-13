@@ -162,8 +162,8 @@ name = "External"
 
 [requires]
 extension = "1.0.0"
-extension.lifecycle = "1.0.0"
-extension.dispatch = "1.0.0"
+"extension.lifecycle" = "1.0.0"
+"extension.dispatch" = "1.0.0"
 "#,
     )
     .unwrap();
