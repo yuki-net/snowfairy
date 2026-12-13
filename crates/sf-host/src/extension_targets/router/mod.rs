@@ -73,6 +73,8 @@ impl TargetRouter {
     /// 拡張を接続し、提供するターゲットを台帳へ載せる。
     ///
     /// 一覧の取得に失敗した拡張は接続として残さない（呼べない相手を台帳に置かない）。
+    /// `sf.target` を宣言しない拡張は [`Self::attach_connection`] で接続だけを
+    /// 保持する（パネル提供元として残す）。
     pub fn attach(
         &mut self,
         extension: impl Into<String>,
@@ -108,10 +110,12 @@ impl TargetRouter {
 
     /// 接続を台帳から一時的に取り出して使う。
     ///
-    /// 使用中は router の lock を保持しない。拡張から `sf.target.*` の呼び出しが届くと
-    /// [`TargetHostRoutes`] が同じ router を lock するため、保持したままだと自分の応答を
-    /// 待って止まる。取り出している間に同じ拡張へ送ろうとした呼び出しは
-    /// 「接続されていない」として失敗する（無限の往復を作らない）。
+    /// 取り出している間に同じ拡張へ送ろうとした呼び出しは「接続されていない」として
+    /// 失敗する（無限の往復を作らない）。呼び出し中は `TargetRouter` の lock
+    /// （`Arc<Mutex<_>>` の guard）を保持したままにしないこと。拡張からの
+    /// `sf.target.*` が同スレッドで戻ると [`TargetHostRoutes`] が同じ lock を
+    /// 取り直して止まる。現状の呼び出し側は guard を保持したまま呼ぶため、
+    /// 拡張起点の並行呼び出しとは組み合わせない（逐次の要求・応答だけを扱う）。
     fn with_transport<T>(
         &mut self,
         extension: &str,
@@ -124,6 +128,21 @@ impl TargetRouter {
         let outcome = use_it(transport.as_mut());
         self.transports.insert(extension.to_owned(), transport);
         Ok(outcome)
+    }
+
+    /// 接続だけを保持する。`sf.target` を宣言しない拡張（パネルの提供元など）は
+    /// 台帳へ載せず、呼び出しと通知の相手として残す。
+    pub fn attach_connection(
+        &mut self,
+        extension: impl Into<String>,
+        transport: Box<dyn TargetTransport>,
+    ) {
+        self.transports.insert(extension.into(), transport);
+    }
+
+    /// 接続中の拡張 ID。ターゲット提供の有無は問わない。
+    pub fn extension_ids(&self) -> Vec<String> {
+        self.transports.keys().cloned().collect()
     }
 
     pub fn detach(&mut self, extension: &str) -> bool {

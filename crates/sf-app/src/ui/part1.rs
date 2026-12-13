@@ -14,6 +14,7 @@ impl DesktopServices {
             conversation,
             settings,
             process: ProcessSession::unavailable(),
+            panels: sf_workspace::client_state::PanelsSession::unavailable(),
             web_access_control: None,
             workbench_watch: None,
             updater: None,
@@ -129,6 +130,13 @@ impl DesktopServices {
         self.process = process;
         self
     }
+    pub fn with_panels_session(
+        mut self,
+        panels: sf_workspace::client_state::PanelsSession,
+    ) -> Self {
+        self.panels = panels;
+        self
+    }
     /// アプリ側の更新処理を有効にする。install layout を検出できたときだけ呼ぶ。
     pub fn with_updater(mut self, updater: UpdaterHandle) -> Self {
         self.updater = Some(updater);
@@ -226,6 +234,7 @@ pub(crate) struct WindowFactory {
     conversation: std::sync::Arc<dyn sf_workspace::client_state::ConversationRepository>,
     settings: SettingsSession,
     process: ProcessSession,
+    panels: sf_workspace::client_state::PanelsSession,
     updater: Option<UpdaterHandle>,
     web_access_control: Option<std::sync::Arc<dyn sf_workspace::client_state::WebAccessControl>>,
     session_view: Option<SessionViewHandle>,
@@ -255,6 +264,7 @@ impl WindowFactory {
             conversation: services.conversation.repository(),
             settings: services.settings.clone(),
             process: services.process.clone(),
+            panels: services.panels.clone(),
             updater: services.updater.clone(),
             web_access_control: services.web_access_control.clone(),
             session_view: services.session_view.clone(),
@@ -281,6 +291,7 @@ impl WindowFactory {
         services.extension_terminal = self.extension_terminal;
         services.connection = self.connection;
         services.process = self.process;
+        services.panels = self.panels;
         services.updater = self.updater;
         services.web_access_control = self.web_access_control;
         services.session_view = self.session_view;

@@ -7,6 +7,7 @@
   "view.projects": "Project / Conversation",
   "view.terminal": "Terminal",
   "view.resources": "Processes",
+  "view.v2-panels": "Extensions",
   "view.notifications": "Notifications",
   "notification.empty": "No notifications",
   "notification.unread": "Unread",

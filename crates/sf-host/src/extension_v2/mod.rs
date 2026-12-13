@@ -14,7 +14,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use sf_extension_api::v2::{CapabilityVersions, MethodCatalog, MethodEffect};
+use sf_extension_api::v2::{CapabilityVersions, MethodCatalog, MethodEffect, MethodSpec};
 use sf_host_extension_runtime::v2::JsonRpcExtension;
 
 use super::extension_targets::{
@@ -54,6 +54,15 @@ impl V2Methods {
 
     pub fn effect(&self, id: &str, method: &str) -> Option<MethodEffect> {
         self.0.lock().ok()?.get(id)?.effect(method)
+    }
+
+    /// 拡張が宣言した独自メソッドの一覧。アクションの効果判定に使う。
+    pub fn specs(&self, id: &str) -> Option<Vec<MethodSpec>> {
+        self.0
+            .lock()
+            .ok()?
+            .get(id)
+            .map(|catalog| catalog.iter().cloned().collect())
     }
 }
 
@@ -130,7 +139,7 @@ fn validated_relative_path(raw: &str) -> Result<PathBuf, String> {
 /// 検証済みの起動指定から実プロセスを起動し、台帳へ接続する。
 ///
 /// `sf.target` を宣言する拡張はターゲット台帳へ載せ、載せない拡張は
-/// パネル（`sf.ui`）や独自メソッドの提供元としてだけ残す。
+/// パネル（`sf.ui`）や独自メソッドの提供元として接続だけを残す。
 /// 戻り値はターゲット台帳へ載せたか。
 pub fn register_extension(
     router: &Arc<Mutex<TargetRouter>>,
@@ -141,12 +150,13 @@ pub fn register_extension(
     transport: Box<dyn TargetTransport>,
 ) -> Result<bool, String> {
     methods.record(id, catalog);
-    if !capabilities.implements_target() {
-        return Ok(false);
-    }
     let mut router = router
         .lock()
         .map_err(|_| "target router is unavailable".to_owned())?;
+    if !capabilities.implements_target() {
+        router.attach_connection(id, transport);
+        return Ok(false);
+    }
     router.attach(id, transport)?;
     Ok(true)
 }

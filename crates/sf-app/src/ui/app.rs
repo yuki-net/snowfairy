@@ -103,6 +103,7 @@ pub struct DesktopServices {
     pub(crate) conversation: ConversationSession,
     pub(crate) settings: SettingsSession,
     pub(crate) process: ProcessSession,
+    pub(crate) panels: sf_workspace::client_state::PanelsSession,
     /// Desktop からの Web 招待発行と端末管理。リモート接続では `None`。
     pub(crate) web_access_control:
         Option<std::sync::Arc<dyn sf_workspace::client_state::WebAccessControl>>,

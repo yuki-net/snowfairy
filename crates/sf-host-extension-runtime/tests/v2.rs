@@ -84,15 +84,16 @@ fn spawning_negotiates_the_protocol_and_registers_declared_methods() {
     assert_eq!(extension.id(), ECHO_ID);
     assert_eq!(extension.capabilities().get("sf.target"), Some("1.0"));
     assert!(extension.capabilities().implements_target());
+    assert_eq!(extension.capabilities().get("sf.ui"), Some("1.0"));
     assert_eq!(extension.effect(PING_METHOD), Some(MethodEffect::Read));
     assert_eq!(extension.effect(FAIL_METHOD), Some(MethodEffect::Write));
-    assert_eq!(extension.methods().len(), 4);
+    assert_eq!(extension.methods().len(), 6);
 
     // 独自メソッドは OpenRPC 文書として Client へ渡せる形になっている。
     let document = extension.openrpc();
     assert_eq!(document["openrpc"], json!("1.2.6"));
     let methods = document["methods"].as_array().unwrap();
-    assert_eq!(methods.len(), 4);
+    assert_eq!(methods.len(), 6);
     assert!(
         methods
             .iter()
@@ -132,6 +133,40 @@ fn calls_travel_in_both_directions() {
         vec![(ECHO_ID.to_owned(), "sf.target.list".to_owned())]
     );
 
+    extension.shutdown(&host);
+}
+
+/// `sf.ui.describe` は設定フォーム・一覧・アクションの宣言を返す。
+#[test]
+fn ui_describe_declares_a_panel_with_a_form_a_list_and_actions() {
+    use sf_extension_api::v2::ui::DESCRIBE_METHOD;
+    let host = TestHost::new();
+    let mut extension =
+        JsonRpcExtension::spawn(&echo_extension(), &host).expect("extension starts");
+    let panels = extension
+        .call(&host, DESCRIBE_METHOD, Some(json!({})))
+        .expect("describe answers");
+    let panels = panels["panels"].as_array().unwrap();
+    assert_eq!(panels.len(), 1);
+    assert_eq!(panels[0]["panel"]["schema"], json!(1));
+    assert!(panels[0]["state"].is_object());
+    let text = serde_json::to_string(&panels[0]["panel"]).unwrap();
+    // 自名前空間のアクションだけを宣言する。
+    assert!(text.contains("dev.example.echo.ui.run"));
+    assert!(text.contains("dev.example.echo.ui.wipe"));
+    assert!(!text.contains("sf."));
+    // Host が配る前に通す検証をここでも通ること。
+    let panel: sf_protocol::extension_ui::PanelUi =
+        serde_json::from_value(panels[0]["panel"].clone()).unwrap();
+    panel.validate("dev.example.echo").unwrap();
+    let state: sf_protocol::extension_ui::UiState =
+        serde_json::from_value(panels[0]["state"].clone()).unwrap();
+    assert!(
+        state
+            .get("jobs")
+            .and_then(sf_protocol::extension_ui::UiValue::items)
+            .is_some()
+    );
     extension.shutdown(&host);
 }
 
