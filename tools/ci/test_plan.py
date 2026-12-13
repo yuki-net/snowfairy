@@ -192,13 +192,10 @@ class PlanTests(unittest.TestCase):
             self.assertIn("--keep-going", step.command)
             self.assertNotIn("-D", step.command)
 
-    def test_lint_runs_arch_checker(self):
-        """アーキテクチャ検査は clippy より先に、除外を外さず回す。"""
-        steps = {step.name: step for step in route_for("lint").steps}
-        step = steps["Run arch-checker"]
-        self.assertIn("tools/lints/Cargo.toml", step.command)
-        self.assertIn("--locked", step.command)
-        self.assertNotIn("--no-allowlist", step.command)
+    def test_lint_runs_sf_lint_cli(self):
+        """コード・構成検査は clippy より先に回す。"""
+        steps = [step.name for step in route_for("lint").steps]
+        self.assertEqual(steps[0], "Run sf-lint-cli")
 
     def test_matrix_is_json_serializable_with_empty_selection(self):
         self.assertEqual(plan.matrix([]), [])

@@ -11,6 +11,8 @@ clippy は `RUSTC_WRAPPER` が変わるためほぼフル再コンパイルに�
 - Windows: workspace 全体（host / desktop / launcher を含む）
 """
 
+import sys
+
 from tools.ci.model import Route, Step
 
 BACKEND_SCOPE = [
@@ -45,14 +47,7 @@ ROUTE = Route(
     cache=True,
     cache_key="-build",
     steps=(
-        Step(
-            "Run arch-checker",
-            [
-                "cargo", "run", "--locked",
-                "--manifest-path", "tools/lints/Cargo.toml",
-                "-p", "arch-checker", "--", "--root", ".",
-            ],
-        ),
+        Step("Run sf-lint-cli", [sys.executable, "-m", "tools.ci.sf_lints"]),
         Step(
             "Lint backend",
             [
