@@ -37,13 +37,21 @@ ASSETS = {
 CACHE = ROOT / "target" / "sf-lints" / VERSION
 
 # `path:line:column: error[rule]: message`。診断の本体行だけを拾う。
-DIAGNOSTIC = re.compile(r"^(.+?):(\d+):(\d+): error\[([^\]]+)\]: ")
+DIAGNOSTIC = re.compile(r"^(.+?):(\d+):(\d+): error\[([^\]]+)\]: (.*)$")
 
-# #691 の移行が終わるまでの許可。`sf-host` から `sf-client` への依存は
-# `boundary_layer_dependency` だけを外し、他のルールと他の依存はそのまま検査する。
+# #691 の移行が終わるまでの許可。ルール名だけでなく依存元 -> 依存先まで固定する。
+# 同じ manifest に別の禁止依存が増えても、その診断は残る。
+# 例: `sf-host -> sf-client: host から sf_client への禁止依存`
 ALLOWED = {
-    "crates/sf-host/Cargo.toml": ("arch::boundary_layer_dependency",),
+    "crates/sf-host/Cargo.toml": (("arch::boundary_layer_dependency", "sf-host -> sf-client"),),
 }
+
+
+def is_allowed(path, rule, message):
+    return any(
+        rule == allowed_rule and message.startswith(f"{edge}:")
+        for allowed_rule, edge in ALLOWED.get(path, ())
+    )
 
 
 def filter_allowed(text):
@@ -51,26 +59,27 @@ def filter_allowed(text):
     kept = []
     allowed = 0
     in_diagnostic = False
-    is_allowed = False
+    dropped = False
     for line in text.splitlines(keepends=True):
         diagnostic = DIAGNOSTIC.match(line)
         if diagnostic:
-            path, rule = diagnostic.group(1), diagnostic.group(4)
-            is_allowed = rule in ALLOWED.get(path, ())
+            path, rule, message = diagnostic.group(1), diagnostic.group(4), diagnostic.group(5)
+            dropped = is_allowed(path, rule, message)
             in_diagnostic = True
-            if is_allowed:
+            if dropped:
                 allowed += 1
             else:
                 kept.append(line)
             continue
         # 診断の続き行（`  = help:` / `  = doc:`）。
         if in_diagnostic and line.startswith("  "):
-            if not is_allowed:
+            if not dropped:
                 kept.append(line)
             continue
         in_diagnostic = False
+        dropped = False
         # 件数のサマリは落とし、呼び出し側で出し直す。
-        if line.startswith("sf-lint-cli: "):
+        if line.startswith("sf-lint-cli: ") and line.rstrip().endswith("件の違反"):
             continue
         kept.append(line)
     return kept, allowed
@@ -133,16 +142,17 @@ def main() -> int:
     # sf-lint-cli は UTF-8 で書く。Windows の既定 codec で読むと日本語の診断で落ちる。
     result = subprocess.run([cli, "--root", str(ROOT)], capture_output=True)
     output = (result.stdout + result.stderr).decode("utf-8", errors="replace")
-    if result.returncode == 0:
+    # 0 は違反なし、1 は違反あり、2 以上は CLI 自体の失敗。許可で落とせるのは 1 のときだけ。
+    if result.returncode != 1:
         sys.stdout.write(output)
-        return 0
+        return result.returncode
     kept, allowed = filter_allowed(output)
     for line in kept:
         sys.stdout.write(line)
     remaining = sum(1 for line in kept if DIAGNOSTIC.match(line))
     if allowed:
         print(f"sf-lint-cli: {remaining} 件の違反（許可 {allowed} 件: #691）", flush=True)
-    return 0 if not remaining else (result.returncode or 1)
+    return 0 if not remaining else 1
 
 
 if __name__ == "__main__":
