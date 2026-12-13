@@ -6,7 +6,7 @@ use std::sync::{
 };
 
 use crate::state::{RestoredTerminal, TerminalSession};
-use sf_protocol::editor_core::ConversationId;
+use sf_protocol::ids::ConversationId;
 use sf_protocol::terminal::TerminalError;
 #[cfg(test)]
 use sf_protocol::terminal::TerminalStatus;

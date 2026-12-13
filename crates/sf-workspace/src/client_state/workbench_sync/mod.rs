@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use sf_protocol::editor_core::WorkspaceId;
+use sf_protocol::ids::WorkspaceId;
 use sf_protocol::workbench::{
     ConversationViewState, ExplicitResolution, SharedWorkspaceView, VersionedViewState,
     WorkbenchConnection, WorkbenchReplica, WorkbenchSaveIntent, WorkbenchUpdate,

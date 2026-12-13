@@ -159,7 +159,7 @@ fn external_resources_restore_per_view_and_legacy_terminal_keeps_its_owner() {
 fn broken_layout_keeps_dirty_documents_in_the_default_zone() {
     let mut shell = ShellState::default();
     let document = DocumentTab {
-        id: sf_protocol::editor_core::DocumentId::new("unsaved"),
+        id: sf_protocol::ids::DocumentId::new("unsaved"),
         display_name: "Untitled".into(),
         path: None,
         dirty: true,

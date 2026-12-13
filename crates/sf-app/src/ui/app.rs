@@ -25,13 +25,13 @@ pub(crate) fn shortcut_label(
 
 #[cfg(not(target_family = "wasm"))]
 pub type ExtensionManager = std::sync::Arc<
-    dyn Fn(sf_protocol::editor_core::WorkspaceId, String, bool) -> Result<(), String> + Send + Sync,
+    dyn Fn(sf_protocol::ids::WorkspaceId, String, bool) -> Result<(), String> + Send + Sync,
 >;
 
 #[cfg(not(target_family = "wasm"))]
 pub type ExtensionCapabilityManager = std::sync::Arc<
     dyn Fn(
-            sf_protocol::editor_core::WorkspaceId,
+            sf_protocol::ids::WorkspaceId,
             String,
             Option<sf_workspace::client_state::HostExtensionSetCapabilityRequest>,
         ) -> Result<sf_workspace::client_state::HostExtensionCapabilitiesResponse, String>

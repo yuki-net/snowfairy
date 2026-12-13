@@ -1,6 +1,6 @@
 use crate::{ChangeKind, GitError, WorktreeState};
 use serde::{Deserialize, Serialize};
-use sf_protocol::editor_core::{TaskId, WorkspaceId};
+use sf_protocol::ids::{TaskId, WorkspaceId};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct GitRepositorySnapshot {

@@ -26,7 +26,7 @@ impl Shell {
     }
     pub fn request_document_close(
         &mut self,
-        id: sf_protocol::editor_core::DocumentId,
+        id: sf_protocol::ids::DocumentId,
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {

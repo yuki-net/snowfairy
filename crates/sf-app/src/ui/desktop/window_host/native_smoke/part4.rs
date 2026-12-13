@@ -2,7 +2,7 @@ async fn verify_child_groups(
     this: &WeakEntity<DesktopRoot>,
     id: DocumentId,
     shared_path: std::path::PathBuf,
-    shared_conversation: sf_protocol::editor_core::ConversationId,
+    shared_conversation: sf_protocol::ids::ConversationId,
     cx: &mut gpui::AsyncApp,
 ) {
     // NewWindowはworker完了後に開くため、独立Root生成を待ってから検査する。

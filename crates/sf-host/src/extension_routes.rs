@@ -232,7 +232,7 @@ impl BackendHost {
         &self,
         session: &sf_protocol::wire::SessionId,
         workspace: &sf_protocol::wire::WorkspaceId,
-        worktree: &sf_protocol::editor_core::TaskId,
+        worktree: &sf_protocol::ids::TaskId,
     ) -> Result<PathBuf, String> {
         self.inner
             .resolve_resource_path(session, workspace, worktree.as_str())

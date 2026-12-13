@@ -23,7 +23,7 @@ impl sf_workspace::client_state::ConversationRepository for SmokeRecordingConver
         expected: &sf_workspace::client_state::ConversationState,
         projects: &[sf_workspace::client_state::Project],
         records: &[sf_workspace::client_state::ConversationRecord],
-        active: &sf_protocol::editor_core::ConversationId,
+        active: &sf_protocol::ids::ConversationId,
     ) -> Result<(), sf_protocol::workspace::WorkspaceError> {
         self.inner.save(expected, projects, records, active)?;
         *self.saved.lock().unwrap() =
@@ -45,7 +45,7 @@ impl sf_workspace::client_state::ConversationRepository for SmokeFailConversatio
         _: &sf_workspace::client_state::ConversationState,
         _: &[sf_workspace::client_state::Project],
         _: &[sf_workspace::client_state::ConversationRecord],
-        _: &sf_protocol::editor_core::ConversationId,
+        _: &sf_protocol::ids::ConversationId,
     ) -> Result<(), sf_protocol::workspace::WorkspaceError> {
         Err(sf_protocol::workspace::WorkspaceError::new(
             "smoke view persistence failure",

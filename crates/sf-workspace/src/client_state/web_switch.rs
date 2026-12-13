@@ -8,7 +8,7 @@
 use std::path::Path;
 
 use futures_channel::oneshot;
-use sf_protocol::editor_core::DocumentId;
+use sf_protocol::ids::DocumentId;
 use sf_protocol::wire::{
     RequestBody, ResponseBody, WorkspaceCloseRequest, WorkspaceConnectRequest,
     WorkspaceId as ApiWorkspaceId,
@@ -180,7 +180,7 @@ mod tests {
     use super::*;
     use crate::client_state::web_cache::{CachedWorkspace, WorkspaceCache};
     use crate::client_state::web_replica::Replica;
-    use sf_protocol::editor_core::WorkspaceId;
+    use sf_protocol::ids::WorkspaceId;
 
     #[test]
     fn terminal_paths_stay_in_web_workspace() {

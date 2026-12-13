@@ -4,7 +4,7 @@ use ::sf_protocol::workbench::{
     ConversationViewState, VersionedViewState, WorkbenchConnection, WorkbenchSubscription,
     WorkbenchUpdate,
 };
-use sf_protocol::editor_core::WorkspaceId;
+use sf_protocol::ids::WorkspaceId;
 use sf_protocol::wire::{
     RequestBody, ResponseBody, WorkbenchGetRequest, WorkbenchPutRequest, WorkbenchPutResponse,
 };

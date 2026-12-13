@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 use sf_app_persistence::{LocalConversationRepository, LocalWorkspaceStateRepository};
 use sf_editor::state::{ConversationSession, EditorSession};
 use sf_host::{BackendClient, BackendHost};
-use sf_protocol::editor_core::{TaskId, WorkspaceId};
+use sf_protocol::ids::{TaskId, WorkspaceId};
 use sf_terminal::state::TerminalSession;
 use sf_workspace::client_state::{WorkspaceDialog, WorktreeEnvironments};
 

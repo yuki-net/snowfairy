@@ -1,5 +1,5 @@
 use ext_git_contract::GitError;
-use sf_protocol::editor_core::WorkspaceId;
+use sf_protocol::ids::WorkspaceId;
 
 use super::GitSession;
 

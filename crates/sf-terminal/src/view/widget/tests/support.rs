@@ -4,7 +4,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use crate::state::TerminalSession;
 use gpui::TestAppContext;
-use sf_protocol::editor_core::ConversationId;
+use sf_protocol::ids::ConversationId;
 use sf_protocol::terminal::{
     TerminalBackend, TerminalError, TerminalEvent, TerminalId, TerminalInput, TerminalSize,
     TerminalSnapshot, TerminalStatus,

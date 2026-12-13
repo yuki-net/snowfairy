@@ -9,7 +9,7 @@ use std::{
 use sf_protocol::document::{
     Document, DocumentCache, DocumentConnection, DocumentError, Encoding, ExternalChange, Revision,
 };
-use sf_protocol::editor_core::{DocumentId, WorkspaceId};
+use sf_protocol::ids::{DocumentId, WorkspaceId};
 use sf_protocol::wire::Revision as ApiRevision;
 
 use super::backend::{WebBackend, ensure_mutation_allowed};

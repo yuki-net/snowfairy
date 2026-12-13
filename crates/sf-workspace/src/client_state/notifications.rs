@@ -13,7 +13,7 @@ use futures_util::stream::{Stream, StreamExt};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::client_state::SessionViewSync;
 use crate::client_state::{SessionViewWatch, WorkbenchWatch, WorkspaceViewState};
-use sf_protocol::editor_core::WorkspaceId;
+use sf_protocol::ids::WorkspaceId;
 
 /// 同期元の種類。UI は種類ごとに決まった適用処理を呼ぶ。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

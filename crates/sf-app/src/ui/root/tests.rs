@@ -1,8 +1,8 @@
 use super::*;
 use crate::ui::features::id;
 use crate::ui::workbench::{ViewInstanceKey, ViewScope, WorkbenchState};
-use sf_protocol::editor_core::ConversationId;
 use sf_protocol::extension_ui::ZonePosition;
+use sf_protocol::ids::ConversationId;
 use sf_workspace::client_state::ConversationViewState;
 
 #[test]
@@ -83,7 +83,7 @@ fn view_visibility_waits_for_a_definitive_host_state() {
 fn workbench_publication_ignores_client_private_workspace_details() {
     let private = ConversationViewState {
         workspace: Some(sf_workspace::client_state::SharedWorkspaceView {
-            workspace_id: sf_protocol::editor_core::WorkspaceId::new("workspace-1"),
+            workspace_id: sf_protocol::ids::WorkspaceId::new("workspace-1"),
             open_documents: Vec::new(),
             active_path: None,
             active_document_id: None,
@@ -108,7 +108,7 @@ fn workbench_publication_ignores_client_private_workspace_details() {
 #[test]
 fn workbench_publication_excludes_client_active_tabs() {
     let tab = sf_workspace::client_state::TabRef::Document {
-        id: sf_protocol::editor_core::DocumentId::new("doc"),
+        id: sf_protocol::ids::DocumentId::new("doc"),
     };
     let view = ConversationViewState {
         layout: Some(sf_workspace::client_state::ZoneLayoutViewState {

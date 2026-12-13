@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 use sf_protocol::document::{
     Document, DocumentCache, DocumentConnection, DocumentError, DocumentRepository, Revision,
 };
-use sf_protocol::editor_core::{DocumentId, WorkspaceId};
+use sf_protocol::ids::{DocumentId, WorkspaceId};
 
 use super::support::MemoryRepository;
 
@@ -16,8 +16,8 @@ pub(crate) struct MemoryDocuments {
     pub(crate) concurrent_edit: Arc<Mutex<Option<String>>>,
     pub(crate) workspace_failure: Arc<std::sync::atomic::AtomicBool>,
     pub(crate) faults: Arc<Mutex<CloseFaults>>,
-    session: sf_protocol::editor_core::SessionId,
-    pub(crate) owner: Arc<Mutex<Option<sf_protocol::editor_core::SessionId>>>,
+    session: sf_protocol::ids::SessionId,
+    pub(crate) owner: Arc<Mutex<Option<sf_protocol::ids::SessionId>>>,
 }
 
 #[derive(Default)]
@@ -39,7 +39,7 @@ impl MemoryDocuments {
             concurrent_edit: Arc::new(Mutex::new(None)),
             workspace_failure: Arc::new(std::sync::atomic::AtomicBool::new(false)),
             faults: Arc::new(Mutex::new(CloseFaults::default())),
-            session: sf_protocol::editor_core::SessionId::new("test-session"),
+            session: sf_protocol::ids::SessionId::new("test-session"),
             owner: Arc::new(Mutex::new(None)),
         }
     }

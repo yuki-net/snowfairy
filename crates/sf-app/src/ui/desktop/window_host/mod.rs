@@ -22,7 +22,7 @@ use gpui::{
     AppContext, Context, Entity, Focusable, Render, Subscription, WeakEntity, Window, prelude::*,
 };
 use sf_editor::view::{Editor, EditorEvent};
-use sf_protocol::editor_core::DocumentId;
+use sf_protocol::ids::DocumentId;
 
 use crate::ui::{
     client_adapter::ClientSnapshot,

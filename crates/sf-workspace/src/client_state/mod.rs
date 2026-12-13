@@ -87,13 +87,13 @@ pub trait WorkspaceDialog: Send + Sync {
 pub trait WorktreeEnvironments: Send + Sync {
     fn open_worktree(
         &self,
-        workspace: &sf_protocol::editor_core::WorkspaceId,
-        worktree: &sf_protocol::editor_core::TaskId,
+        workspace: &sf_protocol::ids::WorkspaceId,
+        worktree: &sf_protocol::ids::TaskId,
     ) -> Result<PathBuf, String>;
     fn discard_worktree(
         &self,
-        workspace: &sf_protocol::editor_core::WorkspaceId,
-        worktree: &sf_protocol::editor_core::TaskId,
+        workspace: &sf_protocol::ids::WorkspaceId,
+        worktree: &sf_protocol::ids::TaskId,
     ) -> Result<(), String>;
 }
 

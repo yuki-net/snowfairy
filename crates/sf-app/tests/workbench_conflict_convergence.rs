@@ -12,7 +12,7 @@
 //! 同時接続テストを E2E 相当の検証とする。Web 側の非同期キュー・UI ガードは
 //! `sf-workspace` と `sf-app` の単体テストでカバーする。
 
-use sf_protocol::editor_core::{DocumentId, WorkspaceId};
+use sf_protocol::ids::{DocumentId, WorkspaceId};
 use sf_protocol::workbench::{
     SharedDocumentView, TabRef, WorkbenchSaveIntent, ZoneLayoutViewState, ZonePanelViewState,
     ZoneViewState,

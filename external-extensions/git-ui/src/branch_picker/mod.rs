@@ -4,7 +4,7 @@ use gpui::{
     Context, Entity, FocusHandle, Focusable, KeyDownEvent, Render, Subscription, Window, div,
     prelude::*, px,
 };
-use sf_protocol::editor_core::WorkspaceId;
+use sf_protocol::ids::WorkspaceId;
 use sf_ui_kit::{
     components::{
         Icon, IconName, Popup, PopupPlacement, PopupScope, SearchInput, SearchInputEvent,

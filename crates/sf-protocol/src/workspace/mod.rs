@@ -5,7 +5,7 @@ use std::{
     sync::{Arc, atomic::AtomicBool, mpsc},
 };
 
-use crate::editor_core::{ProjectId, WorkspaceId};
+use crate::ids::{ProjectId, WorkspaceId};
 
 mod path;
 pub use path::{InvalidWorkspacePath, WorkspaceRelativePath};

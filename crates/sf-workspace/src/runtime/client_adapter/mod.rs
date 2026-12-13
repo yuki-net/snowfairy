@@ -2,7 +2,7 @@
 
 use gpui::Context;
 use sf_protocol::document::DocumentCache;
-use sf_protocol::editor_core::{ConversationId, DocumentId, WorkspaceId};
+use sf_protocol::ids::{ConversationId, DocumentId, WorkspaceId};
 use sf_protocol::workspace::FileEntry;
 use std::path::PathBuf;
 

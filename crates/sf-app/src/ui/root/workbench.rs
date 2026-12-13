@@ -153,7 +153,7 @@ impl DesktopRoot {
     fn terminal_owner_for_persistence(
         &self,
         cx: &gpui::App,
-    ) -> Option<sf_protocol::editor_core::ConversationId> {
+    ) -> Option<sf_protocol::ids::ConversationId> {
         self.shell
             .read(cx)
             .view_resource_owner(&self.terminal_view, cx)

@@ -1,5 +1,5 @@
 use crate::document::{Document, DocumentError, ExternalChange, Revision};
-use crate::editor_core::{DocumentId, SessionId};
+use crate::ids::{DocumentId, SessionId};
 use std::{
     ops::Range,
     path::{Path, PathBuf},
@@ -35,7 +35,7 @@ pub trait DocumentSubscription: Send {
 
 pub trait DocumentConnection: Send + Sync {
     fn fork(&self) -> std::sync::Arc<dyn DocumentConnection>;
-    fn workspace(&self, root: &Path) -> Result<crate::editor_core::WorkspaceId, DocumentError>;
+    fn workspace(&self, root: &Path) -> Result<crate::ids::WorkspaceId, DocumentError>;
     fn create(&self, root: Option<&Path>) -> Result<DocumentCache, DocumentError>;
     fn open(&self, path: &Path) -> Result<DocumentCache, DocumentError>;
     fn attach(&self, id: &DocumentId) -> Result<DocumentCache, DocumentError>;

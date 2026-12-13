@@ -99,7 +99,7 @@ impl ViewLifecycle for TerminalLifecycle {
             .collect()
     }
 
-    fn resource_owner(&self, cx: &gpui::App) -> Option<sf_protocol::editor_core::ConversationId> {
+    fn resource_owner(&self, cx: &gpui::App) -> Option<sf_protocol::ids::ConversationId> {
         self.instances
             .values()
             .find_map(|tab| tab.read(cx).persistence_owner())
@@ -182,7 +182,7 @@ mod tests {
             backend: Arc::new(Backend::default()),
             context: Rc::new(RefCell::new(TerminalContext {
                 root: Some("workspace".into()),
-                conversation: sf_protocol::editor_core::ConversationId::new("task-a"),
+                conversation: sf_protocol::ids::ConversationId::new("task-a"),
             })),
             settings: Rc::new(RefCell::new(TerminalProfileCatalog::default())),
             extension_settings: None,

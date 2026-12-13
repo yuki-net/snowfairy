@@ -3,7 +3,7 @@ use std::ops::Range;
 use std::path::{Path, PathBuf};
 
 use sf_protocol::document::{DocumentError, Position};
-use sf_protocol::editor_core::DocumentId;
+use sf_protocol::ids::DocumentId;
 use sf_protocol::workspace::WorkspaceError;
 
 impl EditorSession {

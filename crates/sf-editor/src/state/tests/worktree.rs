@@ -7,7 +7,7 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-use sf_protocol::editor_core::{ConversationId, ProjectId, TaskId};
+use sf_protocol::ids::{ConversationId, ProjectId, TaskId};
 
 use super::*;
 
