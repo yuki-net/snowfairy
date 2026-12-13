@@ -19,7 +19,6 @@ from tools.ci.routes import (
     lint,
     repository,
     rust_core,
-    sites_docs,
     web,
 )
 
@@ -36,7 +35,6 @@ ORDER = (
     "git_extensions",
     "desktop",
     "web",
-    "sites_docs",
 )
 
 ROUTES: dict[str, Route] = {
@@ -53,7 +51,6 @@ ROUTES: dict[str, Route] = {
         git_extensions,
         desktop,
         web,
-        sites_docs,
     )
 }
 

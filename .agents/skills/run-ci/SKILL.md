@@ -53,7 +53,6 @@ python -m tools.ci.watch --worktree
 | `git_extensions` | Git 拡張の crate と実 Host プロセスの e2e |
 | `desktop` | Desktop (GPUI) の test / build |
 | `web` | Web / wasm の検証 |
-| `sites_docs` | `sites/docs/` |
 
 ### 3. 失敗した step だけを読む
 

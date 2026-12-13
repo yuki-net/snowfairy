@@ -12,7 +12,6 @@
 | `docs/dev.md` | 開発時の起動・ポート・ログイン手順（Desktop と Web の正本） |
 | `docs/ci.md` | CI の検証一覧・ローカルでの回し方・検証の追加手順 |
 | `docs/releases.md` | 配布 package・署名付き manifest の生成／配置／検証と手動復旧手順 |
-| `sites/docs/` | 利用者が観測できる操作・設定・仕様。将来の公開サイト |
 | `tools/` | CI・lint・リリース・開発起動・vendor パッチなど、複数領域を支える運用ツール |
 | `assets/` | 複数の実行ファイルが共有する実行時アセット（Windows アイコン・翻訳） |
 | `docs/specs/` | 内部実装の契約・技術的制約・設計理由（タスク別の索引は [specs/README.md](specs/README.md)） |
@@ -32,8 +31,7 @@
 | `external-extensions/` | 本体と分離した外部拡張の実装・サンプル。公開契約は `crates/sf-protocol` に置き、本体は拡張内部を所有せず、Host / sf-protocol はこの領域へ依存しない。Client の Composition Root が拡張の UI / state を組み立てる場合はある |
 | `tools/` | 運用ツール。`ci/`（path routing・route）、`checks/`（アーキテクチャ検査、1 検査 1 ファイル）、`lints/`（dylint ルール）、`release/`（配布 CLI と信頼鍵）、`patches/`（vendor パッチ）、`dev-session/`（開発起動ランチャー）、拡張の packaging |
 | `assets/` | 複数の実行ファイルが共有する実行時アセット。Windows アイコン（`lapis.ico`）と翻訳（`assets/locales/`） |
-| `docs/` | 内部向けの文書。`sites/docs/` の公開サイトとは読者と所有が異なるため統合しない（同じ仕様を複製しない） |
-| `sites/` | 公開できる静的サイト。サイトごとに `sites/<name>/` と CI route を持つ |
+| `docs/` | 内部向けの文書。利用者向けドキュメントサイト（`yuki-net/sf-web-docs`）とは読者と所有が異なるため統合しない（同じ仕様を複製しない） |
 
 アイコンと翻訳を `assets/` に残すのは、アイコンを Desktop・Host・Web・launcher が、翻訳を `crates/sf-protocol` が埋め込み、どちらも単一アプリの所有物ではないためです。アプリ専用の設定（例: Desktop の Hot Reload 用 `crates/sf-app/Dioxus.toml`）はアプリ側へ置きます。
 
@@ -45,7 +43,7 @@
 4. 具体的なコード構造が変わっても残る情報か。変わるならコード・テスト側を正とする。
 5. 未確定事項を決定済み・実装済みと誤認させないか。
 
-**同じ仕様を公開Docsと内部仕様へ複製しません。** 利用者に見える振る舞いはサイトが、なぜその振る舞いを維持するかという内部制約は仕様書が所有します。
+**同じ仕様を公開Docsと内部仕様へ複製しません。** 利用者に見える振る舞いは `yuki-net/sf-web-docs` が、なぜその振る舞いを維持するかという内部制約は仕様書が所有します。
 
 ## コード内コメントの基準
 
