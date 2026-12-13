@@ -3,7 +3,7 @@ use std::sync::Mutex;
 use sf_protocol::terminal::{TerminalEvent, TerminalInput, TerminalOutput};
 
 use super::*;
-use crate::LocalTerminalHost;
+use crate::host::LocalTerminalHost;
 use sf_host_platform::process::pty::LocalPtyService;
 use sf_protocol::terminal::{TerminalKey, TerminalKeyEvent, TerminalScreen};
 use std::time::{Duration, Instant};

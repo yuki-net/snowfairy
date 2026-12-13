@@ -54,7 +54,7 @@ EXTENSION_STEPS = (
 HOST_SHARED_PATHS = (
     "crates/sf-host-extension-runtime/",
     "crates/sf-host-extensions-entry/",
-    "crates/sf-host-local-terminal/",
+    "crates/sf-terminal/",
     "crates/sf-host-platform/",
     "crates/sf-host-runtime/",
 )

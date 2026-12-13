@@ -10,7 +10,7 @@ default = ["app"]
 # Client（GPUI）の状態と View。
 app = ["dep:sf-ui-kit", "dep:sf-app-core", "dep:sf-app-shell", "dep:gpui", "dep:gpui_preview"]
 # Host 側の描画エンジンと PTY セッション。
-host = []
+host = ["dep:sf-host-platform", "dep:portable-pty"]
 # sf-app のテストが profile catalog を公開できるようにする。
 testing = ["app"]
 
@@ -19,6 +19,8 @@ sf-protocol = { path = "../sf-protocol" }
 sf-ui-kit = { path = "../sf-ui-kit", optional = true }
 sf-app-core = { path = "../sf-app-core", optional = true }
 sf-app-shell = { path = "../sf-app-shell", optional = true }
+sf-host-platform = { path = "../sf-host-platform", optional = true }
+portable-pty = { workspace = true, optional = true }
 serde.workspace = true
 futures-channel = "0.3"
 futures-util.workspace = true
@@ -28,6 +30,7 @@ vt100 = "=0.16.2"
 [dev-dependencies]
 futures = { workspace = true }
 gpui = { workspace = true, features = ["test-support"] }
+serde = { version = "1", features = ["derive"] }
 serde_json.workspace = true
 
 [target.'cfg(not(target_family = "wasm"))'.dependencies]

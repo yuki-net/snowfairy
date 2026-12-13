@@ -10,13 +10,13 @@ use std::{
     sync::{Arc, Mutex, MutexGuard},
 };
 
-use crate::session::{TerminalHost, process_info, sessions};
+use crate::engine::{TerminalEngine, normalized_size};
+use crate::host::session::{TerminalHost, process_info, sessions};
 use reader::{HostWriter, path_string, read_loop};
 use sf_protocol::terminal::{
     TerminalError, TerminalEvent, TerminalId, TerminalOutput, TerminalProfile, TerminalProfileId,
     TerminalProfiles, TerminalRevision, TerminalSize, TerminalSnapshot, TerminalStatus,
 };
-use sf_terminal::engine::{TerminalEngine, normalized_size};
 
 /// 1 回の読み取りで PTY から取り出す上限。`sf_protocol::terminal_session_api` の
 /// dispatch 上限に合わせる。
@@ -218,7 +218,7 @@ impl TerminalService {
             return Err(TerminalError::new("missing authenticated context"));
         }
         let profiles = self.profiles()?;
-        let profile = crate::session::resolve_profile(&profiles, profile)?
+        let profile = crate::host::session::resolve_profile(&profiles, profile)?
             .ok_or_else(|| TerminalError::new("No Terminal profile is available"))?
             .clone();
         let size = normalized_size(TerminalSize::new(columns, rows));

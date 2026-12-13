@@ -6,11 +6,11 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use sf_host_local_terminal::TerminalService;
 use sf_protocol::wire::{
     EventBody, RequestBody, ResponseBody, TerminalEvent, TerminalId, TerminalRequest,
     TerminalResponse, TerminalSnapshot, WorkspaceId,
 };
+use sf_terminal::host::TerminalService;
 
 use super::{HostTerminals, Located, RESUBSCRIBE_DELAY};
 use crate::features::Connections;

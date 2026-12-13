@@ -7591,11 +7591,11 @@ dependencies = [
  "sf-extension-api",
  "sf-host-extension-runtime",
  "sf-host-extensions-entry",
- "sf-host-local-terminal",
  "sf-host-platform",
  "sf-host-remote",
  "sf-host-runtime",
  "sf-protocol",
+ "sf-terminal",
  "sha2 0.10.9",
  "sysinfo",
  "tempfile",
@@ -7642,19 +7642,6 @@ dependencies = [
  "tempfile",
  "toml 1.1.3+spec-1.1.0",
  "zip",
-]
-
-[[package]]
-name = "sf-host-local-terminal"
-version = "0.1.0"
-dependencies = [
- "futures-channel",
- "portable-pty",
- "serde",
- "serde_json",
- "sf-host-platform",
- "sf-protocol",
- "sf-terminal",
 ]
 
 [[package]]
@@ -7755,10 +7742,12 @@ dependencies = [
  "futures-util",
  "gpui",
  "gpui-pre",
+ "portable-pty",
  "serde",
  "serde_json",
  "sf-app-core",
  "sf-app-shell",
+ "sf-host-platform",
  "sf-protocol",
  "sf-ui-kit",
  "tracing",

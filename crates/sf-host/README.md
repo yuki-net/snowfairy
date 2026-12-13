@@ -15,7 +15,6 @@ Snowfairyの状態・実行・外部環境への接続を扱う実装領域で�
 
 - `runtime/`（crate `sf-host-runtime`）：正規状態、操作判断、実行リソースの寿命。Workbench / Document / Workspace / Auth の値・検証・port は `src/domain/` のモジュールとして持つ（#494 で domains クレートを統合）。
 - `platform/`（crate `sf-host-platform`）：ファイルシステム、検索、Workspace / Workbench の永続化、credential、Host 同一性（証明書・DPAPI）、OS プロセスの spawn・計測・終了と PTY のローカル実装。独立したプロセスを持たないため 1 crate のモジュールとして持ち、プロセスと PTY は `src/process/` に置く（#494 で credentials / identity / search / workbench / workspace / workspace-store を統合）。Desktop も同じ実装を使う。
-- `local-terminal/`（crate `sf-host-local-terminal`）：Terminal の Host 実装。セッション判断・Workspace ごとの状態・PTY port 配線を持つ。
 - `extension-runtime/`（crate `sf-host-extension-runtime`）：別バイナリ `lapis-extension-host` と wasm / native 拡張の実行。
 - `extensions-entry/`（crate `sf-host-extensions-entry`）：拡張 package の読み込み・互換照合・署名検証・目録。
 - `remote/`（crate `sf-host-remote`）：Remote 認証・wire・接続と Runtime への配送。

@@ -1,6 +1,6 @@
 //! 選択中のターゲットへ Terminal を振り分ける `TerminalHost` 実装。
 //!
-//! `TerminalService` は PTY を [`sf_host_local_terminal::TerminalHost`] port 越しにしか
+//! `TerminalService` は PTY を [`sf_terminal::host::TerminalHost`] port 越しにしか
 //! 触らない。その port をこの型で包み、Workspace が v2 拡張のターゲットを選んでいるとき
 //! だけ `sf.target.term.*` へ流す。セッション・画面モデル・購読者への配信は既存の
 //! `TerminalService` がそのまま持ち、Client から見た操作の意味は変わらない。
@@ -23,7 +23,7 @@ use sf_extension_api::v2::{
         TargetTermInputParams, TargetTermOpenParams, TargetTermResizeParams,
     },
 };
-use sf_host_local_terminal::{TerminalHost, process_info, sessions};
+use sf_terminal::host::{TerminalHost, process_info, sessions};
 
 use super::{TargetRoute, TargetRouter};
 
