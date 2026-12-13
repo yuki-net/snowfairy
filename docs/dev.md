@@ -14,13 +14,7 @@ Windows で Desktop と Web を起動して確認する手順の正本です。�
 
 `Run Desktop (Hot Reload)` は `Run Desktop` の起動方法だけを変えたもので、Host の招待待ちと `target/dev-desktop/state` は共通です。
 
-`.run` のその他は、`Build Web` と、ドキュメントサイト用の `Run Docs Site`・`Build Docs Site` です。Host なしで UI だけを確認するときは `Run Web` を起動して `http://127.0.0.1:4747/?demo=1` を開きます。
-
-## ドキュメントサイト
-
-利用者向けドキュメントサイト（`sites/docs`）は Astro Starlight で作っており、`Run Docs Site`（`npm run dev`）で `http://localhost:4321` を開けます。`Build Docs Site` は `npm run build` で `sites/docs/dist` を出力します。
-
-`Run Host` などと違い、この2つは `sites/docs` の `node_modules` を前提にします。初回は `cd sites\docs; npm install` を実行してください。Node.js は Astro 7.4 が要求する 22.23.4 以上（CI は 24）が必要です。
+`.run` のその他は `Build Web` です。Host なしで UI だけを確認するときは `Run Web` を起動して `http://127.0.0.1:4747/?demo=1` を開きます。
 
 ## Host と Desktop の接続
 

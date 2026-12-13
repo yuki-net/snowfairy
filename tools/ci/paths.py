@@ -173,10 +173,6 @@ PATH_RULES = [
     (["Cargo.lock"], {"repository", "rust_core", "host", "desktop", "web"}),
     ([".cargo/"], {"repository", "rust_core", "host", "desktop", "dev_commands"}),
 
-    # サイト。サイトごとに route を分け、触っていないサイトは走らせない。
-    (["sites/docs/"], {"sites_docs"}),
-    (["sites/"], {"sites_docs"}),
-
     # ドキュメント。
     (["docs/"], {"repository"}),
     # エージェント向けスキルは手順書なので、Python・構成の検査だけを行う。

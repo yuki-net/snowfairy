@@ -6,7 +6,7 @@ Snowfairy は、Rust と GPUI を中心に開発している、ローカル・�
 
 - [文書の案内と分類](docs/README.md)
 - [全体の設計上の考え方](docs/ARCHITECTURE.md)
-- [利用者向けドキュメントサイト](sites/docs/README.md)
+- 利用者向けドキュメントサイト: `yuki-net/sf-web-docs`（別リポジトリ）
 - [内部仕様](docs/specs/README.md)
 
 実装済みの範囲やCIの状態は、ソースコードとGitHubのPR・Issueを確認してください。文書内の構想は、実装済みの保証ではありません。
