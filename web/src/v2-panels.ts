@@ -118,8 +118,9 @@ class Renderer {
       case "button": {
         const label = resolveText(node.label as UiBinding, state, item);
         const primary = node.primary === true ? " primary" : "";
+        const target = typeof node.item === "string" ? node.item : itemKey;
         const itemAttr =
-          itemKey !== undefined ? ` data-item="${escapeHtml(itemKey)}"` : "";
+          target !== undefined ? ` data-item="${escapeHtml(target)}"` : "";
         return `<button type="button" class="v2-button${primary}" data-action="${escapeHtml(node.action as string)}" data-node="${escapeHtml(node.id)}"${itemAttr}>${escapeHtml(label)}</button>`;
       }
       case "input": {
