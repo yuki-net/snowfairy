@@ -13,7 +13,7 @@ pub struct DocumentClient {
     pub conversation: ConversationSession,
     pub edit_chain: EditChain,
     /// Worktree の作業環境。Worktree を提供する拡張が無い構成では 。
-    pub git: Option<std::sync::Arc<dyn sf_workspace::client_state::WorktreeEnvironments>>,
+    pub worktrees: Option<std::sync::Arc<dyn sf_workspace::client_state::WorktreeEnvironments>>,
     pub snapshot_sequence: u64,
     pub document_owners: std::collections::HashMap<DocumentId, u64>,
     /// Workspace の view state 共有。未対応の構成では `None`。
@@ -36,14 +36,14 @@ impl DocumentClient {
     pub fn new(
         editor: EditorSession,
         conversation: ConversationSession,
-        git: Option<std::sync::Arc<dyn sf_workspace::client_state::WorktreeEnvironments>>,
+        worktrees: Option<std::sync::Arc<dyn sf_workspace::client_state::WorktreeEnvironments>>,
         session_view: Option<SessionViewHandle>,
     ) -> Self {
         Self {
             editor,
             conversation,
             edit_chain: EditChain::default(),
-            git,
+            worktrees,
             snapshot_sequence: 0,
             document_owners: Default::default(),
             session_view,

@@ -88,17 +88,6 @@ impl QuickSearch {
         cx.notify();
     }
 
-    pub(crate) fn open_input(&mut self, title: &str, suggested: &str, cx: &mut Context<Self>) {
-        self.path_title = Some(title.to_owned());
-        self.input_mode = Some(QuickInputMode::Text);
-        self.query = suggested.to_owned();
-        self.selected_range = 0..self.query.len();
-        self.selection_reversed = false;
-        self.marked_range = None;
-        self.refresh_matches();
-        cx.notify();
-    }
-
     pub(super) fn refresh_matches(&mut self) {
         self.matches =
             if self.path_title.is_some() || (self.universal && !self.category.available()) {
@@ -242,10 +231,6 @@ impl QuickSearch {
         match self.input_mode {
             Some(QuickInputMode::Path) => {
                 (self.on_event)(QuickSearchEvent::SubmitPath(self.query.clone()), window, cx);
-                return;
-            }
-            Some(QuickInputMode::Text) => {
-                (self.on_event)(QuickSearchEvent::SubmitText(self.query.clone()), window, cx);
                 return;
             }
             None => {}

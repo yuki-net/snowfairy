@@ -50,7 +50,7 @@ mod tool_picker;
 mod view_instances;
 
 pub struct Shell {
-    pub branch_picker: Option<gpui::AnyView>,
+    pub header_panels: Option<gpui::AnyView>,
     pub shell: ShellState,
     pub host: super::window_group::HostId,
     pub group: Option<gpui::EntityId>,

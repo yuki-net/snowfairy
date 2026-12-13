@@ -133,7 +133,6 @@ pub async fn connect(config: HostConfig) -> Result<Option<String>, String> {
     let fresh_credential = connected.credential.clone();
     let workspaces = workspace_list.workspaces;
     // 前の接続の購読が新しい接続の event を受け取らないようにする。
-    super::extension_events::clear();
     super::session::CONNECTION.with(|connection| {
         connection.set(connection.get().wrapping_add(1));
     });

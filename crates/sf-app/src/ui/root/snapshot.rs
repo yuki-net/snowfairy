@@ -16,10 +16,6 @@ impl DesktopRoot {
                 shell.restore_view(snapshot.view.clone(), cx)
             });
         }
-        let record = snapshot
-            .conversations
-            .iter()
-            .find(|record| record.id == snapshot.conversation);
         self.files
             .update(cx, |files, cx| files.update(snapshot, cx));
         self.resources.update(cx, |resources, cx| {
@@ -28,21 +24,6 @@ impl DesktopRoot {
         self.v2_panels.update(cx, |panels, cx| {
             panels.set_workspace(snapshot.workspace.clone(), cx)
         });
-        // 拡張は Workspace と表示文脈だけを受け取り、意味は自分で決める。
-        let context_label = format!(
-            "{} · {}",
-            record
-                .map(|record| format!("{:?}", record.source_role))
-                .unwrap_or_default(),
-            snapshot
-                .root
-                .as_ref()
-                .map(|root| root.display().to_string())
-                .unwrap_or_default()
-        );
-        for extension in self.extensions.iter_mut() {
-            extension.set_workspace(snapshot.workspace.clone(), context_label.clone(), cx);
-        }
         self.settings.update(cx, |settings, cx| {
             settings.set_workspace(
                 snapshot.root.clone(),

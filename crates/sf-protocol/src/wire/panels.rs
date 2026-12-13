@@ -21,6 +21,15 @@ pub struct HostV2Panel {
     pub panel: PanelUi,
     /// `UiBinding` の解決に使う初期状態。
     pub state: UiState,
+    /// 切り替え表示や入口に使う名前。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    /// 上部バーの入口から開くパネルか。
+    #[serde(default)]
+    pub header: bool,
+    /// 表示中の Client が取り直すまでの間隔。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub refresh_after_ms: Option<u64>,
 }
 
 /// 宣言パネルの一覧応答。宣言の取得に失敗した拡張は載せない。

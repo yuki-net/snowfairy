@@ -38,6 +38,7 @@ impl Render for DesktopRoot {
             }))
             .child(self.shell.clone())
             .children(self.update.clone())
+            .children(self.v2_panels.read(cx).dialog())
             .when(self.universal_search_open, |root| {
                 root.child(
                     div()

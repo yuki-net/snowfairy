@@ -11,7 +11,7 @@ use sf_extension_api::v2::{
     method::{MethodEffect, MethodScope, MethodSpec},
     ui,
 };
-use sf_protocol::extension_ui::{PanelUi, UiActionEvent, UiState};
+use sf_protocol::extension_ui::{HostPanel, PanelUi, UiActionEvent, UiState};
 
 use super::extension_targets::TargetTransport;
 
@@ -33,10 +33,7 @@ pub enum ActionOutcome {
 /// 戻り値は宣言と初期状態の組。`state` は描画器が `UiBinding` の解決に使う。
 /// 1 パネルの失敗はその拡張の記録に残し、他のパネルや拡張は止めない。
 /// 呼び出し側は拡張ごとに失敗を集める。
-pub fn describe_panels(
-    result: &Value,
-    extension_id: &str,
-) -> Result<Vec<(PanelUi, UiState)>, String> {
+pub fn describe_panels(result: &Value, extension_id: &str) -> Result<Vec<HostPanel>, String> {
     let described = ui::parse_describe_result(result).map_err(|error| error.to_string())?;
     let mut panels = Vec::with_capacity(described.panels.len());
     for entry in &described.panels {
@@ -47,7 +44,14 @@ pub fn describe_panels(
             .map_err(|error| format!("ui panel is not owned by {extension_id}: {error}"))?;
         let state: UiState = serde_json::from_value(entry.state.clone())
             .map_err(|error| format!("ui state is not a UiState: {error}"))?;
-        panels.push((panel, state));
+        panels.push(HostPanel {
+            extension_id: extension_id.to_owned(),
+            panel,
+            state,
+            title: entry.title.clone(),
+            header: entry.placement == ui::UiPlacement::Header,
+            refresh_after_ms: described.refresh_after_ms,
+        });
     }
     Ok(panels)
 }
@@ -65,7 +69,7 @@ pub fn fetch_panels(
     transport: &mut dyn TargetTransport,
     extension_id: &str,
     workspace_root: Option<&str>,
-) -> Result<Vec<(PanelUi, UiState)>, String> {
+) -> Result<Vec<HostPanel>, String> {
     let result = transport.call(ui::DESCRIBE_METHOD, describe_params(workspace_root))?;
     describe_panels(&result, extension_id)
 }

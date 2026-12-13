@@ -50,7 +50,7 @@ impl Shell {
         }
         Self {
             shell: ShellState::default(),
-            branch_picker: None,
+            header_panels: None,
             host: 0,
             group: None,
             detached: false,

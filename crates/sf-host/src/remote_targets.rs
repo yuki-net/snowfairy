@@ -5,7 +5,7 @@
 //! Workspace 相対 path だけを運び、応答に Host の絶対 path は載せない。
 
 use serde_json::Value;
-use sf_extension_api::v2::ui;
+use sf_extension_api::v2::{method::MethodEffect, ui};
 use sf_host_remote::SessionGrant;
 use sf_protocol::wire::{
     ErrorCode, HostV2Panel, HostV2PanelsActionRequest, HostV2PanelsActionResponse,
@@ -136,13 +136,12 @@ fn holds(grant: &SessionGrant, capability: &str) -> bool {
 }
 
 /// `host.v2panels.*` の認可。対象外の要求は `None`。
-///
-/// 操作は Workspace のファイルを書き換える。拡張を実行できるだけの接続には渡さず、
-/// 書き込み権限も要求する。`workspaceRoot` を渡さないことは認可の代わりにならない。
 pub(super) fn allowed_panels(body: &RequestBody, grant: &SessionGrant) -> Option<bool> {
     let required: &[&str] = match body {
         // 宣言の一覧は読み取り専用で表示に使う。
         RequestBody::HostV2PanelsList(_) => &[capability::EXTENSIONS_READ],
+        // 操作は Workspace のファイルを書き換える。拡張を実行できるだけの接続には渡さず、
+        // 書き込み権限も要求する。`workspaceRoot` を渡さないことは認可の代わりにならない。
         RequestBody::HostV2PanelsAction(_) => {
             &[capability::EXTENSIONS_EXECUTE, capability::FILES_WRITE]
         }
@@ -154,28 +153,75 @@ pub(super) fn allowed_panels(body: &RequestBody, grant: &SessionGrant) -> Option
 /// `host.v2panels.*` の振り分け。対象外の要求は `None`。
 ///
 /// 拡張へ渡す `workspaceRoot` は接続の Workspace から Host が解決する。Client は path を
-/// 送れない。宣言の取得はファイルの読み取り権限、操作は書き込み権限がある接続にだけ
-/// 渡し、拡張の権限で Workspace の権限を越えられないようにする。
+/// 送れない。参照（宣言の取得と `read` の操作）はファイルの読み取り権限、それ以外の操作は
+/// 書き込み権限がある接続にだけ渡し、拡張の権限で Workspace の権限を越えられないようにする。
 pub(super) fn dispatch_panels(
     host: &BackendHost,
     grant: &SessionGrant,
     body: RequestBody,
 ) -> Option<ResponseBody> {
-    let required = match &body {
-        RequestBody::HostV2PanelsList(_) => capability::FILES_READ,
-        RequestBody::HostV2PanelsAction(_) => capability::FILES_WRITE,
-        _ => return None,
+    let root = |required: &str| {
+        holds(grant, required)
+            .then(|| host.workspace_root(grant.workspace_id()))
+            .flatten()
+            .and_then(|root| root.to_str().map(str::to_owned))
     };
-    let root = holds(grant, required)
-        .then(|| host.workspace_root(grant.workspace_id()))
-        .flatten()
-        .and_then(|root| root.to_str().map(str::to_owned));
     match body {
-        RequestBody::HostV2PanelsList(_) => Some(panels_list(host, root.as_deref())),
+        RequestBody::HostV2PanelsList(_) => {
+            Some(panels_list(host, root(capability::FILES_READ).as_deref()))
+        }
         RequestBody::HostV2PanelsAction(request) => {
-            Some(panels_action(host, root.as_deref(), request))
+            if request.action == ui::ENVIRONMENT_RESOLVE_METHOD
+                || request.action == ui::ENVIRONMENT_DISCARD_METHOD
+            {
+                return Some(environment_action(host, grant, request));
+            }
+            let read = host
+                .v2_methods()
+                .effect(&request.extension_id, &request.action)
+                == Some(MethodEffect::Read);
+            let required = if read {
+                capability::FILES_READ
+            } else {
+                capability::FILES_WRITE
+            };
+            Some(panels_action(host, root(required).as_deref(), request))
         }
         _ => None,
+    }
+}
+
+/// 作業環境の解決と破棄。解決は Host の絶対 path を返すため `host.manage` を要する。
+fn environment_action(
+    host: &BackendHost,
+    grant: &SessionGrant,
+    request: HostV2PanelsActionRequest,
+) -> ResponseBody {
+    let resolve = request.action == ui::ENVIRONMENT_RESOLVE_METHOD;
+    let allowed = holds(grant, capability::FILES_WRITE)
+        && (!resolve || holds(grant, capability::HOST_MANAGE));
+    if !allowed {
+        return error(sf_protocol::wire::FORBIDDEN);
+    }
+    let Some(root) = host
+        .workspace_root(grant.workspace_id())
+        .and_then(|root| root.to_str().map(str::to_owned))
+    else {
+        return invalid_request("workspace is not available".to_owned());
+    };
+    let Some(id) = request.item.filter(|id| !id.is_empty()) else {
+        return invalid_request("environment id is required".to_owned());
+    };
+    if host.v2_methods().specs(&request.extension_id).is_none() {
+        return invalid_request("unknown v2 extension".to_owned());
+    }
+    let params = serde_json::json!({ "id": id, "workspaceRoot": root });
+    match call_extension(host, &request.extension_id, &request.action, params) {
+        Ok(result) => ResponseBody::HostV2PanelsAction(HostV2PanelsActionResponse {
+            needs_confirmation: false,
+            result: Some(result),
+        }),
+        Err(message) => invalid_request(message),
     }
 }
 
@@ -202,10 +248,13 @@ fn panels_list(host: &BackendHost, workspace_root: Option<&str>) -> ResponseBody
             continue;
         };
         if let Ok(declared) = describe_panels(&result, &extension_id) {
-            panels.extend(declared.into_iter().map(|(panel, state)| HostV2Panel {
-                extension_id: extension_id.clone(),
-                panel,
-                state,
+            panels.extend(declared.into_iter().map(|panel| HostV2Panel {
+                extension_id: panel.extension_id,
+                panel: panel.panel,
+                state: panel.state,
+                title: panel.title,
+                header: panel.header,
+                refresh_after_ms: panel.refresh_after_ms,
             }));
         }
     }

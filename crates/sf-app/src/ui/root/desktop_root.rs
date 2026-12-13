@@ -31,27 +31,11 @@ impl DesktopRoot {
         let initial_locale = services.settings.settings().locale();
         let document_connection = Some(session.document_connection());
         let initial_workspace = session.workspace_id().cloned();
-        // 外部拡張の Client 実装を組み立てる。本体は拡張の型を知らない。
-        let actions: std::sync::Arc<dyn crate::ui::composition::ExtensionActions> =
-            std::sync::Arc::new(extensions::RootActions::new(cx.entity().downgrade()));
-        let mut extensions = (services.extensions)();
-        let mut extension_views = Vec::new();
-        let mut extension_picker = None;
-        for extension in extensions.iter_mut() {
-            let built = extension.build(actions.clone(), window, cx);
-            extension_views.extend(built.views);
-            if built.picker.is_some() {
-                extension_picker = built.picker;
-            }
-        }
-        let worktrees = extensions
-            .iter()
-            .find_map(|extension| extension.worktree_environments());
         #[cfg_attr(target_family = "wasm", allow(unused_mut))]
         let mut document_client = DocumentClient::new(
             session,
             services.conversation,
-            worktrees,
+            Some(std::sync::Arc::new(services.panels.clone())),
             session_view.clone(),
         );
         #[cfg(not(target_family = "wasm"))]
@@ -80,8 +64,15 @@ impl DesktopRoot {
         let resources =
             cx.new(|_| ResourceManagerFeature::new(process_worker, initial_workspace.clone()));
         // Workspace は最初の snapshot で反映する。
-        let panels_worker = ClientWorker::new(PanelsWorker::new(services.panels.clone(), None));
-        let v2_panels = cx.new(|_| V2PanelsFeature::new(panels_worker));
+        let v2_panels = cx.new(|_| V2PanelsFeature::new(services.panels.clone()));
+        let panels_header = cx.new(|cx| PanelsHeader::new(v2_panels.clone(), cx));
+        let panels_subscriptions = [
+            cx.subscribe(&v2_panels, |root, _, event: &V2PanelsEvent, cx| {
+                root.on_panels_event(event, cx)
+            }),
+            // 確認ダイアログは画面全体へ重ねるため、本体が再描画する。
+            cx.observe(&v2_panels, |_, _, cx| cx.notify()),
+        ];
         let conversation = cx.new(|_| ConversationFeature::new());
         // 設定画面より先に供給元の置き場を用意する。Settings はここだけを購読する。
         SettingsSources::init(cx);
@@ -116,19 +107,11 @@ impl DesktopRoot {
                             if let Some(PathRequest::CloseSave(sender)) = root.path_request.take() {
                                 let _ = sender.send(Err("保存をキャンセルしました".into()));
                             }
-                            root.extension_input = None;
                             root.shell
                                 .update(cx, |shell, cx| shell.close_zone(ZonePosition::Right, cx));
                         }
                         QuickSearchEvent::SubmitPath(path) => {
                             root.submit_path(path, cx);
-                            root.shell
-                                .update(cx, |shell, cx| shell.close_zone(ZonePosition::Right, cx));
-                        }
-                        QuickSearchEvent::SubmitText(text) => {
-                            if let Some(mut input) = root.extension_input.take() {
-                                input.submit(&text, window, cx);
-                            }
                             root.shell
                                 .update(cx, |shell, cx| shell.close_zone(ZonePosition::Right, cx));
                         }
@@ -149,7 +132,7 @@ impl DesktopRoot {
                 });
             })
         });
-        let mut views = HashMap::<ViewId, AnyView>::from([
+        let views = HashMap::<ViewId, AnyView>::from([
             (id::VIEW_FILES.into(), files.clone().into()),
             (id::VIEW_RESOURCES.into(), resources.clone().into()),
             (id::VIEW_V2_PANELS.into(), v2_panels.clone().into()),
@@ -157,16 +140,11 @@ impl DesktopRoot {
             (id::VIEW_SETTINGS.into(), settings.clone().into()),
             (id::VIEW_COMMAND_SEARCH.into(), quick_search.clone().into()),
         ]);
-        views.extend(extension_views);
-        let descriptors = extensions
-            .iter()
-            .map(|extension| extension.descriptor())
-            .collect::<Vec<_>>();
         let shell = cx.new(|cx| {
             Shell::new(
                 editor.clone().into(),
                 views,
-                crate::ui::registry::registry(descriptors),
+                crate::ui::registry::registry([]),
                 cx,
             )
         });
@@ -190,7 +168,7 @@ impl DesktopRoot {
                 },
             });
         shell.update(cx, |shell, cx| {
-            shell.branch_picker = extension_picker;
+            shell.header_panels = Some(panels_header.into());
             shell.set_locale(initial_locale.clone(), cx);
             if let Some(update) = update.clone() {
                 update.update(cx, |update, cx| {
@@ -244,6 +222,7 @@ impl DesktopRoot {
             window,
             cx,
         );
+        subscriptions.extend(panels_subscriptions);
         let theme_source = NEXT_THEME_SOURCE.fetch_add(1, Ordering::Relaxed);
         subscriptions.push(cx.on_release(move |_, cx| {
             let selected = sf_ui_kit::theme::active_id(cx);
@@ -300,7 +279,6 @@ impl DesktopRoot {
             terminal_view: ViewId::new(id::VIEW_TERMINAL),
             editor,
             files,
-            extensions,
             resources,
             v2_panels,
             conversation,
@@ -313,7 +291,6 @@ impl DesktopRoot {
             universal_search_open: false,
             universal_previous_focus: None,
             path_request: None,
-            extension_input: None,
             _subscriptions: subscriptions,
             double_shift: DoubleShiftDetector::default(),
             worker,

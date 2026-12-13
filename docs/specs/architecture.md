@@ -20,8 +20,6 @@
 | `crates/sf-protocol/` | アプリ共通の Transport 非依存の値・ドメイン規則・port。crate `sf-protocol` のモジュール（`app_identity` / `document` / `workspace` / `workbench` / `settings` / `terminal` など）として持つ | GPUI、通信、外部プロセスの具体実装 |
 | `crates/sf-protocol/src/extension_ui/` | 拡張が公開する UI 宣言の語彙（配置・表示名・アイコン・表示条件、`UiContribution` / `FeatureDescriptor`） | GPUI の View・Entity 生成、表示状態の解決、Feature の実装 |
 | `crates/sf-protocol/src/wire/` | request/response/event、revision、認可可能な操作契約と transport 固有 DTO。crate `sf-protocol` のモジュールとして持つ | OS 実装、Client の画面構成 |
-| `external-extensions/git-contract/`（crate `ext-git-contract`）・`git-adapter/`（`ext-git-adapter`）・`git-native/`（`ext-git-native`、package id `snowfairy.git`）・`git-ui/`（`ext-git-ui`）・`git-state/`（`ext-git-state`） | Git 拡張の契約（値・操作・状態 DTO と `GitConnection` port）、git CLI 実装、native 拡張プロセスの実行コードと package 宣言、Client UI、Client 状態（拡張ディスパッチの client adapter と `GitSession`）。本体・entry はこの領域を参照しない（#576） | 拡張の実装判断、Client の画面構成 |
-| `crates/sf-app-extensions/`（crate `sf-app-extensions`） | 導入する外部拡張の Client 実装の組み立て（`sf-app` の `composition::ClientExtension` 実装と、Desktop / Web の接続 adapter）。entry の代わりに `ext-*` を参照する唯一の場所 | 共通 UI の実装、Host の実装、拡張の内部判断 |
 | `crates/sf-protocol/src/terminal/` | Terminal の値・wire DTO（状態・delta・入力・snapshot）と `TerminalBackend` port の正本 | PTY 実装、Client の Window・Panel・Tab の正規状態 |
 | `crates/sf-protocol/src/terminal_renderer/` | Host と Client が共有する画面モデル。PTY bytes を画面へ反映するネイティブエンジンと、wasm でもビルドできる portable エンジンを cfg で分ける。PTY・セッションは所有しない | PTY 実装、Host のセッション判断、Client の画面構成 |
 | `crates/sf-host/bundled/` | バンドル拡張の同梱 package 宣言（`terminal/` の `extension.json` / `contributions.json` / `views.json`。設定・翻訳・表示。#462 で `extensions/terminal/` から移動し、ディレクトリごと廃止した） | 実行時の挙動（Host の組み込みが持つ）、Client の画面モデル・状態、PTY 実装 |
@@ -42,9 +40,8 @@
 - バンドル拡張（現時点では Terminal）は Host と一緒にコンパイルされ、Host 内部に配置される。物理ディレクトリ `extensions/terminal/` は #462 で廃止済み。最終的な配置は #492 で確定した: 契約は `crates/sf-protocol`（#459）、共有する画面モデルは `crates/sf-protocol`、Host 実装は `crates/sf-host-local-terminal/`（crate `sf-host-local-terminal`、#460/#492、ディレクトリ名は #494 で統一）、Client 実装は `crates/sf-terminal/src/state/` と `crates/sf-terminal/src/view/`（crate `sf-terminal`）（#461）、同梱 package 宣言は `crates/sf-host/bundled/terminal/` とセッション操作 DTO は `crates/sf-protocol/src/terminal_session_api.rs`（#462）。Shell は Terminal の内部型を参照せず、保存する Resource は `sf_protocol::extension_ui::PersistedResource` として所有機能が種別と payload を決める。
 - バンドル拡張は拡張ストア（目録）に表示されるが、取り外し（uninstall）はできない。更新は同梱 package の規則（`InstallPolicy::BundledUpgrade` による版の更新のみ）に限る。
 - バンドル拡張の UI 宣言（`extension.json` / `views.json` / `contributions.json`）は `crates/sf-host/bundled/<name>/` に置き、他の拡張と同じ拡張スキーマ・同じ登録経路で扱う。スキーマは変えない。
-- 対して Git のような切り離し可能な拡張は Host 非依存であり、Host はその拡張なしでも成立する（#446）。同梱（bundled）にはせず、`external-extensions/git-native/` の package（id `snowfairy.git`）として導入する。
-- #446 part 1 の暫定だった `旧 Git host 層`（crate `local-git-host`）と `旧 git_port` の glue は part 2 で削除済み。さらに #491 で Host の橋渡し層と Host 側の Git 状態を削除した。Host は Git の型・状態・実行を持たず、Git UI の client 実装が `host.extensions.dispatch` と `extension.event` だけを使って Git 拡張（id `snowfairy.git`）と通信する（`docs/specs/remote.md` 参照）。`crates/sf-protocol` に `git.*` の操作・DTO・event は無い。Host が知るのは、dispatch の capability 対応と、互換の `host.worktree_path` が使う worktree 応答の形だけである。
-- #446 part 3 で git 拡張は native 拡張として package 化された（`external-extensions/git-native/`。git は fs / process を要するため wasm ではなく native とし、platform ごとの image をビルドする）。#491 で `workspace.git.read` / `workspace.git.write` は拡張 package の能力承認と Session の capability の両方で確認し、`sf-host` の `dispatch_extension` が `git.v1.*` 操作ごとに承認を確認する。`git.v1.action` は payload の action が read-only かで read / write を分ける。実 git を使う統合テストは CI の `git_extensions` route に置き、Host / Desktop の CI では実 git を実行しない。
+- 対して Git のような切り離し可能な拡張は Host 非依存であり、Host はその拡張なしでも成立する（#446）。同梱（bundled）にはしない。Git は別リポジトリ `yuki-net/sf-ext-git` の Extension API v2 拡張（id `snowfairy.git`）で、本体はその crate にも画面にも依存しない（#672）。
+- 本体が持つのは、拡張が共通で使う仕組みだけである。`sf.ui.describe` の宣言パネル（パネルと上部バー）、操作の `confirm` / `prompt`、差分ノード、操作の result の `effects` で頼まれる作業環境の切り替え（`sf.environment.resolve` / `sf.environment.discard`、Client 側は `WorktreeEnvironments`）。これらは Git 固有の型を持たない。
 - 理由: リモート接続において Terminal のセッション・PTY の寿命は Host の責務であるため、Terminal はコア機能として Host 内部に残す（#456）。
 
 ## 配置の判断
@@ -65,7 +62,7 @@
 - **R4 クレートを分けてよい理由**は 4 つだけ：①プロセス・ビルド対象の境界、②重い依存の閉じ込め、③層の依存方向の強制（`boundary_layer_dependency`）、④外部に公開する契約。当てはまらなければモジュールにする。
 - **R5 肥大化**：大きくなったクレートはまずモジュールで分ける。`cargo build --timings` で増分ビルドのクリティカルパスになった部分、または R4 に当てはまる部分だけを `sf-<機能>-<部分>` として切り出す（基準値は #687 の移行後の計測で決める）。
 - `web/`・`docs/specs/mobile`・`crates/sf-host/bundled/`・`tests/fixtures/` は本体の CI が使うテスト fixture（Cargo package）で、配布物ではない。`tests/fixtures/` の外に出すテンプレートは sf-ext-templates にある。、crate の配置規則の外に置く。
-- 外部拡張は拡張単位の中間フォルダを作らず、`external-extensions/<拡張名>-<役割>/` にフラット化する（Git は `git-contract` / `git-adapter` / `git-native` / `git-ui` / `git-state`）。native package は `git-native/extension.json` と `git-native/native-build.json` を同じディレクトリに置く。
+- 外部拡張は拡張単位の中間フォルダを作らず、`external-extensions/<拡張名>-<役割>/` にフラット化する。
 - 層の分類と依存方向は `sf-lint-cli` の `boundary_layer_dependency` が検査する。配置・命名の例外ファイルは持たず、規約から外れる場合はレビューで配置を直す。
 - 移行中の対応表は #687 を参照する。
 
@@ -86,14 +83,14 @@
 
 ### `crates/sf-protocol` の集約方針
 
-- ID は `crates/sf-protocol` に集約する（`ProjectId` / `WorkspaceId` / `ConversationId` / `DocumentId` / `TaskId` / `ExecutionId`）。複数機能が同じ ID を参照するため、機能別 crate へ分散させない。（`TaskId` / `ExecutionId` は現状 Git Worktree の ID として残る。Task 機能は #443/#444 で削除済み）
+- ID は `crates/sf-protocol` に集約する（`ProjectId` / `WorkspaceId` / `ConversationId` / `DocumentId` / `TaskId` / `ExecutionId`）。複数機能が同じ ID を参照するため、機能別 crate へ分散させない。（`TaskId` は拡張が提供する作業環境の ID として使う。Task 機能は #443/#444 で削除済み）
 - 表示言語の責務は分離する。`crates/sf-protocol` の `localization` は言語コード（`LocaleId`）・メッセージキー（`MessageId`）・現在言語の取得とフォールバック解決の公開契約（`ActiveLocale` / `resolve_with_fallback`）・言語パックの検証型だけを持ち、アプリ本体の翻訳文言データは埋め込まない。本体の同梱文言（`assets/locales/*`）と `Localizer` は `crates/sf-ui-kit/src/localization` が所有する。外部拡張は自分の locale pack を `ExtensionLocalizations` に登録して保持し、解決時はアプリが公開する現在言語コードと既定言語へのフォールバック規則を使う。未訳は選択言語→拡張/本体の既定言語→メッセージ ID の順で解決する。この分担は `boundary_layer_dependency` が検査し、共通型領域での言語リソースの読み込みと言語パックのデータ埋め込みは失敗する（#523）。
 - アプリの表示名・実行ファイル名・package 名・保存先・クライアント名は `crates/sf-protocol` を正本とする。Desktop と Host は別アプリとして別の定数を持つ。拡張コントラクト ID・環境変数名・テーマ ID・プロトコル識別子は固定の内部識別子であり、アプリ名変更に追従させない（[アプリの同一性と名称定義](app-identity.md)）。
-- 状態・値・エラーは各機能の domain crate（`document` / `workspace` / `workbench` / `settings` など）が所有する。Git は `external-extensions/git-contract` が正本を持つ。機能をまたぐ移動は、複数 crate が同じ型を必要とする場合だけ行う。
+- 状態・値・エラーは各機能の domain crate（`document` / `workspace` / `workbench` / `settings` など）が所有する。Git の型は `yuki-net/sf-ext-git` が持ち、本体には置かない。機能をまたぐ移動は、複数 crate が同じ型を必要とする場合だけ行う。
 - 拡張へ自己完結させる機能は、型・port を自分の contract crate が正本として持つ。Terminal は値・wire DTO と `TerminalBackend` port を `crates/sf-protocol` が正本として持つ。正本が二重にならないよう、移動は正本の移送と同じ PR で完結させる。
 - Host と Client の双方が参照する画面モデルは、値の crate に実装を混ぜず、`crates/sf-protocol` の `terminal_renderer` モジュールのように分離して置く。Terminal はバイト列を画面へ反映するエンジンだけを共有し、PTY・セッション・画面構成は Host または Client の実装が持つ。
 - 自己完結した拡張は `external-extensions/<機能>-<役割>/` の 1 階層に置く。`contract` は契約、`host` は Host 側の正規状態、`adapter` は OS に触れる具体実装、`assets` は拡張が配布する固定データを持つ。役割を追加するときは、その領域の README に「誰が何を判断するために置くか」を書いてから増やす。層の意味は拡張の中でも変えない（`-host` は runtime、`-adapter` は infrastructure として依存検査する）。未登録の役割のディレクトリへ crate を置くと依存検査がエラーになる。
-- port（`WorkspaceRepository` / `TerminalBackend` / `WorkspaceSearchBackend` / `DocumentRepository` / `WorkbenchConnection` / `SettingsRepository`）は、実装ではなく利用側が正本を持つ crate に置く。`TerminalBackend` は `crates/sf-protocol`、それ以外は `crates/sf-host-runtime` の `domain` モジュールが持つ。Git の port（`GitBackend` / `GitConnection`）は `external-extensions/git-contract` が持ち、Client 側の worktree 切替は `crates/sf-workspace/src/client_state` の `WorktreeEnvironments` を経由する。実装は `crates/sf-host*`（Terminal は `crates/sf-host-local-terminal/`）、および自己完結した拡張の `external-extensions/<機能>-host` / `external-extensions/<機能>-adapter` が持つ。（Task の port・値型は #443 part 2 と #444 で削除済み）
+- port（`WorkspaceRepository` / `TerminalBackend` / `WorkspaceSearchBackend` / `DocumentRepository` / `WorkbenchConnection` / `SettingsRepository`）は、実装ではなく利用側が正本を持つ crate に置く。`TerminalBackend` は `crates/sf-protocol`、それ以外は `crates/sf-host-runtime` の `domain` モジュールが持つ。拡張が提供する作業環境の切り替えは `crates/sf-workspace/src/client_state` の `WorktreeEnvironments` を経由する。実装は `crates/sf-host*`（Terminal は `crates/sf-host-local-terminal/`）、および自己完結した拡張の `external-extensions/<機能>-host` / `external-extensions/<機能>-adapter` が持つ。（Task の port・値型は #443 part 2 と #444 で削除済み）
 
 ### `crates/sf-hostlication` を独立させない
 
@@ -117,9 +114,9 @@
 - Local Host実行ファイルの選択はDesktopのComposition Rootが行う。既定はDesktopと同じ出力先とし、`--local-host-executable` の明示指定はLocal接続へ注入する。開発launcherがビルドを準備し、UIやBackendに開発ツールの出力先探索を持ち込まない。
 - Host が登録した Workspace ごとに Runtime が Document の内容・revision・undo/redo、Terminal の出力・状態を所有する。Client の Document は表示 cache であり、編集は revision を指定して正本へ送る。Git の状態は拡張が所有し、Runtime は持たない。（Task の操作範囲は #443 part 2 で削除済み・再設計待ち）
 - 埋め込み接続と Remote は同じ request/response/event と Runtime を使う。Transport は認可と配送を担い、別の正規状態を作らない。
-- Git の実行・監視・状態 cache は Git 拡張が所有する（#491）。Runtime は Git の操作・状態・型を持たず、Workspace snapshot にも Git を含めない。Client の Git UI は `host.extensions.dispatch` を呼び、状態は拡張の `extension.event` から更新する。
-- Git の外部 I/O は拡張プロセスで実行する。Host は dispatch 前に Session と Workspace の対応だけを検証し、payload に Workspace の `root` と `workspace_id` を補う。他 Workspace や Document・Terminal の更新を Git の完了待ちにしない。
-- Worktree の公開操作は Workspace・Worktree の ID を指定する。Client は Host の絶対 path を知らず、`host.worktree_path` が必要な場合だけ Host が `git.v1.worktree` の結果から path を解決して返す。Worktree ID は Git 拡張が発行する。
+- Git の実行・監視・状態・画面は別リポジトリの Extension API v2 拡張が所有する（#672）。Runtime と Client は Git の操作・状態・型を持たず、Workspace snapshot にも Git を含めない。Client は拡張の宣言パネルを `host.v2panels.list` で取得し、`host.v2panels.action` で操作する（[Git の拡張境界](remote.md#git-の拡張境界-672)）。
+- 拡張の外部 I/O は拡張プロセスで実行する。他 Workspace や Document・Terminal の更新を拡張の完了待ちにしない。
+- Worktree を会話の作業対象にする操作は、拡張の result の `effects` で本体へ頼む。Client は Host の絶対 path を知らず、Host が `sf.environment.resolve` で解決する。
 - Document の close や接続切断は attachment の解除であり、未保存内容・履歴・Terminal・Agent の終了ではない。実行終了には明示的な終了操作が必要。
 - Document の古い revision は拒否する。保存済みの Client 表示状態を復元しても、すでに存在する正規 Document の新しい内容を上書きしない。正規内容と復旧用 draft が異なる場合は、draft を別の未保存文書として保持する。
 - Workspaceの共有Workbench表示状態はHostのRuntimeが所有する。更新時は取得済みrevisionを指定し、不一致なら現在値を返して変更しない。更新通知は同じWorkspaceの購読者へ、Clientのローカル保存完了を待たずに配信する。未登録状態と既定表示を区別し、書き込みには専用capabilityを要求する。管理Hostと保存先を指定した独立Hostでは状態を永続化する。

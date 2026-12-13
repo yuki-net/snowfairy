@@ -1,7 +1,8 @@
 use crate::BackendClient;
 use crate::client::Client;
 use sf_protocol::extension_ui::{
-    HostPanel, PanelsActionOutcome, PanelsConnection, PanelsError, PanelsErrorKind, UiActionEvent,
+    HostPanel, PanelsActionOutcome, PanelsConnection, PanelsError, PanelsErrorKind, PanelsFuture,
+    UiActionEvent,
 };
 use sf_protocol::ids::WorkspaceId;
 use sf_protocol::process::{
@@ -124,13 +125,13 @@ fn panels_error(error: impl std::fmt::Display) -> PanelsError {
 }
 
 pub(super) struct HostPanels {
-    host: Connections,
+    host: std::sync::Arc<Connections>,
 }
 
 impl HostPanels {
     pub fn new(host: BackendClient) -> Self {
         Self {
-            host: Connections::new(host),
+            host: std::sync::Arc::new(Connections::new(host)),
         }
     }
 }
@@ -166,21 +167,10 @@ fn detail(error: sf_protocol::wire::ProtocolError) -> String {
 }
 
 impl PanelsConnection for HostPanels {
-    fn list(&self, workspace: Option<&WorkspaceId>) -> Result<Vec<HostPanel>, PanelsError> {
-        let body = RequestBody::HostV2PanelsList(HostV2PanelsListRequest {});
-        match panels_request(&self.host, workspace, body)? {
-            ResponseBody::HostV2PanelsList(response) => Ok(response
-                .panels
-                .into_iter()
-                .map(|panel| HostPanel {
-                    extension_id: panel.extension_id,
-                    panel: panel.panel,
-                    state: panel.state,
-                })
-                .collect()),
-            ResponseBody::Error(error) => Err(panels_error(detail(error))),
-            _ => Err(panels_error("Unexpected panels response")),
-        }
+    fn list(&self, workspace: Option<&WorkspaceId>) -> PanelsFuture<Vec<HostPanel>> {
+        let host = self.host.clone();
+        let workspace = workspace.cloned();
+        Box::pin(async move { list_panels(&host, workspace.as_ref()) })
     }
 
     fn action(
@@ -189,26 +179,60 @@ impl PanelsConnection for HostPanels {
         extension_id: &str,
         event: &UiActionEvent,
         confirmed: bool,
-    ) -> Result<PanelsActionOutcome, PanelsError> {
-        let body = RequestBody::HostV2PanelsAction(HostV2PanelsActionRequest {
+    ) -> PanelsFuture<PanelsActionOutcome> {
+        let host = self.host.clone();
+        let workspace = workspace.cloned();
+        let request = HostV2PanelsActionRequest {
             extension_id: extension_id.to_owned(),
             action: event.action.as_str().to_owned(),
             node: event.node.as_str().to_owned(),
             item: event.item.as_ref().map(|item| item.as_str().to_owned()),
             value: event.value.clone(),
             confirmed,
-        });
-        match panels_request(&self.host, workspace, body)? {
-            ResponseBody::HostV2PanelsAction(response) if response.needs_confirmation => {
-                Ok(PanelsActionOutcome::NeedsConfirmation)
-            }
-            ResponseBody::HostV2PanelsAction(response) => Ok(PanelsActionOutcome::Called(
-                response.result.unwrap_or_default(),
-            )),
-            ResponseBody::Error(error) => {
-                Err(PanelsError::new(PanelsErrorKind::NotOwned, detail(error)))
-            }
-            _ => Err(panels_error("Unexpected panels response")),
+        };
+        Box::pin(async move { act_on_panel(&host, workspace.as_ref(), request) })
+    }
+}
+
+fn list_panels(
+    host: &Connections,
+    workspace: Option<&WorkspaceId>,
+) -> Result<Vec<HostPanel>, PanelsError> {
+    let body = RequestBody::HostV2PanelsList(HostV2PanelsListRequest {});
+    match panels_request(host, workspace, body)? {
+        ResponseBody::HostV2PanelsList(response) => Ok(response
+            .panels
+            .into_iter()
+            .map(|panel| HostPanel {
+                extension_id: panel.extension_id,
+                panel: panel.panel,
+                state: panel.state,
+                title: panel.title,
+                header: panel.header,
+                refresh_after_ms: panel.refresh_after_ms,
+            })
+            .collect()),
+        ResponseBody::Error(error) => Err(panels_error(detail(error))),
+        _ => Err(panels_error("Unexpected panels response")),
+    }
+}
+
+fn act_on_panel(
+    host: &Connections,
+    workspace: Option<&WorkspaceId>,
+    request: HostV2PanelsActionRequest,
+) -> Result<PanelsActionOutcome, PanelsError> {
+    let body = RequestBody::HostV2PanelsAction(request);
+    match panels_request(host, workspace, body)? {
+        ResponseBody::HostV2PanelsAction(response) if response.needs_confirmation => {
+            Ok(PanelsActionOutcome::NeedsConfirmation)
         }
+        ResponseBody::HostV2PanelsAction(response) => Ok(PanelsActionOutcome::Called(
+            response.result.unwrap_or_default(),
+        )),
+        ResponseBody::Error(error) => {
+            Err(PanelsError::new(PanelsErrorKind::NotOwned, detail(error)))
+        }
+        _ => Err(panels_error("Unexpected panels response")),
     }
 }

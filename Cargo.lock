@@ -2400,64 +2400,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "ext-git-adapter"
-version = "0.1.0"
-dependencies = [
- "ext-git-contract",
- "notify",
- "serde",
- "serde_json",
- "sf-protocol",
- "tempfile",
-]
-
-[[package]]
-name = "ext-git-contract"
-version = "0.1.0"
-dependencies = [
- "serde",
- "sf-protocol",
-]
-
-[[package]]
-name = "ext-git-native"
-version = "0.1.0"
-dependencies = [
- "ext-git-adapter",
- "ext-git-contract",
- "serde",
- "serde_json",
- "sf-extension-api",
- "sf-protocol",
- "tempfile",
-]
-
-[[package]]
-name = "ext-git-state"
-version = "0.1.0"
-dependencies = [
- "ext-git-contract",
- "serde",
- "serde_json",
- "sf-protocol",
- "sf-workspace",
- "web-time",
-]
-
-[[package]]
-name = "ext-git-ui"
-version = "0.1.0"
-dependencies = [
- "ext-git-contract",
- "ext-git-state",
- "gpui",
- "gpui-pre",
- "sf-protocol",
- "sf-ui-kit",
- "sf-workspace",
-]
-
-[[package]]
 name = "fallible-iterator"
 version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7465,7 +7407,6 @@ dependencies = [
  "rfd",
  "serde",
  "serde_json",
- "sf-app-extensions",
  "sf-app-launcher",
  "sf-app-persistence",
  "sf-editor",
@@ -7488,23 +7429,6 @@ dependencies = [
  "windows 0.61.3",
  "winresource",
  "zeroize",
-]
-
-[[package]]
-name = "sf-app-extensions"
-version = "0.1.0"
-dependencies = [
- "ext-git-contract",
- "ext-git-state",
- "ext-git-ui",
- "futures-channel",
- "futures-util",
- "gpui",
- "gpui-pre",
- "serde_json",
- "sf-protocol",
- "sf-workspace",
- "wasm-bindgen-futures",
 ]
 
 [[package]]
@@ -7550,7 +7474,6 @@ dependencies = [
  "serde",
  "serde_json",
  "sf-app",
- "sf-app-extensions",
  "sf-client",
  "sf-editor",
  "sf-protocol",

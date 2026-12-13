@@ -10,14 +10,16 @@ use std::rc::Rc;
 use gpui::{AnyElement, App, Entity, FontWeight, SharedString, Window, div, prelude::*, px};
 use sf_protocol::extension_ui::{
     MAX_PANEL_UI_NODES, MAX_PANEL_UI_ROWS, PanelUi, ScrollAxis, UiAction, UiActionEvent, UiAxis,
-    UiBinding, UiBox, UiButton, UiFill, UiForm, UiInput, UiItem, UiJustify, UiList, UiNode,
-    UiNodeId, UiNodeKind, UiScroll, UiSeparator, UiSplit, UiState, UiText, UiTone, UiTree, UiValue,
-    UiWeight,
+    UiBinding, UiBox, UiButton, UiFill, UiForm, UiInput, UiItem, UiItemKey, UiJustify, UiList,
+    UiNode, UiNodeId, UiNodeKind, UiScroll, UiSeparator, UiSplit, UiState, UiText, UiTone, UiTree,
+    UiValue, UiWeight,
 };
 
 use crate::components::{SearchInput, action_button_with_id, separator};
 use crate::theme;
 
+mod diff;
+mod diff_rows;
 mod facade;
 mod values;
 use facade::Handler;
@@ -60,6 +62,7 @@ impl Renderer<'_> {
             UiNodeKind::Form(form) => self.form(node, form, item),
             UiNodeKind::Scroll(scroll) => self.scroll(node, scroll, item),
             UiNodeKind::Separator(separator) => self.separator(separator),
+            UiNodeKind::Diff(diff) => self.diff(node, diff, item),
         })
     }
 
@@ -76,7 +79,9 @@ impl Renderer<'_> {
             .debug_selector(move || debug_id)
             .id(element_id)
             .flex()
-            .when(horizontal, |element| element.flex_row().items_center())
+            .when(horizontal, |element| {
+                element.flex_row().flex_wrap().items_center()
+            })
             .when(!horizontal, |element| element.flex_col())
             .gap(px(container.gap))
             .when(container.padding > 0.0, |element| {
@@ -151,7 +156,11 @@ impl Renderer<'_> {
 
     fn button(&self, node: &UiNode, button: &UiButton, item: Option<&UiItem>) -> AnyElement {
         let label = self.text_value(&button.label, item);
-        let event = self.event(node, &button.action, item, None);
+        let mut event = self.event(node, &button.action, item, None);
+        // ボタンが操作対象を宣言していれば、一覧の項目キーより優先して返す。
+        if let Some(target) = &button.item {
+            event.item = Some(UiItemKey::new(target.as_str()));
+        }
         let handler = self.handler.clone();
         let element_id = self.element_id(node, item);
         let debug_id = element_id.to_string();

@@ -31,8 +31,7 @@ repository check で package 作成を検証する。まだ package 化してい
 （`{"manifest": "Cargo.toml"}`）を添えると win32/amd64 で cdylib を
 `native/windows-x86_64.dll` としてビルドし、`snowfairy.extension.native-abi` 契約を
 requires へ追加する。`native-build.json` を持つ拡張は native-only で、image をビルド
-できない platform では staging を skip する。現在は `external-extensions/git-native/` がこの形
-（#446 part 3）。
+できない platform では staging を skip する。
 
 リリース時は `python -m tools.extensions.bundle <staging 済み入力> <同梱先>` で発見した拡張を
 リリース署名鍵で署名する。署名鍵はリリース処理と同じ `LAPIS_RELEASE_SIGNING_KEY` の

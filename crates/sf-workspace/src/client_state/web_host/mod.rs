@@ -8,8 +8,8 @@ mod cache;
 mod config;
 mod conversation;
 mod documents;
-mod extension_events;
 mod extensions;
+mod panels;
 mod repository;
 mod session;
 mod switch;
@@ -18,12 +18,11 @@ mod transport;
 pub use backend::WebBackend;
 pub use config::{ConnectionInfo, HostConfig, WorkspaceChoice, connect};
 pub use conversation::{restore_snapshot, restore_view};
-pub use extension_events::extension_events;
 pub use extensions::{
-    bind_extension_contributions, can_manage_extensions, dispatch_extension,
-    extension_capabilities, extension_contributions, set_extension_capability,
-    set_extension_enabled,
+    bind_extension_contributions, can_manage_extensions, extension_capabilities,
+    extension_contributions, set_extension_capability, set_extension_enabled,
 };
+pub use panels::WebPanels;
 pub use session::{
     api_workspace, begin_local_session_view, bind_workbench_watch, close_session_view,
     connection_generation, connection_info, document_changes, initial_path, publish_session_view,

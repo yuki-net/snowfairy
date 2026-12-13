@@ -4,7 +4,7 @@
 //! 往復だけを扱う。`PanelUi` の中身は拡張が宣言し、Host が提供元の名前空間に
 //! 束縛してから配る。
 
-use std::fmt;
+use std::{fmt, future::Future, pin::Pin};
 
 use super::{PanelUi, UiActionEvent, UiState};
 use crate::ids::WorkspaceId;
@@ -16,6 +16,10 @@ pub struct HostPanel {
     pub panel: PanelUi,
     /// `UiBinding` の解決に使う初期状態。
     pub state: UiState,
+    pub title: Option<String>,
+    /// 上部バーの入口から開くパネルか。
+    pub header: bool,
+    pub refresh_after_ms: Option<u64>,
 }
 
 /// パネル操作の結果。
@@ -66,10 +70,16 @@ impl fmt::Display for PanelsError {
 
 impl std::error::Error for PanelsError {}
 
+/// 接続の応答。Desktop は worker thread で、Web はブラウザーの event loop で待つ。
+#[cfg(not(target_family = "wasm"))]
+pub type PanelsFuture<T> = Pin<Box<dyn Future<Output = Result<T, PanelsError>> + Send>>;
+#[cfg(target_family = "wasm")]
+pub type PanelsFuture<T> = Pin<Box<dyn Future<Output = Result<T, PanelsError>>>>;
+
 /// 接続先から宣言パネルを取得し、操作を送る。Desktop と Web が共有する。
 pub trait PanelsConnection: Send + Sync {
     /// 接続中の v2 拡張の宣言パネルをすべて返す。`workspace` は表示中の Workspace。
-    fn list(&self, workspace: Option<&WorkspaceId>) -> Result<Vec<HostPanel>, PanelsError>;
+    fn list(&self, workspace: Option<&WorkspaceId>) -> PanelsFuture<Vec<HostPanel>>;
 
     /// パネル操作を拡張の独自メソッドへ送る。`extension_id` はパネルの提供元。
     fn action(
@@ -78,53 +88,17 @@ pub trait PanelsConnection: Send + Sync {
         extension_id: &str,
         event: &UiActionEvent,
         confirmed: bool,
-    ) -> Result<PanelsActionOutcome, PanelsError>;
+    ) -> PanelsFuture<PanelsActionOutcome>;
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::extension_ui::UiNodeId;
-
-    struct Unavailable;
-
-    impl PanelsConnection for Unavailable {
-        fn list(&self, _workspace: Option<&WorkspaceId>) -> Result<Vec<HostPanel>, PanelsError> {
-            Err(PanelsError::new(
-                PanelsErrorKind::Unavailable,
-                "panels are unavailable",
-            ))
-        }
-
-        fn action(
-            &self,
-            _workspace: Option<&WorkspaceId>,
-            _extension_id: &str,
-            _event: &UiActionEvent,
-            _confirmed: bool,
-        ) -> Result<PanelsActionOutcome, PanelsError> {
-            Err(PanelsError::new(
-                PanelsErrorKind::NotOwned,
-                "unknown action",
-            ))
-        }
-    }
 
     #[test]
     fn errors_carry_their_kind_and_message() {
-        let connection = Unavailable;
-        let error = connection.list(None).unwrap_err();
+        let error = PanelsError::new(PanelsErrorKind::Unavailable, "panels are unavailable");
         assert_eq!(error.kind(), PanelsErrorKind::Unavailable);
         assert_eq!(format!("{error}"), "panels are unavailable");
-        let event = UiActionEvent {
-            node: UiNodeId::new("dev.example.ui.run"),
-            action: crate::extension_ui::UiAction::new("dev.example.ui.run"),
-            item: None,
-            value: None,
-        };
-        let error = connection
-            .action(None, "dev.example.ui", &event, false)
-            .unwrap_err();
-        assert_eq!(error.kind(), PanelsErrorKind::NotOwned);
     }
 }

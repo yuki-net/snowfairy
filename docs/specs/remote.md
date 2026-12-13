@@ -193,7 +193,7 @@ Terminal とワークスペース検索は対象外で、Host 内部の実装の
 - wire に汎用の event `extension.event`（`EventBody::ExtensionEvent { workspace_id, extension_id, topic, payload }`）を追加する。payload は不透明な JSON で、64 KiB の上限（拡張の dispatch payload と同じ予算）を型の構築と deserialization の両方で検証する。
 - 発行の entry point は request `host.extensions.event`（`HostExtensionEventRequest { workspace_id, extension_id, topic, payload }`、応答は `HostExtensionEventResponse` に発行した `event_sequence` を含む）。`host.manage` capability を要求し、要求元 Session の Workspace と一致する `workspace_id` だけを受け付ける。`extensions.execute` だけでは発行できない（`extension_id` を呼び出し元が自由に選べるため、他の拡張を名乗れてしまう。拡張自身は broker 経由で発行するので影響しない）。
 - Host 側の検証では、`extension_id` が導入済み・有効化済みの拡張（Host 起動時に確定する登録済み一覧）と一致することを要求する（不一致は NOT_FOUND）。topic は空でなく 256 byte 以下とする。
-- 配信は発行先 Workspace の event 連番を消費する通常の event として、その Workspace を購読する全 Session へ同じ内容を配る。payload の内容は原則 capability で絞り込まない（Workspace の購読が唯一の境界）。例外は Git 拡張の event で、`workspace.git.read` を持たない Session には内容を伏せる（後述）。Web / Desktop の UI はまだ描画せず、届けるだけとする。
+- 配信は発行先 Workspace の event 連番を消費する通常の event として、その Workspace を購読する全 Session へ同じ内容を配る。payload の内容は原則 capability で絞り込まない（Workspace の購読が唯一の境界）。Web / Desktop の UI はまだ描画せず、届けるだけとする。
 - 拡張プロセスからの発行は broker 呼び出し `extension.event.v1.publish`（payload に `workspace_id` / `topic` / `payload`）で行い、Host は呼び出し元の拡張 ID を `extension_id` に固定して同じ runtime 経路へ渡す。呼び出し元が実行中の拡張でない場合は拒否する。
 
 ### Host → 拡張の Workspace 監視通知
@@ -203,68 +203,22 @@ Terminal とワークスペース検索は対象外で、Host 内部の実装の
 - 以後は既存の `files.changed` / `workspace.changed` / `document.saved` をそのままの種類で、購読した Workspace のものだけ転送する。新しい file watcher は作らず、外部変更の debounce（coalescing）は従来どおり Host の `poll_external_changes` に置く。
 - 拡張へは supervisor から `snowfairy.system.workspace_event` の dispatch 通知として届ける（payload は `{"workspace_id": ..., "event": {"type": ..., "payload": ...}}`）。`snowfairy.system.` 名は Host 専用で Client からは送れない。通知の queue は上限付きで、超過分は古いものから捨てる。
 
-## Git の拡張境界 (#491)
+## Git の拡張境界 (#672)
 
-Host は git を実行せず、Git の型・状態・UI を知らない。Git は切り離し可能な native 拡張
-（id `snowfairy.git`）が所有し、本体との境界は汎用の `host.extensions.dispatch` と
-`extension.event` だけとする。`crates/sf-protocol` に `git.*` の操作・DTO・event は無い。
+Host と Client は git を実行せず、Git の型・状態・画面を持たない。Git は別リポジトリ
+`yuki-net/sf-ext-git` の Extension API v2 拡張（id `snowfairy.git`、JSON-RPC 2.0 over stdio）が所有する。
+本体との境界は次の汎用の仕組みだけである。
 
-### 要求（Client → Git 拡張）
+- 画面: 拡張が `sf.ui.describe` で宣言パネルを返し、Client は `HostV2PanelsList` で取得して共通の
+  `PanelUi` 描画器で表示する。表示中は宣言の `refreshAfterMs` で取り直す。
+- 操作: Client は `HostV2PanelsAction` で操作を送る。読み取り専用のメソッドは `files.read`、
+  それ以外は `files.write` を要し、`destructive` のメソッドは確認後の再送でだけ実行する。
+  対象の directory は Host が Session の Workspace から解決して `workspaceRoot` に載せ、Client は指定できない。
+- 作業環境: 操作の result の `effects` が Worktree の切り替えと削除を頼む。Client は会話の状態を
+  確かめてから `sf.environment.resolve` / `sf.environment.discard` を送る。`resolve` は Host の絶対 path を
+  返すため `host.manage` も要する。
 
-- Git UI の client 実装（`external-extensions/git-state`）は `host.extensions.dispatch` に
-  `id: "snowfairy.git"` と `git.v1.*` 操作を送る。呼び出しには `extensions.execute` を要する。
-- Host は dispatch payload の JSON object に、Session の Workspace から解決した `root` と
-  `workspace_id` を補う。Client は相対 path と worktree ID だけを送り、Host の絶対 path は
-  Client wire に出さない。絶対 path は署名済みの拡張プロセスへの host 内部チャネルにだけ載せる。
-- 操作の対応表:
-
-  | dispatch 操作 | 内容 |
-  | --- | --- |
-  | `git.v1.repositories` | Workspace 内の repository 一覧 |
-  | `git.v1.status` | root または `worktree_id` の status |
-  | `git.v1.diff` | 相対 `path` の diff |
-  | `git.v1.action` | Git action（読み取り / mutation） |
-  | `git.v1.worktrees` | Workspace の worktree 一覧 |
-  | `git.v1.worktree` | `worktree_id` の作業ディレクトリ |
-  | `git.v1.create_worktree` | worktree を作成し ID を発行する |
-  | `git.v1.import_file` | worktree へ相対 `path` を取り込む |
-  | `git.v1.discard_worktree` | worktree を破棄する |
-
-- 相対 path の Workspace 内解決と repository の範囲確認は拡張が行う。Host は Session と
-  Workspace の対応に加え、worktree の path を返す応答を task ID・`repository_root`・
-  破棄状態・実在する directory で検証する。この検証は `git.v1.worktree` の全呼び出し元に
-  適用し、Remote では絶対 path を返す操作として `host.manage` も要求する。
-- `host.worktree_path` は互換のため残す。Host は `git.v1.worktree` を dispatch し、
-  worktree の絶対 path を返し、worktree の登録は従来どおり Host が行う。Host は拡張の応答を
-  そのまま信用せず、要求した `worktree_id` の一致、`repository_root` の Workspace との
-  canonicalize 一致、`discarded` でないことを検証する。worktree の破棄前の path 解決も
-  同じ検証を通し、Host 内部の処理として read 承認の対象外にする。
-
-### イベント（Git 拡張 → Client）
-
-- Git 拡張は `extension.event.v1.publish` で topic `git.status_changed`
-  （payload は `GitRepositoryStatus`）、`git.repositories_changed`、`git.worktrees_changed` を
-  発行する。Host は内容を解釈せず、`extension.event` として購読 Session へ配信する。
-- Git UI の client 実装は `extension.event` のうち `snowfairy.git` の既知 topic だけを状態へ反映する。
-  本体の Workspace snapshot に Git の cache は無く、`snapshot.resync` も Git を返さない。
-- 監視（ファイル変化の検知）は Git 拡張が `workspace.watch.v1.subscribe` で受け取り、
-  変化時に自分で status を再計算して上記 topic を発行する。
-- Git 拡張の `extension.event` は `workspace.git.read` を持たない Session には、連番を保ったまま
-  内容を `workspace.changed` に置き換えて配信する（`backend_handler.rs` の event sink）。
-  Git 拡張の package id を起動時に解決できなかった場合も、`git.*` topic は伏せる（fail-closed）。
-  `workspace.git.read` / `workspace.git.write` は wire capability として Host の
-  `supported_capabilities()` に含め、Local/Desktop の owner grant と、承認済み pairing の
-  grant で到達できる。持っている Session には内容をそのまま配る。他の拡張イベントは
-  現行どおり capability で内容を絞り込まない。
-
-### Web Client の接続
-
-- Web は Desktop と同じ `snowfairy.git` の `host.extensions.dispatch` と `extension.event` を使う。Web の capability には `workspace.git.read` を含め、`workspace.git.write` は要求しない。
-- ブラウザーには同期で Host の応答を待つ手段が無いため、Web の Composition Root（`crates/sf-app-web-wasm/src/git_host.rs`）が同じ event stream から読み取り結果を先に cache へ取り込み、同期 `GitConnection` は cache から返す。拡張の event 連番は保ったまま購読し、初期 cache の完了だけを Host 連番と独立した resync として UI へ伝える。
-- 先読みするのは repository・status・worktree・差分・Branch・履歴・Stash の読み取りだけとする。Stage・Commit・Branch 切替・Worktree 作成などの変更操作は同期 port に結果を載せられないため、`GitErrorKind::Unavailable` を返す。`GitErrorKind` は `Unavailable` を持ち、汎用の「未接続」文字列へ潰さない。
-- 既存の credential は `workspace.git.read` を持たないため、Web で Git を表示するには招待を発行し直す。Host 側の Git package の `workspace.git.read` 承認も従来どおり必要とする。
-
-### Workspace 検索
+## Workspace 検索
 
 - Client は `workspace.search`（`WorkspaceSearchRequest { workspace_id, query }`）で Host の
   検索実装を呼び、`WorkspaceSearchResponse { workspace_id, hits }` を受け取る。`hits` の
@@ -288,33 +242,6 @@ Host は git を実行せず、Git の型・状態・UI を知らない。Git �
 - Web の `WebBackend::search`（同期 API）は非同期実装の入口ではないため `unsupported` を返し、
   UI 経路は `start_search` を使う。オフライン・未接続・権限不足・キャンセル・未対応は
   `SearchErrorKind` で区別し、汎用の「未接続」文字列へ潰さない。
-
-### capability の対応
-
-- Git 拡張の package（`external-extensions/git-native/extension.json`、id `snowfairy.git`）は能力
-  `workspace.git.read` / `workspace.git.write` を宣言し、承認は `crates/sf-host-extensions-entry` の
-  `CapabilityApprovals` に保存される（既定は未承認。package が変われば再承認が必要）。
-- Host の `dispatch_extension` は Client payload の `root` / `workspace_id` を Session の
-  Workspace の値で上書きし、Client が別 directory を指定できないようにする。Workspace を
-  Host が解決できない場合と、payload が JSON object でない場合は dispatch しない。
-  Git 拡張も payload の `workspace_id` ではなく invocation context の Workspace を使う。
-- `dispatch_extension` は `git.v1.*` 操作ごとに、拡張 package の承認と呼び出し元 Session の
-  capability の両方を確認する。読み取り操作は `workspace.git.read`、書き込み操作は
-  `workspace.git.write` を要し、どちらかが未承認なら拒否する。`git.v1.action` は payload の
-  action が `diff` / `history` / `branches` / `stashes` なら read、それ以外は write として扱う。
-  書き込み操作の承認は「承認済みコマンド実行」の意味を持つ。worktree 破棄の前に対象 path を
-  解決する処理は Host 内部で完結するため、read 承認を追加では要求しない。
-- Git 拡張が返したエラーは Host が kind だけを固定文言へ写し、絶対 path や git の出力を
-  Client wire に出さない。詳細は Host のログだけに残す。
-- Git 拡張の identity は package id `snowfairy.git` に固定する。Host は起動時にこの package を
-  worktree 解決の宛先として確定する。`workspace.git.read` を宣言する package が複数ある場合は
-  警告して `snowfairy.git` を選び、起動は止めない。イベント redaction は宣言した全 package を
-  対象にし、`workspace.git.read` を持たない Session にはどの package の `git.*` イベントも
-  内容を渡さない。`snowfairy.git` が無ければ worktree 解決を無効にする。
-  Client 側も同じ id を固定で使う。
-- 承認の変更は `host.extensions.set_capability` で行い、宣言していない能力は承認できない。
-  承認は package が宣言した version に結び付き、dispatch の照合も実行中 manifest の宣言
-  version を使う（Host は特定の version を仮定しない）。取り外し・無効化すれば Git の操作は失敗する。
 
 ## Terminal の同期契約
 

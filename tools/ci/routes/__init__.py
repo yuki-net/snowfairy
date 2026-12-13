@@ -14,7 +14,6 @@ from tools.ci.routes import (
     dylint,
     extensions,
     format as format_route,
-    git_extensions,
     host,
     lint,
     repository,
@@ -32,7 +31,6 @@ ORDER = (
     "rust_core",
     "host",
     "extensions",
-    "git_extensions",
     "desktop",
     "web",
 )
@@ -48,7 +46,6 @@ ROUTES: dict[str, Route] = {
         rust_core,
         host,
         extensions,
-        git_extensions,
         desktop,
         web,
     )

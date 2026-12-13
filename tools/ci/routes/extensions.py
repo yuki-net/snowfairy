@@ -1,6 +1,6 @@
 """Extensions route: Windows の拡張実行基盤（native ABI・署名・ロック・PTY）の検証。
 
-個別拡張の検証は持たない。Git 拡張は `git_extensions` route が持つ。
+個別拡張の検証は持たない。
 """
 
 import sys

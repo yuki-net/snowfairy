@@ -26,15 +26,6 @@ fn dev_flags_are_parsed() {
 #[test]
 fn generated_artifacts_do_not_trigger_rebuilds() {
     assert!(is_relevant(Path::new("crates/sf-app/src/ui/mod.rs")));
-    assert!(is_relevant(Path::new(
-        "external-extensions/git-contract/src/lib.rs"
-    )));
-    assert!(is_relevant(Path::new(
-        "external-extensions/git-ui/src/lib.rs"
-    )));
-    assert!(is_relevant(Path::new(
-        "external-extensions/git-state/src/lib.rs"
-    )));
     assert!(is_relevant(Path::new("crates/sf-app-web-wasm/src/lib.rs")));
     assert!(!is_relevant(Path::new(
         "web/src/generated/wasm/snowfairy_ui.js"

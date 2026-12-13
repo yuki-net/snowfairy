@@ -12,7 +12,7 @@ use sf_protocol::settings::SettingsRepository;
 use sf_protocol::terminal::TerminalBackend;
 use sf_terminal::state::TerminalSession;
 use sf_workspace::client_state::{
-    ConversationRepository, SettingsSession, WorkspaceDialog, WorkspaceRepository,
+    ConversationRepository, PanelsSession, SettingsSession, WorkspaceDialog, WorkspaceRepository,
     WorkspaceStateRepository,
 };
 use wasm_bindgen::prelude::*;
@@ -185,8 +185,7 @@ where
         TerminalSession::new(backend.clone()),
         conversation,
         settings,
-    )
-    .with_extensions(|| vec![sf_app_extensions::web_git()]);
+    );
     run(session, services, backend_preference);
     Ok(())
 }
@@ -226,7 +225,9 @@ pub(crate) fn host_sessions() -> Result<(EditorSession, DesktopServices), String
     let terminal: Arc<dyn TerminalBackend> =
         Arc::new(crate::terminal_backend::ExtensionTerminalBackend);
     let mut services = DesktopServices::new(TerminalSession::new(terminal), conversation, settings)
-        .with_extensions(|| vec![sf_app_extensions::web_git()])
+        .with_panels_session(PanelsSession::new(Arc::new(
+            sf_workspace::client_state::web_host::WebPanels,
+        )))
         .with_extension_terminal(true)
         // Host から確定した Workbench を UI へ live 反映する。
         .with_workbench_watch(workbench_watch);

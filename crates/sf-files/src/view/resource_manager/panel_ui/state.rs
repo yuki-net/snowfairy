@@ -120,7 +120,8 @@ fn template_nodes(node: &UiNode) -> usize {
         UiNodeKind::Text(_)
         | UiNodeKind::Button(_)
         | UiNodeKind::Input(_)
-        | UiNodeKind::Separator(_) => 0,
+        | UiNodeKind::Separator(_)
+        | UiNodeKind::Diff(_) => 0,
     }
 }
 
@@ -147,7 +148,8 @@ fn find_node<'a>(node: &'a UiNode, target: &str) -> Option<&'a UiNode> {
         UiNodeKind::Text(_)
         | UiNodeKind::Button(_)
         | UiNodeKind::Input(_)
-        | UiNodeKind::Separator(_) => None,
+        | UiNodeKind::Separator(_)
+        | UiNodeKind::Diff(_) => None,
     }
 }
 
