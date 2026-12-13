@@ -8,7 +8,7 @@ license.workspace = true
 [dependencies]
 sf-protocol = { path = "../../crates/sf-protocol" }
 futures-channel = "0.3"
-sf-host-local-process = { path = "../sf-host-local-process" }
+sf-host-platform = { path = "../sf-host-platform" }
 portable-pty.workspace = true
 
 [dev-dependencies]

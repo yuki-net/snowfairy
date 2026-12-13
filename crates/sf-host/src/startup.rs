@@ -112,7 +112,7 @@ impl BackendHost {
         let terminals = Arc::new(sf_host_local_terminal::TerminalService::new(
             crate::extension_targets::TargetTerminalHost::new(
                 sf_host_local_terminal::LocalTerminalHost::new(Arc::new(
-                    sf_host_local_process::pty::LocalPtyService::default(),
+                    sf_host_platform::process::pty::LocalPtyService::default(),
                 )),
                 Arc::clone(&targets),
             ),
@@ -200,7 +200,7 @@ impl BackendHost {
         if let Some(supervisor) = &extension_host {
             let _ = watch_slot.set(supervisor.watch_events());
         }
-        let processes = sf_host_local_process::LocalProcessRegistry::new(
+        let processes = sf_host_platform::process::LocalProcessRegistry::new(
             sf_protocol::process::ProcessOrigin::Host,
         );
         let host = Self {

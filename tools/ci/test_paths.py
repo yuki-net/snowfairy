@@ -143,7 +143,7 @@ class TestPathRouting(unittest.TestCase):
             {"rust_core", "host", "desktop", "extensions"},
         )
         self.assertEqual(
-            jobs_for_paths(["crates/sf-host-local-process/src/lib.rs"]),
+            jobs_for_paths(["crates/sf-host-platform/src/process/mod.rs"]),
             {"rust_core", "host", "desktop", "extensions"},
         )
 

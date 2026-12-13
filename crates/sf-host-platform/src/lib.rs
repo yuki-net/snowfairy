@@ -11,6 +11,7 @@ use sf_protocol::document::{DocumentError, DocumentRepository, FileData, FileFin
 mod credentials;
 mod host_name;
 mod identity;
+pub mod process;
 mod search;
 mod workbench_store;
 mod workspace_repository;

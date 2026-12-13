@@ -36,7 +36,7 @@ STEPS = (
         "Test native extension host",
         ["cargo", "test", "--locked", "-p", "sf-host-extension-runtime", "--test", "native", "--", "--ignored"],
     ),
-    Step("Test local-process pty", ["cargo", "test", "--locked", "-p", "sf-host-local-process", "pty::tests"]),
+    Step("Test host-platform process pty", ["cargo", "test", "--locked", "-p", "sf-host-platform", "process::pty::tests"]),
     Step(
         "Build extension host",
         ["cargo", "build", "--locked", "-p", "sf-host-extension-runtime", "--bin", "lapis-extension-host"],
@@ -53,7 +53,7 @@ STEPS = (
         paths=(
             "tests/fixtures/pty-extension/",
             "crates/sf-extension-api/wit/pty-v1/",
-            "crates/sf-host-local-process/",
+            "crates/sf-host-platform/src/process/",
             "crates/sf-host-extension-runtime/",
             "Cargo.toml", "Cargo.lock", ".cargo/",
         ),
@@ -64,7 +64,7 @@ STEPS = (
         paths=(
             "tests/fixtures/pty-extension/",
             "crates/sf-extension-api/wit/pty-v1/",
-            "crates/sf-host-local-process/",
+            "crates/sf-host-platform/src/process/",
             "crates/sf-host-extension-runtime/",
             "Cargo.toml", "Cargo.lock", ".cargo/",
         ),

@@ -20,7 +20,6 @@ sf-host-extension-runtime = { path = "../sf-host-extension-runtime", default-fea
 sf-host-local-terminal = { path = "../sf-host-local-terminal" }
 semver = "1"
 sf-host-platform = { path = "../sf-host-platform" }
-sf-host-local-process = { path = "../sf-host-local-process" }
 sf-host-remote = { path = "../sf-host-remote" }
 sf-client = { path = "../sf-client" }
 tokio = { workspace = true, features = ["signal"] }

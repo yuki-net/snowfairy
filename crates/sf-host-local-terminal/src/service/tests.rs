@@ -4,7 +4,7 @@ use sf_protocol::terminal::{TerminalEvent, TerminalInput, TerminalOutput};
 
 use super::*;
 use crate::LocalTerminalHost;
-use sf_host_local_process::pty::LocalPtyService;
+use sf_host_platform::process::pty::LocalPtyService;
 use sf_protocol::terminal::{TerminalKey, TerminalKeyEvent, TerminalScreen};
 use std::time::{Duration, Instant};
 

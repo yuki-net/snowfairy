@@ -27,7 +27,7 @@ use windows_sys::Win32::{
 pub struct ProcessJob(HANDLE);
 
 // handle はカーネルオブジェクトへの参照で、どのスレッドから閉じても同じ意味を持つ。
-// `HANDLE` の型自体が Send でないため明示する（`crates/sf-host-local-process` の同じ扱いに合わせる）。
+// `HANDLE` の型自体が Send でないため明示する（`crates/sf-host-platform/src/process` の同じ扱いに合わせる）。
 unsafe impl Send for ProcessJob {}
 
 impl ProcessJob {

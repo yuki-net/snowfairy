@@ -6,7 +6,7 @@
 use std::sync::Arc;
 
 use crate::session::{TerminalHost, process_info, sessions};
-use sf_host_local_process::pty::LocalPtyService;
+use sf_host_platform::process::pty::LocalPtyService;
 use sf_protocol::process::pty::{
     PtyAttachmentId, PtyOwnerId, PtyService, PtySessionId, PtySize, PtySpawn,
 };
