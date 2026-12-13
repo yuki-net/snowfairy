@@ -109,11 +109,11 @@ impl TerminalFeature {
         root: Option<PathBuf>,
         conversation: ConversationId,
         settings_catalog: std::rc::Rc<std::cell::RefCell<super::TerminalProfileCatalog>>,
-        extension_settings: Option<sf_workspace::client_state::ExtensionContributionSession>,
+        extension_settings: Option<sf_app_core::client_state::ExtensionContributionSession>,
         cx: &mut gpui::Context<Self>,
     ) -> Self {
         let terminals = session.terminals().to_vec();
-        let coordinator = sf_workspace::runtime::settings_coordinator::SettingsCoordinator::try_shared(cx);
+        let coordinator = sf_app_shell::runtime::settings_coordinator::SettingsCoordinator::try_shared(cx);
         let values = extension_settings
             .as_ref()
             .and_then(|session| session.resolved())
@@ -133,7 +133,7 @@ impl TerminalFeature {
                 terminal_number(
                     values,
                     "font-size",
-                    sf_workspace::client_state::ResolvedSettings::terminal_font_size,
+                    sf_app_core::client_state::ResolvedSettings::terminal_font_size,
                 )
             })
             .unwrap_or_else(super::default_font_size) as f32;
@@ -143,7 +143,7 @@ impl TerminalFeature {
                 terminal_number(
                     values,
                     "line-height-percent",
-                    sf_workspace::client_state::ResolvedSettings::terminal_line_height_percent,
+                    sf_app_core::client_state::ResolvedSettings::terminal_line_height_percent,
                 )
             })
             .unwrap_or_else(super::default_line_height_percent);
@@ -161,7 +161,7 @@ impl TerminalFeature {
         let sessions = TerminalSessions::new(session, root.clone(), conversation.clone());
         let live_sessions = Arc::clone(&sessions.live_sessions);
         let mut feature = Self {
-            worker: sf_workspace::runtime::client_adapter::ClientWorker::new(sessions),
+            worker: sf_app_shell::runtime::client_adapter::ClientWorker::new(sessions),
             live_sessions,
             extension_settings,
             terminals,

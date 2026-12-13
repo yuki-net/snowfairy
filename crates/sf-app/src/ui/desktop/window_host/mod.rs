@@ -2,7 +2,7 @@
 use std::collections::HashMap;
 
 #[cfg(all(debug_assertions, not(target_family = "wasm")))]
-pub(crate) use sf_workspace::chrome;
+pub(crate) use sf_app_shell::chrome;
 mod close;
 mod desktop_root;
 pub(crate) mod drag;

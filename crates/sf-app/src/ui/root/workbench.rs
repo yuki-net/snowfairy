@@ -33,7 +33,7 @@ pub(super) fn terminal_summaries(
 /// 即時通知を止めてエコー送信による無用な競合を防ぐ。共有が無い場合や
 /// まだ何も受信していない場合は抑止しない。
 pub(crate) fn should_suppress_workbench_publish(
-    watch: Option<&sf_workspace::client_state::WorkbenchWatch>,
+    watch: Option<&sf_app_core::client_state::WorkbenchWatch>,
     applied_revision: u64,
 ) -> bool {
     let Some(watch) = watch else {

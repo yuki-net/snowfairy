@@ -1,12 +1,12 @@
 use std::{fs, path::PathBuf};
 
-use sf_protocol::ids::ConversationId;
-use sf_protocol::terminal::RestoredTerminal;
-use sf_protocol::terminal::TerminalStatus;
-use sf_workspace::client_state::{
+use sf_app_core::client_state::{
     ConversationRecord, ConversationRepository, ConversationViewState, DocumentViewState,
     WorkspaceViewState,
 };
+use sf_protocol::ids::ConversationId;
+use sf_protocol::terminal::RestoredTerminal;
+use sf_protocol::terminal::TerminalStatus;
 
 use crate::LocalConversationRepository;
 
@@ -55,8 +55,8 @@ fn conversation_repository_round_trips_active_view_draft_and_terminal_summary() 
     assert_eq!(restored, (Vec::new(), records, Some(active)));
 
     let mut with_layout = restored.1.clone();
-    with_layout[0].view.layout = Some(sf_workspace::client_state::ZoneLayoutViewState {
-        version: sf_workspace::client_state::ZONE_LAYOUT_VERSION,
+    with_layout[0].view.layout = Some(sf_app_core::client_state::ZoneLayoutViewState {
+        version: sf_app_core::client_state::ZONE_LAYOUT_VERSION,
         zones: Vec::new(),
         bottom_span_left: false,
         bottom_span_right: false,
@@ -95,10 +95,10 @@ fn conversation_repository_round_trips_active_view_draft_and_terminal_summary() 
     assert_eq!(recovered.1[0].workspace, restored.1[0].workspace);
     assert_eq!(
         recovered.1[0].view.workbench,
-        sf_workspace::client_state::WorkbenchViewState {
-            bindings: vec![sf_workspace::client_state::ViewBindingState {
+        sf_app_core::client_state::WorkbenchViewState {
+            bindings: vec![sf_app_core::client_state::ViewBindingState {
                 view: "terminal:terminal-1".into(),
-                scope: sf_workspace::client_state::ViewScopeState::Resource("terminal-1".into()),
+                scope: sf_app_core::client_state::ViewScopeState::Resource("terminal-1".into()),
             }],
         }
     );

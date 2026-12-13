@@ -13,13 +13,13 @@ impl TerminalFeature {
         let size = terminal_number(
             values,
             "font-size",
-            sf_workspace::client_state::ResolvedSettings::terminal_font_size,
+            sf_app_core::client_state::ResolvedSettings::terminal_font_size,
         )
         .unwrap_or_else(crate::view::default_font_size) as f32;
         let line_height_percent = terminal_number(
             values,
             "line-height-percent",
-            sf_workspace::client_state::ResolvedSettings::terminal_line_height_percent,
+            sf_app_core::client_state::ResolvedSettings::terminal_line_height_percent,
         )
         .unwrap_or_else(crate::view::default_line_height_percent);
         let caret_shape = terminal_caret(values).unwrap_or_default();

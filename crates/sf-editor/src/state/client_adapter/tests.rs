@@ -1,7 +1,7 @@
 use super::fixture::{Fixture, plan};
 use std::path::PathBuf;
 use sf_protocol::ids::{ConversationId, WorkspaceId};
-use sf_workspace::runtime::client_adapter::ClientWorker;
+use sf_app_shell::runtime::client_adapter::ClientWorker;
 use std::{sync::mpsc, time::Duration};
 
 #[test]
@@ -105,7 +105,7 @@ fn restoring_a_remote_workbench_keeps_local_dirty_edits() {
     let fixture = Fixture::default();
     let mut client = fixture.client();
     client.editor.replace_range(0..0, "未保存の入力").unwrap();
-    let shared = sf_workspace::client_state::SharedWorkspaceView {
+    let shared = sf_app_core::client_state::SharedWorkspaceView {
         workspace_id: WorkspaceId::new("workspace"),
         open_documents: Vec::new(),
         active_path: None,

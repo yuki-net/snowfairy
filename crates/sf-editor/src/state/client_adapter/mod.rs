@@ -1,19 +1,19 @@
 //! Editor Session を UI から駆動する Client worker。
 
 use crate::state::{ConversationSession, EditorSession};
+use sf_app_core::client_state::{ConversationViewState, SessionViewHandle};
+use sf_app_shell::runtime::client_adapter::{ClientSnapshot, EditChain};
 use sf_protocol::ids::{DocumentId, WorkspaceId};
-use sf_workspace::client_state::{ConversationViewState, SessionViewHandle};
-use sf_workspace::runtime::client_adapter::{ClientSnapshot, EditChain};
 
 #[cfg(not(target_family = "wasm"))]
-use sf_workspace::runtime::extension_loading::ExtensionLoading;
+use sf_app_shell::runtime::extension_loading::ExtensionLoading;
 
 pub struct DocumentClient {
     pub editor: EditorSession,
     pub conversation: ConversationSession,
     pub edit_chain: EditChain,
     /// Worktree の作業環境。Worktree を提供する拡張が無い構成では 。
-    pub worktrees: Option<std::sync::Arc<dyn sf_workspace::client_state::WorktreeEnvironments>>,
+    pub worktrees: Option<std::sync::Arc<dyn sf_app_core::client_state::WorktreeEnvironments>>,
     pub snapshot_sequence: u64,
     pub document_owners: std::collections::HashMap<DocumentId, u64>,
     /// Workspace の view state 共有。未対応の構成では `None`。
@@ -36,7 +36,7 @@ impl DocumentClient {
     pub fn new(
         editor: EditorSession,
         conversation: ConversationSession,
-        worktrees: Option<std::sync::Arc<dyn sf_workspace::client_state::WorktreeEnvironments>>,
+        worktrees: Option<std::sync::Arc<dyn sf_app_core::client_state::WorktreeEnvironments>>,
         session_view: Option<SessionViewHandle>,
     ) -> Self {
         Self {
@@ -60,8 +60,8 @@ impl DocumentClient {
 
 pub struct DocumentCloseReport {
     pub close: Result<
-        sf_workspace::client_state::DocumentCloseProgress,
-        sf_workspace::client_state::DocumentCloseFailure,
+        sf_app_core::client_state::DocumentCloseProgress,
+        sf_app_core::client_state::DocumentCloseFailure,
     >,
     pub persistence: Result<(), String>,
     pub snapshot: ClientSnapshot,
@@ -85,7 +85,7 @@ impl DocumentClient {
     /// HostのWorkbenchを、未保存変更が無い場合だけEditorへ適用する。
     pub fn restore_workbench(
         &mut self,
-        shared: sf_workspace::client_state::SharedWorkspaceView,
+        shared: sf_app_core::client_state::SharedWorkspaceView,
     ) -> Result<ClientSnapshot, String> {
         if self.editor.is_dirty() {
             return Err("未保存の変更があるためHostの状態を適用しません".into());
@@ -101,7 +101,7 @@ impl DocumentClient {
             .map(ToOwned::to_owned)
             .ok_or("Workspaceがありません")?;
         let snapshot =
-            sf_workspace::client_state::WorkspaceViewState::from_shared(&shared, &workspace, root)
+            sf_app_core::client_state::WorkspaceViewState::from_shared(&shared, &workspace, root)
                 .map_err(|error| error.to_string())?;
         self.editor
             .restore_snapshot(snapshot)
@@ -221,7 +221,7 @@ impl DocumentClient {
         &mut self,
         decisions: &[(
             DocumentId,
-            sf_workspace::client_state::DocumentCloseDisposition,
+            sf_app_core::client_state::DocumentCloseDisposition,
             sf_protocol::document::Revision,
         )],
         view: PersistedView,

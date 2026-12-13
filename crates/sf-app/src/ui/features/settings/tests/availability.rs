@@ -6,11 +6,11 @@ fn view_session(
     content_type: &str,
     active: bool,
 ) -> (
-    sf_workspace::client_state::ExtensionContributionSession,
-    sf_workspace::client_state::ExtensionContributionSnapshot,
+    sf_app_core::client_state::ExtensionContributionSession,
+    sf_app_core::client_state::ExtensionContributionSnapshot,
 ) {
     let settings =
-        sf_workspace::client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
+        sf_app_core::client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
     let session = settings.extension_contributions();
     let generation = session.begin_reload();
     session
@@ -77,7 +77,7 @@ fn terminal_pages_remain_when_the_active_owner_has_no_terminal_view(cx: &mut gpu
     let feature = cx.update(|cx| {
         theme::init(&ThemeId::new("snowfairy.dark"), None, cx);
         SettingsCoordinator::init(
-            sf_workspace::client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap(),
+            sf_app_core::client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap(),
             cx,
         );
         cx.new(SettingsFeature::new)
@@ -109,7 +109,7 @@ fn every_page_provider_resolves_through_the_evaluator(cx: &mut gpui::TestAppCont
     let feature = cx.update(|cx| {
         theme::init(&ThemeId::new("snowfairy.dark"), None, cx);
         SettingsCoordinator::init(
-            sf_workspace::client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap(),
+            sf_app_core::client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap(),
             cx,
         );
         cx.new(SettingsFeature::new)
@@ -139,7 +139,7 @@ fn host_web_search_spans_title_and_actions(cx: &mut gpui::TestAppContext) {
     let feature = cx.update(|cx| {
         theme::init(&ThemeId::new("snowfairy.dark"), None, cx);
         SettingsCoordinator::init(
-            sf_workspace::client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap(),
+            sf_app_core::client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap(),
             cx,
         );
         cx.new(|cx| SettingsFeature::with_web_access(cx, Some(control)))
@@ -164,7 +164,7 @@ fn appended_pages_keep_the_declared_order(cx: &mut gpui::TestAppContext) {
     let feature = cx.update(|cx| {
         theme::init(&ThemeId::new("snowfairy.dark"), None, cx);
         SettingsCoordinator::init(
-            sf_workspace::client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap(),
+            sf_app_core::client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap(),
             cx,
         );
         let feature = cx.new(|cx| SettingsFeature::with_web_access(cx, Some(control)));

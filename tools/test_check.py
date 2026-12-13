@@ -49,7 +49,7 @@ class CheckTests(unittest.TestCase):
                         self.assertIn("sf-files", command)
                         self.assertIn("sf-terminal", command)
                         self.assertIn("sf-ui-kit", command)
-                        self.assertIn("sf-workspace", command)
+                        self.assertIn("sf-app-shell", command)
                     else:
                         self.assertNotIn("--exclude", command)
                         self.assertIn("sf-app", command)
@@ -57,7 +57,7 @@ class CheckTests(unittest.TestCase):
                         self.assertIn("sf-files", command)
                         self.assertIn("sf-terminal", command)
                         self.assertIn("sf-ui-kit", command)
-                        self.assertIn("sf-workspace", command)
+                        self.assertIn("sf-app-shell", command)
                     if stage == "lint":
                         self.assertEqual(command[-3:], ["--", "-D", "warnings"])
 

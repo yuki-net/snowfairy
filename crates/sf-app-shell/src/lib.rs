@@ -3,8 +3,8 @@
 //! The shell owns panel/layout state and the GPUI presentation around it. Feature
 //! implementations (views and their domain binding) live in the feature crates
 //! (`sf-editor` / `sf-files` / `sf-terminal`) and are supplied through the feature
-//! registry. Client state and runtime that the shell itself owns live in
-//! `client_state` and `runtime`.
+//! registry. The GPUI-free client state lives in `sf-app-core`; the runtime the
+//! shell itself owns lives in `runtime`.
 
 // edition 2024 では `mod main;` の special_module_name 警告が crate 単位で出るため、
 // crate 全体で許可する（item への #[allow] では間に合わない）。`mod main;` を持てるのは
@@ -45,7 +45,6 @@ pub use commands::InvokeCommand;
 pub use layout::{DockLayout, PanelDrop};
 pub use panel::PanelHost;
 pub use panel_layout::PanelEdge;
-pub use sf_app_core::client_state;
 pub use state::{
     HeaderMenuSection, PanelSpanTransition, PickerTarget, ResizeMode, ResizeTarget, ShellState,
 };

@@ -13,6 +13,7 @@ mod workspace_dialog;
 use std::sync::Arc;
 use std::time::Duration;
 
+use sf_app_core::client_state::{ConversationRepository, PanelsSession, SettingsSession};
 use sf_app_persistence::{
     HostConversationRepository, LocalConversationRepository, LocalUserSettingsRepository,
     LocalWorkspaceStateRepository,
@@ -20,7 +21,6 @@ use sf_app_persistence::{
 use sf_editor::state::{ConversationSession, EditorSession};
 use sf_files::ProcessSession;
 use sf_terminal::state::TerminalSession;
-use sf_workspace::client_state::{ConversationRepository, PanelsSession, SettingsSession};
 
 /// Starts the Desktop Client. Host関連のモード (--managed-host / --task-worker) は
 /// `snowfairy-host.exe` が担当するため、このbinaryでは処理しない。
@@ -55,7 +55,7 @@ fn main() {
         startup.directory.join("session-v1.txt"),
     ));
     let mut session = if let Some(root) = startup.root.as_ref() {
-        use sf_workspace::client_state::WorkspaceStateRepository;
+        use sf_app_core::client_state::WorkspaceStateRepository;
         let mut session = EditorSession::new_empty(
             host.workspaces(),
             Arc::new(workspace_dialog::RemoteWorkspaceDialog(root.clone())),
@@ -108,13 +108,13 @@ fn main() {
     let local_conversations = Arc::new(LocalConversationRepository::new(
         startup.directory.join("conversations-v1.json"),
     ));
-    let workbench_watch = sf_workspace::client_state::WorkbenchWatch::new();
+    let workbench_watch = sf_app_core::client_state::WorkbenchWatch::new();
     // Workspace view の共有は接続時に遅延して購読する。Workspace を持たない Window でも
     // 後から Workspace を開いたときに同じ SessionViewSync を使えるよう常に作る。
-    let session_view = sf_workspace::client_state::SessionViewHandle::new(std::sync::Arc::new(
-        sf_workspace::client_state::SessionViewSync::new(
+    let session_view = sf_app_core::client_state::SessionViewHandle::new(std::sync::Arc::new(
+        sf_app_core::client_state::SessionViewSync::new(
             host.session_view(),
-            sf_workspace::client_state::SessionViewWatch::new(),
+            sf_app_core::client_state::SessionViewWatch::new(),
         ),
     ));
     // Workbench 共有は起動時の Workspace に依存させない。Workspace を持たない Window でも
@@ -194,7 +194,7 @@ fn main() {
                 }
             }),
     );
-    let declaration_cache = sf_workspace::client_state::DeclarationCache::scoped(
+    let declaration_cache = sf_app_core::client_state::DeclarationCache::scoped(
         std::sync::Arc::new(sf_app_persistence::LocalDeclarationCacheRepository::user_default()),
         cache_scope,
     );

@@ -29,7 +29,7 @@ UIの共通の意図は [Design](../../docs/DESIGN.md)、手動検証の扱い�
 - `../persistence/`（crate `sf-app-persistence`）は Desktop の Conversation・Window 表示状態・設定を保存します。Backend の実行資源を復元・再起動する責務は持ちません。
 - `src/window_platform.rs` は Desktop のネイティブ window 操作（画面座標・ウィンドウ配置・drag preview）を実装し、共通 shell の `platform::NativeWindowAdapter` として起動時に登録します。共通 Shell は製品の window 操作で OS API を直接参照しません（debug の Inspector / native smoke は `sf-app` の cfg 付き module に残ります）。
 - Local Host は Web 等の端末 credential と失効状態を Host の状態ディレクトリに保存します。Desktop bootstrap 用の credential は起動ごとに生成し、端末用の保存対象から除きます。
-- `../../crates/sf-workspace/` は Window・Panel・Tab・Layout、`../../crates/sf-app/src/ui/features/` は個別機能の表示・入力・描画を担当します。
+- `../../crates/sf-app-shell/` は Window・Panel・Tab・Layout、`../../crates/sf-app/src/ui/features/` は個別機能の表示・入力・描画を担当します。
 - 左のProject / Conversationで既存フォルダをProjectへ登録し、登録先からPrimaryを一つ、Subを任意で一つ選んで会話を作成します。Git管理されていない既存ソースフォルダも選べます。
 - 会話の選択・Primary/Sub・文書とPanelの復元参照はDesktopの保存状態です。既存のConversation IDを復元キーに再利用します。切替ではHostの文書・PTY・CLIを終了しません。Worktreeの作成・カスタマイズはGit操作として扱います。
 - Project / Conversationの保存状態が壊れている場合はエラーを表示して書き戻しを拒否します。従来の会話はrootごとのProjectへ移行し、Project未所属の下書きはProject外の復元項目として残します。
@@ -87,7 +87,7 @@ Terminalはターミナルタブを開くと、設定で選んだ既定プロフ
 既定セルの背景は透明で、テーマの背景が見えます。フォントとサイズは設定の「ターミナル」から変更できます。シェルは Windows では PowerShell / cmd、macOS / Linux では bash / zsh / fish から設定の「新しいターミナル」で既定プロファイルとして選べます。
 ## Window の所有と検証
 
-Root ごとに WindowGroup を作り、Detached は元の Client worker と Document を共有する。Shell の共通描画を使い、Focus・Active Tab・scroll は Window ごとに持つ。Tool の実行資源を複製して移動することはない。終了・移動の契約は `crates/sf-workspace` の WindowGroup 実装とテストを正本とする。
+Root ごとに WindowGroup を作り、Detached は元の Client worker と Document を共有する。Shell の共通描画を使い、Focus・Active Tab・scroll は Window ごとに持つ。Tool の実行資源を複製して移動することはない。終了・移動の契約は `crates/sf-app-shell` の WindowGroup 実装とテストを正本とする。
 
 Windows では `cargo build -p sf-app` 後に `./tools/test_window_host.ps1` で隔離した Native Window のスモーク検証を実行できる。Release は `-Binary <target/release/snowfairy.exe>` を指定する。テストは一時 Workspace のみを編集し、利用者の設定は使用しない。
 
@@ -150,4 +150,4 @@ Scrollback は Host の Model に含まれる履歴を画面の前に描画し�
 
 ## Layout の責務
 
-Shell の`DockLayout`はZone・Panel・Tabの配置と表示状態を所有します。`ZonePolicy`がMainの常設Panel、Sideの最大3 Panelと成長方向を定め、`PanelLayout`はZone内部の順序と比率を管理します。`DockGeometry`がWindow・Panelの描画と操作に使う矩形を計算します。Zoneの開閉入口は共通Commandを呼びます。Layout 変更時は `crates/sf-workspace/src/layout.rs` の共通 Layout API を先に確認し、詳細な契約は `crates/sf-workspace` の実装とテストを正本とします。
+Shell の`DockLayout`はZone・Panel・Tabの配置と表示状態を所有します。`ZonePolicy`がMainの常設Panel、Sideの最大3 Panelと成長方向を定め、`PanelLayout`はZone内部の順序と比率を管理します。`DockGeometry`がWindow・Panelの描画と操作に使う矩形を計算します。Zoneの開閉入口は共通Commandを呼びます。Layout 変更時は `crates/sf-app-shell/src/layout.rs` の共通 Layout API を先に確認し、詳細な契約は `crates/sf-app-shell` の実装とテストを正本とします。

@@ -2,8 +2,8 @@ use super::*;
 
 #[test]
 fn group_close_refreshes_the_other_attachment_after_shared_save_or_discard() {
+    use sf_app_core::client_state::DocumentCloseDisposition as Close;
     use sf_editor::state::EditorSession;
-    use sf_workspace::client_state::DocumentCloseDisposition as Close;
     for save in [true, false] {
         let root = tempfile::tempdir().unwrap();
         let path = root.path().join("shared-close.md");
@@ -117,7 +117,7 @@ fn recovered_selection_survives_persistence_and_runtime_id_reallocation() {
     let root = tempfile::tempdir().unwrap();
     let path = root.path().join("original.txt");
     std::fs::write(&path, "saved").unwrap();
-    let store: std::sync::Arc<dyn sf_workspace::client_state::WorkspaceStateRepository> =
+    let store: std::sync::Arc<dyn sf_app_core::client_state::WorkspaceStateRepository> =
         std::sync::Arc::new(sf_app_persistence::LocalWorkspaceStateRepository::new(
             root.path().join("session.txt"),
         ));

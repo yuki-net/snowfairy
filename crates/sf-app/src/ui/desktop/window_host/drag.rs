@@ -1,12 +1,12 @@
 //! GPUI の capture を維持したまま、離した位置を Window / Panel に解決する。
 use super::*;
 use crate::ui::shell::DraggedPanelTab;
-pub(crate) use sf_workspace::ScreenPoint;
-pub(crate) use sf_workspace::screen::position_window;
-use sf_workspace::screen::{client_position, is_target};
+pub(crate) use sf_app_shell::ScreenPoint;
+pub(crate) use sf_app_shell::screen::position_window;
+use sf_app_shell::screen::{client_position, is_target};
 // 画面座標の取得と送り元判定は、Win32 のメッセージを扱う smoke からのみ使う。
 #[cfg(target_os = "windows")]
-pub(crate) use sf_workspace::screen::{is_source_window, screen_position};
+pub(crate) use sf_app_shell::screen::{is_source_window, screen_position};
 
 impl DesktopRoot {
     /// Allows moves only for a document owned by a live host when the group is not closing

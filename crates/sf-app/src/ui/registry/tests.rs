@@ -1,6 +1,6 @@
 use super::*;
+use sf_app_shell::extension_ui::ActivationEvent;
 use sf_protocol::extension_ui::{PanelScrollPolicy, ScrollAxis, UiSlot, ViewId, ZonePosition};
-use sf_workspace::extension_ui::ActivationEvent;
 
 #[test]
 fn built_in_features_follow_documented_activation_boundaries() {

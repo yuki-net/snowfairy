@@ -1,7 +1,7 @@
 use std::collections::VecDeque;
 
-use crate::client_state::{ResolvedSettings, SettingsSession, SettingsWatch};
 use gpui::{App, AppContext, Context, Entity, Global};
+use sf_app_core::client_state::{ResolvedSettings, SettingsSession, SettingsWatch};
 use sf_protocol::settings::{SettingKey, SettingValue, SettingsError, SettingsScope};
 
 use crate::runtime::{client_adapter::ClientWorker, settings_sources::SettingsSources};

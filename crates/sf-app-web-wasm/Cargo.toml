@@ -11,13 +11,13 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 sf-protocol = { path = "../sf-protocol" }
-sf-workspace = { path = "../sf-workspace" }
+sf-app-core = { path = "../sf-app-core" }
+sf-app-shell = { path = "../sf-app-shell" }
 futures-channel = "0.3"
 futures-util = "0.3"
 serde_json.workspace = true
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-sf-app-core = { path = "../sf-app-core" }
 console_error_panic_hook = "0.1"
 sf-app = { path = "../sf-app" }
 sf-editor = { path = "../sf-editor" }

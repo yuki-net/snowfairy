@@ -10,15 +10,15 @@
 //!
 //! ブラウザー操作の Playwright 基盤はリポジトリに無いため、Host 境界での
 //! 同時接続テストを E2E 相当の検証とする。Web 側の非同期キュー・UI ガードは
-//! `sf-workspace` と `sf-app` の単体テストでカバーする。
+//! `sf-app-shell` と `sf-app` の単体テストでカバーする。
 
+use sf_app_core::client_state::{
+    ConversationViewState, SharedWorkspaceView, WorkbenchSync, WorkbenchSyncResult,
+};
 use sf_protocol::ids::{DocumentId, WorkspaceId};
 use sf_protocol::workbench::{
     SharedDocumentView, TabRef, WorkbenchSaveIntent, ZoneLayoutViewState, ZonePanelViewState,
     ZoneViewState,
-};
-use sf_workspace::client_state::{
-    ConversationViewState, SharedWorkspaceView, WorkbenchSync, WorkbenchSyncResult,
 };
 
 fn tabs_view(tabs: &[&str]) -> ConversationViewState {
@@ -30,7 +30,7 @@ fn tabs_view(tabs: &[&str]) -> ConversationViewState {
         .collect::<Vec<_>>();
     ConversationViewState {
         layout: Some(ZoneLayoutViewState {
-            version: sf_workspace::client_state::ZONE_LAYOUT_VERSION,
+            version: sf_app_core::client_state::ZONE_LAYOUT_VERSION,
             zones: vec![ZoneViewState {
                 position: "main".to_owned(),
                 open: true,
@@ -219,20 +219,20 @@ fn autosave_conflicts_do_not_rewind_the_other_clients_layout() {
 }
 
 #[derive(Default)]
-struct ViewStore(std::sync::Mutex<Option<sf_workspace::client_state::WorkspaceViewState>>);
+struct ViewStore(std::sync::Mutex<Option<sf_app_core::client_state::WorkspaceViewState>>);
 
-impl sf_workspace::client_state::WorkspaceStateRepository for ViewStore {
+impl sf_app_core::client_state::WorkspaceStateRepository for ViewStore {
     fn load(
         &self,
     ) -> Result<
-        Option<sf_workspace::client_state::WorkspaceViewState>,
+        Option<sf_app_core::client_state::WorkspaceViewState>,
         sf_protocol::workspace::WorkspaceError,
     > {
         Ok(self.0.lock().unwrap().clone())
     }
     fn save(
         &self,
-        snapshot: &sf_workspace::client_state::WorkspaceViewState,
+        snapshot: &sf_app_core::client_state::WorkspaceViewState,
     ) -> Result<(), sf_protocol::workspace::WorkspaceError> {
         *self.0.lock().unwrap() = Some(snapshot.clone());
         Ok(())
@@ -241,7 +241,7 @@ impl sf_workspace::client_state::WorkspaceStateRepository for ViewStore {
 
 struct NoDialog;
 
-impl sf_workspace::client_state::WorkspaceDialog for NoDialog {
+impl sf_app_core::client_state::WorkspaceDialog for NoDialog {
     fn choose_workspace_path(&self) -> Option<std::path::PathBuf> {
         None
     }

@@ -9,6 +9,6 @@ mod tests;
 
 pub use conversation::ConversationSession;
 pub use editor_session::EditorSession;
-pub use sf_workspace::client_state::{
+pub use sf_app_core::client_state::{
     DocumentCloseFailure, DocumentCloseProgress, DocumentCloseStage,
 };

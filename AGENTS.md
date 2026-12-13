@@ -61,4 +61,4 @@
 - 変更時は `python tools/check.py repository architecture` を実行する。例外・allowlist は持たない。
 - コード・構成の検査規則は `yuki-net/sf-lints` が持つ（`stable` の `sf-lint-cli` と `nightly` の `sf-dylint`）。`sf-lint-cli` は最新リリースを取得し、`cargo dylint --git` が要求する tag だけを `tools/ci/sf_lints.py` の `DYLINT_TAG` で固定する。規則のテストは sf-lints の `cargo test` で行う。
 
-DesktopのLayoutを変更するときは、Panel/Featureごとの独自Tab管理を追加せず、`crates/sf-workspace/src/layout.rs` の共通Layout APIと、`crates/sf-app/README.md` および `docs/specs/architecture.md` の責務分離を先に確認する。
+DesktopのLayoutを変更するときは、Panel/Featureごとの独自Tab管理を追加せず、`crates/sf-app-shell/src/layout.rs` の共通Layout APIと、`crates/sf-app/README.md` および `docs/specs/architecture.md` の責務分離を先に確認する。

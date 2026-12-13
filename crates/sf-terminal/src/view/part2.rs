@@ -242,7 +242,7 @@ mod tests {
     fn new_tab_event_becomes_a_request(cx: &mut gpui::TestAppContext) {
         let (mut registry, instance) = cx.update(|cx| {
             let lifecycle = lifecycle();
-            let mut registry = sf_workspace::extension_ui::FeatureRegistry::default();
+            let mut registry = sf_app_shell::extension_ui::FeatureRegistry::default();
             registry.register_view_lifecycle("example.extension.view".into(), lifecycle.clone());
             let instance = ViewInstanceId::new("terminal:one");
             let view = lifecycle.borrow_mut().create(&instance, cx).unwrap();

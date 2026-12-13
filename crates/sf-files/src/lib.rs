@@ -10,11 +10,11 @@ pub mod model;
 pub mod state;
 pub mod view;
 
+pub(crate) use sf_app_shell::commands;
+pub(crate) use sf_app_shell::ids as id;
+pub(crate) use sf_app_shell::runtime::client_adapter;
 pub(crate) use sf_ui_kit::components;
 pub(crate) use sf_ui_kit::timer;
-pub(crate) use sf_workspace::commands;
-pub(crate) use sf_workspace::ids as id;
-pub(crate) use sf_workspace::runtime::client_adapter;
 
 pub use state::ProcessSession;
 pub use view::{files_descriptor, resource_descriptor};

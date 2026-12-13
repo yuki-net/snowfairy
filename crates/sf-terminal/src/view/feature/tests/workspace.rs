@@ -74,7 +74,7 @@ fn workspace_change_rejects_previous_drain_and_switch_results() {
         .session
         .start(Path::new("workspace"), 80, 24)
         .unwrap();
-    let worker = sf_workspace::runtime::client_adapter::ClientWorker::new(sessions);
+    let worker = sf_app_shell::runtime::client_adapter::ClientWorker::new(sessions);
     let mut requests = TerminalRequests::default();
     let drain = requests.begin_drain().unwrap();
     let old_snapshot = worker
@@ -166,7 +166,7 @@ fn rapid_conversation_switches_only_project_the_latest_snapshot() {
         .session
         .start(Path::new("workspace"), 80, 24)
         .unwrap();
-    let worker = sf_workspace::runtime::client_adapter::ClientWorker::new(sessions);
+    let worker = sf_app_shell::runtime::client_adapter::ClientWorker::new(sessions);
     let mut requests = TerminalRequests::default();
     requests.gate.invalidate();
     let first = requests.begin_action();

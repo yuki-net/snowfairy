@@ -10,11 +10,11 @@ pub mod model;
 pub mod state;
 pub mod view;
 
+pub(crate) use sf_app_shell::actions;
+pub(crate) use sf_app_shell::ids as id;
 #[cfg(test)]
 pub(crate) use sf_ui_kit::time;
 pub(crate) use sf_ui_kit::{components, gpui_compat, timer};
-pub(crate) use sf_workspace::actions;
-pub(crate) use sf_workspace::ids as id;
 
 pub use state::{ConversationSession, EditorSession};
 
@@ -23,7 +23,7 @@ pub mod client_adapter {
     #[cfg(any(test, feature = "testing"))]
     pub use crate::state::client_adapter::fixture;
     pub use crate::state::client_adapter::{DocumentClient, DocumentCloseReport, PersistedView};
-    pub use sf_workspace::runtime::client_adapter::{
+    pub use sf_app_shell::runtime::client_adapter::{
         ClientSnapshot, ClientWorker, EditChain, EditEpoch, ResponseGate,
     };
 }

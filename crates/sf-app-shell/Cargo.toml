@@ -1,5 +1,5 @@
 [package]
-name = "sf-workspace"
+name = "sf-app-shell"
 version.workspace = true
 edition.workspace = true
 description.workspace = true

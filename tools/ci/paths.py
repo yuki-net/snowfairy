@@ -41,7 +41,7 @@ PATH_RULES = [
     # だけの変更でも rust_core を起こす。crates/sf-app/ の汎用規則より先に置く。
     (["crates/sf-app/Dioxus.toml"], {"desktop", "rust_core"}),
     # 枠組み（Window / Panel / Tab / Extension UI）は Desktop と Web の両方が組み立てる。
-    (["crates/sf-workspace/"], {"rust_core", "desktop", "web"}),
+    (["crates/sf-app-shell/"], {"rust_core", "desktop", "web"}),
     # 機能 crate は Desktop / Web の UI と wasm ビルドの両方に組み込まれる。
     # Terminal は Host 側の描画契約も共有するため host 面も検証する。
     (["crates/sf-editor/", "crates/sf-files/"], {"rust_core", "desktop", "web"}),
@@ -56,7 +56,7 @@ PATH_RULES = [
     (["clients/ui/"], {"desktop", "web"}),
     # wasm でもビルドされるため web 面も検証する。
     # protocol から移した Client 共通の通信実装（Host の remote/web からも参照する）と、
-    # sf-workspace から移した GPUI 非依存の Client 状態を持つ（#698）。route は両者の和集合。
+    # sf-app-shell から移した GPUI 非依存の Client 状態を持つ（#698）。route は両者の和集合。
     (["crates/sf-app-core/"], {"rust_core", "host", "desktop", "web"}),
     # devtools は debug の sf-app 内 module（wasm ではビルドしない）。
     (["vendor/gpui/"], {"desktop"}),

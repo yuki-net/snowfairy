@@ -5,7 +5,7 @@ fn changes_from_different_windows_keep_the_other_theme_selection(cx: &mut gpui::
     let (first, second) = cx.update(|cx| {
         theme::init(&ThemeId::new("snowfairy.dark"), None, cx);
         let settings =
-            sf_workspace::client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
+            sf_app_core::client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
         SettingsCoordinator::init(settings, cx);
         (cx.new(SettingsFeature::new), cx.new(SettingsFeature::new))
     });
@@ -38,7 +38,7 @@ fn two_features_observe_shared_theme_syntax_and_locale(cx: &mut gpui::TestAppCon
     let (first, second) = cx.update(|cx| {
         theme::init(&ThemeId::new("snowfairy.dark"), None, cx);
         let settings =
-            sf_workspace::client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
+            sf_app_core::client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
         SettingsCoordinator::init(settings, cx);
         (cx.new(SettingsFeature::new), cx.new(SettingsFeature::new))
     });
@@ -115,7 +115,7 @@ fn default_terminal_profile_options_come_from_the_published_catalog(cx: &mut gpu
     cx.update(|cx| {
         theme::init(&ThemeId::new("snowfairy.dark"), None, cx);
         let settings =
-            sf_workspace::client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
+            sf_app_core::client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
         SettingsCoordinator::init(settings, cx);
         crate::ui::features::settings_sources::SettingsSources::init(cx);
         // Terminal は Host の profile 一覧を設定の供給元として公開する。

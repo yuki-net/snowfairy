@@ -14,7 +14,7 @@ impl Shell {
                 let value = item
                     .connection
                     .then(|| {
-                        crate::client_state::connected_host_label(
+                        sf_app_core::client_state::connected_host_label(
                             connection.and_then(|connection| connection.host_name.as_deref()),
                             connection.and_then(|connection| connection.address.as_deref()),
                             &self.t("settings.menu.connection.disconnected"),

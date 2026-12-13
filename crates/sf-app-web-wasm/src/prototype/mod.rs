@@ -7,6 +7,10 @@ use std::{
     sync::{Arc, Mutex},
 };
 
+use sf_app_core::client_state::{
+    ConversationRecord, ConversationRepository, ConversationState, WorkspaceDialog,
+    WorkspaceStateRepository, WorkspaceViewState,
+};
 use sf_protocol::document::{
     Document, DocumentCache, DocumentConnection, DocumentError, FileData, FileFingerprint, Revision,
 };
@@ -14,10 +18,6 @@ use sf_protocol::ids::{ConversationId, DocumentId, WorkspaceId};
 use sf_protocol::settings::{SettingsDocument, SettingsError, SettingsRepository, SettingsScope};
 use sf_protocol::terminal::{TerminalBackend, TerminalError, TerminalEvent, TerminalId};
 use sf_protocol::workspace::{FileEntry, FileEntryKind, WorkspaceError, WorkspaceRepository};
-use sf_workspace::client_state::{
-    ConversationRecord, ConversationRepository, ConversationState, WorkspaceDialog,
-    WorkspaceStateRepository, WorkspaceViewState,
-};
 
 /// プロトタイプ Workspace のルート。表示名は Web の定義から取る。
 pub(super) fn workspace_root() -> PathBuf {
@@ -213,7 +213,7 @@ impl ConversationRepository for PrototypeBackend {
     fn save(
         &self,
         _: &ConversationState,
-        projects: &[sf_workspace::client_state::Project],
+        projects: &[sf_app_core::client_state::Project],
         records: &[ConversationRecord],
         active: &ConversationId,
     ) -> Result<(), WorkspaceError> {

@@ -1,12 +1,12 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use sf_app_core::client_state::*;
 use sf_protocol::document::{
     DocumentConnection, DocumentError, DocumentErrorKind, DocumentRepository,
 };
 use sf_protocol::ids::{DocumentId, WorkspaceId};
 use sf_protocol::workspace::{FileEntry, WorkspaceError};
-use sf_workspace::client_state::*;
 
 use crate::state::{ConversationSession, EditorSession};
 

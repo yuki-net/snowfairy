@@ -1,7 +1,7 @@
 use sf_ui_kit::time::Instant;
 use std::time::Duration;
 
-use crate::client_state::DocumentTab;
+use sf_app_core::client_state::DocumentTab;
 
 use crate::extension_ui::FeatureRegistry;
 use sf_protocol::extension_ui::ZonePosition;

@@ -4,10 +4,10 @@ use sf_protocol::ids::{ConversationId, ProjectId};
 use sf_protocol::workspace::WorkspaceError;
 
 use crate::state::EditorSession;
-use sf_workspace::client_state::{ConversationViewState, Project, SourceRole};
+use sf_app_core::client_state::{ConversationViewState, Project, SourceRole};
 
 use super::session::ConversationSession;
-use sf_workspace::client_state::{ConversationRecord, new_conversation_id};
+use sf_app_core::client_state::{ConversationRecord, new_conversation_id};
 
 impl ConversationSession {
     pub fn register_project(

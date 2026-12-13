@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
+use sf_app_core::client_state::{ConversationRepository, WorkbenchWatch};
 use sf_protocol::ids::WorkspaceId;
 use sf_protocol::workbench::WorkbenchConnection;
-use sf_workspace::client_state::{ConversationRepository, WorkbenchWatch};
 
 use crate::{HostConversationRepository, LocalConversationRepository};
 

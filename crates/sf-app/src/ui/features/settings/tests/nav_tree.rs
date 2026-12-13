@@ -7,7 +7,7 @@ fn closing_a_branch_hides_its_children(cx: &mut gpui::TestAppContext) {
     cx.update(|cx| {
         theme::init(&ThemeId::new("snowfairy.dark"), None, cx);
         let settings =
-            sf_workspace::client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
+            sf_app_core::client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
         SettingsCoordinator::init(settings, cx);
     });
     let (feature, visual) = cx.add_window_view(|_, cx| SettingsFeature::new(cx));
@@ -52,7 +52,7 @@ fn navigation_scrolls_to_sections_without_moving_navigation(cx: &mut gpui::TestA
     cx.update(|cx| {
         theme::init(&ThemeId::new("snowfairy.dark"), None, cx);
         let settings =
-            sf_workspace::client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
+            sf_app_core::client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
         SettingsCoordinator::init(settings, cx);
     });
     let (feature, visual) = cx.add_window_view(|_, cx| SettingsFeature::new(cx));
@@ -123,7 +123,7 @@ fn a_parent_row_can_be_selected_and_its_chevron_only_toggles(cx: &mut gpui::Test
     cx.update(|cx| {
         theme::init(&ThemeId::new("snowfairy.dark"), None, cx);
         let settings =
-            sf_workspace::client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
+            sf_app_core::client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
         SettingsCoordinator::init(settings, cx);
     });
     let (feature, visual) = cx.add_window_view(|_, cx| SettingsFeature::new(cx));
@@ -185,7 +185,7 @@ fn the_chevron_keeps_the_narrow_nav_open(cx: &mut gpui::TestAppContext) {
     cx.update(|cx| {
         theme::init(&ThemeId::new("snowfairy.dark"), None, cx);
         let settings =
-            sf_workspace::client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
+            sf_app_core::client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
         SettingsCoordinator::init(settings, cx);
     });
     let (feature, visual) = cx.add_window_view(|_, cx| SettingsFeature::new(cx));
