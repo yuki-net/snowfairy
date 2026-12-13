@@ -83,7 +83,7 @@ python -m tools.ci.watch --worktree
 ## 判断指針
 
 - ドキュメント、`.agents/`、Python の運用ツールだけなら `repository` で足りる。
-- `tools/ci/`、`tools/check.py`、`tools/test_check.py`、`.github/workflows/` の変更は、どの route が壊れたか分からないため全 route が選ばれる（OS は `--prefer-os windows` の対象）。`tools/release/` だけの変更は `repository` のみ。
+- `tools/ci/`、`tools/check.py`、`tools/test_check.py`、`.github/workflows/` の変更は、どの route が壊れたか分からないため全 route が選ばれる（OS は `--prefer-os windows` の対象）。`tools/release/` だけの変更は `repository` のみだが、`tools/release/trusted-keys.json` は launcher が build 時に埋め込むため `desktop` も選ばれる。
 - アーキテクチャの構文・依存・path 規則は `python tools/check.py repository architecture`（`sf-lint-cli`）、HIR 規則は `dylint` route で確認する。規則そのもののテストは sf-lints の `cargo test` が持つ。
 - 未知の path は安全側に倒して全 route が選ばれる。恒久的に追加した path なら `tools/ci/paths.py` に規則を足す。
 - 前提が無くて route が実行できない場合、`run.py` は既定で終了コード 1 を返す（`--no-strict` で従来の skip に戻せるが、これは「検証済み」ではない）。未実行の route と不足している前提を報告する。
