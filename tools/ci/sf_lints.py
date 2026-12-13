@@ -8,6 +8,7 @@
 import hashlib
 import os
 import platform
+import re
 import subprocess
 import sys
 import tempfile
@@ -34,6 +35,45 @@ ASSETS = {
 
 # `target/` は版管理の対象外で、sf-lint-cli の走査からも外れる。
 CACHE = ROOT / "target" / "sf-lints" / VERSION
+
+# `path:line:column: error[rule]: message`。診断の本体行だけを拾う。
+DIAGNOSTIC = re.compile(r"^(.+?):(\d+):(\d+): error\[([^\]]+)\]: ")
+
+# #691 の移行が終わるまでの許可。`sf-host` から `sf-client` への依存は
+# `boundary_layer_dependency` だけを外し、他のルールと他の依存はそのまま検査する。
+ALLOWED = {
+    "crates/sf-host/Cargo.toml": ("arch::boundary_layer_dependency",),
+}
+
+
+def filter_allowed(text):
+    """許可した診断を落とし、(残りの行, 落とした件数) を返す。"""
+    kept = []
+    allowed = 0
+    in_diagnostic = False
+    is_allowed = False
+    for line in text.splitlines(keepends=True):
+        diagnostic = DIAGNOSTIC.match(line)
+        if diagnostic:
+            path, rule = diagnostic.group(1), diagnostic.group(4)
+            is_allowed = rule in ALLOWED.get(path, ())
+            in_diagnostic = True
+            if is_allowed:
+                allowed += 1
+            else:
+                kept.append(line)
+            continue
+        # 診断の続き行（`  = help:` / `  = doc:`）。
+        if in_diagnostic and line.startswith("  "):
+            if not is_allowed:
+                kept.append(line)
+            continue
+        in_diagnostic = False
+        # 件数のサマリは落とし、呼び出し側で出し直す。
+        if line.startswith("sf-lint-cli: "):
+            continue
+        kept.append(line)
+    return kept, allowed
 
 
 def matches(path: Path, digest: str) -> bool:
@@ -89,7 +129,20 @@ def binary() -> Path:
 
 def main() -> int:
     configure()
-    return subprocess.run([str(binary()), "--root", str(ROOT)]).returncode
+    cli = str(binary())
+    # sf-lint-cli は UTF-8 で書く。Windows の既定 codec で読むと日本語の診断で落ちる。
+    result = subprocess.run([cli, "--root", str(ROOT)], capture_output=True)
+    output = (result.stdout + result.stderr).decode("utf-8", errors="replace")
+    if result.returncode == 0:
+        sys.stdout.write(output)
+        return 0
+    kept, allowed = filter_allowed(output)
+    for line in kept:
+        sys.stdout.write(line)
+    remaining = sum(1 for line in kept if DIAGNOSTIC.match(line))
+    if allowed:
+        print(f"sf-lint-cli: {remaining} 件の違反（許可 {allowed} 件: #691）", flush=True)
+    return 0 if not remaining else (result.returncode or 1)
 
 
 if __name__ == "__main__":
