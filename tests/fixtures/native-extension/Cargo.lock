@@ -84,11 +84,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "sf-ext-sdk"
+version = "0.2.0"
+source = "git+https://github.com/yuki-net/sf-ext-sdk?tag=v0.2.0-rc.2#8b09a7b55c249bd37d6796cbaf24896db403d3e7"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "sf-extension-api"
 version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
+ "sf-ext-sdk",
 ]
 
 [[package]]
