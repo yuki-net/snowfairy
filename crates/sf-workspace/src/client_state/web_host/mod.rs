@@ -71,7 +71,7 @@ pub(crate) fn publish_terminal_output(
 pub fn terminal_connection() -> Result<
     (
         std::rc::Rc<sf_client::browser::BrowserConnection>,
-        sf_protocol::editor_core::WorkspaceId,
+        sf_protocol::ids::WorkspaceId,
     ),
     String,
 > {

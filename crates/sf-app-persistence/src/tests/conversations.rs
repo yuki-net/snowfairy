@@ -1,6 +1,6 @@
 use std::{fs, path::PathBuf};
 
-use sf_protocol::editor_core::ConversationId;
+use sf_protocol::ids::ConversationId;
 use sf_protocol::terminal::RestoredTerminal;
 use sf_protocol::terminal::TerminalStatus;
 use sf_workspace::client_state::{

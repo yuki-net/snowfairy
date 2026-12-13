@@ -1,4 +1,4 @@
-use sf_protocol::editor_core::WorkspaceId;
+use sf_protocol::ids::WorkspaceId;
 use sf_protocol::workbench::WorkspaceView;
 
 use super::{SessionViewCursor, SessionViewWatch};

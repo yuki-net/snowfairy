@@ -10,7 +10,7 @@ use std::{
 use sf_protocol::document::{
     Document, DocumentCache, DocumentConnection, DocumentError, FileData, FileFingerprint, Revision,
 };
-use sf_protocol::editor_core::{ConversationId, DocumentId, WorkspaceId};
+use sf_protocol::ids::{ConversationId, DocumentId, WorkspaceId};
 use sf_protocol::settings::{SettingsDocument, SettingsError, SettingsRepository, SettingsScope};
 use sf_protocol::terminal::{TerminalBackend, TerminalError, TerminalEvent, TerminalId};
 use sf_protocol::workspace::{FileEntry, FileEntryKind, WorkspaceError, WorkspaceRepository};

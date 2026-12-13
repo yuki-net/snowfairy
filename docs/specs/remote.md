@@ -139,7 +139,7 @@ delta として受け取る。Desktop と Web の両方が購読する。
   保存済みのものだけを既存の Workbench 同期・Document API 経由で共有し、未保存 buffer の
   リアルタイム共有はこの契約に含めない。
 - 各文書の ID は `WorkspaceDocumentView.document_id`、選択中の Document の ID は
-  `WorkspaceView.active_document_id`。どちらも domain の `editor_core::DocumentId` で、
+  `WorkspaceView.active_document_id`。どちらも domain の `ids::DocumentId` で、
   wire の `client_api::DocumentId` とは別型。変換は `From` / `TryFrom` を使う。
 - Document ID は Client の複製キーである場合がある（Web の `web-N` は Host の ID と
   一致しない）。ID を共有できない Client は `document_id` と `active_document_id` を

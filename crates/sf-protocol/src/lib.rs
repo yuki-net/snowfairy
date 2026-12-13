@@ -5,9 +5,9 @@
 
 pub mod app_identity;
 pub mod document;
-pub mod editor_core;
 pub mod extension_paths;
 pub mod extension_ui;
+pub mod ids;
 pub mod language;
 pub mod localization;
 pub mod network;

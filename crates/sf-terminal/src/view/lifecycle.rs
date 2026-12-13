@@ -19,7 +19,7 @@ use sf_workspace::extension_ui::{ViewLifecycle, ViewNotifier, ViewRequest};
 #[derive(Clone, Debug)]
 pub struct TerminalContext {
     pub root: Option<std::path::PathBuf>,
-    pub conversation: sf_protocol::editor_core::ConversationId,
+    pub conversation: sf_protocol::ids::ConversationId,
 }
 
 /// ターミナルタブの実体を作るための情報。

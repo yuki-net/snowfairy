@@ -1,7 +1,7 @@
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
-use sf_protocol::editor_core::WorkspaceId;
+use sf_protocol::ids::WorkspaceId;
 use sf_protocol::workbench::{ConversationViewState, VersionedViewState};
 use sf_workspace::client_state::WorkbenchWatch;
 

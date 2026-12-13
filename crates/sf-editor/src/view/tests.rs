@@ -6,7 +6,7 @@ struct Observer {
 }
 use crate::client_adapter::{ClientSnapshot, ClientWorker};
 use gpui::prelude::*;
-use sf_protocol::editor_core::DocumentId;
+use sf_protocol::ids::DocumentId;
 
 fn tab(id: &str) -> sf_workspace::client_state::DocumentTab {
     sf_workspace::client_state::DocumentTab {

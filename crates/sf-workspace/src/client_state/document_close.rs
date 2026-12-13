@@ -1,7 +1,7 @@
 //! 一括 close の進捗と失敗。
 
 use sf_protocol::document::DocumentError;
-use sf_protocol::editor_core::DocumentId;
+use sf_protocol::ids::DocumentId;
 
 /// 一括closeの確認済み進捗。永続化失敗でも閉鎖済みIDを保持する。
 #[derive(Debug, Default)]

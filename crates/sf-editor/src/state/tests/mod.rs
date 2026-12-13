@@ -4,7 +4,7 @@ use std::sync::Arc;
 use sf_protocol::document::{
     DocumentConnection, DocumentError, DocumentErrorKind, DocumentRepository,
 };
-use sf_protocol::editor_core::{DocumentId, WorkspaceId};
+use sf_protocol::ids::{DocumentId, WorkspaceId};
 use sf_protocol::workspace::{FileEntry, WorkspaceError};
 use sf_workspace::client_state::*;
 

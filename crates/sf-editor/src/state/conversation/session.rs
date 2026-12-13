@@ -1,7 +1,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use sf_protocol::editor_core::{ConversationId, ProjectId, WorkspaceId};
+use sf_protocol::ids::{ConversationId, ProjectId, WorkspaceId};
 use sf_protocol::terminal::RestoredTerminal;
 use sf_protocol::terminal::TerminalSnapshot;
 use sf_protocol::workspace::WorkspaceError;

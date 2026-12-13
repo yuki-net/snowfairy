@@ -102,7 +102,7 @@ impl WorkspaceRepository for HostWorkspaces {
             _ => return Err(problem("Unexpected workspace identity response")),
         };
         Ok(Some(WorkspaceIdentity {
-            id: sf_protocol::editor_core::WorkspaceId::from(identity.workspace_id),
+            id: sf_protocol::ids::WorkspaceId::from(identity.workspace_id),
             name: identity.name,
             root_name: identity.root_name,
         }))

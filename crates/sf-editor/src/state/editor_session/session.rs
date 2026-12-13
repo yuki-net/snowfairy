@@ -205,7 +205,7 @@ impl EditorSession {
     }
 
     /// 編集権を持つ Session。`None` は未所有。
-    pub fn active_owner(&self) -> Option<&sf_protocol::editor_core::SessionId> {
+    pub fn active_owner(&self) -> Option<&sf_protocol::ids::SessionId> {
         self.active_document()?.owner.as_ref()
     }
 

@@ -2,7 +2,7 @@
 
 use sf_client::browser::BrowserConnection;
 use sf_protocol::document::ExternalChange;
-use sf_protocol::editor_core::WorkspaceId;
+use sf_protocol::ids::WorkspaceId;
 use sf_protocol::wire::{
     DocumentInspectRequest, RequestBody, ResponseBody, SnapshotReason, SnapshotRequest,
     WorkbenchGetRequest,

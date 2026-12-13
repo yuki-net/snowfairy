@@ -61,6 +61,6 @@ fn user_session_lists_and_registers_workspaces_without_host_management() {
         &env,
         &grant,
         4,
-        RequestBody::HostWorktree(sf_protocol::editor_core::TaskId::new("untrusted"))
+        RequestBody::HostWorktree(sf_protocol::ids::TaskId::new("untrusted"))
     )));
 }

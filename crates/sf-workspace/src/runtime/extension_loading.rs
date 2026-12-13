@@ -2,7 +2,7 @@
 use std::sync::{Arc, mpsc};
 
 use crate::client_state::ExtensionContributionSession;
-use sf_protocol::editor_core::WorkspaceId;
+use sf_protocol::ids::WorkspaceId;
 
 pub type Loader =
     Arc<dyn Fn(WorkspaceId, u64, ExtensionContributionSession, mpsc::Receiver<()>) + Send + Sync>;

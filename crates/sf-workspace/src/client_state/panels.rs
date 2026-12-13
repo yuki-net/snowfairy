@@ -6,12 +6,12 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use sf_protocol::editor_core::{TaskId, WorkspaceId};
 use sf_protocol::extension_ui::{
     ENVIRONMENT_DISCARD_METHOD, ENVIRONMENT_RESOLVE_METHOD, HostPanel, PanelsActionOutcome,
     PanelsConnection, PanelsError, PanelsErrorKind, PanelsFuture, UiAction, UiActionEvent,
     UiItemKey, UiNodeId,
 };
+use sf_protocol::ids::{TaskId, WorkspaceId};
 
 use super::WorktreeEnvironments;
 

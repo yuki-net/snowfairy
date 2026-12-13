@@ -52,7 +52,7 @@ fn arrangement_weights(layout: &ZoneLayoutViewState, position: &str) -> Vec<f32>
 
 fn document(id: &str) -> DocumentTab {
     DocumentTab {
-        id: sf_protocol::editor_core::DocumentId::new(id),
+        id: sf_protocol::ids::DocumentId::new(id),
         display_name: id.into(),
         path: None,
         dirty: false,
@@ -75,7 +75,7 @@ fn tab_order(shell: &ShellState, panel: &PanelId) -> Vec<PanelTab> {
 
 fn document_ref(id: &str) -> TabRef {
     TabRef::Document {
-        id: sf_protocol::editor_core::DocumentId::new(id),
+        id: sf_protocol::ids::DocumentId::new(id),
     }
 }
 

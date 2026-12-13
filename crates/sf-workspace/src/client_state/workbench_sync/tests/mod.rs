@@ -12,7 +12,7 @@ fn tabs_view(tabs: &[&str]) -> ConversationViewState {
     let tabs = tabs
         .iter()
         .map(|id| TabRef::Document {
-            id: sf_protocol::editor_core::DocumentId::new(*id),
+            id: sf_protocol::ids::DocumentId::new(*id),
         })
         .collect::<Vec<_>>();
     ConversationViewState {

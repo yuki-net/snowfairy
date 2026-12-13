@@ -3,11 +3,11 @@
 use std::rc::Rc;
 
 use sf_client::browser::BrowserConnection;
-use sf_protocol::editor_core::WorkspaceId;
 use sf_protocol::extension_ui::{
     HostPanel, PanelsActionOutcome, PanelsConnection, PanelsError, PanelsErrorKind, PanelsFuture,
     UiActionEvent,
 };
+use sf_protocol::ids::WorkspaceId;
 use sf_protocol::wire::{
     HostV2PanelsActionRequest, HostV2PanelsListRequest, RequestBody, ResponseBody,
 };

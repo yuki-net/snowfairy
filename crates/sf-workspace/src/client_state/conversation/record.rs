@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
-use sf_protocol::editor_core::{ConversationId, TaskId, WorkspaceId};
+use sf_protocol::ids::{ConversationId, TaskId, WorkspaceId};
 use sf_protocol::terminal::RestoredTerminal;
 use sf_protocol::workspace::WorkspaceError;
 

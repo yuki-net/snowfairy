@@ -1,10 +1,10 @@
 use crate::BackendClient;
 use crate::client::Client;
-use sf_protocol::editor_core::WorkspaceId;
 use sf_protocol::extension_ui::{
     HostPanel, PanelsActionOutcome, PanelsConnection, PanelsError, PanelsErrorKind, PanelsFuture,
     UiActionEvent,
 };
+use sf_protocol::ids::WorkspaceId;
 use sf_protocol::process::{
     ProcessConnection, ProcessError, ProcessErrorKind, ProcessRootId, ProcessSnapshot,
 };

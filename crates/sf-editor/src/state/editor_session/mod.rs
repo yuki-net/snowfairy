@@ -2,7 +2,7 @@ use sf_protocol::document::{
     Document, DocumentCache, DocumentConnection, DocumentError, Encoding, ExternalChange, Position,
     Revision,
 };
-use sf_protocol::editor_core::{DocumentId, WorkspaceId};
+use sf_protocol::ids::{DocumentId, WorkspaceId};
 use sf_protocol::workspace::{FileEntry, WorkspaceError, WorkspaceIdentity};
 use sf_workspace::client_state::{
     DocumentAction, DocumentCloseDisposition, DocumentCloseFailure, DocumentCloseProgress,
@@ -18,7 +18,7 @@ struct OpenDocument {
     view: DocumentViewState,
     can_undo: bool,
     can_redo: bool,
-    owner: Option<sf_protocol::editor_core::SessionId>,
+    owner: Option<sf_protocol::ids::SessionId>,
     is_owner: bool,
 }
 

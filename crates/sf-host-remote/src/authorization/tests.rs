@@ -19,7 +19,7 @@ fn workspace_registration_is_separate_from_other_host_management() {
     let register = RequestBody::HostRegister(sf_protocol::wire::HostRegisterRequest {
         root: "absolute".into(),
     });
-    let worktree = RequestBody::HostWorktree(sf_protocol::editor_core::TaskId::new("task-1"));
+    let worktree = RequestBody::HostWorktree(sf_protocol::ids::TaskId::new("task-1"));
     let user = make_grant(&[capability::WORKSPACES_REGISTER]);
     assert!(user.require_request(&register).is_ok());
     assert!(user.require_request(&worktree).is_err());
@@ -211,7 +211,7 @@ fn host_management_requests_require_host_manage() {
         RequestBody::HostDeviceRevoke(sf_protocol::wire::HostDeviceRevokeRequest {
             device_id: "device-1".into(),
         }),
-        RequestBody::HostWorktree(sf_protocol::editor_core::TaskId::new("task-1")),
+        RequestBody::HostWorktree(sf_protocol::ids::TaskId::new("task-1")),
         RequestBody::DocumentRelocate(sf_protocol::wire::DocumentRelocateRequest {
             document_id: sf_protocol::wire::DocumentId::try_new("doc-1").unwrap(),
             destination_workspace: workspace.clone(),

@@ -1,6 +1,6 @@
 use super::*;
 use sf_protocol::document::DocumentError;
-use sf_protocol::editor_core::DocumentId;
+use sf_protocol::ids::DocumentId;
 
 impl EditorSession {
     pub fn close_document(

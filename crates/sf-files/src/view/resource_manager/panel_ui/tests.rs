@@ -7,7 +7,7 @@ use super::*;
 use crate::client_adapter::ClientWorker;
 use crate::view::resource_manager::{ProcessWorker, ResourceManagerFeature};
 use crate::state::ProcessSession;
-use sf_protocol::editor_core::WorkspaceId;
+use sf_protocol::ids::WorkspaceId;
 use sf_protocol::extension_ui::{
     CORE_OWNER, UiAction, UiActionEvent, UiBinding, UiItem, UiItemKey, UiNode, UiNodeId,
     UiNodeKind, UiState, UiValue,

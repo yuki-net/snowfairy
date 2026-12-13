@@ -1,7 +1,7 @@
 //! Editor Session を UI から駆動する Client worker。
 
 use crate::state::{ConversationSession, EditorSession};
-use sf_protocol::editor_core::{DocumentId, WorkspaceId};
+use sf_protocol::ids::{DocumentId, WorkspaceId};
 use sf_workspace::client_state::{ConversationViewState, SessionViewHandle};
 use sf_workspace::runtime::client_adapter::{ClientSnapshot, EditChain};
 
@@ -297,7 +297,7 @@ pub struct PersistedView {
     /// 復元できた Terminal のサマリー。`None` は「読み戻せなかった」を表し、
     /// 保存済みの一覧を空で上書きしない。
     pub terminals: Option<Vec<sf_protocol::terminal::RestoredTerminal>>,
-    pub terminal_owner: Option<sf_protocol::editor_core::ConversationId>,
+    pub terminal_owner: Option<sf_protocol::ids::ConversationId>,
     pub input: Option<String>,
 }
 

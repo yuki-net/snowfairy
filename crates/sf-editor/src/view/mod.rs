@@ -13,7 +13,7 @@ use crate::{
     timer::Timer,
 };
 use sf_protocol::document::{Document, DocumentConnection, DocumentError};
-use sf_protocol::editor_core::DocumentId;
+use sf_protocol::ids::DocumentId;
 use sf_ui_kit::theme;
 use std::{collections::HashMap, ops::Range, time::Duration};
 mod actions;
@@ -73,7 +73,7 @@ pub struct Editor {
     selection_reversed: bool,
     marked_range: Option<Range<usize>>,
     status: String,
-    owner: Option<sf_protocol::editor_core::SessionId>,
+    owner: Option<sf_protocol::ids::SessionId>,
     is_owner: bool,
     focus_handle: FocusHandle,
     is_selecting: bool,

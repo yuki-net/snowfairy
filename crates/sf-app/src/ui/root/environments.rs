@@ -4,7 +4,7 @@
 //! 破棄してよいかは本体が決める。
 
 use super::*;
-use sf_protocol::editor_core::{TaskId, WorkspaceId};
+use sf_protocol::ids::{TaskId, WorkspaceId};
 
 impl DesktopRoot {
     pub(super) fn on_panels_event(&mut self, event: &V2PanelsEvent, cx: &mut Context<Self>) {

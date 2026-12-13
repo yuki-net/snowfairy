@@ -5,7 +5,7 @@
 
 use std::fmt;
 
-use crate::editor_core::WorkspaceId;
+use crate::ids::WorkspaceId;
 use serde::{Deserialize, Serialize};
 
 pub mod pty;
