@@ -1,8 +1,9 @@
 """Dylint route: HIR が要る自作 lint を本体 workspace 全体に掛ける。
 
 ルールの実装と UI テストは別リポジトリ `yuki-net/sf-lints`（公開）の `crates/sf-dylint`
-（nightly と rustc-dev が要る）。本体は `tools/ci/sf_lints.py` が固定する tag を
-`cargo dylint --git` で取り込み、`--all --workspace` で本体 workspace 全体を解析する。
+（nightly と rustc-dev が要る）。`cargo dylint --git` は取得元に tag を要求するため、
+本体は `tools/ci/sf_lints.py` の `DYLINT_TAG` で固定した tag を取り込み、
+`--all --workspace` で本体 workspace 全体を解析する。
 
 本体 workspace 全体を解析するため、違反はルールを触っていない PR でも本体コードの
 変更で出る。どの path で出るか予測できないので、`plan.py` が `format` / `lint` と
@@ -16,11 +17,10 @@
 import sys
 
 from tools.ci.model import Route, Step
-from tools.ci.sf_lints import REPOSITORY
-from tools.ci.sf_lints import VERSION as VERSION_TAG
+from tools.ci.sf_lints import DYLINT_TAG, REPOSITORY
 
 LIBRARY_GIT = REPOSITORY
-LIBRARY_TAG = VERSION_TAG
+LIBRARY_TAG = DYLINT_TAG
 LIBRARY_PATTERN = "crates/sf-dylint"
 
 # rustc driver の置き場。既定の `~/.dylint_drivers` は rust-cache に載らないため、

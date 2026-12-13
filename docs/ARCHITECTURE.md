@@ -45,7 +45,7 @@ Client は focus、selection、scroll、画面構成、描画 cache を所有し
 - クレートの役割と依存してよい向きは `sf-lint-spec` が持ちます。
 - 例外ファイル・allowlist は持たず、`crates/sf-*` を含む全ソースを検査します。
   違反を回避するのではなく、依存方向か配置を直します。
-- 本体が使う版は `tools/ci/sf_lints.py` が固定します。
+- 本体が使う `sf-lint-cli` は `tools/ci/sf_lints.py` が最新リリースを `SHA256SUMS` で検証して取得します。`cargo dylint --git` が要求する tag だけを同ファイルの `DYLINT_TAG` で固定します。
 
 ## この文書に書かないこと
 
