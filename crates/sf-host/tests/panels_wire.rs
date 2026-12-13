@@ -327,3 +327,28 @@ fn environment_requests_carry_the_workspace_root_and_resolve_needs_host_manage()
         request(ui::ENVIRONMENT_RESOLVE_METHOD)
     )));
 }
+
+/// 拡張を実行できても Workspace へ書き込めない Session には操作を渡さない。
+///
+/// `workspaceRoot` を渡さないことは認可の代わりにならない。拡張は以前に受け取った
+/// root を保持できるため、権限そのものを要求する。
+#[test]
+fn panels_require_write_for_actions() {
+    let env = env();
+    let rt = runtime();
+    attach(&env);
+    let requested = CapabilitySet::try_new(
+        [capability::EXTENSIONS_EXECUTE, capability::EXTENSIONS_READ]
+            .map(|name| CapabilityId::try_new(name).unwrap()),
+    )
+    .unwrap();
+    let (_credential, executor) = grant(&env, Scope::Workspace, "executor", &requested);
+
+    assert!(forbidden(handle(
+        &rt,
+        &env,
+        &executor,
+        1,
+        action(EXTENSION, RUN_METHOD, false)
+    )));
+}

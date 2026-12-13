@@ -52,7 +52,6 @@ python -m tools.ci.watch --worktree
 | `extensions` | 拡張実行基盤（native ABI・署名・ロック・PTY）の検証 |
 | `desktop` | Desktop (GPUI) の test / build |
 | `web` | Web / wasm の検証 |
-| `sites_docs` | `sites/docs/` |
 
 ### 3. 失敗した step だけを読む
 

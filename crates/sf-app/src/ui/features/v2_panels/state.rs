@@ -9,7 +9,7 @@ use std::time::Duration;
 use gpui::{Context, Entity, EventEmitter, Subscription, Task};
 use sf_protocol::editor_core::{TaskId, WorkspaceId};
 use sf_protocol::extension_ui::{HostPanel, PanelsError, PanelsFuture, UiActionEvent, UiNodeId};
-use sf_ui_kit::components::{PanelDialog, ScrollState, SearchInput};
+use sf_ui_kit::components::{PanelDialog, PanelInputKey, ScrollState, SearchInput};
 use sf_workspace::client_state::PanelsSession;
 
 /// 前面に無いときの取り直し間隔。
@@ -61,7 +61,10 @@ pub(crate) struct V2PanelsFeature {
     /// Workspace が変わるたびに進め、古い応答を捨てる。
     pub(super) generation: u64,
     pub(super) panels: Vec<HostPanel>,
-    pub(super) inputs: BTreeMap<(PanelKey, UiNodeId), Entity<SearchInput>>,
+    /// 入力欄の Entity。繰返し項目では行ごとに別の Entity にする。
+    pub(super) inputs: BTreeMap<(PanelKey, PanelInputKey), Entity<SearchInput>>,
+    /// 入力欄の確定の購読。Entity と同じ寿命で持つ。
+    pub(super) input_subscriptions: BTreeMap<(PanelKey, PanelInputKey), Subscription>,
     pub(super) error: Option<String>,
     busy: bool,
     refresh_again: bool,
@@ -87,6 +90,7 @@ impl V2PanelsFeature {
             generation: 0,
             panels: Vec::new(),
             inputs: BTreeMap::new(),
+            input_subscriptions: BTreeMap::new(),
             error: None,
             busy: false,
             refresh_again: false,
@@ -127,6 +131,7 @@ impl V2PanelsFeature {
         self.generation += 1;
         self.panels.clear();
         self.inputs.clear();
+        self.input_subscriptions.clear();
         self.error = None;
         self.busy = false;
         self.refresh_again = false;
@@ -189,6 +194,8 @@ impl V2PanelsFeature {
                 self.panels = panels;
                 let keys: Vec<_> = self.panels.iter().map(PanelKey::of).collect();
                 self.inputs.retain(|(key, _), _| keys.contains(key));
+                self.input_subscriptions
+                    .retain(|(key, _), _| keys.contains(key));
                 cx.notify();
             }
             Ok(_) => {}

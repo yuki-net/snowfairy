@@ -327,15 +327,6 @@ class TestPathRouting(unittest.TestCase):
         for path in ("tools/ci/run.py", "tools/ci/routes/host.py", ".github/workflows/ci.yml"):
             self.assertEqual(jobs_for_paths([path]), ALL_JOBS, path)
 
-    def test_docs_site_paths_run_only_the_docs_site(self):
-        """サイトは触ったときだけ、そのサイトの route を回す。"""
-        for path in (
-            "sites/docs/astro.config.mjs",
-            "sites/docs/package.json",
-            "sites/docs/src/content/docs/index.md",
-        ):
-            self.assertEqual(jobs_for_paths([path]), {"sites_docs"}, path)
-
     def test_docs_specs_do_not_build_the_site(self):
         self.assertEqual(jobs_for_paths(["docs/specs/architecture.md"]), {"repository"})
 

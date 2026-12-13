@@ -85,15 +85,14 @@ class PlanTests(unittest.TestCase):
                 self.assertEqual(got, expected, route.key)
 
     def test_develop_plan_prefers_windows_but_keeps_linux_only_routes(self):
-        """develop 向け PR の計画結果: 整形・ドキュメントサイト以外は Windows のみ。"""
+        """develop 向け PR の計画結果: 整形以外は Windows のみ。"""
         entries = plan.matrix(list(ORDER), prefer_os="windows")
         by_job: dict[str, list[str]] = {}
         for entry in entries:
             by_job.setdefault(entry["job"], []).append(entry["os"])
         for key in ("repository", "rust_core", "web", "lint"):
             self.assertEqual(by_job[key], ["windows"], key)
-        for key in ("format", "sites_docs"):
-            self.assertEqual(by_job[key], ["linux"], key)
+        self.assertEqual(by_job["format"], ["linux"])
 
     def test_full_plan_keeps_every_os(self):
         """本番ブランチ・手動フル実行では引き続き全 OS の route が選ばれる。"""

@@ -181,7 +181,7 @@ fn connect_one(
     methods: &V2Methods,
     launch: &V2Launch,
 ) -> Result<(), String> {
-    let handler = TargetHostRoutes::new(Arc::clone(router));
+    let handler = TargetHostRoutes::new(Arc::downgrade(router));
     let extension = JsonRpcExtension::spawn(launch, &handler).map_err(|error| error.to_string())?;
     // transport へ移す前に、借りている値を複写する。
     let id = extension.id().to_owned();

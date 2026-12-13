@@ -12,6 +12,8 @@ mod input_handler;
 
 pub enum SearchInputEvent {
     Changed(String),
+    /// Enter で確定した。`action` を持つ入力欄の操作として使う。
+    Submitted(String),
 }
 
 pub struct SearchInput {
@@ -97,6 +99,9 @@ impl SearchInput {
         let command = event.keystroke.modifiers.control || event.keystroke.modifiers.platform;
         let key = event.keystroke.key.as_str();
         match (command, key) {
+            (false, "enter") => {
+                cx.emit(SearchInputEvent::Submitted(self.text.clone()));
+            }
             (true, "a") => self.selection = 0..self.text.len(),
             (true, "c") | (true, "x") => {
                 cx.write_to_clipboard(gpui::ClipboardItem::new_string(

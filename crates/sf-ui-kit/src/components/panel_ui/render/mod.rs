@@ -23,7 +23,8 @@ mod diff_rows;
 mod facade;
 mod values;
 use facade::Handler;
-pub use facade::{PanelUiInputs, panel_ui, panel_ui_with_inputs};
+pub use facade::{PanelInputKey, PanelUiInputs, panel_ui, panel_ui_with_inputs};
+pub use values::{panel_items, panel_text_value};
 
 struct Renderer<'a> {
     state: &'a UiState,
@@ -175,7 +176,7 @@ impl Renderer<'_> {
     }
 
     fn input(&self, node: &UiNode, input: &UiInput, item: Option<&UiItem>) -> AnyElement {
-        if let Some(entity) = self.inputs.get(&node.id) {
+        if let Some(entity) = self.inputs.get(&PanelInputKey::of(&node.id, item)) {
             let element_id = self.element_id(node, item);
             let debug_id = element_id.to_string();
             return div()

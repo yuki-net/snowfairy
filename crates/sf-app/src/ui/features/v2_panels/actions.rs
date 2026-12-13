@@ -164,8 +164,12 @@ impl V2PanelsFeature {
     }
 }
 
-fn dialog_id(event: &UiActionEvent) -> String {
-    format!("{}.dialog", event.node.as_str())
+/// ダイアログの ID。
+///
+/// 元ノード ID から作らない。共通の上限（128 バイト）に内部の接頭辞と接尾辞を
+/// 足すと、長いノード ID で検証に落ちるため。同時に開くダイアログは 1 つだけ。
+fn dialog_id(_event: &UiActionEvent) -> String {
+    "v2-panels.dialog".to_owned()
 }
 
 fn confirmation(event: &UiActionEvent, message: String) -> DialogRequest {

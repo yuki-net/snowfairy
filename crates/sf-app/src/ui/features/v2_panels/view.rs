@@ -1,10 +1,13 @@
 //! v2 パネルの描画。宣言を共通描画器へ渡し、複数あればタブで切り替える。
 
 use gpui::{AnyElement, Context, Render, Window, div, prelude::*, px};
-use sf_protocol::extension_ui::{UiNode, UiNodeId, UiNodeKind};
+use sf_protocol::extension_ui::{
+    MAX_PANEL_UI_ROWS, UiAction, UiActionEvent, UiBinding, UiItem, UiItemKey, UiNode, UiNodeId,
+    UiNodeKind, UiState,
+};
 use sf_ui_kit::components::{
-    PanelUiInputs, ScrollAxis, SearchInput, action_button_with_id, panel_ui_with_inputs,
-    scroll_viewport,
+    PanelInputKey, PanelUiInputs, ScrollAxis, SearchInput, SearchInputEvent, action_button_with_id,
+    panel_items, panel_text_value, panel_ui_with_inputs, scroll_viewport,
 };
 
 use super::V2PanelsFeature;
@@ -15,19 +18,40 @@ impl V2PanelsFeature {
     fn inputs_for(
         &mut self,
         key: &PanelKey,
-        root: &UiNode,
+        panel: &sf_protocol::extension_ui::HostPanel,
         cx: &mut Context<Self>,
     ) -> PanelUiInputs {
-        let mut ids = Vec::new();
-        collect_inputs(root, &mut ids);
+        let mut declared = Vec::new();
+        collect_inputs(&panel.state, &panel.panel.root, None, &mut declared);
         let mut inputs = PanelUiInputs::new();
-        for id in ids {
-            let entity = self
-                .inputs
-                .entry((key.clone(), id.clone()))
-                .or_insert_with(|| cx.new(|cx| SearchInput::new("", cx)))
-                .clone();
-            inputs.insert(id, entity);
+        for input in declared {
+            let slot = (key.clone(), input.key.clone());
+            let entity = match self.inputs.get(&slot) {
+                Some(entity) => entity.clone(),
+                None => {
+                    let entity = cx.new(|cx| {
+                        let mut field = SearchInput::new(&input.placeholder, cx);
+                        if !input.value.is_empty() {
+                            field.set_text(input.value.clone(), cx);
+                        }
+                        field
+                    });
+                    if let Some(action) = input.action.clone() {
+                        let subscription = subscribe_input(
+                            cx,
+                            &entity,
+                            key.clone(),
+                            input.node.clone(),
+                            action,
+                            input.item.clone(),
+                        );
+                        self.input_subscriptions.insert(slot.clone(), subscription);
+                    }
+                    self.inputs.insert(slot, entity.clone());
+                    entity
+                }
+            };
+            inputs.insert(input.key.clone(), entity);
         }
         inputs
     }
@@ -43,7 +67,7 @@ impl V2PanelsFeature {
             .iter()
             .find(|panel| PanelKey::of(panel) == *key)?
             .clone();
-        let inputs = self.inputs_for(key, &panel.panel.root, cx);
+        let inputs = self.inputs_for(key, &panel, cx);
         let entity = cx.entity();
         let key = key.clone();
         Some(panel_ui_with_inputs(
@@ -58,14 +82,84 @@ impl V2PanelsFeature {
     }
 }
 
-/// 宣言ツリーの入力欄を集める。
-fn collect_inputs(node: &UiNode, inputs: &mut Vec<UiNodeId>) {
-    if let UiNodeKind::Input(_) = &node.kind {
-        inputs.push(node.id.clone());
+/// 入力欄の宣言。繰返し項目の中では行ごとに 1 つずつ集める。
+struct DeclaredInput {
+    key: PanelInputKey,
+    node: UiNodeId,
+    action: Option<UiAction>,
+    item: Option<UiItemKey>,
+    value: String,
+    placeholder: String,
+}
+
+/// 入力欄の確定を Feature の操作として購読する。
+fn subscribe_input(
+    cx: &mut Context<V2PanelsFeature>,
+    entity: &gpui::Entity<SearchInput>,
+    key: PanelKey,
+    node: UiNodeId,
+    action: UiAction,
+    item: Option<UiItemKey>,
+) -> gpui::Subscription {
+    cx.subscribe(entity, move |feature, _, event, cx| {
+        let SearchInputEvent::Submitted(value) = event else {
+            return;
+        };
+        feature.on_panel_action(
+            &key,
+            UiActionEvent {
+                node: node.clone(),
+                action: action.clone(),
+                item: item.clone(),
+                value: Some(value.clone()),
+            },
+            cx,
+        );
+    })
+}
+
+/// 宣言ツリーを辿り、入力欄を集める。繰返し項目は行ごとに展開する。
+fn collect_inputs(
+    state: &UiState,
+    node: &UiNode,
+    item: Option<&UiItem>,
+    declared: &mut Vec<DeclaredInput>,
+) {
+    if let UiNodeKind::Input(input) = &node.kind {
+        declared.push(DeclaredInput {
+            key: PanelInputKey::of(&node.id, item),
+            node: node.id.clone(),
+            action: input.action.clone(),
+            item: item.map(|entry| entry.key.clone()),
+            value: panel_text_value(state, &input.value, item),
+            placeholder: input
+                .placeholder
+                .as_ref()
+                .map(|binding| panel_text_value(state, binding, item))
+                .unwrap_or_default(),
+        });
     }
     for child in node.children() {
-        collect_inputs(child, inputs);
+        match &child.kind {
+            UiNodeKind::List(list) => {
+                for row in rows(state, &list.items, item) {
+                    collect_inputs(state, &list.item, Some(row), declared);
+                }
+            }
+            UiNodeKind::Tree(tree) => {
+                for row in rows(state, &tree.items, item) {
+                    collect_inputs(state, &tree.item, Some(row), declared);
+                }
+            }
+            _ => collect_inputs(state, child, item, declared),
+        }
     }
+}
+
+/// 行リストの項目。上限は描画器と同じ。
+fn rows<'b>(state: &'b UiState, binding: &'b UiBinding, item: Option<&'b UiItem>) -> &'b [UiItem] {
+    let items = panel_items(state, binding, item);
+    &items[..items.len().min(MAX_PANEL_UI_ROWS)]
 }
 
 impl Render for V2PanelsFeature {
