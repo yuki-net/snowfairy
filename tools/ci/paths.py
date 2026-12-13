@@ -55,8 +55,9 @@ PATH_RULES = [
     (["crates/sf-app/"], {"desktop"}),
     (["clients/ui/"], {"desktop", "web"}),
     # wasm でもビルドされるため web 面も検証する。
-    # protocol から移した Client 共通の通信実装。Host の remote/web からも参照する。
-    (["crates/sf-client/"], {"rust_core", "host", "desktop", "web"}),
+    # protocol から移した Client 共通の通信実装（Host の remote/web からも参照する）と、
+    # sf-workspace から移した GPUI 非依存の Client 状態を持つ（#698）。route は両者の和集合。
+    (["crates/sf-app-core/"], {"rust_core", "host", "desktop", "web"}),
     # devtools は debug の sf-app 内 module（wasm ではビルドしない）。
     (["vendor/gpui/"], {"desktop"}),
     (["tools/patches/gpui-"], {"desktop"}),

@@ -1,8 +1,8 @@
 use std::{cell::RefCell, rc::Rc};
 
+use crate::browser::BrowserConnection;
 use futures_channel::mpsc;
 use futures_util::StreamExt;
-use sf_client::browser::BrowserConnection;
 
 use sf_protocol::ids::SessionId;
 use sf_protocol::wire::{

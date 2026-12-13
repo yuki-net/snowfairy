@@ -17,7 +17,7 @@ futures-util = "0.3"
 serde_json.workspace = true
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-sf-client = { path = "../sf-client" }
+sf-app-core = { path = "../sf-app-core" }
 console_error_panic_hook = "0.1"
 sf-app = { path = "../sf-app" }
 sf-editor = { path = "../sf-editor" }

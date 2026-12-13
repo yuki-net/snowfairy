@@ -41,9 +41,9 @@ DIAGNOSTIC = re.compile(r"^(.+?):(\d+):(\d+): error\[([^\]]+)\]: (.*)$")
 
 # #691 の移行が終わるまでの許可。ルール名だけでなく依存元 -> 依存先まで固定する。
 # 同じ manifest に別の禁止依存が増えても、その診断は残る。
-# 例: `sf-host -> sf-client: host から sf_client への禁止依存`
+# 例: `sf-host -> sf-app-core: host から sf_app_core への禁止依存`
 ALLOWED = {
-    "crates/sf-host/Cargo.toml": (("arch::boundary_layer_dependency", "sf-host -> sf-client"),),
+    "crates/sf-host/Cargo.toml": (("arch::boundary_layer_dependency", "sf-host -> sf-app-core"),),
 }
 
 

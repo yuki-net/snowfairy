@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use sf_client::browser::BrowserConnection;
+use crate::browser::BrowserConnection;
 use sf_protocol::extension_ui::{
     HostPanel, PanelsActionOutcome, PanelsConnection, PanelsError, PanelsErrorKind, PanelsFuture,
     UiActionEvent,

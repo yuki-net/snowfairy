@@ -21,7 +21,7 @@ fn extension_capabilities(extra: &[&str]) -> CapabilitySet {
 /// 実行中 package の manifest が無ければ能力を判定できず、dispatch を実行しない。
 /// この場合 Client へは汎用の失敗文言だけを返し、拡張や Host の内部情報を渡さない。
 ///
-/// `crates/sf-client/src/web_capabilities.rs` の Web の capability 集合で
+/// `crates/sf-app-core/src/web_capabilities.rs` の Web の capability 集合で
 /// `workspace.git.read` を欠く Session が実際に拒否されることは、宣言を持つ package を
 /// 導入した extensions route の e2e で確認する。
 #[test]

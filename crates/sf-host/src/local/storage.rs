@@ -2,7 +2,7 @@
 
 use std::{fs, io::Read, path::Path};
 
-use sf_client::connection::QuicConnection;
+use sf_app_core::connection::QuicConnection;
 use sf_protocol::wire::{HostRegisterRequest, RequestBody, ResponseBody};
 use zeroize::Zeroizing;
 
@@ -28,9 +28,9 @@ pub(super) fn parse_bootstrap(line: &str) -> Result<Record, Error> {
 }
 
 pub(super) fn register(
-    mut config: sf_client::connection::QuicConnectionConfig,
+    mut config: sf_app_core::connection::QuicConnectionConfig,
     root: &Path,
-) -> Result<sf_client::connection::QuicConnectionConfig, Error> {
+) -> Result<sf_app_core::connection::QuicConnectionConfig, Error> {
     let connection = QuicConnection::connect(config.clone())?;
     let response = connection.request(RequestBody::HostRegister(HostRegisterRequest {
         root: root

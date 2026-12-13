@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use sf_client::browser::BrowserConnection;
+use crate::browser::BrowserConnection;
 use sf_protocol::wire::{
     HostExtensionsListRequest, HostExtensionsListResponse, RequestBody, ResponseBody,
 };
