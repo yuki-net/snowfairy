@@ -146,6 +146,19 @@ function zipStore(files) {
   return Buffer.concat([...chunks, centralBytes, end]);
 }
 
+// Rust のビルドは cold な CI で数分かかるため、テストの制限時間に含めない。
+// 拡張 runtime の既定 feature（wasmtime）はダミー拡張に不要なので外し、Host と依存を共有する。
+for (const args of [
+  ["-p", "sf-host", "--bin", "snowfairy-host"],
+  ["-p", "sf-host-extension-runtime", "--no-default-features", "--bin", "v2-echo-extension"],
+]) {
+  const built = spawnSync("cargo", ["build", "--locked", ...args], {
+    cwd: REPO_ROOT,
+    stdio: "inherit",
+  });
+  assert.equal(built.status, 0, `cargo build ${args.join(" ")} に失敗しました`);
+}
+
 test(
   "モック v2 拡張の宣言 UI が Web で一覧・操作できる",
   { timeout: 600_000 },
@@ -155,22 +168,6 @@ test(
     mkdirSync(workspaceDir, { recursive: true });
     const stateDir = join(temp, "state");
     mkdirSync(stateDir, { recursive: true });
-
-    if (!existsSync(HOST_BIN)) {
-      const built = spawnSync("cargo", ["build", "--locked", "-p", "sf-host", "--bin", "snowfairy-host"], {
-        cwd: REPO_ROOT,
-        stdio: "inherit",
-      });
-      assert.equal(built.status, 0, "snowfairy-host をビルドできません");
-    }
-    if (!existsSync(ECHO_BIN)) {
-      const built = spawnSync(
-        "cargo",
-        ["build", "--locked", "-p", "sf-host-extension-runtime", "--bin", "v2-echo-extension"],
-        { cwd: REPO_ROOT, stdio: "inherit" },
-      );
-      assert.equal(built.status, 0, "v2-echo-extension をビルドできません");
-    }
 
     // package を組み立てる（署名なし開発用。Host は --development-extensions で起動する）。
     const echoBytes = readFileSync(ECHO_BIN);
