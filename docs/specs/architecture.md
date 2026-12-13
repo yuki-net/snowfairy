@@ -55,10 +55,16 @@
 ### クレート配置と命名
 
 - クレートは `crates/sf-*` の直下 1 階層に置き、1 ディレクトリ = 1 クレートとする。クレートの入れ子と、クレートを包む中間フォルダを作らない。
-- package 名はディレクトリ名と同じ `sf-*` にする。基盤は `sf-protocol` / `sf-extension-api`、状態・UI は `sf-workspace` / `sf-ui-kit` / `sf-client`、機能は `sf-editor` / `sf-files` / `sf-terminal`、Host は `sf-host` / `sf-host-*`、エントリは `sf-app` / `sf-app-*`。
+- package 名はディレクトリ名と同じ `sf-*` にする。
+- **R1 機能は縦に 1 クレート**：`sf-<機能>`（terminal / editor / files）。Host 側とクライアント側の両方を持つ機能は、中を `engine`（共有）/ `host` / `app` のモジュールに分け、cargo feature `host` / `app` でリンク先を選ぶ。`app` を既定 feature にし、Host 側のクレートは `default-features = false, features = ["host"]` で依存する。片側しか持たない機能はモジュールを分けない。
+- **R2 基盤は動くプロセスを接頭辞にする**：`sf-app-*` はクライアント（Desktop / ブラウザ）、`sf-host-*` は Host、`sf-extension-*` は拡張の側（拡張の作者が組み込む契約と、拡張を動かすワーカー。ワーカーを起動・監視する supervisor もワーカーとの通信の片端として同じクレートに置く）。接頭辞のない `sf-protocol` / `sf-mcp` は複数プロセスで共有する契約。
+- **R3 実行物**：クライアントは `sf-app-<形態>`（`sf-app-desktop` / `sf-app-web`）。独立したプロセスは役割が分かる名前（`sf-host` / `sf-launcher` / `sf-web-server`）。バイナリ名・製品名・保存先は変えない。
+- **R4 クレートを分けてよい理由**は 4 つだけ：①プロセス・ビルド対象の境界、②重い依存の閉じ込め、③層の依存方向の強制（`boundary_layer_dependency`）、④外部に公開する契約。当てはまらなければモジュールにする。
+- **R5 肥大化**：大きくなったクレートはまずモジュールで分ける。`cargo build --timings` で増分ビルドのクリティカルパスになった部分、または R4 に当てはまる部分だけを `sf-<機能>-<部分>` として切り出す（基準値は #687 の移行後の計測で決める）。
 - `web/`・`docs/specs/mobile`・`crates/sf-host/bundled/`・`tests/fixtures/` は本体の CI が使うテスト fixture（Cargo package）で、配布物ではない。`tests/fixtures/` の外に出すテンプレートは sf-ext-templates にある。、crate の配置規則の外に置く。
 - 外部拡張は拡張単位の中間フォルダを作らず、`external-extensions/<拡張名>-<役割>/` にフラット化する。
 - 層の分類と依存方向は `sf-lint-cli` の `boundary_layer_dependency` が検査する。配置・命名の例外ファイルは持たず、規約から外れる場合はレビューで配置を直す。
+- 移行中の対応表は #687 を参照する。
 
 ### protocol のクレートとモジュール境界（#493）
 
@@ -85,7 +91,6 @@
 - Host と Client の双方が参照する画面モデルは、値の crate に実装を混ぜず、`crates/sf-protocol` の `terminal_renderer` モジュールのように分離して置く。Terminal はバイト列を画面へ反映するエンジンだけを共有し、PTY・セッション・画面構成は Host または Client の実装が持つ。
 - 自己完結した拡張は `external-extensions/<機能>-<役割>/` の 1 階層に置く。`contract` は契約、`host` は Host 側の正規状態、`adapter` は OS に触れる具体実装、`assets` は拡張が配布する固定データを持つ。役割を追加するときは、その領域の README に「誰が何を判断するために置くか」を書いてから増やす。層の意味は拡張の中でも変えない（`-host` は runtime、`-adapter` は infrastructure として依存検査する）。未登録の役割のディレクトリへ crate を置くと依存検査がエラーになる。
 - port（`WorkspaceRepository` / `TerminalBackend` / `WorkspaceSearchBackend` / `DocumentRepository` / `WorkbenchConnection` / `SettingsRepository`）は、実装ではなく利用側が正本を持つ crate に置く。`TerminalBackend` は `crates/sf-protocol`、それ以外は `crates/sf-host-runtime` の `domain` モジュールが持つ。拡張が提供する作業環境の切り替えは `crates/sf-workspace/src/client_state` の `WorktreeEnvironments` を経由する。実装は `crates/sf-host*`（Terminal は `crates/sf-host-local-terminal/`）、および自己完結した拡張の `external-extensions/<機能>-host` / `external-extensions/<機能>-adapter` が持つ。（Task の port・値型は #443 part 2 と #444 で削除済み）
-- 追加の集約は行わない。`host-*` 配下は #494 で役割単位（Runtime / local platform / process / terminal / extension runtime）まで統合済みで、これ以上まとめると独立した寿命やプロセス境界が失われる。
 
 ### `crates/sf-hostlication` を独立させない
 

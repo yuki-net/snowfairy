@@ -56,7 +56,7 @@
 - 一度直した指摘をルールにするときは、別リポジトリ `yuki-net/sf-lints` に足す（置き場所は同リポジトリの `.agents/skills/add-lint-rule/SKILL.md` で決める）。本体へは、リリースした版を `tools/ci/sf_lints.py` の `VERSION` と `ASSETS` で取り込む。
 
 ## アーキテクチャ
-- workspace は `crates/sf-*` のフラット構成。基盤（`sf-protocol`, `sf-extension-api`）、状態・UI（`sf-workspace`, `sf-ui-kit`, `sf-client`）、機能（`sf-editor`, `sf-files`, `sf-terminal`）、Host（`sf-host*`）、エントリ（`sf-app*`）を分ける。`external-extensions/*` は切り離し可能な拡張。
+- workspace は `crates/sf-*` のフラット構成。基盤（`sf-protocol`, `sf-mcp`）、拡張（`sf-extension-*`, `sf-host-extensions`）、Host（`sf-host*`）、クライアント（`sf-app-*`）、機能（`sf-terminal`, `sf-editor`, `sf-files`）。命名規則は `docs/specs/architecture.md` の『クレート配置と命名』を正本とする。`external-extensions/*` は切り離し可能な拡張。
 - 状態の所有・配置・依存方向は `docs/specs/architecture.md` を正本とし、領域固有の判断はその `README.md` を参照する。
 - 変更時は `python tools/check.py repository architecture` を実行する。例外・allowlist は持たない。
 - コード・構成の検査規則は `yuki-net/sf-lints` が持つ（`stable` の `sf-lint-cli` と `nightly` の `sf-dylint`）。取り込むタグは `tools/ci/sf_lints.py` の 1 箇所で固定し、規則のテストは sf-lints の `cargo test` で行う。
