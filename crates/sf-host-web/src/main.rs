@@ -36,8 +36,8 @@ const DEFAULT_DIST: &str = "web/dist";
 /// Wasm UI の依存が収まるディレクトリ。ここにある `.rs` を監視する。
 const WATCHED_DIRECTORIES: [&str; 10] = [
     "crates/sf-app/src/ui",
-    "crates/sf-workspace/src/client_state",
-    "crates/sf-workspace/src/runtime",
+    "crates/sf-app-core/src/client_state",
+    "crates/sf-app-shell/src/runtime",
     "crates/sf-editor/src",
     "crates/sf-files/src",
     "crates/sf-terminal/src",

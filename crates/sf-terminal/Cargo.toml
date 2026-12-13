@@ -12,7 +12,8 @@ testing = []
 [dependencies]
 sf-protocol = { path = "../sf-protocol" }
 sf-ui-kit = { path = "../sf-ui-kit" }
-sf-workspace = { path = "../sf-workspace" }
+sf-app-core = { path = "../sf-app-core" }
+sf-app-shell = { path = "../sf-app-shell" }
 serde.workspace = true
 futures-channel = "0.3"
 futures-util.workspace = true

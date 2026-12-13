@@ -1,14 +1,14 @@
+use sf_app_core::client_state::SourceRole;
 use sf_app_persistence::{LocalConversationRepository, LocalWorkspaceStateRepository};
 use sf_editor::state::{ConversationSession, EditorSession};
 use sf_terminal::state::TerminalSession;
-use sf_workspace::client_state::SourceRole;
 use std::sync::Arc;
 
 use super::support::{NoDialog, terminal_test_backend, terminal_test_host};
 
 #[test]
 fn resolving_selected_conversation_keeps_dirty_editor_and_running_terminal_context() {
-    use sf_workspace::client_state::ConversationViewState;
+    use sf_app_core::client_state::ConversationViewState;
 
     let directory = tempfile::tempdir().unwrap();
     let primary = directory.path().join("a");

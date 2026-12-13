@@ -9,8 +9,8 @@
 | `crates/sf-app/`（crate `sf-app`） | Desktop の起動 entry・Composition Root・OS ネイティブの window 操作（`crates/sf-app/src/window_platform.rs`） | 共通 UI の Window / Panel 実装、Host 上の実行資源 |
 | `crates/sf-app-persistence/`（crate `sf-app-persistence`） | Desktop の Conversation・Window 表示状態・設定の保存 | Backend の実行資源の復元・再起動 |
 | `crates/sf-app-core/src/client_state/`（crate `sf-app-core`）・`crates/sf-app/`（crate `sf-app`） | Client の Feature 実装、Resource への配線、表示 cache、同期通知の platform adapter（`SessionViewHandle` / `SyncNotifications`）、拡張を呼ぶ汎用 port（`ExtensionDispatch`）と拡張の継ぎ目（`sf-app::composition`） | Host 上の実行資源、共通 Window / Panel の実装、個別拡張の実装 |
-| `crates/sf-workspace/src/runtime/`（crate `sf-workspace`） | Client の worker（`ClientWorker` / `ResponseGate`）、設定の保存と購読（settings coordinator / sources）、拡張宣言の読み込み状態 | Feature の画面、Host の正規状態、同期通知の受信経路（`crates/sf-app-core/src/client_state` の port を呼ぶだけ） |
-| `crates/sf-workspace/`（crate `sf-workspace`） | Window / Panel / Tab の状態、Dock 配置、Shell の描画。OS API は `platform::NativeWindowAdapter` の境界越しにだけ使う | Feature の実装、Host の正規状態、OS 固有処理の実装 |
+| `crates/sf-app-shell/src/runtime/`（crate `sf-app-shell`） | Client の worker（`ClientWorker` / `ResponseGate`）、設定の保存と購読（settings coordinator / sources）、拡張宣言の読み込み状態 | Feature の画面、Host の正規状態、同期通知の受信経路（`crates/sf-app-core/src/client_state` の port を呼ぶだけ） |
+| `crates/sf-app-shell/`（crate `sf-app-shell`） | Window / Panel / Tab の状態、Dock 配置、Shell の描画。OS API は `platform::NativeWindowAdapter` の境界越しにだけ使う | Feature の実装、Host の正規状態、OS 固有処理の実装 |
 | `crates/sf-ui-kit/`（crate `sf-ui-kit`） | 共通 Widget、Theme / Token、通知の表示基盤、本体の表示言語データと Localizer、同梱フォント（Cascadia Mono）とアイコン・テーマのアセット | Feature 固有の画面、Host の判断、言語コード・解決契約の正本（`crates/sf-protocol`） |
 | `crates/sf-app/src/ui/devtools/` | 開発時のみ使う Inspector・診断 UI（debug・非 wasm の sf-app が crate 内 module として持つ。他領域のソースを `#[path]` で読み込まない） | 製品の画面構成、Host の正規状態 |
 | `crates/sf-terminal/src/state/`・`crates/sf-terminal/src/view/`（crate `sf-terminal`） | Terminal の Client 実装（#492）。`view` は `sf-app` が内部で `features::terminal` として参照し、`state` は利用側が直接参照する。どちらも画面モデル・描画エンジンを所有せず、共有 crate を参照する | Client の Window・Panel・Tab の正規状態、PTY 実装と Host 側セッションサービス、画面モデル |
@@ -23,7 +23,7 @@
 | `crates/sf-protocol/src/terminal/` | Terminal の値・wire DTO（状態・delta・入力・snapshot）と `TerminalBackend` port の正本 | PTY 実装、Client の Window・Panel・Tab の正規状態 |
 | `crates/sf-protocol/src/terminal_renderer/` | Host と Client が共有する画面モデル。PTY bytes を画面へ反映するネイティブエンジンと、wasm でもビルドできる portable エンジンを cfg で分ける。PTY・セッションは所有しない | PTY 実装、Host のセッション判断、Client の画面構成 |
 | `crates/sf-host/bundled/` | バンドル拡張の同梱 package 宣言（`terminal/` の `extension.json` / `contributions.json` / `views.json`。設定・翻訳・表示。#462 で `extensions/terminal/` から移動し、ディレクトリごと廃止した） | 実行時の挙動（Host の組み込みが持つ）、Client の画面モデル・状態、PTY 実装 |
-| `crates/sf-app-core/`（crate `sf-app-core`） | GPUI 非依存の Client 基盤。共通の非同期要求・応答照合と接続世代、Host への QUIC 接続・自動再接続・購読配布（#493 で protocol から移し、#549 で Host 側 transport にあったクライアント接続処理を移した）、GPUI 非依存の Client 状態（`client_state`。`sf-workspace` から移した） | UI、GPUI、具体的な Host の server 実行 |
+| `crates/sf-app-core/`（crate `sf-app-core`） | GPUI 非依存の Client 基盤。共通の非同期要求・応答照合と接続世代、Host への QUIC 接続・自動再接続・購読配布（#493 で protocol から移し、#549 で Host 側 transport にあったクライアント接続処理を移した）、GPUI 非依存の Client 状態（`client_state`。`sf-app-shell` から移した） | UI、GPUI、具体的な Host の server 実行 |
 | `crates/sf-host-runtime/`（crate `sf-host-runtime`） | 正規状態、操作の直列化、購読・revision・実行資源の寿命。Workbench / Document / Workspace / Auth の値・検証・port は `src/domain/` のモジュールとして持つ（#494） | Window、Panel、focus |
 | `crates/sf-host-platform/`（crate `sf-host-platform`） | FS、検索、Workspace / Workbench の永続化、credential、Host 同一性（証明書・DPAPI）のローカル実装。独立したプロセスを持たないため 1 crate のモジュールとして持つ（#494） | 画面の判断、正規状態の所有 |
 | `crates/sf-host-local-process/`（crate `sf-host-local-process`） | OS プロセスの spawn・計測・終了と PTY の実行境界 | 画面の判断、Terminal のセッション判断 |
@@ -75,9 +75,9 @@
 
 ### Client のクレート構成と OS 境界（#495）
 
-- Client の役割は `crates/sf-*` のモジュールと crate に分ける。`crates/sf-app-core`（共通通信の要求・応答照合と GPUI 非依存の Client 状態）、`crates/sf-workspace/src/runtime`（worker・設定購読・拡張宣言の読み込み）、`crates/sf-workspace`（Layout / Tab / Window のプレゼンテーション）、`crates/sf-app/src/ui`（Feature 画面）、機能 crate の `src/state` / `src/view`（Terminal・Editor・Files の Client 実装）。Widget / Theme / Asset は基盤 `crates/sf-ui-kit` が持つ。
-- `sf-workspace` は GPUI に依存させない。`sf-ui-kit` / `sf-app` は GPUI を使ってよいが、`sf-workspace` への依存方向を逆転させない。
-- Wasm と Desktop の境界は crate ではなく cfg と注入で持つ。`sf-workspace` は OS API を直接参照せず、`platform::NativeWindowAdapter` を起動時に受け取る。Desktop entry（`crates/sf-app/src/window_platform.rs`）が Windows 実装を登録し、未登録の wasm / 非 Windows は座標変換とネイティブ drag preview を行わない。`sf-workspace` / `sf-app-core` / `sf-ui-kit` の `windows` / `raw-window-handle` 依存は `boundary_layer_dependency` が拒否する。debug の Inspector / native smoke は `sf-app` の cfg 付き module に残るが、製品の window 操作を行うのは Desktop entry の adapter だけである。
+- Client の役割は `crates/sf-*` のモジュールと crate に分ける。`crates/sf-app-core`（共通通信の要求・応答照合と GPUI 非依存の Client 状態）、`crates/sf-app-shell/src/runtime`（worker・設定購読・拡張宣言の読み込み）、`crates/sf-app-shell`（Layout / Tab / Window のプレゼンテーション）、`crates/sf-app/src/ui`（Feature 画面）、機能 crate の `src/state` / `src/view`（Terminal・Editor・Files の Client 実装）。Widget / Theme / Asset は基盤 `crates/sf-ui-kit` が持つ。
+- GPUI 非依存は `crates/sf-app-core` が担い、`crates/sf-app-shell` は GPUI を使って画面を組む。`sf-ui-kit` / `sf-app` も GPUI を使ってよいが、`sf-app-core` から `sf-app-shell` / `sf-ui-kit` / `sf-app` への依存方向を逆転させない。
+- Wasm と Desktop の境界は crate ではなく cfg と注入で持つ。`sf-app-shell` は OS API を直接参照せず、`platform::NativeWindowAdapter` を起動時に受け取る。Desktop entry（`crates/sf-app/src/window_platform.rs`）が Windows 実装を登録し、未登録の wasm / 非 Windows は座標変換とネイティブ drag preview を行わない。`sf-app-shell` / `sf-app-core` / `sf-ui-kit` の `windows` / `raw-window-handle` 依存は `boundary_layer_dependency` が拒否する。debug の Inspector / native smoke は `sf-app` の cfg 付き module に残るが、製品の window 操作を行うのは Desktop entry の adapter だけである。
 - UI アセット（アイコン・フォント・テーマ）は `crates/sf-ui-kit/assets` と `crates/sf-app/assets` に残す。Web も Desktop と同じアセットを読む。
 - クレート内のモジュール境界は依存検査で強制しない。アーキテクチャ検査は crate 間の層方向と、crate および統合 crate（`sf-protocol` / `sf-extension-api`）内の同名公開型を検査し、Client のモジュール分割はコンパイル時の参照とレビューで保つ。
 
@@ -161,7 +161,7 @@
 
 `boundary_layer_dependency` は `cargo metadata --locked --no-deps` の全 workspace member と全 dependency（dev/build/target 条件を含む）を検査する。
 許可行列は `sf-lints` の `crates/sf-lint-spec`（`Role::allowed_dependencies`）が実行上の正本。models（`sf-protocol` は wire を内包するため models 層）は models のみ、application は models、runtime は application/models/protocol、infrastructure は application/runtime/models、transport は runtime/protocol/models へ依存できる。各層内の依存も許可する。
-Desktop の Composition Root は `crates/sf-app/` として具体実装を組み立てる。Client 側の crate（`crates/sf-app-core/src/client_state`・`crates/sf-app/src/ui` 等）は models/protocol への依存に限定し、Backend の実装に直接依存させない。`crates/sf-app/src/ui` は `crates/sf-app-core/src/client_state` / `crates/sf-workspace/src/runtime` / `crates/sf-workspace` / `sf-ui-kit` と models/protocol へ依存できる。`crates/sf-app-core` の `client_state` は models/protocol のみへ依存し、GPUI と OS 実装へ依存しない。Desktop 表示状態を保存する `sf-app-persistence` は state/models のみへ依存できる。Backend からこれらの Client 実装への依存は dev-dependency も禁止する。
+Desktop の Composition Root は `crates/sf-app/` として具体実装を組み立てる。Client 側の crate（`crates/sf-app-core/src/client_state`・`crates/sf-app/src/ui` 等）は models/protocol への依存に限定し、Backend の実装に直接依存させない。`crates/sf-app/src/ui` は `crates/sf-app-core/src/client_state` / `crates/sf-app-shell/src/runtime` / `crates/sf-app-shell` / `sf-ui-kit` と models/protocol へ依存できる。`crates/sf-app-core` の `client_state` は models/protocol のみへ依存し、GPUI と OS 実装へ依存しない。Desktop 表示状態を保存する `sf-app-persistence` は state/models のみへ依存できる。Backend からこれらの Client 実装への依存は dev-dependency も禁止する。
 Backend と共通契約から GPUI/native dialog への依存は禁止。
 
 依存の例外ファイルは持たない。違反は依存方向そのものを直し、「移行中」として例外を追加しない。

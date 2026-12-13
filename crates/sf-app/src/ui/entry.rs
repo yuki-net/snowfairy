@@ -50,7 +50,7 @@ pub fn boot(
         cx,
     );
     crate::ui::keymap::gpui::bind_keys(cx);
-    cx.set_global(sf_workspace::ShortcutLabels(Some(
+    cx.set_global(sf_app_shell::ShortcutLabels(Some(
         crate::ui::app::shortcut_label,
     )));
     crate::ui::app::open_desktop_window(session, services, initial_view, cx);

@@ -1,4 +1,4 @@
-use sf_workspace::client_state::ResolvedSettings;
+use sf_app_core::client_state::ResolvedSettings;
 
 fn extension_setting<'a>(
     values: &'a ResolvedSettings,

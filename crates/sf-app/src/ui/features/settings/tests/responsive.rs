@@ -10,7 +10,7 @@ fn a_narrow_pane_swaps_the_nav_and_the_content(cx: &mut gpui::TestAppContext) {
     cx.update(|cx| {
         theme::init(&ThemeId::new("snowfairy.dark"), None, cx);
         let settings =
-            sf_workspace::client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
+            sf_app_core::client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
         SettingsCoordinator::init(settings, cx);
     });
     let (feature, visual) = cx.add_window_view(|_, cx| SettingsFeature::new(cx));

@@ -214,7 +214,7 @@ class TestPathRouting(unittest.TestCase):
 
     def test_client_paths_run_ui_surfaces(self):
         """workbench は Desktop と Web の UI に組み込まれる。"""
-        for path in ("crates/sf-workspace/src/layout.rs", "crates/sf-ui-kit/assets/themes/dark.json"):
+        for path in ("crates/sf-app-shell/src/layout.rs", "crates/sf-ui-kit/assets/themes/dark.json"):
             self.assertEqual(jobs_for_paths([path]), {"rust_core", "desktop", "web"}, path)
 
     def test_state_path_runs_web_for_wasm_build(self):
@@ -238,7 +238,7 @@ class TestPathRouting(unittest.TestCase):
             self.assertIn("web", jobs_for_paths([path]), path)
 
     def test_wasm_build_dependency_paths_run_web(self):
-        """sf-app / sf-workspace / 機能 crate の変更で Web ジョブが選ばれる。"""
+        """sf-app / sf-app-shell / 機能 crate の変更で Web ジョブが選ばれる。"""
         for path in (
             "crates/sf-app/src/ui/mod.rs",
             "crates/sf-app-core/src/client_state/mod.rs",

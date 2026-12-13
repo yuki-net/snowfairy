@@ -18,13 +18,13 @@ impl DesktopRoot {
         let session_view = services.session_view.clone();
         let session_view_watch = session_view.as_ref().map(|handle| handle.watch().clone());
         // 共有 view・Workbench・文書の変更通知は platform 共通の port から受け取る。
-        let notifications = sf_workspace::client_state::SyncNotifications::new(
+        let notifications = sf_app_core::client_state::SyncNotifications::new(
             session_view.as_ref(),
             workbench_watch.clone(),
         );
         let workbench_revision = workbench_watch
             .as_ref()
-            .map(sf_workspace::client_state::WorkbenchWatch::revision)
+            .map(sf_app_core::client_state::WorkbenchWatch::revision)
             .unwrap_or_default();
         let terminal_context = services.conversation.active_id().clone();
         let terminal_root = session.workspace_root().map(ToOwned::to_owned);
@@ -80,7 +80,7 @@ impl DesktopRoot {
             cx.new(|cx| SettingsFeature::with_web_access(cx, services.web_access_control.clone()));
         #[cfg(target_family = "wasm")]
         let extension_contributions =
-            sf_workspace::client_state::web_host::extension_contributions();
+            sf_app_core::client_state::web_host::extension_contributions();
         let locale_contributions = extension_contributions.clone();
         settings.update(cx, |settings, cx| {
             settings.set_extension_contributions(extension_contributions, cx)

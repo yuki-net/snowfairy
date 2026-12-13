@@ -1,7 +1,7 @@
 //! 組み込み Feature と Composition Root が渡す拡張を同じ目録へ登録する。
 
+use sf_app_shell::extension_ui::FeatureRegistry;
 use sf_protocol::extension_ui::FeatureDescriptor;
-use sf_workspace::extension_ui::FeatureRegistry;
 
 use crate::ui::features::id;
 
@@ -33,7 +33,7 @@ pub fn registry(extensions: impl IntoIterator<Item = FeatureDescriptor>) -> Feat
             )
             .feature_owned_scroll(),
         );
-    let builtin = sf_workspace::chrome::declaration::builtin_chrome();
+    let builtin = sf_app_shell::chrome::declaration::builtin_chrome();
     let shell = builtin
         .commands
         .iter()

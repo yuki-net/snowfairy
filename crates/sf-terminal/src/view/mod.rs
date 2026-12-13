@@ -1,10 +1,10 @@
 //! Terminal Feature の画面と表示状態。
 
+use sf_app_shell::ids as id;
 use sf_protocol::extension_ui::{
     ActivationCondition, FeatureDescriptor, UiContribution, UiSlot, ViewId,
 };
 use sf_protocol::settings::{SettingKey, SettingValue, SettingsSourceProvider};
-use sf_workspace::ids as id;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -104,7 +104,7 @@ impl SettingsSourceProvider for TerminalSettingsSource {
 /// 返すハンドルは Feature が profile 一覧を書き込むために保持する。
 pub fn register_settings_source(cx: &mut gpui::App) -> Rc<RefCell<TerminalProfileCatalog>> {
     let profiles = Rc::new(RefCell::new(TerminalProfileCatalog::default()));
-    sf_workspace::runtime::settings_sources::SettingsSources::register(
+    sf_app_shell::runtime::settings_sources::SettingsSources::register(
         cx,
         Rc::new(TerminalSettingsSource {
             profiles: profiles.clone(),
@@ -143,7 +143,7 @@ pub(crate) fn publish_profile_catalog(
         return;
     }
     *catalog.borrow_mut() = next;
-    sf_workspace::runtime::settings_sources::SettingsSources::register(
+    sf_app_shell::runtime::settings_sources::SettingsSources::register(
         cx,
         Rc::new(TerminalSettingsSource {
             profiles: catalog.clone(),

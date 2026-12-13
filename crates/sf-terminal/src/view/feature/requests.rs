@@ -1,7 +1,7 @@
 #[derive(Default)]
 pub(super) struct TerminalRequests {
-    pub(super) gate: sf_workspace::runtime::client_adapter::ResponseGate,
-    drain_gate: sf_workspace::runtime::client_adapter::ResponseGate,
+    pub(super) gate: sf_app_shell::runtime::client_adapter::ResponseGate,
+    drain_gate: sf_app_shell::runtime::client_adapter::ResponseGate,
     drain_pending: bool,
     pub(super) pending_actions: usize,
     pub(super) context_unavailable: bool,
@@ -18,14 +18,14 @@ pub(super) enum AutoStart {
 }
 
 impl TerminalRequests {
-    pub(super) fn begin_action(&mut self) -> sf_workspace::runtime::client_worker::RequestToken {
+    pub(super) fn begin_action(&mut self) -> sf_app_shell::runtime::client_worker::RequestToken {
         self.pending_actions += 1;
         self.gate.issue()
     }
 
     pub(super) fn finish_action(
         &mut self,
-        token: sf_workspace::runtime::client_worker::RequestToken,
+        token: sf_app_shell::runtime::client_worker::RequestToken,
     ) -> bool {
         self.pending_actions = self.pending_actions.saturating_sub(1);
         self.gate.accept(token)
@@ -33,7 +33,7 @@ impl TerminalRequests {
 
     pub(super) fn begin_drain(
         &mut self,
-    ) -> Option<sf_workspace::runtime::client_worker::RequestToken> {
+    ) -> Option<sf_app_shell::runtime::client_worker::RequestToken> {
         // 取り込みは応答を伴わないので、進行中の action が妨げにならない。
         // 専用の gate を使い、action の結果を上書きしない。
         if self.context_unavailable || self.drain_pending {
@@ -45,7 +45,7 @@ impl TerminalRequests {
 
     pub(super) fn finish_drain(
         &mut self,
-        token: sf_workspace::runtime::client_worker::RequestToken,
+        token: sf_app_shell::runtime::client_worker::RequestToken,
     ) -> bool {
         // 古い通知で新しい取り込みの pending を解除しない。
         if !self.drain_gate.accept(token) {

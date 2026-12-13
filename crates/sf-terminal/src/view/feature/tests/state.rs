@@ -189,7 +189,7 @@ fn terminal_uses_declared_settings_and_falls_back_to_previous_values(
         sf_protocol::settings::SettingValue::integer(14),
     );
     let settings =
-        sf_workspace::client_state::SettingsSession::load(Arc::new(Memory(Mutex::new(document))))
+        sf_app_core::client_state::SettingsSession::load(Arc::new(Memory(Mutex::new(document))))
             .unwrap();
     let extensions = settings.extension_contributions();
     let generation = extensions.begin_reload();
@@ -257,7 +257,7 @@ fn terminal_uses_declared_settings_and_falls_back_to_previous_values(
             terminal_number(
                 &other.resolved().unwrap(),
                 "font-size",
-                sf_workspace::client_state::ResolvedSettings::terminal_font_size
+                sf_app_core::client_state::ResolvedSettings::terminal_font_size
             ),
             Some(18)
         );

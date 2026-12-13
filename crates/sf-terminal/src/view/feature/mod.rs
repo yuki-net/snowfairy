@@ -17,9 +17,9 @@ use std::sync::{
 };
 
 use crate::state::{RestoredTerminal, TerminalSession};
+use sf_app_core::client_state::ResolvedSettings;
 use sf_protocol::ids::ConversationId;
 use sf_protocol::terminal::{TerminalError, TerminalInput};
-use sf_workspace::client_state::ResolvedSettings;
 
 use appearance::{terminal_caret, terminal_font_family, terminal_number, terminal_profile};
 use requests::{AutoStart, TerminalRequests};
@@ -35,9 +35,9 @@ pub enum TerminalFeatureEvent {
 }
 
 pub struct TerminalFeature {
-    worker: sf_workspace::runtime::client_adapter::ClientWorker<TerminalSessions>,
+    worker: sf_app_shell::runtime::client_adapter::ClientWorker<TerminalSessions>,
     live_sessions: Arc<AtomicBool>,
-    extension_settings: Option<sf_workspace::client_state::ExtensionContributionSession>,
+    extension_settings: Option<sf_app_core::client_state::ExtensionContributionSession>,
     pub(super) terminals: Vec<sf_protocol::terminal::TerminalSnapshot>,
     /// 各 Terminal の画面サイズの優先権。フィット表示の判定に使う。
     pub(super) owners: HashMap<String, Option<String>>,

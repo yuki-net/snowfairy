@@ -3,7 +3,7 @@ impl Render for DesktopRoot {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let title = {
             let session = &self.shell.read(cx).session;
-            sf_workspace::client_state::window_title(
+            sf_app_core::client_state::window_title(
                 Some(session.workspace_name.as_str()),
                 session.workspace_id.as_deref(),
             )

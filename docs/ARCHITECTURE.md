@@ -9,9 +9,9 @@
 作らず、1 crate = 1 ディレクトリです。役割は次の層で捉えます。
 
 - **基盤**: `sf-protocol`（wire・イベント・共通 DTO）と `sf-extension-api`（外部拡張の ABI / WIT）。
-- **状態と UI**: `sf-workspace`（layout・runtime）、`sf-ui-kit`（表示部品・theme・文言）、
+- **状態と UI**: `sf-app-shell`（layout・runtime）、`sf-ui-kit`（表示部品・theme・文言）、
   `sf-app-core`（Client 共通の通信と GPUI 非依存の Client 状態）。
-- **機能**: `sf-editor` / `sf-files` / `sf-terminal`。機能同士は直接依存せず、`sf-workspace` か
+- **機能**: `sf-editor` / `sf-files` / `sf-terminal`。機能同士は直接依存せず、`sf-app-shell` か
   `sf-protocol` の型を経由します。
 - **Host**: `sf-host` と `sf-host-*`（runtime・transport・OS 実装・拡張実行）。
 - **エントリ**: `sf-app`（Desktop の Composition Root）、`sf-app-*`（launcher・persistence・web）。

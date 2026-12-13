@@ -7,7 +7,7 @@ use sf_protocol::ids::{ConversationId, WorkspaceId};
 use sf_protocol::workspace::{FileEntry, FileEntryKind, WorkspaceError, WorkspaceIdentity};
 
 use crate::state::EditorSession;
-use sf_workspace::client_state::*;
+use sf_app_core::client_state::*;
 
 use super::document_support::MemoryDocuments;
 

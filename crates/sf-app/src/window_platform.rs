@@ -1,13 +1,13 @@
 //! Desktop のネイティブ window 操作。
 //!
-//! 共通の `sf-workspace` は OS API を持たず、ここで実装した関数を起動時に
+//! 共通の `sf-app-shell` は OS API を持たず、ここで実装した関数を起動時に
 //! adapter として登録する。wasm / 非 Windows では登録せず、共通 shell は
 //! 座標変換を行わない。
 
 use gpui::{Pixels, Point, Size, Window};
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
-use sf_workspace::platform::NativeWindowAdapter;
-use sf_workspace::{ScreenPoint, platform};
+use sf_app_shell::platform::NativeWindowAdapter;
+use sf_app_shell::{ScreenPoint, platform};
 use windows::Win32::{
     Foundation::{HWND, POINT},
     Graphics::Gdi::{

@@ -142,7 +142,7 @@ impl DesktopRoot {
         let Some(shared) = view.workspace.clone() else {
             return;
         };
-        let layout = sf_workspace::client_state::ConversationViewState {
+        let layout = sf_app_core::client_state::ConversationViewState {
             workspace: None,
             ..view
         };

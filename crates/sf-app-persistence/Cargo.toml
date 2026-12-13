@@ -7,7 +7,8 @@ license.workspace = true
 
 [dependencies]
 sf-protocol = { path = "../sf-protocol" }
-sf-workspace = { path = "../sf-workspace" }
+sf-app-core = { path = "../sf-app-core" }
+sf-app-shell = { path = "../sf-app-shell" }
 serde.workspace = true
 serde_json.workspace = true
 tempfile.workspace = true

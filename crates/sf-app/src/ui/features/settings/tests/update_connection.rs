@@ -6,7 +6,7 @@ fn update_settings_render_from_the_catalog_and_save_the_location(cx: &mut gpui::
     cx.update(|cx| {
         theme::init(&ThemeId::new("snowfairy.dark"), None, cx);
         let settings =
-            sf_workspace::client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
+            sf_app_core::client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
         SettingsCoordinator::init(settings, cx);
     });
     let feature = cx.update(|cx| cx.new(SettingsFeature::new));
@@ -45,7 +45,7 @@ fn changing_the_update_source_clears_the_previous_location(cx: &mut gpui::TestAp
     cx.update(|cx| {
         theme::init(&ThemeId::new("snowfairy.dark"), None, cx);
         let settings =
-            sf_workspace::client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
+            sf_app_core::client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
         SettingsCoordinator::init(settings, cx);
     });
     let feature = cx.update(|cx| cx.new(SettingsFeature::new));

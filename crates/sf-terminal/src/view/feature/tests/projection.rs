@@ -224,7 +224,7 @@ fn failed_context_admission_suppresses_draining_until_retry_is_admitted() {
 
 #[test]
 fn draining_during_an_action_does_not_drop_the_action_result() {
-    let worker = sf_workspace::runtime::client_adapter::ClientWorker::new(());
+    let worker = sf_app_shell::runtime::client_adapter::ClientWorker::new(());
     let mut requests = TerminalRequests::default();
     let token = requests.begin_action();
     let drain = requests

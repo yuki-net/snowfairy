@@ -263,7 +263,7 @@ fn resolved_bindings(
         Some("!Terminal"),
         crate::ui::features::id::COMMAND_QUIT
     );
-    let builtin = sf_workspace::chrome::declaration::builtin_chrome();
+    let builtin = sf_app_shell::chrome::declaration::builtin_chrome();
     for command in builtin.commands.iter().filter(|command| command.invoke) {
         let id = command.id.as_str();
         for binding in registry.bindings_for(&id.into()) {

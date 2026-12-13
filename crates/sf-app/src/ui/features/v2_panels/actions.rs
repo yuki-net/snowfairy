@@ -1,12 +1,12 @@
 //! パネルの操作。確認と入力のダイアログを挟み、結果の依頼を本体へ知らせる。
 
 use gpui::{AppContext, Context};
+use sf_app_core::client_state::PanelsSession;
 use sf_protocol::extension_ui::{
     DialogField, DialogOutcome, DialogRequest, DialogResult, DialogTone, PanelsActionOutcome,
     UiActionEvent, UiButton, UiEffect, UiNode, UiNodeId, UiNodeKind, parse_effects,
 };
 use sf_ui_kit::components::PanelDialog;
-use sf_workspace::client_state::PanelsSession;
 
 use super::state::{PanelKey, PendingAction, V2PanelsEvent, V2PanelsFeature, run};
 use super::view::NodeChildren;

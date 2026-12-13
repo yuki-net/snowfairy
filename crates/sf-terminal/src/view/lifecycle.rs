@@ -13,7 +13,7 @@ use gpui::{AnyView, App, Subscription};
 use sf_protocol::extension_ui::ViewInstanceId;
 
 use super::{TerminalFeature, TerminalFeatureEvent, TerminalProfileCatalog};
-use sf_workspace::extension_ui::{ViewLifecycle, ViewNotifier, ViewRequest};
+use sf_app_shell::extension_ui::{ViewLifecycle, ViewNotifier, ViewRequest};
 
 /// ターミナルタブを作るときのコンテキスト。Task 切替で更新する。
 #[derive(Clone, Debug)]
@@ -33,7 +33,7 @@ pub struct TerminalTabSource {
     pub context: Rc<RefCell<TerminalContext>>,
     /// Host から取得した profile 一覧を設定の供給元へ公開するため。
     pub settings: Rc<RefCell<TerminalProfileCatalog>>,
-    pub extension_settings: Option<sf_workspace::client_state::ExtensionContributionSession>,
+    pub extension_settings: Option<sf_app_core::client_state::ExtensionContributionSession>,
 }
 
 /// Terminal Feature がタブ個体と Session を所有する実装。

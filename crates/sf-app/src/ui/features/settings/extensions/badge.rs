@@ -7,7 +7,7 @@ impl SettingsFeature {
     /// Host 側で `BUNDLED_EXTENSION` として拒否される (#463) ため、この画面には
     /// 削除操作自体が無い。万一削除が試みられた場合の error は `message` にそのまま出る。
     pub(in crate::ui::features::settings) fn bundled_badge_shown(
-        entry: &sf_workspace::client_state::HostExtension,
+        entry: &sf_app_core::client_state::HostExtension,
     ) -> bool {
         entry.bundled
     }
@@ -78,7 +78,7 @@ impl SettingsFeature {
         _allowed: bool,
         cx: &mut Context<Self>,
     ) -> gpui::AnyElement {
-        if !sf_workspace::client_state::web_host::can_manage_extensions() || !_allowed {
+        if !sf_app_core::client_state::web_host::can_manage_extensions() || !_allowed {
             return div()
                 .text_size(px(11.0))
                 .text_color(theme::colors(cx).text_tertiary)

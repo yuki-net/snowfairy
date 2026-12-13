@@ -7,7 +7,7 @@ use std::collections::BTreeSet;
 /// 所有者だけで判定すると、同じ拡張が別の View を出しただけで組み込みページが
 /// 消える。ページの表示条件は View の種類まで含めて評価する。
 pub(crate) fn active_extension_views(
-    snapshot: Option<&sf_workspace::client_state::ExtensionContributionSnapshot>,
+    snapshot: Option<&sf_app_core::client_state::ExtensionContributionSnapshot>,
 ) -> BTreeSet<(String, String)> {
     snapshot
         .map(|snapshot| {

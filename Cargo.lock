@@ -7407,8 +7407,10 @@ dependencies = [
  "rfd",
  "serde",
  "serde_json",
+ "sf-app-core",
  "sf-app-launcher",
  "sf-app-persistence",
+ "sf-app-shell",
  "sf-editor",
  "sf-files",
  "sf-host",
@@ -7417,7 +7419,6 @@ dependencies = [
  "sf-protocol",
  "sf-terminal",
  "sf-ui-kit",
- "sf-workspace",
  "subsecond",
  "sysinfo",
  "tempfile",
@@ -7479,9 +7480,25 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
+ "sf-app-core",
+ "sf-app-shell",
  "sf-protocol",
- "sf-workspace",
  "tempfile",
+]
+
+[[package]]
+name = "sf-app-shell"
+version = "0.1.0"
+dependencies = [
+ "getrandom 0.3.4",
+ "gpui",
+ "gpui-pre",
+ "serde_json",
+ "sf-app-core",
+ "sf-protocol",
+ "sf-ui-kit",
+ "tempfile",
+ "tracing",
 ]
 
 [[package]]
@@ -7501,10 +7518,10 @@ dependencies = [
  "serde_json",
  "sf-app",
  "sf-app-core",
+ "sf-app-shell",
  "sf-editor",
  "sf-protocol",
  "sf-terminal",
- "sf-workspace",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
@@ -7518,9 +7535,10 @@ dependencies = [
  "gpui",
  "gpui-pre",
  "serde_json",
+ "sf-app-core",
+ "sf-app-shell",
  "sf-protocol",
  "sf-ui-kit",
- "sf-workspace",
  "syntect",
 ]
 
@@ -7549,9 +7567,9 @@ dependencies = [
  "gpui",
  "gpui-pre",
  "serde_json",
+ "sf-app-shell",
  "sf-protocol",
  "sf-ui-kit",
- "sf-workspace",
 ]
 
 [[package]]
@@ -7751,9 +7769,10 @@ dependencies = [
  "gpui-pre",
  "serde",
  "serde_json",
+ "sf-app-core",
+ "sf-app-shell",
  "sf-protocol",
  "sf-ui-kit",
- "sf-workspace",
  "tracing",
 ]
 
@@ -7772,21 +7791,6 @@ dependencies = [
  "tracing",
  "ttf-parser 0.25.1",
  "web-time",
-]
-
-[[package]]
-name = "sf-workspace"
-version = "0.1.0"
-dependencies = [
- "getrandom 0.3.4",
- "gpui",
- "gpui-pre",
- "serde_json",
- "sf-app-core",
- "sf-protocol",
- "sf-ui-kit",
- "tempfile",
- "tracing",
 ]
 
 [[package]]

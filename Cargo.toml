@@ -10,7 +10,7 @@ members = [
     "crates/sf-editor",
     "crates/sf-files",
     "crates/sf-terminal",
-    "crates/sf-workspace",
+    "crates/sf-app-shell",
     "crates/sf-host",
     "crates/sf-host-extension-runtime",
     "crates/sf-host-extensions-entry",

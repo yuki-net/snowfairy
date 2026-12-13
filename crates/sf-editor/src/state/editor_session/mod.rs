@@ -1,14 +1,14 @@
+use sf_app_core::client_state::{
+    DocumentAction, DocumentCloseDisposition, DocumentCloseFailure, DocumentCloseProgress,
+    DocumentCloseStage, DocumentTab, DocumentViewState, WorkspaceDialog, WorkspaceRepository,
+    WorkspaceStateRepository, WorkspaceViewState,
+};
 use sf_protocol::document::{
     Document, DocumentCache, DocumentConnection, DocumentError, Encoding, ExternalChange, Position,
     Revision,
 };
 use sf_protocol::ids::{DocumentId, WorkspaceId};
 use sf_protocol::workspace::{FileEntry, WorkspaceError, WorkspaceIdentity};
-use sf_workspace::client_state::{
-    DocumentAction, DocumentCloseDisposition, DocumentCloseFailure, DocumentCloseProgress,
-    DocumentCloseStage, DocumentTab, DocumentViewState, WorkspaceDialog, WorkspaceRepository,
-    WorkspaceStateRepository, WorkspaceViewState,
-};
 use std::{path::Path, path::PathBuf, sync::Arc};
 
 struct OpenDocument {

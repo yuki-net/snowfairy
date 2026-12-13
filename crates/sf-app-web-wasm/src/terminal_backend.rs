@@ -7,6 +7,7 @@ use std::{cell::RefCell, path::Path, path::PathBuf, rc::Rc};
 
 use futures_channel::mpsc;
 use sf_app_core::browser::BrowserConnection;
+use sf_app_core::client_state::web_host;
 use sf_protocol::ids::WorkspaceId;
 use sf_protocol::terminal::{
     TerminalBackend, TerminalError, TerminalEvent, TerminalId, TerminalInput, TerminalProfileId,
@@ -18,7 +19,6 @@ use sf_protocol::wire::{
 use sf_terminal::state::terminal_extension::web_channel::{
     BoxFuture, WebChannelConfig, WebChannelDriver, WebTerminalChannel, WebTerminalWire,
 };
-use sf_workspace::client_state::web_host;
 
 thread_local! {
     /// 現在の接続・Workspace に紐づく channel。接続が変われば作り直す。

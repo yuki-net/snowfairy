@@ -7,10 +7,10 @@ use std::collections::BTreeMap;
 use std::time::Duration;
 
 use gpui::{Context, Entity, EventEmitter, Subscription, Task};
+use sf_app_core::client_state::PanelsSession;
 use sf_protocol::extension_ui::{HostPanel, PanelsError, PanelsFuture, UiActionEvent, UiNodeId};
 use sf_protocol::ids::{TaskId, WorkspaceId};
 use sf_ui_kit::components::{PanelDialog, PanelInputKey, ScrollState, SearchInput};
-use sf_workspace::client_state::PanelsSession;
 
 /// 前面に無いときの取り直し間隔。
 const IDLE_REFRESH: Duration = Duration::from_secs(5);

@@ -16,7 +16,8 @@ hot-reload = ["dep:async-channel", "dep:dioxus-devtools", "dep:subsecond", "gpui
 [dependencies]
 sf-protocol = { path = "../sf-protocol" }
 zeroize.workspace = true
-sf-workspace = { path = "../sf-workspace" }
+sf-app-core = { path = "../sf-app-core" }
+sf-app-shell = { path = "../sf-app-shell" }
 sf-editor = { path = "../sf-editor" }
 sf-files = { path = "../sf-files" }
 sf-terminal = { path = "../sf-terminal" }
@@ -35,7 +36,7 @@ tempfile.workspace = true
 gpui = { workspace = true, features = ["test-support"] }
 sf-terminal = { path = "../sf-terminal", features = ["testing"] }
 sf-editor = { path = "../sf-editor", features = ["testing"] }
-sf-workspace = { path = "../sf-workspace", features = ["testing"] }
+sf-app-shell = { path = "../sf-app-shell", features = ["testing"] }
 
 [build-dependencies]
 sf-protocol = { path = "../sf-protocol" }
