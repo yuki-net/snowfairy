@@ -3,7 +3,7 @@ use sf_host_extensions_entry::{
     ExtensionCatalog, ExtensionEntry, ExtensionPackageId, ExtensionState, ExtensionVersion,
 };
 
-use super::support::{entry, write_package};
+use super::support::{entry, requires, write_package};
 
 #[test]
 fn view_declarations_require_their_own_contract_and_are_published() {
@@ -24,15 +24,15 @@ fn view_declarations_require_their_own_contract_and_are_published() {
             "schema":1,"views":[{"id":format!("{id}.view"),"content_type":"snowfairy.content.example.v1",
             "title":"title","default_zone":"bottom"}]
         })).unwrap();
-        let mut requires = vec![
-            serde_json::json!({"contract":"snowfairy.extension","minimum":"1.0.0","maximum":"1.0.0"}),
-            serde_json::json!({"contract":"snowfairy.extension.contributions","minimum":"1.0.0","maximum":"1.0.0"}),
+        let mut entries = vec![
+            ("snowfairy.extension", "1.0.0"),
+            ("snowfairy.extension.contributions", "1.0.0"),
         ];
         if declared {
-            requires.push(serde_json::json!({"contract":"snowfairy.extension.views","minimum":"1.0.0","maximum":"1.0.0"}));
+            entries.push(("snowfairy.extension.views", "1.0.0"));
         }
         let manifest = serde_json::json!({
-            "schema":1,"kind":"extension","id":id,"version":"1.0.0","requires":requires,
+            "schema":sf_host_extensions_entry::PACKAGE_SCHEMA,"kind":"extension","id":id,"version":"1.0.0","name":id,"requires":requires(&entries),
             "files":[
                 {"path":"contributions.json","sha256":format!("{:x}",sha2::Sha256::digest(&data))},
                 {"path":"views.json","sha256":format!("{:x}",sha2::Sha256::digest(&views))}
@@ -91,11 +91,11 @@ fn chrome_declarations_require_their_own_contract_and_are_published() {
         }))
         .unwrap();
         let manifest = serde_json::json!({
-            "schema":1,"kind":"extension","id":id,"version":"1.0.0",
-            "requires":[
-                {"contract":"snowfairy.extension.contributions","minimum":"1.0.0","maximum":"1.0.0"},
-                {"contract":"snowfairy.extension.chrome","minimum":"1.0.0","maximum":"1.0.0"}
-            ],
+            "schema":sf_host_extensions_entry::PACKAGE_SCHEMA,"kind":"extension","id":id,"version":"1.0.0","name":id,
+            "requires":requires(&[
+                ("snowfairy.extension.contributions", "1.0.0"),
+                ("snowfairy.extension.chrome", "1.0.0")
+            ]),
             "files":[
                 {"path":"contributions.json","sha256":format!("{:x}",sha2::Sha256::digest(&data))},
                 {"path":"chrome.json","sha256":format!("{:x}",sha2::Sha256::digest(&chrome))}
@@ -140,7 +140,8 @@ fn contributions_without_versioned_contract_or_over_the_limit_are_not_published(
         BackendHost::start_development_with_state_directory(state.path().to_owned()).unwrap();
     let make_package = |id: &str, contents: &[u8], requires: serde_json::Value| {
         let manifest = serde_json::json!({
-            "schema": 1, "kind": "extension", "id": id, "version": "0.1.0", "requires": requires,
+            "schema": sf_host_extensions_entry::PACKAGE_SCHEMA, "kind": "extension", "id": id, "version": "0.1.0", "name": id,
+            "requires": requires,
             "files": [{"path": "contributions.json", "sha256": format!("{:x}", sha2::Sha256::digest(contents))}]
         });
         write_package(state.path(), &[("contributions.json", contents)], &manifest)
@@ -186,8 +187,9 @@ fn unsigned_development_package_translations_survive_a_restart() {
     let contents = r#"{"schema":1,"translations":[{"target":"dev.example.terminal","locale":"ja-JP","messages":{"title":"端末"}},{"target":"snowfairy.core","locale":"fr-FR","messages":{"command.save-document":"Enregistrer"}}]}"#
         .as_bytes();
     let manifest = serde_json::json!({
-        "schema": 1, "kind": "extension", "id": "dev.example.japanese", "version": "0.1.0",
-        "requires": [{"contract":"snowfairy.extension.contributions", "minimum":"1.0.0", "maximum":"1.0.0"}],
+        "schema": sf_host_extensions_entry::PACKAGE_SCHEMA, "kind": "extension", "id": "dev.example.japanese", "version": "0.1.0",
+        "name": "Japanese",
+        "requires": requires(&[("snowfairy.extension.contributions", "1.0.0")]),
         "files": [{"path":"contributions.json", "sha256":format!("{:x}", sha2::Sha256::digest(contents))}]
     });
     let package = write_package(state.path(), &[("contributions.json", contents)], &manifest);

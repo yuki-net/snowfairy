@@ -92,13 +92,15 @@ fn independent_source_directory_can_be_packaged_and_installed() {
     std::fs::create_dir(&source).unwrap();
     std::fs::write(source.join("data.json"), br#"{"message":"hello"}"#).unwrap();
     std::fs::write(
-        source.join("extension.json"),
-        serde_json::to_vec(&json!({
-            "id": "dev.example.external", "version": "0.1.0",
-            "requires": [{"contract": "snowfairy.extension", "minimum": "1.0.0", "maximum": "1.0.0"}],
-            "files": ["data.json"]
-        }))
-        .unwrap(),
+        source.join("extension.toml"),
+        r#"id = "dev.example.external"
+version = "0.1.0"
+name = "External"
+assets = ["data.json"]
+
+[requires]
+extension = "1.0.0"
+"#,
     )
     .unwrap();
     let output = workspace.path().join("external.sfext");
@@ -153,17 +155,16 @@ fn independent_component_is_packaged_installed_and_activated() {
     std::fs::create_dir(&source).unwrap();
     std::fs::write(source.join("extension.wasm"), &component).unwrap();
     std::fs::write(
-        source.join("extension.json"),
-        serde_json::to_vec(&json!({
-            "id": "dev.example.external", "version": "0.1.0",
-            "requires": [
-                {"contract": "snowfairy.extension", "minimum": "1.0.0", "maximum": "1.0.0"},
-                {"contract": "snowfairy.extension.lifecycle", "minimum": "1.0.0", "maximum": "1.0.0"},
-                {"contract": "snowfairy.extension.dispatch", "minimum": "1.0.0", "maximum": "1.0.0"}
-            ],
-            "files": ["extension.wasm"]
-        }))
-        .unwrap(),
+        source.join("extension.toml"),
+        r#"id = "dev.example.external"
+version = "0.1.0"
+name = "External"
+
+[requires]
+extension = "1.0.0"
+extension.lifecycle = "1.0.0"
+extension.dispatch = "1.0.0"
+"#,
     )
     .unwrap();
     let seed_file = workspace.path().join("seed");

@@ -131,7 +131,7 @@ pub(crate) fn write_package(
     let options = zip::write::SimpleFileOptions::default();
     writer.start_file(MANIFEST_NAME, options).unwrap();
     writer
-        .write_all(toml::to_string(manifest).unwrap().as_bytes())
+        .write_all(&sf_host_extensions_entry::manifest_text::encode(manifest).unwrap())
         .unwrap();
     for (path, bytes) in files {
         writer.start_file(*path, options).unwrap();

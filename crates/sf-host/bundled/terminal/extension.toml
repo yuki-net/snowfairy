@@ -1,0 +1,10 @@
+id = "snowfairy.terminal"
+version = "0.2.0"
+name = "Terminal"
+bundled = true
+assets = ["contributions.json", "views.json"]
+
+[requires]
+extension = "1.0.0"
+"extension.contributions" = "1.0.0"
+"extension.views" = "1.0.0"

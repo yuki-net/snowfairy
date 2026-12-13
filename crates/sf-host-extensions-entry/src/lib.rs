@@ -10,6 +10,7 @@ mod compatibility;
 mod declaration;
 mod id;
 mod journal;
+pub mod manifest_text;
 mod package;
 mod permissions;
 mod signature;

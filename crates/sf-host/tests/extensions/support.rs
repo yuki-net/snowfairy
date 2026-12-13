@@ -21,9 +21,11 @@ pub(super) fn write_package(
     let path = directory.join("package.snowfairy");
     let mut writer = zip::ZipWriter::new(std::fs::File::create(&path).unwrap());
     let options = zip::write::SimpleFileOptions::default();
-    writer.start_file("manifest.json", options).unwrap();
     writer
-        .write_all(&serde_json::to_vec(manifest).unwrap())
+        .start_file(sf_host_extensions_entry::MANIFEST_NAME, options)
+        .unwrap();
+    writer
+        .write_all(&sf_host_extensions_entry::manifest_text::encode(manifest).unwrap())
         .unwrap();
     for (name, bytes) in files {
         writer.start_file(*name, options).unwrap();
@@ -31,4 +33,19 @@ pub(super) fn write_package(
     }
     writer.finish().unwrap();
     path
+}
+
+/// manifest の `requires` を、`snowfairy.` を省いたキーと版の条件で組み立てる。
+pub(super) fn requires(entries: &[(&str, &str)]) -> serde_json::Value {
+    let mut table = serde_json::Map::new();
+    for (contract, requirement) in entries {
+        table.insert(
+            contract
+                .strip_prefix("snowfairy.")
+                .unwrap_or(contract)
+                .to_owned(),
+            serde_json::Value::String((*requirement).to_owned()),
+        );
+    }
+    serde_json::Value::Object(table)
 }

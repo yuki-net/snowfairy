@@ -1,21 +1,18 @@
 use sf_host::{BackendClient, BackendHost};
 
-use super::support::write_package;
+use super::support::{requires, write_package};
 
 #[test]
 fn a_package_without_a_trusted_signature_is_rejected_and_not_declared() {
     let state = tempfile::tempdir().unwrap();
     let host = BackendHost::start_with_state_directory(state.path().to_owned()).unwrap();
     let manifest = serde_json::json!({
-        "schema": 1,
+        "schema": sf_host_extensions_entry::PACKAGE_SCHEMA,
         "kind": "extension",
         "id": "dev.example.unsigned",
         "version": "0.1.0",
-        "requires": [{
-            "contract": "snowfairy.extension",
-            "minimum": "1.0.0",
-            "maximum": "1.0.0",
-        }],
+        "name": "Unsigned",
+        "requires": requires(&[("snowfairy.extension", "1.0.0")]),
         "files": [{
             "path": "extension.wasm",
             "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
@@ -61,14 +58,15 @@ fn host_accepts_explicitly_trusted_external_publisher() {
     ).unwrap();
     let bytes = br#"{"schema":1,"settings":[{"definition":{"name":"font-size","value_kind":"integer","scopes":["user"],"default":12,"allowed_values":null},"label":"terminal.font"}],"translations":[{"target":"dev.example.language","locale":"en-US","messages":{"terminal.font":"Font"}}]}"#;
     let mut manifest = serde_json::json!({
-        "schema": 1,
+        "schema": sf_host_extensions_entry::PACKAGE_SCHEMA,
         "kind": "extension",
         "id": "dev.example.language",
         "version": "0.1.0",
-        "requires": [
-            {"contract": "snowfairy.extension", "minimum": "1.0.0", "maximum": "1.0.0"},
-            {"contract": "snowfairy.extension.contributions", "minimum": "1.0.0", "maximum": "1.0.0"}
-        ],
+        "name": "Language",
+        "requires": requires(&[
+            ("snowfairy.extension", "1.0.0"),
+            ("snowfairy.extension.contributions", "1.0.0")
+        ]),
         "files": [{"path": "contributions.json", "sha256": format!("{:x}", sha2::Sha256::digest(bytes))}],
         "key_id": "external"
     });

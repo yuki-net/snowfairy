@@ -40,8 +40,10 @@ fn an_extension_package_is_verified_extracted_and_declared() {
         std::fs::read(installed.join("extension.wasm")).unwrap(),
         b"\0asm"
     );
-    let installed_manifest: Value =
-        serde_json::from_slice(&std::fs::read(installed.join(MANIFEST_NAME)).unwrap()).unwrap();
+    let installed_manifest = sf_host_extensions_entry::manifest_text::decode(
+        &std::fs::read(installed.join(MANIFEST_NAME)).unwrap(),
+    )
+    .unwrap();
     assert_eq!(installed_manifest, manifest);
     let verified = loader()
         .load_installed(&mut catalog, &id("dev.example.terminal"))
