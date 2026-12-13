@@ -279,3 +279,28 @@ fn panels_require_read_for_list_and_execute_for_actions() {
         action(EXTENSION, RUN_METHOD, false)
     )));
 }
+
+/// 拡張を実行できても Workspace へ書き込めない Session には操作を渡さない。
+///
+/// `workspaceRoot` を渡さないことは認可の代わりにならない。拡張は以前に受け取った
+/// root を保持できるため、権限そのものを要求する。
+#[test]
+fn panels_require_write_for_actions() {
+    let env = env();
+    let rt = runtime();
+    attach(&env);
+    let requested = CapabilitySet::try_new([
+        CapabilityId::try_new(capability::EXTENSIONS_EXECUTE).unwrap(),
+        CapabilityId::try_new(capability::EXTENSIONS_READ).unwrap(),
+    ])
+    .unwrap();
+    let (_credential, grant) = grant(&env, Scope::Workspace, "executor", &requested);
+
+    assert!(forbidden(handle(
+        &rt,
+        &env,
+        &grant,
+        1,
+        action(EXTENSION, RUN_METHOD, false)
+    )));
+}

@@ -4,6 +4,7 @@
 //! Host 側で閉じた操作で、`sf_host_runtime` の service を通さない。要求は Workspace と
 //! Workspace 相対 path だけを運び、応答に Host の絶対 path は載せない。
 
+use serde_json::Value;
 use sf_extension_api::v2::ui;
 use sf_host_remote::SessionGrant;
 use sf_protocol::wire::{
@@ -135,14 +136,19 @@ fn holds(grant: &SessionGrant, capability: &str) -> bool {
 }
 
 /// `host.v2panels.*` の認可。対象外の要求は `None`。
+///
+/// 操作は Workspace のファイルを書き換える。拡張を実行できるだけの接続には渡さず、
+/// 書き込み権限も要求する。`workspaceRoot` を渡さないことは認可の代わりにならない。
 pub(super) fn allowed_panels(body: &RequestBody, grant: &SessionGrant) -> Option<bool> {
-    let capability = match body {
+    let required: &[&str] = match body {
         // 宣言の一覧は読み取り専用で表示に使う。
-        RequestBody::HostV2PanelsList(_) => capability::EXTENSIONS_READ,
-        RequestBody::HostV2PanelsAction(_) => capability::EXTENSIONS_EXECUTE,
+        RequestBody::HostV2PanelsList(_) => &[capability::EXTENSIONS_READ],
+        RequestBody::HostV2PanelsAction(_) => {
+            &[capability::EXTENSIONS_EXECUTE, capability::FILES_WRITE]
+        }
         _ => return None,
     };
-    Some(holds(grant, capability))
+    Some(required.iter().all(|required| holds(grant, required)))
 }
 
 /// `host.v2panels.*` の振り分け。対象外の要求は `None`。
@@ -175,15 +181,20 @@ pub(super) fn dispatch_panels(
 
 /// 接続中の v2 拡張から宣言を集める。1 件の失敗はその拡張だけ落とす。
 fn panels_list(host: &BackendHost, workspace_root: Option<&str>) -> ResponseBody {
-    let targets = host.targets();
-    let mut router = match targets.lock() {
-        Ok(router) => router,
-        Err(_) => return error(sf_protocol::wire::INTERNAL),
+    // 呼び出しの間は router の lock を持たない（[`call_extension`] を参照）。
+    let extension_ids = {
+        let targets = host.targets();
+        let mut router = match targets.lock() {
+            Ok(router) => router,
+            Err(_) => return error(sf_protocol::wire::INTERNAL),
+        };
+        router.purge_closed();
+        router.extension_ids()
     };
-    router.purge_closed();
     let mut panels = Vec::new();
-    for extension_id in router.extension_ids() {
-        let Ok(result) = router.extension_call(
+    for extension_id in extension_ids {
+        let Ok(result) = call_extension(
+            host,
             &extension_id,
             ui::DESCRIBE_METHOD,
             describe_params(workspace_root),
@@ -235,18 +246,36 @@ fn panels_action(
         request.value.as_deref(),
         workspace_root,
     );
-    let targets = host.targets();
-    let mut router = match targets.lock() {
-        Ok(router) => router,
-        Err(_) => return error(sf_protocol::wire::INTERNAL),
-    };
-    match router.extension_call(&request.extension_id, &request.action, params) {
+    match call_extension(host, &request.extension_id, &request.action, params) {
         Ok(result) => ResponseBody::HostV2PanelsAction(HostV2PanelsActionResponse {
             needs_confirmation: false,
             result: Some(result),
         }),
         Err(message) => invalid_request(message),
     }
+}
+
+/// 拡張の 1 メソッドを呼ぶ。呼び出しの間は router の lock を持たない。
+///
+/// 応答待ちの間に拡張が `sf.target.*` を Host へ送ると、[`crate::TargetHostRoutes`]
+/// が同じ router を取り直す。lock を保持したまま待つと、そこで止まる。
+fn call_extension(
+    host: &BackendHost,
+    extension: &str,
+    method: &str,
+    params: Value,
+) -> Result<Value, String> {
+    let targets = host.targets();
+    let mut transport = targets
+        .lock()
+        .map_err(|_| "target router is unavailable".to_owned())?
+        .take_transport(extension)?;
+    let result = transport.call(method, params);
+    // 取り出した接続は必ず戻す。戻せない場合（lock の毒）は接続を捨てる。
+    if let Ok(mut router) = targets.lock() {
+        router.restore_transport(extension, transport);
+    }
+    result
 }
 
 fn error(code: &str) -> ResponseBody {

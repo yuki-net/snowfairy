@@ -114,20 +114,32 @@ impl TargetRouter {
     /// 失敗する（無限の往復を作らない）。呼び出し中は `TargetRouter` の lock
     /// （`Arc<Mutex<_>>` の guard）を保持したままにしないこと。拡張からの
     /// `sf.target.*` が同スレッドで戻ると [`TargetHostRoutes`] が同じ lock を
-    /// 取り直して止まる。現状の呼び出し側は guard を保持したまま呼ぶため、
-    /// 拡張起点の並行呼び出しとは組み合わせない（逐次の要求・応答だけを扱う）。
+    /// 取り直して止まる。lock をまたいで呼ぶ経路は [`Self::take_transport`] と
+    /// [`Self::restore_transport`] を使う（[`crate::extension_v2`] のパネル経路）。
     fn with_transport<T>(
         &mut self,
         extension: &str,
         use_it: impl FnOnce(&mut dyn TargetTransport) -> T,
     ) -> Result<T, String> {
-        let mut transport = self
-            .transports
-            .remove(extension)
-            .ok_or_else(|| format!("extension {extension} is not connected"))?;
+        let mut transport = self.take_transport(extension)?;
         let outcome = use_it(transport.as_mut());
-        self.transports.insert(extension.to_owned(), transport);
+        self.restore_transport(extension, transport);
         Ok(outcome)
+    }
+
+    /// 接続を台帳から取り出す。
+    ///
+    /// lock を保持できない区間（拡張の応答待ち）で呼ぶために使う。取り出した接続は
+    /// [`Self::restore_transport`] で戻す。
+    pub fn take_transport(&mut self, extension: &str) -> Result<Box<dyn TargetTransport>, String> {
+        self.transports
+            .remove(extension)
+            .ok_or_else(|| format!("extension {extension} is not connected"))
+    }
+
+    /// 取り出した接続を台帳へ戻す。
+    pub fn restore_transport(&mut self, extension: &str, transport: Box<dyn TargetTransport>) {
+        self.transports.insert(extension.to_owned(), transport);
     }
 
     /// 接続だけを保持する。`sf.target` を宣言しない拡張（パネルの提供元など）は
