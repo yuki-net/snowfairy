@@ -18,6 +18,7 @@ wezterm-term.workspace = true
 wezterm-surface.workspace = true
 
 [dev-dependencies]
+sf-ext-sdk.workspace = true
 wit-parser = "0.243"
 
 [lints]
