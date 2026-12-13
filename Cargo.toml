@@ -34,7 +34,6 @@ members = [
     "external-extensions/git-state",
     "external-extensions/git-ui",
 ]
-# dylint 用の独立 workspace。nightly と rustc-dev が要るため本体から切り離す。
 exclude = ["vendor/gpui", "vendor/portable-pty"]
 resolver = "3"
 
@@ -45,7 +44,7 @@ description = "A lightweight development workspace for Desktop and Mobile."
 license = "MIT"
 
 # 全 crate が継承する厳格設定。crate 側は `[lints] workspace = true` を書く。
-# ここを緩める変更は保護パス（Cargo.toml / tools/lints/）として人間の承認を要する。
+# ここを緩める変更は保護パス（Cargo.toml）として人間の承認を要する。
 # `unwrap_used` / `expect_used` / `panic` は既存コードの移行が終わるまで workspace
 # 全体には掛けない。`[lints] workspace = true` と個別の `[lints.clippy]` は併用
 # できないため、新しい crate は crate ルートの

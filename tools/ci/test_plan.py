@@ -6,6 +6,7 @@ job 定義を jobs.py に集約したので、workflow 側が matrix を展開�
 
 import json
 import re
+import sys
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -192,13 +193,11 @@ class PlanTests(unittest.TestCase):
             self.assertIn("--keep-going", step.command)
             self.assertNotIn("-D", step.command)
 
-    def test_lint_runs_arch_checker(self):
-        """アーキテクチャ検査は clippy より先に、除外を外さず回す。"""
-        steps = {step.name: step for step in route_for("lint").steps}
-        step = steps["Run arch-checker"]
-        self.assertIn("tools/lints/Cargo.toml", step.command)
-        self.assertIn("--locked", step.command)
-        self.assertNotIn("--no-allowlist", step.command)
+    def test_lint_runs_sf_lint_cli(self):
+        """コード・構成検査は clippy より先に回す。"""
+        first = route_for("lint").steps[0]
+        self.assertEqual(first.name, "Run sf-lint-cli")
+        self.assertEqual(list(first.command), [sys.executable, "-m", "tools.ci.sf_lints"])
 
     def test_matrix_is_json_serializable_with_empty_selection(self):
         self.assertEqual(plan.matrix([]), [])
