@@ -159,3 +159,14 @@ impl UpdaterHandle {
 }
 
 include!("part1.rs");
+
+impl DesktopServices {
+    /// 接続先の v2 拡張の宣言パネルを有効にする。
+    pub fn with_panels_session(
+        mut self,
+        panels: sf_workspace::client_state::PanelsSession,
+    ) -> Self {
+        self.panels = panels;
+        self
+    }
+}

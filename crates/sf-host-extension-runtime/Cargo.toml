@@ -17,7 +17,7 @@ required-features = ["worker"]
 # v2 拡張のダミー。JSON-RPC over stdio の検証にだけ使う。
 [[bin]]
 name = "v2-echo-extension"
-path = "src/bin/v2-echo-extension.rs"
+path = "src/bin/v2-echo-extension/main.rs"
 
 [dependencies]
 sf-protocol = { path = "../../crates/sf-protocol" }

@@ -218,22 +218,12 @@ impl DesktopRoot {
                 shell.restore_view(view, cx);
             }
         });
-        // Resource Manager は表示中だけ取得する。初期 Layout の表示状態を反映する。
-        resources.update(cx, |resources, cx| {
-            let visible = shell
-                .read(cx)
-                .shell
-                .view_visible_in_layout(id::VIEW_RESOURCES);
-            resources.set_visible(visible, cx);
-        });
-        // v2 パネルも表示中だけ取得する。
-        v2_panels.update(cx, |panels, cx| {
-            let visible = shell
-                .read(cx)
-                .shell
-                .view_visible_in_layout(id::VIEW_V2_PANELS);
-            panels.set_visible(visible, cx);
-        });
+        // Resource Manager と v2 パネルは表示中だけ取得する。初期 Layout を反映する。
+        let visible = |view| shell.read(cx).shell.view_visible_in_layout(view);
+        let resources_visible = visible(id::VIEW_RESOURCES);
+        let panels_visible = visible(id::VIEW_V2_PANELS);
+        resources.update(cx, |view, cx| view.set_visible(resources_visible, cx));
+        v2_panels.update(cx, |view, cx| view.set_visible(panels_visible, cx));
         let group = cx.new(|_| {
             crate::ui::window_host::WindowGroup::new(
                 window,

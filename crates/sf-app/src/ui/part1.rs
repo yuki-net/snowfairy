@@ -130,13 +130,6 @@ impl DesktopServices {
         self.process = process;
         self
     }
-    pub fn with_panels_session(
-        mut self,
-        panels: sf_workspace::client_state::PanelsSession,
-    ) -> Self {
-        self.panels = panels;
-        self
-    }
     /// アプリ側の更新処理を有効にする。install layout を検出できたときだけ呼ぶ。
     pub fn with_updater(mut self, updater: UpdaterHandle) -> Self {
         self.updater = Some(updater);

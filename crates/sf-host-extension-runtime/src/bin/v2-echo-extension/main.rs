@@ -12,6 +12,8 @@
 //! - `--noisy`: 最初に JSON でない行を標準出力へ書く
 //! - `--host-call-method <name>`: 独自メソッドが Host へ呼ぶ先（既定は `sf.target.list`）
 
+mod panels;
+
 use std::{
     io::{BufRead, BufReader, Write},
     path::PathBuf,
@@ -169,9 +171,7 @@ impl Echo {
                 )));
                 RpcResponse::ok(request.id.clone(), json!({ "notified": true }))
             }
-            UI_DESCRIBE_METHOD => {
-                RpcResponse::ok(request.id.clone(), Self::describe_panels_for(&self.id))
-            }
+            UI_DESCRIBE_METHOD => RpcResponse::ok(request.id.clone(), panels::describe(&self.id)),
             UI_RUN_METHOD | UI_WIPE_METHOD => RpcResponse::ok(
                 request.id.clone(),
                 json!({ "ok": true, "method": request.method, "params": request.params }),
@@ -268,65 +268,6 @@ impl Echo {
     /// `--id` で渡した拡張 ID 名前空間の宣言パネルを組み立てる。
     /// kind は隣接タグ（`"kind": "column"`＋ field 並列）で書く。
     /// `state` はフォームの初期値と一覧の行を運ぶ。
-    fn describe_panels_for(id: &str) -> Value {
-        json!({
-            "panels": [{
-                "panel": {
-                    "schema": 1,
-                    "root": {
-                        "id": format!("{id}.root"),
-                        "kind": "column",
-                        "children": [
-                            {
-                                "id": format!("{id}.form"),
-                                "kind": "form",
-                                "children": [{
-                                    "id": format!("{id}.name"),
-                                    "kind": "input",
-                                    "value": { "source": "state", "key": "name" }
-                                }]
-                            },
-                            {
-                                "id": format!("{id}.jobs"),
-                                "kind": "list",
-                                "items": { "source": "state", "key": "jobs" },
-                                "item": {
-                                    "id": format!("{id}.row"),
-                                    "kind": "button",
-                                    "label": { "source": "item", "key": "title" },
-                                    "action": format!("{id}.ui.run")
-                                }
-                            },
-                            {
-                                "id": format!("{id}.run"),
-                                "kind": "button",
-                                "label": { "source": "literal", "value": { "type": "text", "value": "Run" } },
-                                "action": format!("{id}.ui.run")
-                            },
-                            {
-                                "id": format!("{id}.wipe"),
-                                "kind": "button",
-                                "label": { "source": "literal", "value": { "type": "text", "value": "Wipe" } },
-                                "action": format!("{id}.ui.wipe")
-                            }
-                        ]
-                    }
-                },
-                "state": {
-                    "values": {
-                        "name": { "type": "text", "value": "" },
-                        "jobs": {
-                            "type": "items",
-                            "value": [
-                                { "key": "job-1", "values": { "title": { "type": "text", "value": "nightly backup" } } }
-                            ]
-                        }
-                    }
-                }
-            }]
-        })
-    }
-
     /// Host へ 1 件要求し、対応する応答が来るまで読む。
     fn call_host(&mut self, method: &str, params: Value) -> Result<Value, RpcError> {
         let id = RpcId::Number(self.next_id);
