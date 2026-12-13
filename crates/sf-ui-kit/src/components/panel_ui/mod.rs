@@ -9,7 +9,9 @@ mod render;
 
 pub use dialog::PanelDialog;
 pub use menu::panel_menu_entries;
-pub use render::{PanelUiInputs, panel_ui, panel_ui_with_inputs};
+pub use render::{
+    PanelInputKey, PanelUiInputs, panel_items, panel_text_value, panel_ui, panel_ui_with_inputs,
+};
 
 #[cfg(test)]
 mod tests;

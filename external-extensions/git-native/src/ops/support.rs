@@ -93,7 +93,7 @@ fn require_safe_id(text: &str) -> Result<(), String> {
 
 pub(super) fn worktree_snapshot(tree: &TaskWorktree, workspace_id: &str) -> WorktreeSnapshot {
     WorktreeSnapshot {
-        workspace_id: sf_protocol::editor_core::WorkspaceId::new(workspace_id),
+        workspace_id: sf_protocol::ids::WorkspaceId::new(workspace_id),
         worktree_id: tree.task_id.clone(),
         base_commit: tree.base_commit.clone(),
         state: tree.state,
@@ -116,7 +116,7 @@ pub(super) fn worktree(
     worktree_id: &str,
 ) -> Result<TaskWorktree, String> {
     require_safe_id(worktree_id)?;
-    let task = sf_protocol::editor_core::TaskId::new(worktree_id);
+    let task = sf_protocol::ids::TaskId::new(worktree_id);
     state
         .backend()
         .worktrees(root)
@@ -149,14 +149,14 @@ pub(super) fn directory(
     }
 }
 
-pub(super) fn allocate_worktree_id(trees: &[TaskWorktree]) -> sf_protocol::editor_core::TaskId {
+pub(super) fn allocate_worktree_id(trees: &[TaskWorktree]) -> sf_protocol::ids::TaskId {
     loop {
         let sequence = NEXT_WORKTREE.fetch_add(1, Ordering::Relaxed);
         let millis = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap_or_default()
             .as_millis();
-        let id = sf_protocol::editor_core::TaskId::new(format!(
+        let id = sf_protocol::ids::TaskId::new(format!(
             "task-{millis}-{}-{sequence}",
             std::process::id()
         ));

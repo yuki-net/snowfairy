@@ -1,6 +1,6 @@
 use std::{path::Path, sync::Mutex};
 
-use sf_protocol::editor_core::{ConversationId, DocumentId, WorkspaceId};
+use sf_protocol::ids::{ConversationId, DocumentId, WorkspaceId};
 use sf_protocol::workbench::{VersionedViewState, ZoneLayoutViewState};
 use sf_workspace::client_state::{
     ConversationRecord, ConversationViewState, WorkbenchWatch, WorkspaceViewState,

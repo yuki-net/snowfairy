@@ -1,12 +1,16 @@
 use crate::BackendClient;
 use crate::client::Client;
-use sf_protocol::editor_core::WorkspaceId;
+use sf_protocol::extension_ui::{
+    HostPanel, PanelsActionOutcome, PanelsConnection, PanelsError, PanelsErrorKind, UiActionEvent,
+};
+use sf_protocol::ids::WorkspaceId;
 use sf_protocol::process::{
     ProcessConnection, ProcessError, ProcessErrorKind, ProcessRootId, ProcessSnapshot,
 };
 use sf_protocol::wire::{
-    RequestBody, ResponseBody, SessionId, WorkspaceOperation as Operation,
-    WorkspaceOperationRequest, WorkspaceOperationResponse as Outcome,
+    HostV2PanelsActionRequest, HostV2PanelsListRequest, RequestBody, ResponseBody, SessionId,
+    WorkspaceOperation as Operation, WorkspaceOperationRequest,
+    WorkspaceOperationResponse as Outcome,
 };
 
 pub(super) struct Connections {
@@ -111,6 +115,100 @@ impl ProcessConnection for HostProcesses {
         {
             Outcome::Completed => Ok(()),
             _ => Err(process_error("Unexpected process termination")),
+        }
+    }
+}
+
+fn panels_error(error: impl std::fmt::Display) -> PanelsError {
+    PanelsError::new(PanelsErrorKind::Unavailable, error.to_string())
+}
+
+pub(super) struct HostPanels {
+    host: Connections,
+}
+
+impl HostPanels {
+    pub fn new(host: BackendClient) -> Self {
+        Self {
+            host: Connections::new(host),
+        }
+    }
+}
+
+/// 要求は接続の Workspace を持つ。Host はそれを `workspaceRoot` として拡張へ渡すため、
+/// 表示中の Workspace で接続を選ぶ。指定が無ければ最初の Workspace で束ねる。
+fn panels_request(
+    host: &Connections,
+    workspace: Option<&WorkspaceId>,
+    body: RequestBody,
+) -> Result<ResponseBody, PanelsError> {
+    let client = match workspace {
+        Some(workspace) => client(host, workspace).map_err(panels_error)?,
+        None => {
+            let workspace = host
+                .host
+                .roots()
+                .map_err(panels_error)?
+                .into_iter()
+                .next()
+                .map(|(_, workspace)| workspace)
+                .ok_or_else(|| panels_error("no workspace is available"))?;
+            host.connect(workspace).map_err(panels_error)?
+        }
+    };
+    client.request(body).map_err(panels_error)
+}
+
+fn detail(error: sf_protocol::wire::ProtocolError) -> String {
+    error
+        .detail
+        .unwrap_or_else(|| error.code.as_str().to_owned())
+}
+
+impl PanelsConnection for HostPanels {
+    fn list(&self, workspace: Option<&WorkspaceId>) -> Result<Vec<HostPanel>, PanelsError> {
+        let body = RequestBody::HostV2PanelsList(HostV2PanelsListRequest {});
+        match panels_request(&self.host, workspace, body)? {
+            ResponseBody::HostV2PanelsList(response) => Ok(response
+                .panels
+                .into_iter()
+                .map(|panel| HostPanel {
+                    extension_id: panel.extension_id,
+                    panel: panel.panel,
+                    state: panel.state,
+                })
+                .collect()),
+            ResponseBody::Error(error) => Err(panels_error(detail(error))),
+            _ => Err(panels_error("Unexpected panels response")),
+        }
+    }
+
+    fn action(
+        &self,
+        workspace: Option<&WorkspaceId>,
+        extension_id: &str,
+        event: &UiActionEvent,
+        confirmed: bool,
+    ) -> Result<PanelsActionOutcome, PanelsError> {
+        let body = RequestBody::HostV2PanelsAction(HostV2PanelsActionRequest {
+            extension_id: extension_id.to_owned(),
+            action: event.action.as_str().to_owned(),
+            node: event.node.as_str().to_owned(),
+            item: event.item.as_ref().map(|item| item.as_str().to_owned()),
+            value: event.value.clone(),
+            confirmed,
+        });
+        match panels_request(&self.host, workspace, body)? {
+            ResponseBody::HostV2PanelsAction(response) if response.needs_confirmation => {
+                Ok(PanelsActionOutcome::NeedsConfirmation)
+            }
+            ResponseBody::HostV2PanelsAction(response) => Ok(PanelsActionOutcome::Called(
+                response.result.unwrap_or_default(),
+            )),
+            ResponseBody::Error(error) => {
+                Err(PanelsError::new(PanelsErrorKind::NotOwned, detail(error)))
+            }
+            _ => Err(panels_error("Unexpected panels response")),
         }
     }
 }

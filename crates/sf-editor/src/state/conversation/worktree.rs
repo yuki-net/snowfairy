@@ -1,4 +1,4 @@
-use sf_protocol::editor_core::TaskId;
+use sf_protocol::ids::TaskId;
 use sf_protocol::workspace::WorkspaceError;
 
 use crate::state::EditorSession;

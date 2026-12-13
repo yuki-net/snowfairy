@@ -1,7 +1,7 @@
 use ext_git_contract::{GitActionRequest, GitDiffSnapshot, GitSnapshot};
 use ext_git_state::GitSession;
 use gpui::Context;
-use sf_protocol::editor_core::{TaskId, WorkspaceId};
+use sf_protocol::ids::{TaskId, WorkspaceId};
 use sf_workspace::runtime::client_adapter::{ClientWorker, ResponseGate};
 
 fn merge_repository_statuses(

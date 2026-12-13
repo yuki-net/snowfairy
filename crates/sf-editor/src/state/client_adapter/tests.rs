@@ -1,6 +1,6 @@
 use super::fixture::{Fixture, plan};
 use std::path::PathBuf;
-use sf_protocol::editor_core::{ConversationId, WorkspaceId};
+use sf_protocol::ids::{ConversationId, WorkspaceId};
 use sf_workspace::runtime::client_adapter::ClientWorker;
 use std::{sync::mpsc, time::Duration};
 

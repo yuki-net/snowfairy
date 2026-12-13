@@ -4,7 +4,7 @@ use futures_channel::mpsc;
 use futures_util::StreamExt;
 use sf_client::browser::BrowserConnection;
 
-use sf_protocol::editor_core::SessionId;
+use sf_protocol::ids::SessionId;
 use sf_protocol::wire::{
     EventBody, EventEnvelope, RequestBody, ResponseBody, SnapshotReason, SnapshotRequest,
     WorkbenchGetRequest, WorkspaceViewSubscribeRequest,

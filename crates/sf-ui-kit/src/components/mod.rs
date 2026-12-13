@@ -20,7 +20,8 @@ pub use icon_button::{
 };
 pub use menu::{Menu, MenuEntry, MenuItemSpec, TreeItem};
 pub use panel_ui::{
-    PanelDialog, PanelUiInputs, panel_menu_entries, panel_ui, panel_ui_with_inputs,
+    PanelDialog, PanelInputKey, PanelUiInputs, panel_items, panel_menu_entries, panel_text_value,
+    panel_ui, panel_ui_with_inputs,
 };
 pub use popup::{Popup, PopupPlacement, PopupScope};
 pub use row::{hover_row, selectable_row};

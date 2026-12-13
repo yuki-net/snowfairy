@@ -7,6 +7,7 @@
   "view.projects": "Project / 会話",
   "view.terminal": "ターミナル",
   "view.resources": "プロセス",
+  "view.v2-panels": "拡張機能",
   "view.notifications": "通知",
   "notification.empty": "通知はありません",
   "notification.unread": "未読",

@@ -14,7 +14,7 @@ use super::status;
 pub(super) fn create_worktree(
     backend: &LocalGitBackend,
     repository: &Path,
-    task_id: &sf_protocol::editor_core::TaskId,
+    task_id: &sf_protocol::ids::TaskId,
 ) -> Result<TaskWorktree, GitError> {
     let status = status::status(repository)?;
     let repository_key = format!("{:016x}", stable_path_hash(&status.root));
@@ -103,7 +103,7 @@ pub(super) fn worktrees(
                 })
                 .cloned()
                 .unwrap_or_else(|| TaskWorktree {
-                    task_id: sf_protocol::editor_core::TaskId::new(format!(
+                    task_id: sf_protocol::ids::TaskId::new(format!(
                         "external-{:016x}",
                         stable_path_hash(&path)
                     )),

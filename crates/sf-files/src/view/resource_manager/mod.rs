@@ -12,7 +12,7 @@ pub use state::ProcessWorker;
 
 pub struct ResourceManagerFeature {
     worker: ClientWorker<ProcessWorker>,
-    workspace: Option<sf_protocol::editor_core::WorkspaceId>,
+    workspace: Option<sf_protocol::ids::WorkspaceId>,
     pub(super) state: ProcessPanelState,
     busy: bool,
     scheduled: bool,

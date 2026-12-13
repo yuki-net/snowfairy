@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use ext_git_contract::GitError;
-use sf_protocol::editor_core::{TaskId, WorkspaceId};
+use sf_protocol::ids::{TaskId, WorkspaceId};
 
 mod refresh;
 mod updates;
@@ -245,7 +245,7 @@ impl GitSession {
 #[cfg(test)]
 mod tests {
     use super::updates::apply_git_status;
-    use sf_protocol::editor_core::WorkspaceId;
+    use sf_protocol::ids::WorkspaceId;
 
     #[test]
     fn stale_git_events_do_not_replace_newer_revision() {

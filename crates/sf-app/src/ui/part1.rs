@@ -14,6 +14,7 @@ impl DesktopServices {
             conversation,
             settings,
             process: ProcessSession::unavailable(),
+            panels: sf_workspace::client_state::PanelsSession::unavailable(),
             web_access_control: None,
             workbench_watch: None,
             updater: None,
@@ -85,7 +86,7 @@ impl DesktopServices {
     pub fn with_extension_loader(
         mut self,
         loader: impl Fn(
-            sf_protocol::editor_core::WorkspaceId,
+            sf_protocol::ids::WorkspaceId,
             u64,
             sf_workspace::client_state::ExtensionContributionSession,
             std::sync::mpsc::Receiver<()>,
@@ -99,7 +100,7 @@ impl DesktopServices {
     #[cfg(not(target_family = "wasm"))]
     pub fn with_extension_manager(
         mut self,
-        manager: impl Fn(sf_protocol::editor_core::WorkspaceId, String, bool) -> Result<(), String>
+        manager: impl Fn(sf_protocol::ids::WorkspaceId, String, bool) -> Result<(), String>
         + Send
         + Sync
         + 'static,
@@ -111,7 +112,7 @@ impl DesktopServices {
     pub fn with_extension_capability_manager(
         mut self,
         manager: impl Fn(
-            sf_protocol::editor_core::WorkspaceId,
+            sf_protocol::ids::WorkspaceId,
             String,
             Option<sf_workspace::client_state::HostExtensionSetCapabilityRequest>,
         ) -> Result<sf_workspace::client_state::HostExtensionCapabilitiesResponse, String>
@@ -226,6 +227,7 @@ pub(crate) struct WindowFactory {
     conversation: std::sync::Arc<dyn sf_workspace::client_state::ConversationRepository>,
     settings: SettingsSession,
     process: ProcessSession,
+    panels: sf_workspace::client_state::PanelsSession,
     updater: Option<UpdaterHandle>,
     web_access_control: Option<std::sync::Arc<dyn sf_workspace::client_state::WebAccessControl>>,
     session_view: Option<SessionViewHandle>,
@@ -255,6 +257,7 @@ impl WindowFactory {
             conversation: services.conversation.repository(),
             settings: services.settings.clone(),
             process: services.process.clone(),
+            panels: services.panels.clone(),
             updater: services.updater.clone(),
             web_access_control: services.web_access_control.clone(),
             session_view: services.session_view.clone(),
@@ -281,6 +284,7 @@ impl WindowFactory {
         services.extension_terminal = self.extension_terminal;
         services.connection = self.connection;
         services.process = self.process;
+        services.panels = self.panels;
         services.updater = self.updater;
         services.web_access_control = self.web_access_control;
         services.session_view = self.session_view;

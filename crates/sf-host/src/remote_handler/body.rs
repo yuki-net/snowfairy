@@ -143,6 +143,9 @@ pub(super) fn privileged(
             remote_targets::dispatch(&host, grant.workspace_id(), body)
                 .unwrap_or_else(|| error(INTERNAL))
         }
+        body @ (RequestBody::HostV2PanelsList(_) | RequestBody::HostV2PanelsAction(_)) => {
+            remote_targets::dispatch_panels(&host, &grant, body).unwrap_or_else(|| error(INTERNAL))
+        }
         RequestBody::HostExtensionSetEnabled(request) => {
             if sf_host_extensions_entry::ExtensionPackageId::try_new(&request.id).is_err() {
                 return error(INVALID_REQUEST);

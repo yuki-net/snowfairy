@@ -57,7 +57,7 @@ fn workspace_client_can_only_read_addresses_from_host_requests() {
         ),
         (
             5,
-            RequestBody::HostWorktree(sf_protocol::editor_core::TaskId::new("unknown")),
+            RequestBody::HostWorktree(sf_protocol::ids::TaskId::new("unknown")),
         ),
         (
             6,

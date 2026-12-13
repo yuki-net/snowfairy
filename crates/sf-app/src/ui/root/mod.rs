@@ -10,6 +10,7 @@ use crate::ui::{
         settings::SettingsFeature,
         settings_sources::SettingsSources,
         update::UpdateFeature,
+        v2_panels::{PanelsWorker, V2PanelsFeature},
     },
     shell::main::Shell,
     workbench::{ViewScope, WorkbenchState},
@@ -78,25 +79,25 @@ fn contributed_zone(zone: sf_protocol::extension_ui::ContributedZone) -> ZonePos
 
 enum PathRequest {
     Open(std::path::PathBuf),
-    Save(std::path::PathBuf, sf_protocol::editor_core::DocumentId),
+    Save(std::path::PathBuf, sf_protocol::ids::DocumentId),
     CloseSave(std::sync::mpsc::Sender<Result<String, String>>),
 }
 
 type PersistSignature = (
     Vec<(
-        sf_protocol::editor_core::DocumentId,
+        sf_protocol::ids::DocumentId,
         sf_protocol::document::Revision,
         bool,
     )>,
     Option<(
-        sf_protocol::editor_core::DocumentId,
+        sf_protocol::ids::DocumentId,
         std::ops::Range<usize>,
         usize,
         f32,
         f32,
     )>,
     sf_workspace::client_state::ConversationViewState,
-    Option<sf_protocol::editor_core::ConversationId>,
+    Option<sf_protocol::ids::ConversationId>,
     Option<Vec<sf_protocol::terminal::RestoredTerminal>>,
     sf_protocol::extension_ui::ChromeLayout,
 );
@@ -112,10 +113,11 @@ pub(crate) struct DesktopRoot {
     /// Composition Root が組み立てた外部拡張。本体は具体型を知らない。
     extensions: Vec<Box<dyn ClientExtension>>,
     resources: Entity<ResourceManagerFeature>,
+    v2_panels: Entity<V2PanelsFeature>,
     conversation: Entity<ConversationFeature>,
     line_ending_cache: Option<(
         (
-            sf_protocol::editor_core::DocumentId,
+            sf_protocol::ids::DocumentId,
             sf_protocol::document::Revision,
         ),
         &'static str,
@@ -165,7 +167,7 @@ pub(crate) struct DesktopRoot {
 }
 
 struct TerminalContextTarget<'a> {
-    conversation: sf_protocol::editor_core::ConversationId,
+    conversation: sf_protocol::ids::ConversationId,
     record: Option<&'a sf_workspace::client_state::ConversationRecord>,
 }
 
@@ -173,7 +175,7 @@ struct TerminalContextTarget<'a> {
 /// フォールバックしない。
 fn terminal_context_target<'a>(
     scope: Option<&ViewScope>,
-    current: &sf_protocol::editor_core::ConversationId,
+    current: &sf_protocol::ids::ConversationId,
     records: &'a [sf_workspace::client_state::ConversationRecord],
 ) -> Option<TerminalContextTarget<'a>> {
     if let Some(ViewScope::Resource(resource)) = scope {

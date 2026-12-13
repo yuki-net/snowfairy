@@ -1,5 +1,5 @@
-use sf_protocol::editor_core::DocumentId;
 use sf_protocol::extension_ui::ViewId;
+use sf_protocol::ids::DocumentId;
 
 pub use sf_protocol::extension_ui::ViewInstanceId;
 

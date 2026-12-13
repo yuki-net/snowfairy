@@ -5,7 +5,7 @@
 
 use std::{sync::Mutex, time::Duration};
 
-use sf_protocol::editor_core::WorkspaceId;
+use sf_protocol::ids::WorkspaceId;
 use sf_protocol::wire::{
     EventBody, RequestBody, ResponseBody, WorkspaceViewSubscribeRequest,
     WorkspaceViewUnsubscribeRequest, WorkspaceViewUpdateRequest,

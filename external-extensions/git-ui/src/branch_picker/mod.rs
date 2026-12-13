@@ -4,7 +4,7 @@ use gpui::{
     Context, Entity, FocusHandle, Focusable, KeyDownEvent, Render, Subscription, Window, div,
     prelude::*, px,
 };
-use sf_protocol::editor_core::WorkspaceId;
+use sf_protocol::ids::WorkspaceId;
 use sf_ui_kit::{
     components::{
         Icon, IconName, Popup, PopupPlacement, PopupScope, SearchInput, SearchInputEvent,
@@ -44,7 +44,9 @@ impl BranchPicker {
         let subscriptions =
             vec![
                 cx.subscribe(&input, |this, _, event, cx| {
-                    let SearchInputEvent::Changed(query) = event;
+                    let SearchInputEvent::Changed(query) = event else {
+                        return;
+                    };
                     this.query = query.clone();
                     this.highlighted = None;
                     cx.notify();

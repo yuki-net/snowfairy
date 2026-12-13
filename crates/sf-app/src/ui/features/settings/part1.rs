@@ -27,7 +27,9 @@ impl SettingsFeature {
         input.update(cx, |input, cx| input.set_text(current.clone(), cx));
         crate::ui::gpui_compat::focus(window, &input.read(cx).focus_handle(cx), cx);
         let subscription = cx.subscribe(&input, |this, _, event, cx| {
-            let crate::ui::components::SearchInputEvent::Changed(text) = event;
+            let crate::ui::components::SearchInputEvent::Changed(text) = event else {
+                return;
+            };
             if let Some(edit) = this.editing.as_mut() {
                 edit.draft = text.clone();
             }

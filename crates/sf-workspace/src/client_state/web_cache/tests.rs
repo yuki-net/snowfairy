@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use sf_protocol::document::{Document, Encoding, Revision};
-use sf_protocol::editor_core::{DocumentId, SessionId, WorkspaceId};
+use sf_protocol::ids::{DocumentId, SessionId, WorkspaceId};
 use sf_protocol::wire::{
     DocumentEncoding, DocumentId as ApiDocumentId, EventSequence, Revision as ApiRevision,
     SessionId as ApiSessionId, WorkspaceId as ApiWorkspaceId, WorkspaceSummary,

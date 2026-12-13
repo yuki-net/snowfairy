@@ -1,6 +1,6 @@
 use ext_git_contract::{GitAction, GitSnapshot};
 use gpui::{Context, Window};
-use sf_protocol::editor_core::TaskId;
+use sf_protocol::ids::TaskId;
 
 use super::{GitEvent, GitFeature, GitInputKind, GitInputRequest, GitOperation};
 

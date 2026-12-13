@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use crate::editor_core::ProjectId;
+use crate::ids::ProjectId;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 
 use sf_protocol::document::{Encoding, ExternalChange};
-use sf_protocol::editor_core::DocumentId;
+use sf_protocol::ids::DocumentId;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DocumentTab {

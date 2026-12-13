@@ -138,7 +138,7 @@ impl Shell {
         &self,
         view: &ViewId,
         cx: &gpui::App,
-    ) -> Option<sf_protocol::editor_core::ConversationId> {
+    ) -> Option<sf_protocol::ids::ConversationId> {
         self.with_lifecycle(view, |lifecycle| lifecycle.resource_owner(cx))
             .flatten()
     }

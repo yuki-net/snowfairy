@@ -1,6 +1,6 @@
 //! 拡張 → Host の `sf.target.*` を提供元の拡張へ中継する。
 
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, Weak};
 
 use serde_json::{Value, json};
 use sf_extension_api::v2::{
@@ -16,18 +16,21 @@ use super::router::{TargetCallError, TargetRouter};
 /// 中継するのは Host だけなので、拡張同士は互いの存在を知らなくてよい。呼び出し元の
 /// 拡張自身へ中継すると、同じ接続の応答を待ち合って止まるため拒否する。
 pub struct TargetHostRoutes {
-    router: Arc<Mutex<TargetRouter>>,
+    // 接続の transport がこの handler を保持し、router が transport を保持する。
+    // ここを強参照にすると `router → transport → handler → router` の循環になり、
+    // 最後の `BackendHost` を破棄しても接続と拡張プロセスが回収されない。
+    router: Weak<Mutex<TargetRouter>>,
 }
 
 impl TargetHostRoutes {
-    pub fn new(router: Arc<Mutex<TargetRouter>>) -> Self {
+    pub fn new(router: Weak<Mutex<TargetRouter>>) -> Self {
         Self { router }
     }
 
-    fn lock(&self) -> Result<MutexGuard<'_, TargetRouter>, RpcError> {
+    fn router(&self) -> Result<Arc<Mutex<TargetRouter>>, RpcError> {
         self.router
-            .lock()
-            .map_err(|_| RpcError::new(INTERNAL_ERROR, "target router is unavailable"))
+            .upgrade()
+            .ok_or_else(|| RpcError::new(INTERNAL_ERROR, "target router is unavailable"))
     }
 }
 
@@ -46,7 +49,10 @@ impl HostMethodHandler for TargetHostRoutes {
             ));
         }
         let params = params.cloned().unwrap_or_else(|| json!({}));
-        let mut router = self.lock()?;
+        let router = self.router()?;
+        let mut router = router
+            .lock()
+            .map_err(|_| RpcError::new(INTERNAL_ERROR, "target router is unavailable"))?;
         match method {
             // 一覧と作成は特定のターゲットに紐付かない。
             target::LIST_METHOD => {

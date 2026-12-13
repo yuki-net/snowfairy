@@ -178,7 +178,7 @@ fn explicit_resolution_resends_until_the_limit_then_adopts_remote() {
 
 #[test]
 fn autosave_resolution_adopts_remote_layout_and_reattaches_documents() {
-    use crate::editor_core::WorkspaceId;
+    use crate::ids::WorkspaceId;
     use crate::workbench::workspace_view::SharedWorkspaceView;
     let workspace = WorkspaceId::new("workspace");
     let mut replica = WorkbenchReplica::default();
@@ -204,7 +204,7 @@ fn autosave_resolution_adopts_remote_layout_and_reattaches_documents() {
             workspace_id: workspace.clone(),
             open_documents: vec![],
             active_path: None,
-            active_document_id: Some(crate::editor_core::DocumentId::new("remote")),
+            active_document_id: Some(crate::ids::DocumentId::new("remote")),
         }),
     };
     replica

@@ -1,5 +1,5 @@
-use sf_protocol::editor_core::DocumentId;
 use sf_protocol::extension_ui::ViewId;
+use sf_protocol::ids::DocumentId;
 use std::path::PathBuf;
 
 use crate::workbench::{ViewInstanceKey, ViewScope};
@@ -43,7 +43,7 @@ pub enum UiCommand {
     },
     CloseDocument(DocumentId),
     CloseTabs(Vec<crate::PanelTab>),
-    SelectConversation(sf_protocol::editor_core::ConversationId),
+    SelectConversation(sf_protocol::ids::ConversationId),
     SetViewBinding {
         view: ViewInstanceKey,
         scope: ViewScope,

@@ -10,7 +10,7 @@ use std::time::Duration;
 use ext_git_contract::{GitDiffSnapshot, GitError, GitErrorKind, GitSnapshot, WorktreeSnapshot};
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
-use sf_protocol::editor_core::{TaskId, WorkspaceId};
+use sf_protocol::ids::{TaskId, WorkspaceId};
 
 /// 拡張が公開する operation 名。Web の同期 cache も同じ名前で呼ぶ。
 pub const OP_REPOSITORIES: &str = "git.v1.repositories";

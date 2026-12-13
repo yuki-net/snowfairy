@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use sf_protocol::editor_core::WorkspaceId;
+use sf_protocol::ids::WorkspaceId;
 use sf_protocol::wire::WorkspaceRelativePath;
 use sf_protocol::workbench::ConversationViewState;
 use sf_protocol::workspace::WorkspaceError;
@@ -144,7 +144,7 @@ impl crate::client_state::ConversationRepository for WebBackend {
             }) else {
                 return Ok((Vec::new(), Vec::new(), None));
             };
-            let id = sf_protocol::editor_core::ConversationId::new("web-conversation");
+            let id = sf_protocol::ids::ConversationId::new("web-conversation");
             let record = ConversationRecord {
                 id: id.clone(),
                 title: "Web".to_owned(),
@@ -171,7 +171,7 @@ impl crate::client_state::ConversationRepository for WebBackend {
         _: &crate::client_state::ConversationState,
         _: &[Project],
         records: &[ConversationRecord],
-        active: &sf_protocol::editor_core::ConversationId,
+        active: &sf_protocol::ids::ConversationId,
     ) -> Result<(), WorkspaceError> {
         self.with(|state| {
             ensure_mutation_allowed().map_err(|error| WorkspaceError::new(error.to_string()))?;

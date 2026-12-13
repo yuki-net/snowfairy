@@ -9,7 +9,7 @@ fn workbench_port_shares_updates_and_returns_conflicts() {
     let root = tempfile::tempdir().unwrap();
     let host = BackendHost::start().unwrap();
     let id = host.register_workspace(root.path()).unwrap();
-    let workspace = sf_protocol::editor_core::WorkspaceId::new(id.as_str());
+    let workspace = sf_protocol::ids::WorkspaceId::new(id.as_str());
     let client = sf_host::BackendClient::from(host);
     let first = client.workbench();
     let second = client.workbench();
@@ -133,7 +133,7 @@ fn shared_workbench_documents_are_scoped_and_survive_restart() {
         let id = client.workspace_id().clone();
         let mut view = ConversationViewState {
             workspace: Some(SharedWorkspaceView {
-                workspace_id: sf_protocol::editor_core::WorkspaceId::new("other-workspace"),
+                workspace_id: sf_protocol::ids::WorkspaceId::new("other-workspace"),
                 open_documents: vec![SharedDocumentView {
                     document_id: None,
                     path: Some(WorkspaceRelativePath::parse("src/画面.rs").unwrap()),
@@ -160,7 +160,7 @@ fn shared_workbench_documents_are_scoped_and_survive_restart() {
         };
         assert!(matches!(put(&view), ResponseBody::Error(_)));
         view.workspace.as_mut().unwrap().workspace_id =
-            sf_protocol::editor_core::WorkspaceId::new(id.as_str());
+            sf_protocol::ids::WorkspaceId::new(id.as_str());
         let ResponseBody::WorkbenchPut(WorkbenchPutResponse::Updated(saved)) = put(&view) else {
             panic!("valid shared state rejected")
         };
@@ -190,7 +190,7 @@ fn large_unsaved_draft_survives_host_restart() {
         let id = client.workspace_id().clone();
         let view = ConversationViewState {
             workspace: Some(SharedWorkspaceView {
-                workspace_id: sf_protocol::editor_core::WorkspaceId::new(id.as_str()),
+                workspace_id: sf_protocol::ids::WorkspaceId::new(id.as_str()),
                 open_documents: vec![SharedDocumentView {
                     document_id: None,
                     path: Some(WorkspaceRelativePath::parse("src/画面.rs").unwrap()),
@@ -270,7 +270,7 @@ fn legacy_layout_updates_preserve_shared_documents_until_explicitly_cleared() {
         };
         let client = host.connect(root.path()).unwrap();
         let id = client.workspace_id().clone();
-        let model_id = sf_protocol::editor_core::WorkspaceId::new(id.as_str());
+        let model_id = sf_protocol::ids::WorkspaceId::new(id.as_str());
         let port = sf_host::BackendClient::from(host).workbench();
         let view = ConversationViewState {
             workspace: Some(SharedWorkspaceView {
