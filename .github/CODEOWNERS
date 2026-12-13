@@ -5,9 +5,7 @@
 # App のレビューは Code Owner 承認として扱われないため、
 # AI だけでは保護パスをマージできない。
 
-# lint 基盤・規約
-/tools/lints/                          @yuki-net/reviews
-/tools/checks/                         @yuki-net/reviews
+# 規約
 /AGENTS.md                             @yuki-net/reviews
 # workspace の lint 水準（[workspace.lints]）
 /Cargo.toml                            @yuki-net/reviews

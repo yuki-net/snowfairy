@@ -1,4 +1,4 @@
-"""保護パス（lint 基盤・CI 定義）の変更を検出して通知する。
+"""保護パス（CI 定義・lint 水準）の変更を検出して通知する。
 
 保護パスは「どの変更 path でどの検証を走らせるか」ではなく、PR 全体の性質な
 ので route にはしない。GitHub では pull_request のときだけ job として走らせ、
@@ -6,17 +6,17 @@
 （@yuki-net/reviews）**で、このチェックは失敗させない（CI の赤を本物の失敗だけ
 にするため）。
 
-保護パスの規則と直し方は `tools/checks/protected_paths.py` が持つ。
+保護パスの規則と直し方は `tools/ci/protected_paths.py` が持つ。
 """
 
 import argparse
 import os
 import sys
 
-from tools.checks.protected_paths import GUIDE, protected_hits
 from tools.ci import report
 from tools.ci.console import configure
 from tools.ci.paths import pr_paths
+from tools.ci.protected_paths import GUIDE, protected_hits
 
 
 def resolve_base(argument: str | None) -> str:

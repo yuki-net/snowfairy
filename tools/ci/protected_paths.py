@@ -1,4 +1,4 @@
-"""保護パス（lint・CI・検査コードの仕組みそのもの）の変更検出。
+"""保護パス（CI と検査の仕組みそのもの）の変更検出。
 
 保護パスは「どの変更 path でどの検証を走らせるか」ではなく PR 全体の性質なので route には
 しない。`tools/ci/policy.py` が notice と job summary で知らせるだけで、このチェックは
@@ -15,13 +15,11 @@
 import fnmatch
 
 # 変更されると「lint / CI の仕組み」自体が変わる path。fnmatch なので
-# `tools/checks/*` は配下のすべてに一致する。
+# `tools/ci/*` は配下のすべてに一致する。
 PROTECTED = (
-    "tools/lints/*",
-    "tools/checks/*",
     "AGENTS.md",
     # workspace の lint 水準（[workspace.lints]）はここで決まる。緩める変更を
-    # lint 基盤と同じ承認ゲートに載せる。
+    # CI と同じ承認ゲートに載せる。
     "Cargo.toml",
     ".github/*",
     "tools/check*.py",

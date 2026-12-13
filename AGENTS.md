@@ -8,7 +8,7 @@
 - 依頼範囲外の変更や、未コミットの差分に手を触れない。
 - シークレット、資格情報、実環境固有の値をコードやリポジトリに含めない。
 - コメント・ドキュメント・説明は日本語で簡潔に書く。識別子・API・技術用語は無理に日本語化しない。
-- コード内コメントの統一基準: ソース・型・テストが真実。残すのは安全根拠（SAFETY 等）・lint 抑制理由・ツール制御指示のみ。他は原則削除する（言い換えの doc comment、手順説明、コメントアウト、先送りメモ・表現、履歴、文字化け）。機械検査は `tools/checks/prohibited_comments.py` が担う。
+- コード内コメントの統一基準: ソース・型・テストが真実。残すのは安全根拠（SAFETY 等）・lint 抑制理由・ツール制御指示のみ。他は原則削除する（言い換えの doc comment、手順説明、コメントアウト、先送りメモ・表現、履歴、文字化け）。機械検査は `sf-lints` の `common_no_prohibited_comment` が担う。
 
 ## Git・ブランチ運用
 - **ブランチ作成**: `git fetch origin develop` で最新化し、`origin/develop` から作業ブランチを分岐する。
@@ -50,15 +50,15 @@
     - **コミット**: 7桁SHA（例: `bffb2ab`）
 
 ## 保護パス（改変検知）
-- 次の path は **保護パス**。変更すると `Policy` が notice で通知し、`@yuki-net/reviews` の承認が必要になる：`tools/checks/`、`tools/lints/`、`AGENTS.md`、`Cargo.toml`、`.github/`、`tools/check*.py`、`tools/ci/`
+- 次の path は **保護パス**。変更すると `Policy` が notice で通知し、`@yuki-net/reviews` の承認が必要になる：`AGENTS.md`、`Cargo.toml`、`.github/`、`tools/check*.py`、`tools/ci/`
 - 保護パスを変更する PR は `reviews` team の承認を得てマージする。`Policy` はサインで、**マージのゲートは CODEOWNERS**。ラベル・コメントによる免除は作らない（AI と人間が同じアカウントで動くため、AI が自分で免除できてしまう）。
 - bootstrap も同じ扱い。`reviews` の承認、または管理者の bypass でマージする。
-- 一度直した指摘をルールにするときは、構造・依存・行数などは `tools/lints/arch-checker/src/rules/<rule_id>.rs` と理由カタログ `tools/lints/docs/rules/<rule_id>.md` を同じ PR で 1 対 1 に足す（整合は `cargo test --manifest-path tools/lints/Cargo.toml` が検査する）。HIR が要るものは `tools/lints/README.md` の手順で dylint ルールを足す。
+- 一度直した指摘をルールにするときは、別リポジトリ `yuki-net/sf-lints` に足す（置き場所は同リポジトリの `.agents/skills/add-lint-rule/SKILL.md` で決める）。本体へは、リリースした版を `tools/ci/sf_lints.py` の `VERSION` と `ASSETS` で取り込む。
 
 ## アーキテクチャ
 - workspace は `crates/sf-*` のフラット構成。基盤（`sf-protocol`, `sf-extension-api`）、状態・UI（`sf-workspace`, `sf-ui-kit`, `sf-client`）、機能（`sf-editor`, `sf-files`, `sf-terminal`）、Host（`sf-host*`）、エントリ（`sf-app*`）を分ける。`external-extensions/*` は切り離し可能な拡張。
 - 状態の所有・配置・依存方向は `docs/specs/architecture.md` を正本とし、領域固有の判断はその `README.md` を参照する。
-- 変更時は `cargo run --manifest-path tools/lints/Cargo.toml -p arch-checker` を実行する。例外・allowlist は持たない。カタログ整合は `cargo test --manifest-path tools/lints/Cargo.toml` が検査する。
-- HIR が要る規則は別リポジトリ `yuki-net/sf-lints` に置く。本体は公開 Git URL の commit（後にタグ）を `tools/ci/routes/dylint.py` で固定する。UI fixture は sf-lints の `cargo test` で検証する。
+- 変更時は `python tools/check.py repository architecture` を実行する。例外・allowlist は持たない。
+- コード・構成の検査規則は `yuki-net/sf-lints` が持つ（`stable` の `sf-lint-cli` と `nightly` の `sf-dylint`）。取り込むタグは `tools/ci/sf_lints.py` の 1 箇所で固定し、規則のテストは sf-lints の `cargo test` で行う。
 
 DesktopのLayoutを変更するときは、Panel/Featureごとの独自Tab管理を追加せず、`crates/sf-workspace/src/layout.rs` の共通Layout APIと、`crates/sf-app/README.md` および `docs/specs/architecture.md` の責務分離を先に確認する。

@@ -1,4 +1,4 @@
-"""Repository route: Python の静的検査とアーキテクチャ検査。"""
+"""Repository route: Python の静的検査と sf-lint-cli によるコード・構成検査。"""
 
 import sys
 
@@ -16,7 +16,7 @@ ROUTE = Route(
     timeout_minutes=20,
     checkout_depth=0,
     python=PYTHON_VERSION,
-    # tools/checks/architecture.py が cargo metadata を実行する。
+    # tools/ 配下のテストと、release にバイナリが無い環境の sf-lint-cli が cargo を使う。
     rust=True,
     steps=(
         Step("Run repository checks", py("tools/check.py", "repository", "architecture")),

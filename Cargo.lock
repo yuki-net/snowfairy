@@ -7604,7 +7604,7 @@ dependencies = [
 [[package]]
 name = "sf-ext-sdk"
 version = "0.2.0"
-source = "git+https://github.com/yuki-net/sf-ext-sdk?tag=v0.2.0-rc.2#8b09a7b55c249bd37d6796cbaf24896db403d3e7"
+source = "git+https://github.com/yuki-net/sf-ext-sdk?tag=v0.2.0#792397e4cb891ec3d2d1fd34fe39e80defc8b6d5"
 dependencies = [
  "serde",
  "serde_json",

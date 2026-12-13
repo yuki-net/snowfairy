@@ -11,7 +11,7 @@ class CheckTests(unittest.TestCase):
     def test_desktop_architecture_runs_boundary_check(self):
         commands = check.commands("desktop", "architecture")
         self.assertTrue(
-            any(command[1:] == ["-m", "tools.checks.architecture"] for command in commands)
+            any(command[1:] == ["-m", "tools.ci.sf_lints"] for command in commands)
         )
 
     def test_format_runs_for_both_surfaces_and_propagates_failure(self):
@@ -70,7 +70,7 @@ class CheckTests(unittest.TestCase):
             check.run("backend")
         commands = [call.args[0] for call in execute.call_args_list]
         self.assertEqual(commands[0][1:4], ["-m", "unittest", "discover"])
-        self.assertEqual(commands[1][1:], ["-m", "tools.checks.architecture"])
+        self.assertEqual(commands[1][1:], ["-m", "tools.ci.sf_lints"])
         self.assertEqual([command[1] for command in commands[2:]], ["fmt", "check", "test", "clippy", "build"])
 
 
