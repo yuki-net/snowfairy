@@ -3,7 +3,7 @@
 use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 
-use sf_host_remote::{QuicConnection, QuicConnectionConfig};
+use sf_client::connection::{QuicConnection, QuicConnectionConfig};
 use sf_host_runtime::BackendServiceError;
 use sf_protocol::wire::{RequestBody, ResponseBody, WorkspaceId, WorkspaceRelativePath};
 

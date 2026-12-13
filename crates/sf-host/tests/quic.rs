@@ -7,6 +7,7 @@
 //! QUIC server と証明書を作るコストを払わないため。
 
 use rustls::pki_types::{CertificateDer, PrivateKeyDer};
+use sf_client::connection::QuicClient;
 use sf_host::BackendHost;
 use sf_host_remote::*;
 use sf_protocol::wire::*;
@@ -104,9 +105,14 @@ impl Fixture {
         self.server.listening_address().unwrap()
     }
     async fn connect(&self) -> QuicClient {
-        QuicClient::connect(self.address(), "localhost", self.cert.clone(), self.limits)
-            .await
-            .unwrap()
+        QuicClient::connect(
+            self.address(),
+            "localhost",
+            self.cert.clone(),
+            sf_host::client_limits(self.limits),
+        )
+        .await
+        .unwrap()
     }
     async fn pair(&self, id: &str) -> (QuicClient, AcceptedResponse) {
         let mut client = self.connect().await;

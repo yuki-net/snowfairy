@@ -2,7 +2,7 @@ use sf_protocol::wire::{ClientId, WorkspaceId};
 
 use crate::{random::RandomSource, secret::SECRET_BYTES};
 
-pub use sf_client::connection::CredentialHandle;
+pub use sf_protocol::wire::CredentialHandle;
 pub use sf_protocol::wire::{CredentialId, InvalidCredentialId};
 
 pub(crate) fn generate_id(

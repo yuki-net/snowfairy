@@ -1,3 +1,4 @@
+use sf_client::connection::QuicClient;
 use sf_host_remote::*;
 use sf_protocol::wire::*;
 use std::{
@@ -43,7 +44,7 @@ impl ManagedHost {
             self.web_address(),
             "snowfairy-host",
             self.certificate().into(),
-            RemoteLimits::default(),
+            sf_host::client_limits(RemoteLimits::default()),
         )
         .await
         .unwrap()

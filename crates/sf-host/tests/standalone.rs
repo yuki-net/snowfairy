@@ -1,6 +1,7 @@
 #[path = "standalone_invite/mod.rs"]
 mod invite;
 
+use sf_client::connection::QuicClient;
 use sf_host_remote::*;
 use sf_protocol::wire::*;
 use sha2::{Digest, Sha256};
@@ -169,7 +170,7 @@ fn independent_host_keeps_running_after_client_disconnect_and_rejects_certificat
             address,
             "snowfairy-host",
             std::fs::read(&certificate).unwrap().into(),
-            RemoteLimits::default(),
+            sf_host::client_limits(RemoteLimits::default()),
         )
         .await
         .unwrap();
@@ -219,7 +220,7 @@ fn independent_host_keeps_running_after_client_disconnect_and_rejects_certificat
             address,
             "snowfairy-host",
             std::fs::read(&certificate).unwrap().into(),
-            RemoteLimits::default(),
+            sf_host::client_limits(RemoteLimits::default()),
         )
         .await
         .unwrap();
