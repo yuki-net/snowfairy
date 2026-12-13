@@ -44,28 +44,13 @@ pub use random::{OsRandom, RandomError, RandomSource};
 pub use rate_limit::{AuthenticationRateLimit, AuthenticationRateLimitError};
 pub use servers::RemoteServers;
 pub use session::SharedRemoteAuth;
-pub use sf_client::connection::{
-    ClientLimits, ConnectionError as ClientConnectionError, CredentialHandle, QuicClient,
-    QuicConnection, QuicConnectionConfig,
-};
 pub use sf_host_runtime::{PathSecurityError, WorkspacePathResolver};
 pub use sf_protocol::wire::{
     AcceptedResponse, AuthMethod, AuthProof, AuthRequest, AuthRequired, ClientMessage,
-    HelloRequest, InvalidSecretHex, IssuedCredential, ServerMessage,
+    CredentialHandle, HelloRequest, InvalidSecretHex, IssuedCredential, ServerMessage,
 };
 pub use tls::{Tls13ServerConfig, tls13_server_config};
 pub use websocket::WebSocketServer;
-
-impl From<RemoteLimits> for ClientLimits {
-    fn from(limits: RemoteLimits) -> Self {
-        Self {
-            max_message_size: limits.max_message_size().bytes(),
-            authentication_timeout: limits.authentication_timeout().duration(),
-            idle_timeout: limits.idle_timeout().duration(),
-            request_timeout: limits.request_timeout().duration(),
-        }
-    }
-}
 
 pub(crate) fn protocol_error(code: &str) -> ServerMessage {
     let code = sf_protocol::wire::ErrorCode::try_new(code)

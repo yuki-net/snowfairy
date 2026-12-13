@@ -13,7 +13,7 @@ pub use profile::{HostProfileInfo, host_profile_info, open_host_file, open_invit
 pub use remote_handler::HostRemoteHandler;
 pub use sf_host_platform::HostIdentity;
 mod document;
-pub use client::{BackendClient, ExtensionConnection};
+pub use client::{BackendClient, ExtensionConnection, client_limits};
 pub use extension_panels::{ActionOutcome, NeedsConfirmation, fetch_panels, invoke_action};
 pub use extension_targets::{
     JsonRpcTargetTransport, TargetEntry, TargetHostRoutes, TargetRoute, TargetRouter,

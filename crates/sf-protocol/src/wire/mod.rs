@@ -13,6 +13,7 @@
 //! 役割の曖昧な名前を付けない。
 
 mod connection;
+mod credential;
 mod credential_id;
 mod document;
 mod envelope;
@@ -50,6 +51,7 @@ pub use crate::workbench::{WorkspaceDocumentView, WorkspaceView};
 pub use crate::workspace::{InvalidWorkspacePath, WorkspaceRelativePath};
 pub use capability::{CapabilityId, CapabilitySet, InvalidCapabilityId, TooManyCapabilities};
 pub use connection::ConnectionState;
+pub use credential::{CredentialHandle, SECRET_BYTES};
 pub use credential_id::{CredentialId, InvalidCredentialId};
 pub use document::{
     DocumentClaimRequest, DocumentCloseRequest, DocumentCloseResponse, DocumentCommandResponse,

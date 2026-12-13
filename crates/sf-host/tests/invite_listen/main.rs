@@ -7,6 +7,7 @@ use sf_host::{BackendHost, HostRemoteHandler, InvitationMaterial, InviteListener
 mod announce;
 
 use rustls::pki_types::{CertificateDer, PrivateKeyDer};
+use sf_client::connection::QuicClient;
 use sf_host_remote::*;
 use sf_protocol::wire::*;
 use std::{
@@ -140,7 +141,7 @@ impl Fixture {
             SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), port),
             "localhost",
             self.cert.clone(),
-            self.limits,
+            sf_host::client_limits(self.limits),
         )
         .await
         .unwrap()

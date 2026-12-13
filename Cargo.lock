@@ -7567,6 +7567,7 @@ dependencies = [
  "semver",
  "serde",
  "serde_json",
+ "sf-client",
  "sf-extension-api",
  "sf-host-extension-runtime",
  "sf-host-extensions-entry",

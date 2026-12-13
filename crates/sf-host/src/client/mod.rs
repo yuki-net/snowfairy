@@ -1,5 +1,5 @@
 use crate::{BackendHost, HostProfileInfo};
-use sf_host_remote::{QuicConnection, QuicConnectionConfig};
+use sf_client::connection::{ClientLimits, QuicConnection, QuicConnectionConfig};
 use sf_host_runtime::{BackendEventReceiver, BackendServiceError, EmbeddedClient};
 use sf_protocol::wire::{RequestBody, ResponseBody, SessionId, WorkspaceId};
 use std::{
@@ -142,10 +142,20 @@ impl Client {
     }
 }
 
-fn connection_error(error: sf_host_remote::ClientConnectionError) -> BackendServiceError {
+fn connection_error(error: sf_client::connection::ConnectionError) -> BackendServiceError {
     match error {
-        sf_host_remote::ClientConnectionError::Unavailable => BackendServiceError::Unavailable,
+        sf_client::connection::ConnectionError::Unavailable => BackendServiceError::Unavailable,
         other => BackendServiceError::Connection(other.to_string()),
+    }
+}
+
+/// Host 側の制限値から Client transport の制限値を作る。
+pub fn client_limits(limits: sf_host_remote::RemoteLimits) -> ClientLimits {
+    ClientLimits {
+        max_message_size: limits.max_message_size().bytes(),
+        authentication_timeout: limits.authentication_timeout().duration(),
+        idle_timeout: limits.idle_timeout().duration(),
+        request_timeout: limits.request_timeout().duration(),
     }
 }
 

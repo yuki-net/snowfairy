@@ -5,7 +5,8 @@
 
 mod common;
 
-use common::{connect_workspace, hello, live_setup, pair, recv, request};
+use common::{client_limits, connect_workspace, hello, live_setup, pair, recv, request};
+use sf_client::connection::{QuicClient, QuicConnection, QuicConnectionConfig};
 use sf_host_remote::*;
 use sf_protocol::wire::*;
 use std::time::Duration;
@@ -23,7 +24,7 @@ async fn untrusted_certificate_or_wrong_server_name_is_rejected() {
             address,
             "localhost",
             other.cert.der().clone(),
-            RemoteLimits::default()
+            client_limits(RemoteLimits::default())
         )
         .await
         .is_err(),
@@ -34,7 +35,7 @@ async fn untrusted_certificate_or_wrong_server_name_is_rejected() {
             address,
             "wrong-host",
             live.cert.clone(),
-            RemoteLimits::default()
+            client_limits(RemoteLimits::default())
         )
         .await
         .is_err(),
@@ -45,7 +46,7 @@ async fn untrusted_certificate_or_wrong_server_name_is_rejected() {
             address,
             "localhost",
             live.cert.clone(),
-            RemoteLimits::default()
+            client_limits(RemoteLimits::default())
         )
         .await
         .is_ok()

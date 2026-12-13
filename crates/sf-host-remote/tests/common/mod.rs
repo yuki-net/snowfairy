@@ -15,6 +15,7 @@ use std::{
 };
 
 use rustls::pki_types::{CertificateDer, PrivateKeyDer};
+use sf_client::connection::{ClientLimits, QuicClient};
 use sf_host_remote::*;
 use sf_host_runtime::{
     BackendService, BackendState, WorkspaceEntry, WorkspaceFileBackend, WorkspaceRegistration,
@@ -138,6 +139,19 @@ impl Live {
     }
 }
 
+/// Host 側の制限値から Client transport の制限値を作る。
+///
+/// 変換は Host 側（`sf_host::client_limits`）が持つ。transport のテストは Host の
+/// クレートに依存できないため、同じ対応をここに置く。
+pub fn client_limits(limits: RemoteLimits) -> ClientLimits {
+    ClientLimits {
+        max_message_size: limits.max_message_size().bytes(),
+        authentication_timeout: limits.authentication_timeout().duration(),
+        idle_timeout: limits.idle_timeout().duration(),
+        request_timeout: limits.request_timeout().duration(),
+    }
+}
+
 pub async fn recv(client: &mut QuicClient) -> ServerMessage {
     tokio::time::timeout(Duration::from_secs(10), client.recv())
         .await
@@ -197,7 +211,7 @@ pub async fn pair(live: &Live, address: SocketAddr, id: &str) -> (QuicClient, Ac
         address,
         "localhost",
         live.cert.clone(),
-        RemoteLimits::default(),
+        client_limits(RemoteLimits::default()),
     )
     .await
     .unwrap();

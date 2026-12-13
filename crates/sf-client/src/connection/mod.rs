@@ -4,15 +4,14 @@
 //! 再接続・購読配布を受け持つ。Host の runtime 型には依存しない。
 
 mod config;
-mod credential;
 mod quic;
 mod session;
 #[cfg(test)]
 mod tests;
 
 pub use config::QuicConnectionConfig;
-pub use credential::{CredentialHandle, SECRET_BYTES};
 pub use quic::{ClientLimits, QuicClient};
+pub use sf_protocol::wire::{CredentialHandle, SECRET_BYTES};
 
 use std::{
     fmt,
