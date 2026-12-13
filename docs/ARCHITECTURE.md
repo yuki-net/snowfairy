@@ -38,15 +38,14 @@ Client は focus、selection、scroll、画面構成、描画 cache を所有し
 
 ## 境界の検査
 
-境界は「ルール実装」と「理由カタログ」の 1 対 1 で維持します。
+境界は別リポジトリ `yuki-net/sf-lints` の「ルール実装」と「理由カタログ」の 1 対 1 で維持します。
 
-- 構文・構造・依存・行数・path で判定できる規則は `tools/lints/arch-checker` が持ちます。
-  `docs/rules/<rule_id>.md` と `tools/lints/arch-checker/src/rules/<rule_id>.rs` を同じ変更で
-  足し、`cargo test --manifest-path tools/lints/Cargo.toml` が両方向の一致を検査します。
-- rustc の解決結果（HIR）が要る規則は別リポジトリ `yuki-net/sf-lints` が持ちます。こちらも
-  `docs/rules/<rule_id>.md` を 1 つ持ち、UI fixture（`fixtures/<rule>/fail,pass`）で挙動を固定します。
-- arch-checker は例外ファイル・allowlist を持たず、`crates/sf-*` を含む全ソースを検査します。
+- 構文・構造・依存・行数・path で判定できる規則は `sf-lint-cli`（`stable`）が持ちます。
+- rustc の解決結果（HIR）が要る規則は `sf-dylint`（`nightly`）が持ちます。
+- クレートの役割と依存してよい向きは `sf-lint-spec` が持ちます。
+- 例外ファイル・allowlist は持たず、`crates/sf-*` を含む全ソースを検査します。
   違反を回避するのではなく、依存方向か配置を直します。
+- 本体が使う版は `tools/ci/sf_lints.py` が固定します。
 
 ## この文書に書かないこと
 
