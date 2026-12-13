@@ -78,7 +78,7 @@ impl Renderer<'_> {
             .debug_selector(move || debug_id)
             .id(element_id)
             .flex()
-            .when(horizontal, |element| element.flex_row().items_center())
+            .when(horizontal, |element| element.flex_row().flex_wrap().items_center())
             .when(!horizontal, |element| element.flex_col())
             .gap(px(container.gap))
             .when(container.padding > 0.0, |element| {

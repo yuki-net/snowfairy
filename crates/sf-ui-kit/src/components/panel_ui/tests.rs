@@ -274,6 +274,43 @@ fn a_hunk_button_sends_the_item_with_the_hunk_index(cx: &mut gpui::TestAppContex
     );
 }
 
+#[gpui::test]
+fn a_row_wraps_instead_of_overflowing_a_narrow_panel(cx: &mut gpui::TestAppContext) {
+    cx.update(|cx| {
+        crate::theme::init(
+            &sf_protocol::extension_ui::ThemeId::new("snowfairy.dark"),
+            None,
+            cx,
+        );
+    });
+    let button = |id: &str| {
+        serde_json::json!({
+            "id": id, "kind": "button",
+            "label": UiBinding::literal(UiValue::Text("A fairly long button label".into())),
+            "action": "snowfairy.core.stage",
+        })
+    };
+    let buttons: Vec<_> = (0..20).map(|index| button(&format!("b{index}"))).collect();
+    let ui: PanelUi = serde_json::from_value(serde_json::json!({
+        "schema": 1,
+        "root": { "id": "snowfairy.core.row", "kind": "row", "gap": 4.0, "children": buttons },
+    }))
+    .expect("valid panel");
+    let (_, visual) = cx.add_window_view(|_, _| Recording {
+        ui,
+        events: Default::default(),
+    });
+    visual.update(|window, cx| {
+        window.refresh();
+        window.draw(cx).clear();
+    });
+    let first = visual.debug_bounds("b0").expect("first button");
+    let last = visual.debug_bounds("b19").expect("last button");
+    let width = visual.update(|window, _| window.viewport_size().width);
+    assert!(last.origin.y > first.origin.y, "the row wraps");
+    assert!(last.right() <= width, "no button leaves the panel");
+}
+
 struct Recording {
     ui: PanelUi,
     events: std::rc::Rc<std::cell::RefCell<Vec<sf_protocol::extension_ui::UiActionEvent>>>,
