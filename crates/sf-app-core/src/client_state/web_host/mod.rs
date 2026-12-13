@@ -30,9 +30,9 @@ pub use session::{
 };
 pub use switch::{finish_workspace_switch, rollback_workspace_switch, switch_workspace};
 
+pub use crate::browser_endpoint::WebEndpoint;
 pub use crate::client_state::web_replica::ROOT;
 pub use crate::client_state::web_switch::{terminal_relative_cwd, validate_terminal_sessions};
-pub use sf_client::browser_endpoint::WebEndpoint;
 
 /// 子モジュールが `super::` 経由で共有する接続状態。
 use extensions::disconnect_extensions;
@@ -70,7 +70,7 @@ pub(crate) fn publish_terminal_output(
 /// 認証済み接続と現在の Workspace。切替中は使わない。
 pub fn terminal_connection() -> Result<
     (
-        std::rc::Rc<sf_client::browser::BrowserConnection>,
+        std::rc::Rc<crate::browser::BrowserConnection>,
         sf_protocol::ids::WorkspaceId,
     ),
     String,
@@ -92,7 +92,7 @@ pub fn terminal_connection() -> Result<
 
 /// Terminal 専用 wire の要求を送り、応答を取り出す。
 pub async fn terminal_request(
-    connection: &sf_client::browser::BrowserConnection,
+    connection: &crate::browser::BrowserConnection,
     body: sf_protocol::wire::TerminalRequest,
 ) -> Result<sf_protocol::wire::TerminalResponse, String> {
     let response = request(connection, sf_protocol::wire::RequestBody::Terminal(body)).await?;

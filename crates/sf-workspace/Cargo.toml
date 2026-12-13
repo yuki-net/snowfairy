@@ -10,27 +10,19 @@ license.workspace = true
 testing = []
 
 [dependencies]
+sf-app-core = { path = "../sf-app-core" }
 sf-protocol = { path = "../sf-protocol" }
 getrandom.workspace = true
 tracing.workspace = true
 sf-ui-kit = { path = "../sf-ui-kit" }
-serde.workspace = true
 serde_json.workspace = true
-zeroize.workspace = true
-futures-channel = "0.3"
-futures-util.workspace = true
 
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 gpui.workspace = true
 
 [target.'cfg(target_family = "wasm")'.dependencies]
-sf-client = { path = "../sf-client" }
 gpui_preview = { package = "gpui-pre", version = "=0.3.9", default-features = false }
 getrandom = { workspace = true, features = ["wasm_js"] }
-gloo-timers = { version = "0.3", features = ["futures"] }
-wasm-bindgen = "=0.2.129"
-wasm-bindgen-futures = "=0.4.79"
-web-sys = { version = "=0.3.106", features = ["Navigator", "Window", "console"] }
 
 [dev-dependencies]
 sf-protocol = { path = "../sf-protocol" }

@@ -7,7 +7,7 @@ use sf_host::{BackendHost, HostRemoteHandler, InvitationMaterial, InviteListener
 mod announce;
 
 use rustls::pki_types::{CertificateDer, PrivateKeyDer};
-use sf_client::connection::QuicClient;
+use sf_app_core::connection::QuicClient;
 use sf_host_remote::*;
 use sf_protocol::wire::*;
 use std::{

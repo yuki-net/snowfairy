@@ -15,7 +15,7 @@ use std::{
 };
 
 use rustls::pki_types::{CertificateDer, PrivateKeyDer};
-use sf_client::connection::{ClientLimits, QuicClient};
+use sf_app_core::connection::{ClientLimits, QuicClient};
 use sf_host_remote::*;
 use sf_host_runtime::{
     BackendService, BackendState, WorkspaceEntry, WorkspaceFileBackend, WorkspaceRegistration,

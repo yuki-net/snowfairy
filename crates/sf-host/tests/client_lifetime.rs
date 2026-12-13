@@ -1,4 +1,4 @@
-use sf_client::connection::{QuicConnection, QuicConnectionConfig};
+use sf_app_core::connection::{QuicConnection, QuicConnectionConfig};
 use sf_host::{BackendClient, BackendHost};
 use sf_host_remote::*;
 use sf_protocol::wire::*;

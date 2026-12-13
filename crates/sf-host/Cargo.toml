@@ -22,7 +22,7 @@ semver = "1"
 sf-host-platform = { path = "../sf-host-platform" }
 sf-host-local-process = { path = "../sf-host-local-process" }
 sf-host-remote = { path = "../sf-host-remote" }
-sf-client = { path = "../sf-client" }
+sf-app-core = { path = "../sf-app-core" }
 tokio = { workspace = true, features = ["signal"] }
 rustls.workspace = true
 rcgen.workspace = true

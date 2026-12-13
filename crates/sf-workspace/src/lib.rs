@@ -16,7 +16,6 @@ extern crate gpui_preview as gpui;
 
 pub mod actions;
 pub mod chrome;
-pub mod client_state;
 pub mod command_search;
 pub mod commands;
 mod dock_geometry;
@@ -46,6 +45,7 @@ pub use commands::InvokeCommand;
 pub use layout::{DockLayout, PanelDrop};
 pub use panel::PanelHost;
 pub use panel_layout::PanelEdge;
+pub use sf_app_core::client_state;
 pub use state::{
     HeaderMenuSection, PanelSpanTransition, PickerTarget, ResizeMode, ResizeTarget, ShellState,
 };

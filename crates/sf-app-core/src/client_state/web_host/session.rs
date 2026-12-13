@@ -6,9 +6,9 @@ use std::{
     rc::Rc,
 };
 
+use crate::browser::BrowserConnection;
 use crate::client_state::{SessionViewReplica, SessionViewWatch, WorkbenchWatch};
 use futures_channel::mpsc;
-use sf_client::browser::BrowserConnection;
 use sf_protocol::ids::WorkspaceId;
 use sf_protocol::wire::{
     HostExtensionsListResponse, WorkspaceId as ApiWorkspaceId, WorkspaceSummary,

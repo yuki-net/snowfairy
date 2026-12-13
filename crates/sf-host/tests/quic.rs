@@ -7,7 +7,7 @@
 //! QUIC server と証明書を作るコストを払わないため。
 
 use rustls::pki_types::{CertificateDer, PrivateKeyDer};
-use sf_client::connection::QuicClient;
+use sf_app_core::connection::QuicClient;
 use sf_host::BackendHost;
 use sf_host_remote::*;
 use sf_protocol::wire::*;

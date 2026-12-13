@@ -8,6 +8,7 @@ use sf_protocol::wire::{
     ResponseBody, ServerMessage,
 };
 
+pub mod client_state;
 pub mod panels;
 pub mod targets;
 pub mod web_capabilities;

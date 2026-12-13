@@ -7432,6 +7432,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "sf-app-core"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "bytes",
+ "futures-channel",
+ "futures-util",
+ "getrandom 0.3.4",
+ "gloo-timers",
+ "js-sys",
+ "quinn",
+ "rustls",
+ "serde",
+ "serde_json",
+ "sf-protocol",
+ "sha2 0.10.9",
+ "tokio",
+ "tokio-util",
+ "tracing",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "zeroize",
+]
+
+[[package]]
 name = "sf-app-launcher"
 version = "0.1.0"
 dependencies = [
@@ -7474,35 +7500,11 @@ dependencies = [
  "serde",
  "serde_json",
  "sf-app",
- "sf-client",
+ "sf-app-core",
  "sf-editor",
  "sf-protocol",
  "sf-terminal",
  "sf-workspace",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
- "zeroize",
-]
-
-[[package]]
-name = "sf-client"
-version = "0.1.0"
-dependencies = [
- "base64",
- "bytes",
- "futures-channel",
- "futures-util",
- "gloo-timers",
- "js-sys",
- "quinn",
- "rustls",
- "serde",
- "serde_json",
- "sf-protocol",
- "sha2 0.10.9",
- "tokio",
- "tokio-util",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
@@ -7567,7 +7569,7 @@ dependencies = [
  "semver",
  "serde",
  "serde_json",
- "sf-client",
+ "sf-app-core",
  "sf-extension-api",
  "sf-host-extension-runtime",
  "sf-host-extensions-entry",
@@ -7679,7 +7681,7 @@ dependencies = [
  "rustls",
  "serde",
  "serde_json",
- "sf-client",
+ "sf-app-core",
  "sf-host-runtime",
  "sf-protocol",
  "sha2 0.10.9",
@@ -7776,23 +7778,15 @@ dependencies = [
 name = "sf-workspace"
 version = "0.1.0"
 dependencies = [
- "futures-channel",
- "futures-util",
  "getrandom 0.3.4",
- "gloo-timers",
  "gpui",
  "gpui-pre",
- "serde",
  "serde_json",
- "sf-client",
+ "sf-app-core",
  "sf-protocol",
  "sf-ui-kit",
  "tempfile",
  "tracing",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
- "zeroize",
 ]
 
 [[package]]

@@ -6,7 +6,7 @@
 use std::{cell::RefCell, path::Path, path::PathBuf, rc::Rc};
 
 use futures_channel::mpsc;
-use sf_client::browser::BrowserConnection;
+use sf_app_core::browser::BrowserConnection;
 use sf_protocol::ids::WorkspaceId;
 use sf_protocol::terminal::{
     TerminalBackend, TerminalError, TerminalEvent, TerminalId, TerminalInput, TerminalProfileId,

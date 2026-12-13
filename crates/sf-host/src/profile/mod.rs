@@ -1,5 +1,5 @@
 use crate::{BackendClient, local::Record};
-use sf_client::connection::{ConnectionError as ClientConnectionError, QuicConnectionConfig};
+use sf_app_core::connection::{ConnectionError as ClientConnectionError, QuicConnectionConfig};
 use sf_host_platform::protect;
 use sf_protocol::wire::*;
 use sha2::{Digest, Sha256};
