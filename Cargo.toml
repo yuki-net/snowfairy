@@ -77,7 +77,7 @@ debug = 0
 
 [workspace.dependencies]
 # Extension API v2 の契約の正本（公開リポジトリ）。版はタグで固定し、拡張と同じ版を参照する。
-sf-ext-sdk = { git = "https://github.com/yuki-net/sf-ext-sdk", tag = "v0.2.0-rc.2" }
+sf-ext-sdk = { git = "https://github.com/yuki-net/sf-ext-sdk", tag = "v0.2.0" }
 axum = { version = "0.8" }
 axum-server = { version = "0.8", features = ["tls-rustls"] }
 gpui = { version = "0.2.2", path = "vendor/gpui" }
