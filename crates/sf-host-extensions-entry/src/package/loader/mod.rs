@@ -4,7 +4,7 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 use super::archive::read_archive;
-use super::manifest::{parse_manifest, verify_files};
+use super::manifest::{manifest_key_id, parse_manifest, verify_files};
 use super::placement::{
     backup, backup_removal, lock_install, place, read_installed_file, remove_directory, stage,
     swap_path,

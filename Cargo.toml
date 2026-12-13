@@ -76,6 +76,7 @@ rfd = "0.15"
 ropey = "1.6.1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+toml = "1"
 rustls = "0.23"
 quinn = { version = "0.11", default-features = false, features = ["runtime-tokio", "rustls-aws-lc-rs"] }
 # wasmtime と wasmtime-wasi は同じ major で同時に更新する必要がある。

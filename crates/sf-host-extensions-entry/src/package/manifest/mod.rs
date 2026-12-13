@@ -5,32 +5,33 @@ mod parse;
 
 pub(super) use parse::*;
 
+/// `extension.toml` を読み、field の形と署名を検証する。
+///
+/// TOML の table を JSON の値へ写してから検証する。署名は「`signature` を除いた値の
+/// canonical JSON」に対する Ed25519 署名であり、正規化の規則はリリース署名
+/// （`tools/release/manifest.py`）と共通のままである。
 pub(super) fn parse_manifest(
     raw: &[u8],
     keys: &TrustedKeys,
     allow_unsigned: bool,
 ) -> Result<PackageManifest, PackageError> {
-    let value: Value = serde_json::from_slice(raw)
-        .map_err(|error| PackageError::Malformed(format!("manifest が JSON でない: {error}")))?;
+    let value = decode(raw)?;
     let object = value
         .as_object()
-        .ok_or_else(|| PackageError::Malformed("manifest が object でない".to_owned()))?;
+        .ok_or_else(|| PackageError::Malformed("manifest が table でない".to_owned()))?;
     let unsigned = !object.contains_key("key_id") && !object.contains_key("signature");
     let schema = object.get("schema").and_then(Value::as_i64);
-    if !matches!(schema, Some(PACKAGE_SCHEMA | CAPABILITY_PACKAGE_SCHEMA)) {
+    if schema != Some(PACKAGE_SCHEMA) {
         return Err(PackageError::Malformed(format!(
             "未対応の schema: {}",
             object.get("schema").unwrap_or(&Value::Null)
         )));
     }
-    let mut required = if unsigned && allow_unsigned {
-        MANIFEST_FIELDS[..6].to_vec()
+    let required = if unsigned && allow_unsigned {
+        MANIFEST_FIELDS[..7].to_vec()
     } else {
         MANIFEST_FIELDS.to_vec()
     };
-    if schema == Some(CAPABILITY_PACKAGE_SCHEMA) {
-        required.push("capabilities");
-    }
     let mut allowed = required.clone();
     allowed.extend(OPTIONAL_MANIFEST_FIELDS);
     reject_unknown_and_missing(object, &required, &allowed, "manifest")?;
@@ -56,12 +57,13 @@ pub(super) fn parse_manifest(
         .map_err(|error| PackageError::Malformed(format!("id が不正: {error}")))?;
     let version: ExtensionVersion = serde_json::from_value(object["version"].clone())
         .map_err(|error| PackageError::Malformed(format!("version が不正: {error}")))?;
+    let name = object["name"]
+        .as_str()
+        .filter(|value| !value.is_empty() && value.len() <= 128)
+        .ok_or_else(|| PackageError::Malformed("name は 1〜128 byte が必要です".to_owned()))?
+        .to_owned();
     let requires = parse_requirements(&object["requires"])?;
-    let capabilities = if schema == Some(CAPABILITY_PACKAGE_SCHEMA) {
-        parse_capabilities(&object["capabilities"])?
-    } else {
-        Vec::new()
-    };
+    let capabilities = parse_capabilities(object.get("capabilities"))?;
     let bundled = match object.get("bundled") {
         None | Some(Value::Bool(false)) => false,
         Some(Value::Bool(true)) => true,
@@ -73,15 +75,26 @@ pub(super) fn parse_manifest(
         None => None,
         Some(value) => Some(parse_dispatch(value)?),
     };
+    let localizations = parse_localizations(object.get("localizations"))?;
     let files = parse_files(&object["files"])?;
+    for localization in &localizations {
+        if !files.iter().any(|file| file.path == localization.path) {
+            return Err(PackageError::Malformed(format!(
+                "言語パックが files にない: {}",
+                localization.path
+            )));
+        }
+    }
     Ok(PackageManifest {
         kind,
         id,
         version,
+        name,
         requires,
         capabilities,
         bundled,
         dispatch,
+        localizations,
         files,
     })
 }

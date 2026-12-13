@@ -31,13 +31,10 @@ use crate::{
 };
 
 /// manifest の schema。項目を増やすときは schema を上げ、旧 schema は受理しない。
-pub const PACKAGE_SCHEMA: i64 = 1;
-
-/// capability 宣言を含む package schema。schema 1 も読み取る。
-pub const CAPABILITY_PACKAGE_SCHEMA: i64 = 2;
+pub const PACKAGE_SCHEMA: i64 = 3;
 
 /// package 内で manifest を置く名前。manifest が宣言する file には使えない。
-pub const MANIFEST_NAME: &str = "manifest.json";
+pub const MANIFEST_NAME: &str = "extension.toml";
 
 /// `PackageError::Bundled` の機械可読な error code。同梱拡張の取り外し拒否を識別する。
 pub const BUNDLED_EXTENSION: &str = "BUNDLED_EXTENSION";
@@ -48,21 +45,23 @@ const MAX_FILE_BYTES: u64 = 32 * 1024 * 1024;
 const MAX_FILES: usize = 1024;
 const MAX_PATH_BYTES: usize = 255;
 
-const MANIFEST_FIELDS: [&str; 8] = [
+const MANIFEST_FIELDS: [&str; 9] = [
     "schema",
     "kind",
     "id",
     "version",
+    "name",
     "requires",
     "files",
     "key_id",
     "signature",
 ];
 /// 必須ではない manifest の field。省略時の意味（`bundled` は false）が決まっている
-/// ため、旧 package もそのまま読める。
-const OPTIONAL_MANIFEST_FIELDS: [&str; 2] = ["bundled", "dispatch"];
-const REQUIREMENT_FIELDS: [&str; 3] = ["contract", "minimum", "maximum"];
+/// ため、省略した manifest もそのまま読める。
+const OPTIONAL_MANIFEST_FIELDS: [&str; 4] =
+    ["capabilities", "bundled", "dispatch", "localizations"];
 const FILE_FIELDS: [&str; 2] = ["path", "sha256"];
+const LOCALIZATION_FIELDS: [&str; 4] = ["locale", "name", "path", "target"];
 
 /// package の種別。`.snowfairy` は同じ zip 形式で、manifest のこの値だけが種別を決める。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -90,12 +89,27 @@ pub struct PackageFile {
     pub sha256: String,
 }
 
+/// manifest が宣言する言語パック 1 件。
+///
+/// `target` を省略したものは、その拡張自身ではなく本体（`snowfairy.core`）の訳である。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PackageLocalization {
+    pub locale: String,
+    /// 言語の表示名。省略時は locale をそのまま見せる。
+    pub name: Option<String>,
+    /// 翻訳の Key-Value JSON。`files` に自動で含める。
+    pub path: String,
+    pub target: Option<String>,
+}
+
 /// 検証済み manifest。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PackageManifest {
     pub kind: PackageKind,
     pub id: ExtensionPackageId,
     pub version: ExtensionVersion,
+    /// 目録と設定画面へ見せる表示名。
+    pub name: String,
     pub requires: Vec<ContractRequirement>,
     /// 拡張が利用を希望する能力。宣言だけでは権限を与えない。
     pub capabilities: Vec<PackageCapability>,
@@ -104,7 +118,18 @@ pub struct PackageManifest {
     pub bundled: bool,
     /// dispatch 操作の能力と resource の宣言。省略時は承認も予約もしない。
     pub dispatch: Option<PackageDispatchPolicy>,
+    /// 拡張が同梱する言語パック。省略時は空。
+    pub localizations: Vec<PackageLocalization>,
     pub files: Vec<PackageFile>,
+}
+
+impl PackageManifest {
+    /// 契約を要求しているか。拡張の宣言は契約 ID の完全一致で分岐する。
+    pub fn requires(&self, contract: &str) -> bool {
+        self.requires
+            .iter()
+            .any(|requirement| requirement.contract.as_str() == contract)
+    }
 }
 
 /// dispatch 操作ごとの能力と、Host が実行前に予約する resource の宣言。

@@ -1,8 +1,8 @@
 //! 拡張の入口。導入済み拡張の目録と状態、package・データの置き場所を持つ。
 //!
 //! ここが扱うのは「どの拡張が入っていて、有効か、非互換か」と「その実体をどこへ置くか」、
-//! そして `.snowfairy` package（zip + manifest）の読み込みである。読み込みでは manifest が
-//! 要求する契約と版を Host の提供値と照合し、リリース署名と同じ Ed25519 の規則で署名を
+//! そして `.sfext` package（zip + `extension.toml`）の読み込みである。読み込みでは manifest
+//! が要求する契約と版を Host の提供値と照合し、リリース署名と同じ Ed25519 の規則で署名を
 //! 検証する。Wasm ランタイム上での実行はこの crate の対象外（将来段階）。
 
 mod catalog;
@@ -22,15 +22,15 @@ pub use catalog::{
 };
 pub use compatibility::{
     ContractId, ContractRequirement, EXTENSION_CONTRACT, HOST_EXTENSION_CONTRACT_VERSION,
-    HostContracts, Incompatibility, InvalidContractId, InvalidContractRequirement,
+    HostContracts, Incompatibility, InvalidContractId,
 };
 pub use declaration::{ExtensionDeclaration, ExtensionDeclarations};
 pub use id::{ExtensionPackageId, InvalidExtensionPackageId};
 pub use journal::{JOURNAL_SCHEMA, PendingInstall, PendingOperation, PendingPhase};
 pub use package::{
-    BUNDLED_EXTENSION, CAPABILITY_PACKAGE_SCHEMA, ExtensionLoader, InstallOutcome, MANIFEST_NAME,
-    PACKAGE_SCHEMA, PackageCapability, PackageDispatchPolicy, PackageError, PackageFile,
-    PackageKind, PackageManifest, PayloadCapability, VerifiedPackage,
+    BUNDLED_EXTENSION, ExtensionLoader, InstallOutcome, MANIFEST_NAME, PACKAGE_SCHEMA,
+    PackageCapability, PackageDispatchPolicy, PackageError, PackageFile, PackageKind,
+    PackageLocalization, PackageManifest, PayloadCapability, VerifiedPackage,
 };
 pub use permissions::CapabilityApprovals;
 
