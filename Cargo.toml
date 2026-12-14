@@ -13,7 +13,7 @@ members = [
     "crates/sf-app-shell",
     "crates/sf-host",
     "crates/sf-extension-worker",
-    "crates/sf-host-extensions-entry",
+    "crates/sf-host-extensions",
     "crates/sf-host-platform",
     "crates/sf-host-remote",
     "crates/sf-host-runtime",

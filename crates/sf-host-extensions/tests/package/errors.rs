@@ -163,10 +163,7 @@ fn disabling_and_enabling_is_a_declaration_change_reflected_on_restart() {
         .set_enabled(&mut catalog, &id("dev.example.terminal"), false)
         .unwrap()
         .expect("導入済みなので変更できる");
-    assert_eq!(
-        registration,
-        sf_host_extensions_entry::Registration::Updated
-    );
+    assert_eq!(registration, sf_host_extensions::Registration::Updated);
 
     // 同じ状態への再登録は file を書き換えない。
     let saved = std::fs::read(workspace.path().join("extensions").join("catalog.json")).unwrap();
@@ -174,7 +171,7 @@ fn disabling_and_enabling_is_a_declaration_change_reflected_on_restart() {
         loader
             .set_enabled(&mut catalog, &id("dev.example.terminal"), false)
             .unwrap(),
-        Some(sf_host_extensions_entry::Registration::Unchanged)
+        Some(sf_host_extensions::Registration::Unchanged)
     );
     assert_eq!(
         std::fs::read(workspace.path().join("extensions").join("catalog.json")).unwrap(),
@@ -200,7 +197,7 @@ fn disabling_and_enabling_is_a_declaration_change_reflected_on_restart() {
         loader
             .set_enabled(&mut reopened, &id("dev.example.terminal"), true)
             .unwrap(),
-        Some(sf_host_extensions_entry::Registration::Updated)
+        Some(sf_host_extensions::Registration::Updated)
     );
 }
 

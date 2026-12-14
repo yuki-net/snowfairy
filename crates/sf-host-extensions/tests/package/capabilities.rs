@@ -2,7 +2,7 @@ use super::support::*;
 
 #[test]
 fn capability_approval_is_scoped_to_signed_package_and_persists() {
-    use sf_host_extensions_entry::{CapabilityApprovals, PackageCapability};
+    use sf_host_extensions::{CapabilityApprovals, PackageCapability};
     let root = tempfile::tempdir().unwrap();
     let mut catalog = ExtensionCatalog::open(root.path().join("extensions")).unwrap();
     let files: &[(&str, &[u8])] = &[("extension.wasm", b"\0asm")];
