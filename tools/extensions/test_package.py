@@ -311,11 +311,13 @@ class PackageTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[2]
         # バンドル拡張の宣言は crates/sf-host/bundled/、切り離し可能な拡張は external-extensions/ に置く（#462 / #500）。
         discovered = check(*bundled_roots(root))
-        metadata = tomllib.loads((root / "crates/sf-host/bundled/terminal/extension.toml").read_text(encoding="utf-8"))
-        self.assertIs(metadata.get("bundled"), True)
-        self.assertIn(metadata["id"], discovered)
+        for manifest in sorted((root / "crates/sf-host/bundled").glob("*/extension.toml")):
+            metadata = tomllib.loads(manifest.read_text(encoding="utf-8"))
+            self.assertIs(metadata.get("bundled"), True, manifest)
+            self.assertIn(metadata["id"], discovered)
         self.assertNotIn("snowfairy.language.ja", discovered)  # 日本語パックは sf-ext-language-ja が持つ（#664）
         self.assertNotIn("snowfairy.git", discovered)  # Git 拡張は sf-ext-git が持つ（#672）
+        self.assertNotIn("snowfairy.terminal", discovered)  # Terminal は本体機能（#720）
 
     def test_capabilities_are_signed_in_new_schema(self):
         self.metadata["capabilities"] = [{"id": "process.pty", "version": "1.0.0"}]

@@ -148,7 +148,6 @@ impl DesktopRoot {
                 cx,
             )
         });
-        let extension_terminal = services.extension_terminal;
         let terminal_backend = services.terminal.backend();
         // Terminal を設定の供給元として登録する。
         let terminal_settings = sf_terminal::view::register_settings_source(cx);
@@ -161,11 +160,6 @@ impl DesktopRoot {
                 backend: terminal_backend,
                 context: terminal_context,
                 settings: terminal_settings,
-                extension_settings: if extension_terminal {
-                    locale_contributions.clone()
-                } else {
-                    None
-                },
             });
         shell.update(cx, |shell, cx| {
             shell.header_panels = Some(panels_header.into());
@@ -175,17 +169,7 @@ impl DesktopRoot {
                     update.set_locale(initial_locale.clone(), cx)
                 });
             }
-            // Terminal を「宣言の供給者＋個体の所有者」として登録する。Shell は
-            // 拡張の現在の稼働状態を受け取るまで View を隠す。
-            if extension_terminal {
-                shell.set_view_available(ViewId::new(id::VIEW_TERMINAL), false, cx);
-                shell.set_view_hidden(ViewId::new(id::VIEW_TERMINAL), true, cx);
-            }
-            shell.register_content_renderer(
-                "snowfairy.content.terminal-grid.v1",
-                terminal.clone(),
-                cx,
-            );
+            shell.register_content_renderer(sf_terminal::view::CONTENT_TYPE, terminal.clone(), cx);
             shell.configure_view_lifecycles(terminal.clone(), ViewId::new(id::VIEW_TERMINAL), cx);
             shell.open_view_in_zone(ZonePosition::Left, id::VIEW_PROJECT_TASKS.into(), cx);
             if initial.show_terminal {
@@ -265,8 +249,6 @@ impl DesktopRoot {
             cx,
             &services.settings,
             locale_contributions,
-            extension_terminal,
-            initial.show_terminal,
             theme_source,
             notifications,
             session_view_watch.is_some(),
@@ -276,7 +258,6 @@ impl DesktopRoot {
             group,
             shell,
             terminal,
-            terminal_view: ViewId::new(id::VIEW_TERMINAL),
             editor,
             files,
             resources,

@@ -1,6 +1,5 @@
 use super::*;
-use crate::ui::features::settings::active_extension_views;
-use sf_protocol::settings::{PAGE_FEATURE_TERMINAL, PAGE_VIEW_TERMINAL_GRID, PageAvailability};
+use sf_protocol::settings::PageAvailability;
 
 fn view_session(
     content_type: &str,
@@ -18,18 +17,18 @@ fn view_session(
             generation,
             serde_json::from_value(serde_json::json!({
                 "extensions": [{
-                    "id": "snowfairy.terminal",
+                    "id": "dev.example.extension",
                     "version": "1.0.0",
                     "installed": true,
                     "enabled": true,
                     "active": active,
                 }],
                 "contributions": [{
-                    "extension_id": "snowfairy.terminal",
+                    "extension_id": "dev.example.extension",
                     "declaration": {
                         "schema": 1,
                         "translations": [{
-                            "target": "snowfairy.terminal",
+                            "target": "dev.example.extension",
                             "locale": "en-US",
                             "messages": {"terminal.title": "Terminal"},
                         }],
@@ -37,7 +36,7 @@ fn view_session(
                     "views": {
                         "schema": 1,
                         "views": [{
-                            "id": "snowfairy.terminal.view",
+                            "id": "dev.example.extension.view",
                             "content_type": content_type,
                             "title": "terminal.title",
                             "default_zone": "bottom",
@@ -52,55 +51,37 @@ fn view_session(
     (session, snapshot)
 }
 
-#[test]
-fn active_extension_views_keep_owner_and_content_type() {
-    let (_session, snapshot) = view_session(PAGE_VIEW_TERMINAL_GRID, true);
-    let views = active_extension_views(Some(&snapshot));
-    assert!(views.contains(&(
-        PAGE_FEATURE_TERMINAL.to_owned(),
-        PAGE_VIEW_TERMINAL_GRID.to_owned()
-    )));
-
-    let (_session, inactive) = view_session(PAGE_VIEW_TERMINAL_GRID, false);
-    assert!(active_extension_views(Some(&inactive)).is_empty());
-
-    let (_session, other) = view_session("other.grid", true);
-    assert!(
-        active_extension_views(Some(&other))
-            .contains(&(PAGE_FEATURE_TERMINAL.to_owned(), "other.grid".to_owned()))
-    );
-}
-
-/// 同じ拡張が Terminal View 以外だけを出している場合は、組み込み Terminal 設定を残す。
+/// Terminal の設定ページは本体機能のページとして常に表示し、描画まで到達する（#720）。
 #[gpui::test]
-fn terminal_pages_remain_when_the_active_owner_has_no_terminal_view(cx: &mut gpui::TestAppContext) {
-    let feature = cx.update(|cx| {
+fn terminal_pages_are_always_visible_and_render(cx: &mut gpui::TestAppContext) {
+    cx.update(|cx| {
         theme::init(&ThemeId::new("snowfairy.dark"), None, cx);
         SettingsCoordinator::init(
             sf_app_core::client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap(),
             cx,
         );
-        cx.new(SettingsFeature::new)
     });
-    let (_session, other) = view_session("other.grid", true);
-    feature.update(cx, |feature, _| {
-        feature.set_active_extension_views(active_extension_views(Some(&other)))
-    });
-    cx.update(|cx| {
+    let (feature, visual) = cx.add_window_view(|_, cx| SettingsFeature::new(cx));
+    visual.simulate_resize(gpui::size(px(1000.0), px(800.0)));
+    visual.update(|_, cx| {
         let pages = feature.read(cx).visible_pages();
-        assert!(pages.contains(&"terminal.font"));
-        assert!(pages.contains(&"terminal.startup"));
+        assert!(pages.contains(&"terminal.font"), "{pages:?}");
+        assert!(pages.contains(&"terminal.startup"), "{pages:?}");
     });
-
-    let (_session, terminal) = view_session(PAGE_VIEW_TERMINAL_GRID, true);
-    feature.update(cx, |feature, _| {
-        feature.set_active_extension_views(active_extension_views(Some(&terminal)))
+    visual.update(|_, cx| {
+        feature.update(cx, |feature, cx| feature.select_page("terminal.font", cx));
     });
-    cx.update(|cx| {
-        let pages = feature.read(cx).visible_pages();
-        assert!(!pages.contains(&"terminal.font"));
-        assert!(!pages.contains(&"terminal.startup"));
+    visual.update(|window, cx| {
+        window.refresh();
+        window.draw(cx).clear();
     });
+    assert!(visual.debug_bounds("settings-content").is_some());
+    assert!(
+        visual
+            .debug_bounds("settings-choice-terminal.caret-shape")
+            .is_some(),
+        "Terminal の設定行が描画されていない"
+    );
 }
 
 /// 宣言された供給元はすべて評価器の網羅 match で解決できる。
@@ -168,7 +149,7 @@ fn appended_pages_keep_the_declared_order(cx: &mut gpui::TestAppContext) {
             cx,
         );
         let feature = cx.new(|cx| SettingsFeature::with_web_access(cx, Some(control)));
-        let (session, _) = view_session(PAGE_VIEW_TERMINAL_GRID, true);
+        let (session, _) = view_session("example.grid.v1", true);
         feature.update(cx, |feature, cx| {
             feature.set_extension_contributions(Some(session), cx)
         });

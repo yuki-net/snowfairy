@@ -4,14 +4,12 @@ impl ViewLifecycle for TerminalLifecycle {
         let context = self.source.context.borrow().clone();
         let settings = self.source.settings.clone();
         let backend = self.source.backend.clone();
-        let extension_settings = self.source.extension_settings.clone();
         let feature = cx.new(|cx| {
             TerminalFeature::new(
                 crate::state::TerminalSession::new(backend),
                 context.root.clone(),
                 context.conversation.clone(),
                 settings,
-                extension_settings,
                 cx,
             )
         });
@@ -185,7 +183,6 @@ mod tests {
                 conversation: sf_protocol::ids::ConversationId::new("task-a"),
             })),
             settings: Rc::new(RefCell::new(TerminalProfileCatalog::default())),
-            extension_settings: None,
         })
     }
 

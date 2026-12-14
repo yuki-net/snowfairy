@@ -29,6 +29,14 @@ use widget::TerminalMetrics;
 /// 復元する側はこの種別の payload だけを `crate::state::RestoredTerminal` として読み戻す。
 pub const PERSISTED_RESOURCE_KIND: &str = "terminal";
 
+/// Terminal パネルの描画に使う content type。
+///
+/// Terminal は本体機能なので、表示宣言はこの crate が持ち、アプリはこの定数を参照する。
+pub const CONTENT_TYPE: &str = "snowfairy.content.terminal-grid.v1";
+
+/// パネル見出しに使うメッセージ ID。
+pub const TITLE_MESSAGE: &str = "view.terminal";
+
 /// Terminal が供給する設定の供給元。
 ///
 /// 保存値ではなく実行時の状態（Host の profile 一覧・既定の描画設定）から
@@ -217,7 +225,7 @@ pub fn descriptor() -> FeatureDescriptor {
         UiContribution::view(
             id::VIEW_TERMINAL,
             UiSlot::BottomDock,
-            "view.terminal",
+            TITLE_MESSAGE,
             "terminal",
             10,
         )

@@ -5,11 +5,6 @@ use super::*;
 pub enum PageAvailability {
     /// 常に表示する。
     Always,
-    /// 指定した機能の View が稼働している間は表示しない。組み込みの代替ページがある場合に使う。
-    UnlessFeatureViewActive {
-        owner: &'static str,
-        content_type: &'static str,
-    },
     /// 指定した供給元が実行時に利用できるときだけ表示する。
     Provided { provider: PageProvider },
 }
@@ -41,14 +36,6 @@ pub enum FeaturePage {
     /// 拡張が提供する設定。
     Extensions,
 }
-
-/// ページの表示条件が参照してよい機能 ID。
-pub const PAGE_FEATURE_TERMINAL: &str = "snowfairy.terminal";
-/// ページの表示条件が参照してよい View の content type。
-pub const PAGE_VIEW_TERMINAL_GRID: &str = "snowfairy.content.terminal-grid.v1";
-
-const KNOWN_PAGE_FEATURES: &[&str] = &[PAGE_FEATURE_TERMINAL];
-const KNOWN_PAGE_VIEWS: &[&str] = &[PAGE_VIEW_TERMINAL_GRID];
 
 /// 実際に設定項目を並べるページ。1ページに1つ以上の項目を持つ。
 ///
@@ -166,27 +153,6 @@ impl DefinitionCatalog {
         for page in &self.pages {
             if self.pages.iter().filter(|p| p.id == page.id).count() > 1 {
                 return Err(format!("ページIDが重複しています: {}", page.id));
-            }
-            match page.availability {
-                PageAvailability::Always => {}
-                PageAvailability::UnlessFeatureViewActive {
-                    owner,
-                    content_type,
-                } => {
-                    if !KNOWN_PAGE_FEATURES.contains(&owner) {
-                        return Err(format!(
-                            "未知の機能を参照しています: {} -> {}",
-                            page.id, owner
-                        ));
-                    }
-                    if !KNOWN_PAGE_VIEWS.contains(&content_type) {
-                        return Err(format!(
-                            "未知の View を参照しています: {} -> {}",
-                            page.id, content_type
-                        ));
-                    }
-                }
-                PageAvailability::Provided { .. } => {} // 型で網羅されている。
             }
             // 機能が所有するページは保存値を持たないため、項目を要求しない。
             if page.content == SettingPageContent::Settings

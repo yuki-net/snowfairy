@@ -163,7 +163,7 @@ impl DesktopRoot {
     ) -> Option<sf_protocol::ids::ConversationId> {
         self.shell
             .read(cx)
-            .view_resource_owner(&self.terminal_view, cx)
+            .view_resource_owner(&ViewId::new(id::VIEW_TERMINAL), cx)
     }
 
     /// 外部 Resource の永続化用サマリー。Resource の意味は所有する機能が決める。
@@ -178,7 +178,7 @@ impl DesktopRoot {
         let resources = self
             .shell
             .read(cx)
-            .persisted_view_resources(&self.terminal_view, cx);
+            .persisted_view_resources(&ViewId::new(id::VIEW_TERMINAL), cx);
         match terminal_summaries(resources) {
             Ok(summaries) => {
                 self.persist_resource_error.replace(None);

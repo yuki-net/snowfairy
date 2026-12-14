@@ -1,13 +1,12 @@
 use super::*;
 use crate::settings::definition::{
-    FeaturePage, PAGE_FEATURE_TERMINAL, PAGE_VIEW_TERMINAL_GRID, PageAction, PageAvailability,
-    PageProvider, SettingDefinition, SettingKey, SettingNode, SettingNodeKind, SettingPage,
-    SettingPageContent,
-};
-use crate::settings::definition::{
     OptionSource, SettingControl, TERMINAL_CARET_SHAPE, TERMINAL_DEFAULT_PROFILE,
     TERMINAL_FONT_FAMILY, TERMINAL_FONT_SIZE, TERMINAL_LINE_HEIGHT, UI_LOCALE, UI_SYNTAX_THEME,
     UI_THEME, UPDATE_MODE, UPDATE_SOURCE, UPDATE_SOURCE_LOCATION,
+};
+use crate::settings::definition::{
+    PageAction, PageAvailability, PageProvider, SettingDefinition, SettingKey, SettingNode,
+    SettingNodeKind,
 };
 use crate::settings::update::{UpdateMode, UpdateSource};
 use crate::settings::value::SettingValue;
@@ -203,13 +202,7 @@ fn feature_pages_declare_their_availability_and_open_action() {
     let terminal = catalog
         .page("terminal.font")
         .expect("terminal ページがある");
-    assert_eq!(
-        terminal.availability,
-        PageAvailability::UnlessFeatureViewActive {
-            owner: PAGE_FEATURE_TERMINAL,
-            content_type: PAGE_VIEW_TERMINAL_GRID,
-        }
-    );
+    assert_eq!(terminal.availability, PageAvailability::Always);
     let web = catalog.page("host.web").expect("Web 管理ページがある");
     assert_eq!(
         web.availability,
@@ -219,44 +212,4 @@ fn feature_pages_declare_their_availability_and_open_action() {
     );
     assert_eq!(web.on_open, Some(PageAction::RefreshWeb));
     assert_eq!(nav_path_ids("host.web"), ["connection"]);
-}
-
-#[test]
-fn validate_rejects_unknown_availability_references() {
-    let page = SettingPage {
-        id: "test.page",
-        availability: PageAvailability::UnlessFeatureViewActive {
-            owner: "unknown.feature",
-            content_type: PAGE_VIEW_TERMINAL_GRID,
-        },
-        ..catalog_appended_page()
-    };
-    let catalog = DefinitionCatalog::new(Vec::new(), vec![page], Vec::new());
-    assert_eq!(
-        catalog.validate(),
-        Err("未知の機能を参照しています: test.page -> unknown.feature".to_owned())
-    );
-
-    let page = SettingPage {
-        availability: PageAvailability::UnlessFeatureViewActive {
-            owner: PAGE_FEATURE_TERMINAL,
-            content_type: "unknown.view",
-        },
-        ..catalog_appended_page()
-    };
-    let catalog = DefinitionCatalog::new(Vec::new(), vec![page], Vec::new());
-    assert_eq!(
-        catalog.validate(),
-        Err("未知の View を参照しています: test.page -> unknown.view".to_owned())
-    );
-}
-
-fn catalog_appended_page() -> SettingPage {
-    SettingPage {
-        id: "test.page",
-        label: "test.page",
-        content: SettingPageContent::Feature(FeaturePage::Extensions),
-        availability: PageAvailability::Always,
-        on_open: None,
-    }
 }

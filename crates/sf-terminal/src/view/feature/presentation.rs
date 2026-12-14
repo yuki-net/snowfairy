@@ -10,18 +10,9 @@ impl TerminalFeature {
         let family: gpui::SharedString = terminal_font_family(values)
             .unwrap_or_else(|| crate::view::default_font_family().to_owned())
             .into();
-        let size = terminal_number(
-            values,
-            "font-size",
-            sf_app_core::client_state::ResolvedSettings::terminal_font_size,
-        )
-        .unwrap_or_else(crate::view::default_font_size) as f32;
-        let line_height_percent = terminal_number(
-            values,
-            "line-height-percent",
-            sf_app_core::client_state::ResolvedSettings::terminal_line_height_percent,
-        )
-        .unwrap_or_else(crate::view::default_line_height_percent);
+        let size = terminal_font_size(values).unwrap_or_else(crate::view::default_font_size) as f32;
+        let line_height_percent = terminal_line_height_percent(values)
+            .unwrap_or_else(crate::view::default_line_height_percent);
         let caret_shape = terminal_caret(values).unwrap_or_default();
         let default_profile =
             terminal_profile(values).map(sf_protocol::terminal::TerminalProfileId::new);
@@ -45,16 +36,6 @@ impl TerminalFeature {
         self.last_size = None;
         self.line_cache.clear();
         cx.notify();
-    }
-
-    pub fn refresh_extension_settings(&mut self, cx: &mut gpui::Context<Self>) {
-        if let Some(values) = self
-            .extension_settings
-            .as_ref()
-            .and_then(|session| session.resolved())
-        {
-            self.apply_terminal_appearance(&values, cx);
-        }
     }
 
     /// 出力による再描画を frame 単位に集約する。
