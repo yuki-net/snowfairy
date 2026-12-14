@@ -1,7 +1,7 @@
 #[path = "standalone_invite/mod.rs"]
 mod invite;
 
-use sf_app_core::connection::QuicClient;
+use sf_host_remote::QuicClient;
 use sf_host_remote::*;
 use sf_protocol::wire::*;
 use sha2::{Digest, Sha256};

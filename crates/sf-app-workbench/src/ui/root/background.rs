@@ -5,8 +5,6 @@ pub(super) fn start_background(
     cx: &mut Context<DesktopRoot>,
     settings_session: &sf_app_core::client_state::SettingsSession,
     locale_contributions: Option<sf_app_core::client_state::ExtensionContributionSession>,
-    extension_terminal: bool,
-    show_terminal: bool,
     theme_source: u64,
     notifications: Option<sf_app_core::client_state::SyncNotifications>,
     has_session_view_watch: bool,
@@ -43,7 +41,6 @@ pub(super) fn start_background(
     if let Some(session) = locale_contributions {
         let receiver = session.subscribe();
         let settings_watch = settings_session.subscribe();
-        let mut pending_terminal = extension_terminal && show_terminal;
         cx.spawn(async move |root, cx| {
                 let mut first = true;
                 loop {
@@ -59,9 +56,6 @@ pub(super) fn start_background(
                         .update(cx, |root, cx| {
                             if changed {
                                 let snapshot = session.snapshot();
-                                for entity in root.terminal.borrow().entities() {
-                                    entity.update(cx, |terminal, cx| terminal.refresh_extension_settings(cx));
-                                }
                                 let all_shells = root.group.read(cx).members.values().map(|member| member.shell.clone()).collect::<Vec<_>>();
                                 let chrome = snapshot
                                     .as_ref()
@@ -80,129 +74,26 @@ pub(super) fn start_background(
                                         )
                                     });
                                 }
-                                if extension_terminal {
-                                    // 稼働中の View を設定画面へ渡す。ページの表示条件は
-                                    // 宣言の (owner, content_type) をこの集合で引くだけにする。
-                                    let active_views = crate::ui::features::settings::active_extension_views(
-                                        snapshot.as_ref(),
-                                    );
-                                    root.settings.update(cx, |settings, _| {
-                                        settings.set_active_extension_views(active_views)
-                                    });
-                                    let available = extension_view_available(snapshot.as_ref(), "snowfairy.terminal", "snowfairy.content.terminal-grid.v1");
-                                    let hidden = extension_view_hidden(snapshot.as_ref(), "snowfairy.terminal", "snowfairy.content.terminal-grid.v1");
-                                    let declaration = snapshot.as_ref().and_then(|snapshot| snapshot.active_view("snowfairy.terminal", "snowfairy.content.terminal-grid.v1"));
-                                    let shells = root.group.read(cx).members.values().map(|member| member.shell.clone()).collect::<Vec<_>>();
-                                    if let Some(snapshot) = snapshot.as_ref() {
-                                        let live = snapshot
-                                            .extensions()
-                                            .iter()
-                                            .filter(|extension| extension.active == Some(true))
-                                            .map(|extension| extension.id.clone())
-                                            .collect::<Vec<_>>();
-                                        let catalog = snapshot
-                                            .extensions()
-                                            .iter()
-                                            .map(|extension| extension.id.clone())
-                                            .collect::<Vec<_>>();
-                                        for shell in &shells {
-                                            shell.update(cx, |shell, cx| {
-                                                shell.sync_extension_availability(
-                                                    live.clone(),
-                                                    catalog.clone(),
-                                                    cx,
-                                                )
-                                            });
-                                        }
-                                    }
-                                    if let Some(view) = declaration {
-                                        let next = ViewId::new(view.id.clone());
-                                        let old = root.terminal_view.clone();
-                                        let legacy = ViewId::new(id::VIEW_TERMINAL);
-                                        let sources = shells.iter().map(|shell| {
-                                            let shell = shell.read(cx);
-                                            if shell.can_rekey_extension_view(&old, &next) { Some(old.clone()) }
-                                            else if shell.can_rekey_extension_view(&legacy, &next) { Some(legacy.clone()) }
-                                            else { None }
-                                        }).collect::<Option<Vec<_>>>();
-                                        if let Some(sources) = sources.filter(|sources| root.group.read(cx).layout.can_rekey_views(sources, &next)) {
-                                            root.group.update(cx, |group, _| group.layout.rekey_views(&sources, &next));
-                                            for (shell, source) in shells.iter().zip(&sources) {
-                                                if source != &next {
-                                                    shell.update(cx, |shell, cx| { shell.rekey_extension_view(source, &next, cx); });
-                                                }
-                                            }
-                                            root.terminal_view = next;
-                                        } else {
-                                            tracing::warn!("拡張 View ID が既存の View と競合しています");
-                                        }
-                                    }
-                                    // 旧 View ID の付け替えが終わるまで新しい宣言を登録しない。
-                                    // 先に登録すると、遷移先 ID が既存宣言と競合して付け替えを拒否する。
-                                    if let Some(snapshot) = snapshot.as_ref() {
-                                        let declarations = snapshot
-                                            .active_views()
-                                            .filter_map(|(owner, view)| {
-                                                if view.content_type != "snowfairy.content.terminal-grid.v1" {
-                                                    return None;
-                                                }
-                                                let contribution = sf_protocol::extension_ui::UiContribution::view(
-                                                    view.id.clone(),
-                                                    sf_protocol::extension_ui::UiSlot::BottomDock,
-                                                    view.title.clone(),
-                                                    owner,
-                                                    100,
-                                                )
-                                                .multiple_instances()
-                                                .references_external_resource()
-                                                .feature_owned_scroll();
-                                                Some((owner.to_owned(), (view.clone(), contribution)))
-                                            })
-                                            .fold(std::collections::BTreeMap::<String, Vec<_>>::new(), |mut grouped, (owner, view)| {
-                                                grouped.entry(owner).or_default().push(view);
-                                                grouped
-                                            })
-                                            .into_iter()
-                                            .collect::<Vec<_>>();
-                                        for shell in &shells {
-                                            if let Err(error) = shell.update(cx, |shell, cx| {
-                                                shell.sync_extension_declarations(declarations.clone(), cx)
-                                            }) {
-                                                tracing::warn!(target: "snowfairy::extensions", "拡張宣言を登録できませんでした: {error:?}");
-                                            }
-                                        }
-                                    }
-                                    let terminal_view = root.terminal_view.clone();
-                                    let declaration = declaration.filter(|view| view.id == terminal_view.as_str());
-                                    let available = available && declaration.is_some();
-                                    for shell in shells {
+                                if let Some(snapshot) = snapshot.as_ref() {
+                                    let live = snapshot
+                                        .extensions()
+                                        .iter()
+                                        .filter(|extension| extension.active == Some(true))
+                                        .map(|extension| extension.id.clone())
+                                        .collect::<Vec<_>>();
+                                    let catalog = snapshot
+                                        .extensions()
+                                        .iter()
+                                        .map(|extension| extension.id.clone())
+                                        .collect::<Vec<_>>();
+                                    for shell in &all_shells {
                                         shell.update(cx, |shell, cx| {
-                                            shell.set_view_available(terminal_view.clone(), available, cx);
-                                            if let (Some(snapshot), Some(view)) = (snapshot.as_ref(), declaration) {
-                                                shell.set_extension_view_command(
-                                                    terminal_view.clone(),
-                                                    view.open_command.clone().map(Into::into),
-                                                    contributed_zone(view.default_zone),
-                                                    view.multiple_instances,
-                                                    cx,
-                                                );
-                                                shell.set_extension_view_title(
-                                                    terminal_view.clone(),
-                                                    snapshot.clone(),
-                                                    "snowfairy.terminal".to_owned(),
-                                                    sf_protocol::localization::MessageId::new(view.title.clone()),
-                                                    cx,
-                                                );
-                                            }
-                                            if let Some(hidden) = hidden {
-                                                shell.set_view_hidden(terminal_view.clone(), hidden, cx);
-                                            }
+                                            shell.sync_extension_availability(
+                                                live.clone(),
+                                                catalog.clone(),
+                                                cx,
+                                            )
                                         });
-                                    }
-                                    if available && pending_terminal {
-                                        let zone = declaration.map(|view| contributed_zone(view.default_zone)).unwrap_or(ZonePosition::Bottom);
-                                        root.shell.update(cx, |shell, cx| shell.open_view_in_zone(zone, terminal_view.clone(), cx));
-                                        pending_terminal = false;
                                     }
                                 }
                                 let packs = snapshot

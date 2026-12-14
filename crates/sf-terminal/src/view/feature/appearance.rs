@@ -1,47 +1,29 @@
 use sf_app_core::client_state::ResolvedSettings;
 
-fn extension_setting<'a>(
-    values: &'a ResolvedSettings,
-    name: &str,
-) -> Option<&'a sf_protocol::settings::SettingValue> {
-    values
-        .extension_setting(&format!("extensions/snowfairy.terminal/{name}"))
-        .and_then(|setting| setting.value())
-}
-
 pub(super) fn terminal_font_family(values: &ResolvedSettings) -> Option<String> {
-    extension_setting(values, "font-family")
-        .and_then(sf_protocol::settings::SettingValue::as_text)
+    values
+        .terminal_font_family()
         .filter(|value| !value.is_empty())
-        .map(ToOwned::to_owned)
-        .or_else(|| values.terminal_font_family())
 }
 
-pub(super) fn terminal_number(
-    values: &ResolvedSettings,
-    name: &str,
-    fallback: impl FnOnce(&ResolvedSettings) -> Option<u8>,
-) -> Option<u8> {
-    extension_setting(values, name)
-        .and_then(sf_protocol::settings::SettingValue::as_integer)
-        .and_then(|value| u8::try_from(value).ok())
+pub(super) fn terminal_font_size(values: &ResolvedSettings) -> Option<u8> {
+    values.terminal_font_size().filter(|value| *value > 0)
+}
+
+pub(super) fn terminal_line_height_percent(values: &ResolvedSettings) -> Option<u8> {
+    values
+        .terminal_line_height_percent()
         .filter(|value| *value > 0)
-        .or_else(|| fallback(values))
 }
 
 pub(super) fn terminal_caret(
     values: &ResolvedSettings,
 ) -> Option<sf_protocol::settings::TerminalCaretShape> {
-    extension_setting(values, "caret-shape")
-        .and_then(sf_protocol::settings::SettingValue::as_text)
-        .and_then(sf_protocol::settings::TerminalCaretShape::from_id)
-        .or_else(|| values.terminal_caret_shape())
+    values.terminal_caret_shape()
 }
 
 pub(super) fn terminal_profile(values: &ResolvedSettings) -> Option<String> {
-    extension_setting(values, "default-profile")
-        .and_then(sf_protocol::settings::SettingValue::as_text)
+    values
+        .terminal_default_profile()
         .filter(|value| !value.is_empty())
-        .map(ToOwned::to_owned)
-        .or_else(|| values.terminal_default_profile())
 }

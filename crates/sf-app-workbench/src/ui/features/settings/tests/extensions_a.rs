@@ -182,7 +182,7 @@ fn bundled_extensions_are_listed_with_a_badge_instead_of_the_toggle(cx: &mut gpu
         let session = settings.extension_contributions();
         let generation = session.begin_reload();
         session.apply(generation, serde_json::from_value(serde_json::json!({"extensions":[
-            {"id":"snowfairy.terminal","version":"0.2.0","installed":true,"enabled":true,"active":true,"bundled":true},
+            {"id":"dev.example.bundled","version":"0.2.0","installed":true,"enabled":true,"active":true,"bundled":true},
             {"id":"dev.example.plain","version":"1.0.0","installed":true,"enabled":true}
         ], "contributions":[]})).unwrap()).unwrap();
         SettingsCoordinator::init(settings, cx);
@@ -200,7 +200,7 @@ fn bundled_extensions_are_listed_with_a_badge_instead_of_the_toggle(cx: &mut gpu
             let bundled = snapshot
                 .extensions()
                 .iter()
-                .find(|entry| entry.id == "snowfairy.terminal")
+                .find(|entry| entry.id == "dev.example.bundled")
                 .unwrap();
             assert!(bundled.bundled);
             assert!(SettingsFeature::bundled_badge_shown(bundled));

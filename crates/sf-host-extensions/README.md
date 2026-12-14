@@ -190,8 +190,8 @@ Client は宣言を設定画面と翻訳へ適用する。`snowfairy.core` を�
   Extension API v2 拡張になった。
 - バンドル拡張の `extension.json` / `views.json` / `contributions.json` は、他の拡張と
   同じスキーマ・同じ登録経路で扱う。宣言は Host 側の `crates/sf-host/bundled/<name>/` に置き（#462）、
-  `crates/sf-host/bundled/terminal/extension.json` は `"bundled": true` を持ち、
-  `tools/extensions/package.py` が署名対象の manifest へ写す。
+  manifest の `"bundled": true` を `tools/extensions/package.py` が署名対象の manifest へ写す。
+  現在この経路で同梱する拡張は無い（Terminal は #720 で本体機能へ移した）。
 
 ## 中断時の回復
 

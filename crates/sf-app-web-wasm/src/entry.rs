@@ -227,7 +227,6 @@ pub(crate) fn host_sessions() -> Result<(EditorSession, DesktopServices), String
         .with_panels_session(PanelsSession::new(Arc::new(
             sf_app_core::client_state::web_host::WebPanels,
         )))
-        .with_extension_terminal(true)
         // Host から確定した Workbench を UI へ live 反映する。
         .with_workbench_watch(workbench_watch);
     // 表示用の Workspace 名と切替候補は既存の ConnectionInfo をそのまま使う。

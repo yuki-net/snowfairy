@@ -36,8 +36,9 @@ Desktop と Web が共有する画面（Feature 画面・Tab / Panel / Layout）
 
 起動手順・ポート・保存先・Hot Reload の起動方法は [開発時の起動](../../docs/dev.md) を参照してください。
 
-Desktop と Web の Terminal は Host の `snowfairy.terminal` 拡張を使用する。Host に拡張を
-導入・有効化し、`process.pty` を承認する必要がある。拡張の有効・無効は次回 Host 起動時に反映する。
+Desktop と Web の Terminal は本体機能で、Host の `TerminalService` と `sf_terminal` の画面実装を
+そのまま使う。外部拡張ではないため、導入も有効化も要らない。表示宣言（View ID・content type・
+見出し）は `crates/sf-terminal/src/view` が持ち、アプリはその定数を参照する。
 
 `.run` の入口は `Run Host`（Host）・`Run Desktop`（Desktop）・`Run Web`（ページ配信）の3つです。`Run Desktop (Hot Reload)` は `Run Desktop` の起動方法だけを変えたものです。Desktop と Web は同じ Host に同時に繋げます。`Run Desktop` は Host を起動しないため、「1つだけ起動して Local Host も自動」の経路は `cargo dev` です。`cargo dev` も `Run Desktop` も Desktop と Host の両方をビルドするため、2段階ビルドはありません。Snowfairy 内で作成した worktree の Terminal からも、その worktree ルートで同じコマンドを実行できます。単体の回帰テストは `cargo test -p <package> <filter>` で実行します。
 
