@@ -1,146 +1,12 @@
-use std::sync::Mutex;
+mod support;
 
-use sf_protocol::terminal::{TerminalEvent, TerminalInput, TerminalOutput};
-
-use super::*;
-use crate::host::LocalTerminalHost;
-use sf_host_platform::process::pty::LocalPtyService;
-use sf_protocol::terminal::{TerminalKey, TerminalKeyEvent, TerminalScreen};
+use std::path::Path;
 use std::time::{Duration, Instant};
 
-#[cfg(windows)]
-fn host() -> LocalTerminalHost {
-    LocalTerminalHost::with_shell(
-        Arc::new(LocalPtyService::default()),
-        "cmd.exe",
-        vec!["/D".to_owned()],
-    )
-}
+use sf_protocol::terminal::{TerminalEvent, TerminalSize};
+use support::*;
 
-#[cfg(unix)]
-fn host() -> LocalTerminalHost {
-    LocalTerminalHost::with_shell(Arc::new(LocalPtyService::default()), "/bin/sh", Vec::new())
-}
-
-/// 配信された状態変化。接続中の全 Client が受け取る同じ列。
-type Published = Arc<Mutex<Vec<TerminalOutput>>>;
-
-fn service() -> (TerminalService, Published) {
-    let published: Published = Arc::new(Mutex::new(Vec::new()));
-    let sink = Arc::clone(&published);
-    let service = TerminalService::new(
-        host(),
-        Arc::new(move |output| sink.lock().expect("published lock").push(output)),
-    );
-    (service, published)
-}
-
-/// 1 つの Terminal 分の配信を順に取り出す。
-fn take(published: &Published, id: &TerminalId) -> Vec<TerminalEvent> {
-    let mut published = published.lock().expect("published lock");
-    let mut events = Vec::new();
-    published.retain(|output| {
-        if &output.terminal_id == id {
-            events.push(output.event.clone());
-            false
-        } else {
-            true
-        }
-    });
-    events
-}
-
-#[cfg(windows)]
-fn profile() -> Option<TerminalProfileId> {
-    Some(TerminalProfileId::new("cmd"))
-}
-
-#[cfg(unix)]
-fn profile() -> Option<TerminalProfileId> {
-    None
-}
-
-struct Screen {
-    model: TerminalScreen,
-    revision: TerminalRevision,
-}
-
-impl Screen {
-    fn new(columns: u16, rows: u16) -> Self {
-        Self {
-            model: TerminalScreen::empty(TerminalSize::new(columns, rows)),
-            revision: 0,
-        }
-    }
-
-    fn apply(&mut self, events: &[TerminalEvent]) {
-        for event in events {
-            match event {
-                TerminalEvent::Delta(delta) if delta.revision == self.revision + 1 => {
-                    self.model.apply_delta(delta).unwrap();
-                    self.revision = delta.revision;
-                }
-                TerminalEvent::Snapshot(snapshot) if snapshot.revision >= self.revision => {
-                    self.model = snapshot.screen.clone();
-                    self.revision = snapshot.revision;
-                }
-                _ => {}
-            }
-        }
-    }
-}
-
-fn wait_for(published: &Published, id: &TerminalId, screen: &mut Screen, needle: &str) {
-    let deadline = Instant::now() + Duration::from_secs(10);
-    loop {
-        screen.apply(&take(published, id));
-        let text = screen.model.plain_text();
-        if text.contains(needle) {
-            return;
-        }
-        assert!(
-            Instant::now() < deadline,
-            "terminal output did not contain {needle:?}: {text:?}"
-        );
-        std::thread::sleep(Duration::from_millis(20));
-    }
-}
-
-/// ConPTY は接続直後に端末へ問い合わせる。応答が返るまで入力は捨てられるため、
-/// 最初の出力（shell の banner か prompt）を待ってから入力を送る。
-fn wait_ready(published: &Published, id: &TerminalId, screen: &mut Screen) {
-    let deadline = Instant::now() + Duration::from_secs(10);
-    loop {
-        screen.apply(&take(published, id));
-        if !screen.model.plain_text().trim().is_empty() {
-            return;
-        }
-        assert!(Instant::now() < deadline, "terminal did not become ready");
-        std::thread::sleep(Duration::from_millis(20));
-    }
-}
-
-fn type_line(service: &TerminalService, caller: &str, id: &TerminalId, line: &str) {
-    service
-        .input(
-            "workspace-1",
-            caller,
-            id,
-            &TerminalInput::Text(line.to_owned()),
-        )
-        .unwrap();
-    service
-        .input(
-            "workspace-1",
-            caller,
-            id,
-            &TerminalInput::Key(TerminalKeyEvent {
-                key: TerminalKey::Enter,
-                modifiers: Default::default(),
-            }),
-        )
-        .unwrap();
-}
+use super::*;
 
 #[test]
 fn profiles_are_platform_specific_and_reject_unknown_ids() {
@@ -196,8 +62,15 @@ fn output_is_pushed_without_a_read_request() {
 
     let mut screen = Screen::new(160, 40);
     wait_ready(&published, &id, &mut screen);
-    type_line(&service, "client-a", &id, "echo snowfairy-terminal-service");
-    wait_for(&published, &id, &mut screen, "snowfairy-terminal-service");
+    retype_until(
+        &service,
+        &published,
+        &id,
+        &mut screen,
+        "client-a",
+        "echo snowfairy-terminal-service",
+        "snowfairy-terminal-service",
+    );
 
     service.terminate("workspace-1", "client-a", &id).unwrap();
     assert!(
@@ -255,10 +128,25 @@ fn every_window_can_type_and_the_last_one_drives_the_width() {
         std::thread::sleep(Duration::from_millis(20));
     }
     assert!(resized, "resize must publish a delta with the new size");
-    wait_for(&published, &id, &mut screen, "snowfairy-owner");
+    retype_until(
+        &service,
+        &published,
+        &id,
+        &mut screen,
+        "client-b",
+        "echo snowfairy-owner",
+        "snowfairy-owner",
+    );
 
-    type_line(&service, "client-a", &id, "echo snowfairy-shared");
-    wait_for(&published, &id, &mut screen, "snowfairy-shared");
+    retype_until(
+        &service,
+        &published,
+        &id,
+        &mut screen,
+        "client-a",
+        "echo snowfairy-shared",
+        "snowfairy-shared",
+    );
 }
 
 #[test]
