@@ -4,6 +4,7 @@ pub(super) use crate::{
 };
 pub(super) use std::sync::Mutex;
 
+#[cfg(windows)]
 pub(super) static PTY_TEST_LOCK: Mutex<()> = Mutex::new(());
 
 pub(crate) fn entry(id: &str, enabled: bool) -> ExtensionEntry {
