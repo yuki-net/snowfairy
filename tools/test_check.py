@@ -43,8 +43,9 @@ class CheckTests(unittest.TestCase):
                     self.assertIn("--locked", command)
                     if surface == "backend":
                         self.assertIn("--workspace", command)
-                        self.assertEqual(command.count("--exclude"), 6)
-                        self.assertIn("sf-app", command)
+                        self.assertEqual(command.count("--exclude"), 7)
+                        self.assertIn("sf-app-desktop", command)
+                        self.assertIn("sf-app-workbench", command)
                         self.assertIn("sf-editor", command)
                         self.assertIn("sf-files", command)
                         self.assertIn("sf-terminal", command)
@@ -52,7 +53,8 @@ class CheckTests(unittest.TestCase):
                         self.assertIn("sf-app-shell", command)
                     else:
                         self.assertNotIn("--exclude", command)
-                        self.assertIn("sf-app", command)
+                        self.assertIn("sf-app-desktop", command)
+                        self.assertIn("sf-app-workbench", command)
                         self.assertIn("sf-editor", command)
                         self.assertIn("sf-files", command)
                         self.assertIn("sf-terminal", command)

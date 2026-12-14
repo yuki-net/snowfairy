@@ -17,7 +17,7 @@ E2E_PATHS = (
     "crates/sf-app-core/src/client_state/web_host/",
     "crates/sf-app-core/src/workbench.rs",
     "crates/sf-app-web-wasm/",
-    "crates/sf-app-persistence/src/host.rs",
+    "crates/sf-app-desktop/src/persistence/host.rs",
 )
 
 STEPS = (
