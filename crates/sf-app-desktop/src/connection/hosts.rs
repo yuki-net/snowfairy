@@ -55,7 +55,7 @@ fn migrate_legacy_hosts(target: &Path, state_directory: &Path) {
     if let Ok(user) = BackendClient::user_directory() {
         sources.push(user.join("hosts"));
     }
-    let legacy = sf_app_persistence::user_data_directory();
+    let legacy = sf_app_desktop::persistence::user_data_directory();
     sources.push(legacy.join("hosts"));
     for source in sources {
         if same_path(&source, target) || !source.is_dir() {

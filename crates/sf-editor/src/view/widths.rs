@@ -102,7 +102,7 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "手動性能測定: cargo test -p sf-app measure_editor -- --ignored --nocapture"]
+    #[ignore = "手動性能測定: cargo test -p sf-app-workbench measure_editor -- --ignored --nocapture"]
     fn measure_editor_widths() {
         use std::{hint::black_box, time::Instant};
         for count in [1_000, 10_000, 100_000] {

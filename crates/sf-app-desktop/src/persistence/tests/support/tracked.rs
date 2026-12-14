@@ -5,7 +5,7 @@ use sf_app_core::client_state::WorkbenchWatch;
 use sf_protocol::ids::WorkspaceId;
 use sf_protocol::workbench::{ConversationViewState, VersionedViewState};
 
-use crate::{HostConversationRepository, LocalConversationRepository};
+use crate::persistence::{HostConversationRepository, LocalConversationRepository};
 
 use super::SharedSubscription;
 

@@ -6,7 +6,7 @@ use sf_host::BackendClient;
 use super::Error;
 
 pub(super) fn default_state_directory() -> Result<PathBuf, Error> {
-    let legacy = sf_app_persistence::user_data_directory();
+    let legacy = sf_app_desktop::persistence::user_data_directory();
     // install layout があれば、data は世代 directory に置く。軸A は同じ世代を
     // 使い続け、軸B だけが並置した新しい世代へ切り替える（docs/specs/release.md）。
     if let Some(layout) = crate::install::InstallLayout::detect() {

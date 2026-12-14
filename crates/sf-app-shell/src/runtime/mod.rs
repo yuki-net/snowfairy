@@ -1,7 +1,7 @@
 //! Client 側の処理 runtime。
 //!
 //! Feature の表示と独立して、Client の状態を worker で直列化し、Host の共有 view と
-//! 設定を購読する。`sf-app` の UI はこの module を再エクスポートして従来のパスを保つ。
+//! 設定を購読する。`sf-app-workbench` の UI はこの module を再エクスポートして従来のパスを保つ。
 
 pub mod client_adapter;
 pub mod client_worker;

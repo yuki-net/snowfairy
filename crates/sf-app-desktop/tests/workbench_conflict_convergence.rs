@@ -10,7 +10,7 @@
 //!
 //! ブラウザー操作の Playwright 基盤はリポジトリに無いため、Host 境界での
 //! 同時接続テストを E2E 相当の検証とする。Web 側の非同期キュー・UI ガードは
-//! `sf-app-shell` と `sf-app` の単体テストでカバーする。
+//! `sf-app-shell` と `sf-app-workbench` の単体テストでカバーする。
 
 use sf_app_core::client_state::{
     ConversationViewState, SharedWorkspaceView, WorkbenchSync, WorkbenchSyncResult,

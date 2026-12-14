@@ -11,7 +11,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use sf_app_core::client_state::{WorkspaceDialog, WorktreeEnvironments};
-use sf_app_persistence::{LocalConversationRepository, LocalWorkspaceStateRepository};
+use sf_app_desktop::persistence::{LocalConversationRepository, LocalWorkspaceStateRepository};
 use sf_editor::state::{ConversationSession, EditorSession};
 use sf_host::{BackendClient, BackendHost};
 use sf_protocol::ids::{TaskId, WorkspaceId};

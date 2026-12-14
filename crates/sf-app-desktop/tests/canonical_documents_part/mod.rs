@@ -118,9 +118,11 @@ fn recovered_selection_survives_persistence_and_runtime_id_reallocation() {
     let path = root.path().join("original.txt");
     std::fs::write(&path, "saved").unwrap();
     let store: std::sync::Arc<dyn sf_app_core::client_state::WorkspaceStateRepository> =
-        std::sync::Arc::new(sf_app_persistence::LocalWorkspaceStateRepository::new(
-            root.path().join("session.txt"),
-        ));
+        std::sync::Arc::new(
+            sf_app_desktop::persistence::LocalWorkspaceStateRepository::new(
+                root.path().join("session.txt"),
+            ),
+        );
     let previous_id = {
         let host = BackendHost::start().unwrap();
         let mut editor = sf_editor::state::EditorSession::new_empty(

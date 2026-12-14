@@ -1,7 +1,7 @@
 //! SettingsCoordinator と SettingsFeature の連携。
 //!
 //! coordinator と feature を同じテストで扱うため、coordinator の crate ではなく
-//! sf-app 側で検証する。
+//! sf-app-workbench 側で検証する。
 
 use super::SettingsFeature;
 use crate::ui::features::settings_coordinator::SettingsCoordinator;

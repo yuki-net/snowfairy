@@ -1,4 +1,4 @@
-//! Built-in Feature / Command / View identifiers. Re-exported by sf-app.
+//! Built-in Feature / Command / View identifiers. Re-exported by sf-app-workbench.
 
 pub const FEATURE_SHELL: &str = "core.shell";
 pub const FEATURE_EDITOR: &str = "core.editor";

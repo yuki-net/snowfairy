@@ -1,6 +1,6 @@
 //! Web entry から共通 UI へ渡す接続処理の差し込み口。
 //!
-//! `sf-app` は Web の Host 接続実装を持たない。wasm entry が起動時にこの bridge を
+//! `sf-app-workbench` は Web の Host 接続実装を持たない。wasm entry が起動時にこの bridge を
 //! 登録し、Workspace 切替や URL 通知だけが同じ実装を呼べるようにする。
 
 use std::sync::OnceLock;

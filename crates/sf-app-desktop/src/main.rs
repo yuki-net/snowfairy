@@ -14,7 +14,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use sf_app_core::client_state::{ConversationRepository, PanelsSession, SettingsSession};
-use sf_app_persistence::{
+use sf_app_desktop::persistence::{
     HostConversationRepository, LocalConversationRepository, LocalUserSettingsRepository,
     LocalWorkspaceStateRepository,
 };
@@ -195,7 +195,9 @@ fn main() {
             }),
     );
     let declaration_cache = sf_app_core::client_state::DeclarationCache::scoped(
-        std::sync::Arc::new(sf_app_persistence::LocalDeclarationCacheRepository::user_default()),
+        std::sync::Arc::new(
+            sf_app_desktop::persistence::LocalDeclarationCacheRepository::user_default(),
+        ),
         cache_scope,
     );
     let local_processes = sf_host_platform::process::LocalProcessRegistry::new(
@@ -205,26 +207,26 @@ fn main() {
     let terminal_session = TerminalSession::new(terminal_backend);
 
     let show_terminal = arguments.iter().any(|value| value == "--show-terminal");
-    let initial_view = sf_app::ui::InitialView {
+    let initial_view = sf_app_workbench::ui::InitialView {
         empty_window: false,
         native_window_smoke: arguments.iter().any(|value| value == "--window-host-smoke"),
         show_terminal,
     };
     let connection_identity = host_profile
-        .map(|info| sf_app::ui::ConnectionIdentity {
+        .map(|info| sf_app_workbench::ui::ConnectionIdentity {
             host_name: Some(info.name),
             host_id: info.host_id,
             address: info.address,
             ..Default::default()
         })
         .or_else(|| {
-            (!is_remote).then(|| sf_app::ui::ConnectionIdentity {
+            (!is_remote).then(|| sf_app_workbench::ui::ConnectionIdentity {
                 host_name: Some("Local Host".to_owned()),
                 ..Default::default()
             })
         });
     let poll_cache = declaration_cache.clone();
-    let mut desktop_services = sf_app::ui::DesktopServices::new(
+    let mut desktop_services = sf_app_workbench::ui::DesktopServices::new(
         terminal_session,
         conversation_session,
         settings_session.clone(),
@@ -302,7 +304,7 @@ fn main() {
             move || updater.settings_changed()
         };
         desktop_services = desktop_services.with_updater(
-            sf_app::ui::UpdaterHandle::new(
+            sf_app_workbench::ui::UpdaterHandle::new(
                 updater.clone(),
                 updater.watch(),
                 updater::CHECK_INTERVAL,

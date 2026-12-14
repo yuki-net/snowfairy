@@ -4,7 +4,7 @@ use sf_app_core::client_state::{ConversationRepository, WorkbenchWatch};
 use sf_protocol::ids::WorkspaceId;
 use sf_protocol::workbench::WorkbenchConnection;
 
-use crate::{HostConversationRepository, LocalConversationRepository};
+use crate::persistence::{HostConversationRepository, LocalConversationRepository};
 
 use super::support::*;
 

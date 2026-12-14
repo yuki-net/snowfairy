@@ -17,7 +17,7 @@ use sf_protocol::terminal::TerminalBackend;
 use sf_terminal::state::TerminalSession;
 use wasm_bindgen::prelude::*;
 
-use sf_app::ui::{DesktopServices, InitialView};
+use sf_app_workbench::ui::{DesktopServices, InitialView};
 
 thread_local! {
     /// このページが接続した Host URL。設定の接続ページが読み取る。
@@ -31,7 +31,7 @@ thread_local! {
 
 /// Workspace 切替や URL 通知を共通 UI から呼べるようにする。
 fn install_bridge() {
-    sf_app::ui::web_bridge::install(sf_app::ui::web_bridge::WebBridge {
+    sf_app_workbench::ui::web_bridge::install(sf_app_workbench::ui::web_bridge::WebBridge {
         host_sessions,
         workspace_switched: notify_workspace_switched,
     });
@@ -232,7 +232,7 @@ pub(crate) fn host_sessions() -> Result<(EditorSession, DesktopServices), String
         .with_workbench_watch(workbench_watch);
     // 表示用の Workspace 名と切替候補は既存の ConnectionInfo をそのまま使う。
     if let Some(info) = sf_app_core::client_state::web_host::connection_info() {
-        services = services.with_connection_identity(sf_app::ui::ConnectionIdentity {
+        services = services.with_connection_identity(sf_app_workbench::ui::ConnectionIdentity {
             host_name: Some(info.host_name),
             host_id: info.host_id,
             // Web は接続に使った URL を Host 名として持つため、別の接続先を出さない。
@@ -243,7 +243,7 @@ pub(crate) fn host_sessions() -> Result<(EditorSession, DesktopServices), String
             workspaces: info
                 .workspaces
                 .into_iter()
-                .map(|workspace| sf_app::ui::WorkspaceOption {
+                .map(|workspace| sf_app_workbench::ui::WorkspaceOption {
                     id: workspace.id,
                     name: workspace.name,
                 })
@@ -268,7 +268,7 @@ fn run(session: EditorSession, services: DesktopServices, backend_preference: &s
         session,
         services,
         InitialView::default(),
-        sf_app::ui::web_fonts(),
+        sf_app_workbench::ui::web_fonts(),
         backend_preference,
         || READY.with(|ready| ready.set(true)),
     );

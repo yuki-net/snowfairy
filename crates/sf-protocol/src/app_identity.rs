@@ -63,7 +63,7 @@ impl AppIdentity {
 pub const DESKTOP: AppIdentity = AppIdentity {
     display_name: "Snowfairy",
     binary_name: "snowfairy",
-    package_name: "sf-app",
+    package_name: "sf-app-desktop",
     data_directory: Some("Snowfairy"),
     client_name: Some("Desktop"),
 };
@@ -103,7 +103,10 @@ mod tests {
     use super::*;
 
     const APP_MANIFESTS: &[(AppIdentity, &str)] = &[
-        (DESKTOP, include_str!("../../../crates/sf-app/Cargo.toml")),
+        (
+            DESKTOP,
+            include_str!("../../../crates/sf-app-desktop/Cargo.toml"),
+        ),
         (HOST, include_str!("../../../crates/sf-host/Cargo.toml")),
         (
             LAUNCHER,
@@ -116,7 +119,7 @@ mod tests {
     fn app_names_are_stable_until_an_explicit_rename() {
         assert_eq!(DESKTOP.display_name, "Snowfairy");
         assert_eq!(DESKTOP.binary_name, "snowfairy");
-        assert_eq!(DESKTOP.package_name, "sf-app");
+        assert_eq!(DESKTOP.package_name, "sf-app-desktop");
         assert_eq!(DESKTOP.data_directory, Some("Snowfairy"));
         assert_eq!(DESKTOP.client_name, Some("Desktop"));
 
@@ -216,7 +219,7 @@ name = "example-cli"
     fn dioxus_manifest_uses_the_desktop_display_name() {
         // dx（Hot Reload）は Dioxus.toml から独自に表示名を埋め込むため、値の一致を
         // ここで保証する。cargo ビルドは build.rs が app-identity を読む。
-        let dioxus = include_str!("../../../crates/sf-app/Dioxus.toml");
+        let dioxus = include_str!("../../../crates/sf-app-desktop/Dioxus.toml");
         assert!(
             dioxus
                 .lines()
