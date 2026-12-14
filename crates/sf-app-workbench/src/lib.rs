@@ -1,6 +1,7 @@
-//! Desktop の組み立てに共有する接続・アップデータ。
+//! Desktop と Web が共有する画面の組み立て。
 //!
-//! UI は `ui` module が持ち、この crate の binary が Composition Root として組み立てる。
+//! UI は `ui` module が持ち、起動 entry と Composition Root は `sf-app-desktop` と
+//! `sf-app-web-wasm` が持つ。
 
 #[cfg(target_family = "wasm")]
 extern crate gpui_preview as gpui;
