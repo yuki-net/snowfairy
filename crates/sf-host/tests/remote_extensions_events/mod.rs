@@ -129,9 +129,11 @@ fn write_package(
     let path = directory.join("package.snowfairy");
     let mut writer = zip::ZipWriter::new(std::fs::File::create(&path).unwrap());
     let options = zip::write::SimpleFileOptions::default();
-    writer.start_file("manifest.json", options).unwrap();
     writer
-        .write_all(&serde_json::to_vec(manifest).unwrap())
+        .start_file(sf_host_extensions_entry::MANIFEST_NAME, options)
+        .unwrap();
+    writer
+        .write_all(&sf_host_extensions_entry::manifest_text::encode(manifest).unwrap())
         .unwrap();
     for (name, bytes) in files {
         writer.start_file(*name, options).unwrap();
@@ -149,8 +151,9 @@ fn unsigned_development_package_translations_survive_a_restart() {
     let contents = r#"{"schema":1,"translations":[{"target":"dev.example.terminal","locale":"ja-JP","messages":{"title":"端末"}},{"target":"snowfairy.core","locale":"fr-FR","messages":{"command.save-document":"Enregistrer"}}]}"#
         .as_bytes();
     let manifest = serde_json::json!({
-        "schema": 1, "kind": "extension", "id": "dev.example.japanese", "version": "0.1.0",
-        "requires": [{"contract":"snowfairy.extension.contributions", "minimum":"1.0.0", "maximum":"1.0.0"}],
+        "schema": sf_host_extensions_entry::PACKAGE_SCHEMA, "kind": "extension",
+        "id": "dev.example.japanese", "version": "0.1.0", "name": "Japanese",
+        "requires": {"extension.contributions": "1.0.0"},
         "files": [{"path":"contributions.json", "sha256":format!("{:x}", sha2::Sha256::digest(contents))}]
     });
     let package = write_package(state.path(), &[("contributions.json", contents)], &manifest);

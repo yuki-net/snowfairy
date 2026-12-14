@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import tomllib
 from pathlib import Path
 import tempfile
 
@@ -15,7 +16,7 @@ BUNDLED_SOURCES = ("external-extensions", "crates/sf-host/bundled")
 
 # stage.py と同じ 3 通り。実行コードを持つ拡張は image のビルド前なので、
 # ここでは manifest だけを検証し、package 化は stage に任せる。
-MANIFESTS = ("extension.json", "component/extension.json", "native/extension.json")
+MANIFESTS = ("extension.toml", "component/extension.toml", "native/extension.toml")
 
 
 def bundled_roots(repository: Path) -> list[Path]:
@@ -50,7 +51,7 @@ def check(*roots: Path) -> list[str]:
                     continue
                 if manifest.stat().st_size > 1024 * 1024:
                     raise ValueError(f"拡張の定義が不正または大きすぎます: {manifest}")
-                data = json.loads(manifest.read_text(encoding="utf-8"))
+                data = tomllib.loads(manifest.read_text(encoding="utf-8"))
                 validate_manifest(data)
                 identifier = data["id"]
                 if not identifier:
@@ -61,7 +62,7 @@ def check(*roots: Path) -> list[str]:
                 # 直下 manifest + native-build.json は native image を stage 時に
                 # ビルドするため、ここでは package を作らない。
                 if manifest.parent == directory and not (directory / "native-build.json").exists():
-                    package(directory, output / f"{len(discovered)}.snowfairy", seed=None, key_id=None)
+                    package(directory, output / f"{len(discovered)}.sfext", seed=None, key_id=None)
                 discovered.append(identifier)
     return discovered
 

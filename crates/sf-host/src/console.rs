@@ -126,7 +126,7 @@ pub(super) fn handle_command(context: &Console<'_>, line: &str) -> Result<bool, 
             );
         }
     } else if let Some(input) = line.strip_prefix("ext-install ") {
-        // `ext-install <file.snowfairy> [--disabled]`。読み込んだ宣言は
+        // `ext-install <file.sfext> [--disabled]`。読み込んだ宣言は
         // `host.extensions.list` に現れ、有効な拡張は入口の再起動で反映する。
         match parse_ext_install(input) {
             Some((path, enabled)) => {
@@ -138,7 +138,7 @@ pub(super) fn handle_command(context: &Console<'_>, line: &str) -> Result<bool, 
                     Err(error) => eprintln!("拡張を読み込めません: {error}"),
                 }
             }
-            None => eprintln!("Usage: ext-install <file.snowfairy> [--disabled]"),
+            None => eprintln!("Usage: ext-install <file.sfext> [--disabled]"),
         }
     } else if let Some(input) = line.strip_prefix("ext-enable ") {
         let id = input.trim();
@@ -214,8 +214,8 @@ pub(super) fn save_credentials(
 /// `ext-install` の引数を `(path, enabled)` にする。パスが空なら `None`。
 ///
 /// 末尾の独立した `--disabled` だけを option として分離し、残りは空白を含めてそのまま
-/// パスとして扱う。`split_whitespace` で分割すると `/tmp/Snowfairy Packages/a.snowfairy` の
-/// パスが途中で切れる。`a--disabled.snowfairy` のような語を含むパスを切り落とさないよう、
+/// パスとして扱う。`split_whitespace` で分割すると `/tmp/Snowfairy Packages/a.sfext` の
+/// パスが途中で切れる。`a--disabled.sfext` のような語を含むパスを切り落とさないよう、
 /// `--disabled` の直前が空白か先頭のときだけ option とみなす。
 pub(super) fn parse_ext_install(input: &str) -> Option<(String, bool)> {
     let input = input.trim();

@@ -6,11 +6,11 @@ fn a_bundled_manifest_marks_bundled_policy_installs_only() {
     let mut catalog = ExtensionCatalog::open(root.path().join("extensions")).unwrap();
     let files: &[(&str, &[u8])] = &[("extension.wasm", b"\0asm")];
     let version = host_version();
-    let requires = &[(EXTENSION_CONTRACT, version.as_str(), version.as_str())];
+    let requires = &[(EXTENSION_CONTRACT, version.as_str())];
     let manifest = signed_manifest("extension", "dev.example.bundled", requires, files, |m| {
         m["bundled"] = json!(true);
     });
-    let package = write_package(root.path(), "bundled.snowfairy", &manifest, files);
+    let package = write_package(root.path(), "bundled.sfext", &manifest, files);
     let loader = loader();
     let id = id("dev.example.bundled");
 
@@ -77,14 +77,14 @@ fn removing_a_bundled_extension_is_refused_while_a_normal_extension_still_remove
     let mut catalog = ExtensionCatalog::open(root.path().join("extensions")).unwrap();
     let files: &[(&str, &[u8])] = &[("extension.wasm", b"\0asm")];
     let version = host_version();
-    let requires = &[(EXTENSION_CONTRACT, version.as_str(), version.as_str())];
+    let requires = &[(EXTENSION_CONTRACT, version.as_str())];
     let bundled_manifest =
         signed_manifest("extension", "dev.example.bundled", requires, files, |m| {
             m["bundled"] = json!(true);
         });
-    let bundled_package = write_package(root.path(), "bundled.snowfairy", &bundled_manifest, files);
+    let bundled_package = write_package(root.path(), "bundled.sfext", &bundled_manifest, files);
     let plain_manifest = signed_manifest("extension", "dev.example.plain", requires, files, |_| {});
-    let plain_package = write_package(root.path(), "plain.snowfairy", &plain_manifest, files);
+    let plain_package = write_package(root.path(), "plain.sfext", &plain_manifest, files);
     let loader = loader();
     assert!(
         loader
@@ -143,12 +143,12 @@ fn a_manifest_without_bundled_defaults_to_false_and_a_non_bool_bundled_is_reject
     let mut catalog = ExtensionCatalog::open(root.path().join("extensions")).unwrap();
     let files: &[(&str, &[u8])] = &[("extension.wasm", b"\0asm")];
     let version = host_version();
-    let requires = &[(EXTENSION_CONTRACT, version.as_str(), version.as_str())];
+    let requires = &[(EXTENSION_CONTRACT, version.as_str())];
     let loader = loader();
 
     // bundled を宣言しない manifest は false として読む。
     let manifest = signed_manifest("extension", "dev.example.plain", requires, files, |_| {});
-    let package = write_package(root.path(), "plain.snowfairy", &manifest, files);
+    let package = write_package(root.path(), "plain.sfext", &manifest, files);
     assert!(
         loader
             .install_or_upgrade_bundled(&mut catalog, &package, true)
@@ -169,7 +169,7 @@ fn a_manifest_without_bundled_defaults_to_false_and_a_non_bool_bundled_is_reject
     let bad = signed_manifest("extension", "dev.example.bad", requires, files, |m| {
         m["bundled"] = json!("yes");
     });
-    let bad_path = write_package(root.path(), "bad.snowfairy", &bad, files);
+    let bad_path = write_package(root.path(), "bad.sfext", &bad, files);
     assert!(loader.install(&mut catalog, &bad_path, true).is_err());
     assert!(catalog.get(&id("dev.example.bad")).is_none());
 }

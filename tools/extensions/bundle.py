@@ -17,9 +17,9 @@ def bundle(source: Path, output: Path, *, key_id: str, seed: bytes) -> None:
         raise ValueError(f"同梱先が空ではありません: {output}")
     output.mkdir(parents=True, exist_ok=True)
     directories = [path for path in sorted(source.iterdir())
-                   if path.is_dir() and (path / "extension.json").is_file()]
+                   if path.is_dir() and (path / "extension.toml").is_file()]
     for index, directory in enumerate(directories):
-        package(directory, output / f"{index:04}.snowfairy", seed=seed, key_id=key_id)
+        package(directory, output / f"{index:04}.sfext", seed=seed, key_id=key_id)
 
 
 def main() -> None:

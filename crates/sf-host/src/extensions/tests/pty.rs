@@ -13,18 +13,23 @@ fn pty_requires_approval_and_revocation_reclaims_sessions() {
     let source = tempfile::tempdir().unwrap();
     std::fs::write(source.path().join("extension.wasm"), b"component").unwrap();
     std::fs::write(
-        source.path().join("extension.json"),
-        serde_json::to_vec(&serde_json::json!({
-            "id": "dev.example.pty", "version": "1.0.0",
-            "requires": [{"contract": "snowfairy.extension", "minimum": "1.0.0", "maximum": "1.0.0"},
-                         {"contract": "snowfairy.process.pty", "minimum": "1.0.0", "maximum": "1.0.0"}],
-            "capabilities": [{"id": "process.pty", "version": "1.0.0"}],
-            "files": ["extension.wasm"]
-        }))
-        .unwrap(),
+        source.path().join("extension.toml"),
+        r#"id = "dev.example.pty"
+version = "1.0.0"
+name = "PTY"
+assets = ["extension.wasm"]
+
+[requires]
+extension = "1.0.0"
+"process.pty" = "1.0.0"
+
+[[capabilities]]
+id = "process.pty"
+version = "1.0.0"
+"#,
     )
     .unwrap();
-    let archive = state.path().join("fixture.snowfairy");
+    let archive = state.path().join("fixture.sfext");
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let mut command = std::process::Command::new("python");
     command
@@ -216,15 +221,26 @@ fn approved_wasm_uses_host_pty_and_shutdown_reclaims_it() {
     let state = tempfile::tempdir().unwrap();
     let source = tempfile::tempdir().unwrap();
     std::fs::write(source.path().join("extension.wasm"), component).unwrap();
-    std::fs::write(source.path().join("extension.json"), serde_json::to_vec(&serde_json::json!({
-        "id":"dev.example.pty", "version":"1.0.0",
-        "requires":[{"contract":"snowfairy.extension", "minimum":"1.0.0", "maximum":"1.0.0"},
-                    {"contract":"snowfairy.extension.lifecycle", "minimum":"1.0.0", "maximum":"1.0.0"},
-                    {"contract":"snowfairy.extension.dispatch", "minimum":"1.0.0", "maximum":"1.0.0"},
-                    {"contract":"snowfairy.process.pty", "minimum":"1.0.0", "maximum":"1.0.0"}],
-        "capabilities":[{"id":"process.pty", "version":"1.0.0"}], "files":["extension.wasm"]
-    })).unwrap()).unwrap();
-    let archive = state.path().join("fixture.snowfairy");
+    std::fs::write(
+        source.path().join("extension.toml"),
+        r#"id = "dev.example.pty"
+version = "1.0.0"
+name = "PTY"
+assets = ["extension.wasm"]
+
+[requires]
+extension = "1.0.0"
+"extension.lifecycle" = "1.0.0"
+"extension.dispatch" = "1.0.0"
+"process.pty" = "1.0.0"
+
+[[capabilities]]
+id = "process.pty"
+version = "1.0.0"
+"#,
+    )
+    .unwrap();
+    let archive = state.path().join("fixture.sfext");
     let mut command = std::process::Command::new("python");
     command
         .current_dir(&root)

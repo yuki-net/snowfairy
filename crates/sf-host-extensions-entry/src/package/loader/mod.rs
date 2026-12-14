@@ -1,10 +1,9 @@
 use std::path::Path;
 
-use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 use super::archive::read_archive;
-use super::manifest::{parse_manifest, verify_files};
+use super::manifest::{manifest_key_id, parse_manifest, verify_files};
 use super::placement::{
     backup, backup_removal, lock_install, place, read_installed_file, remove_directory, stage,
     swap_path,
@@ -126,10 +125,7 @@ impl ExtensionLoader {
         }
         verify_files(&manifest, &files)?;
         // parse_manifest は key_id が存在すれば必ず署名を検証する。
-        let signature_verified = serde_json::from_slice::<Value>(&raw)
-            .map_err(|error| PackageError::Malformed(error.to_string()))?
-            .get("key_id")
-            .is_some();
+        let signature_verified = manifest_key_id(&raw)?.is_some();
         Ok(VerifiedPackage {
             verified_id: manifest.id.clone(),
             verified_capabilities: manifest.capabilities.clone(),

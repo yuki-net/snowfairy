@@ -31,13 +31,10 @@ use crate::{
 };
 
 /// manifest の schema。項目を増やすときは schema を上げ、旧 schema は受理しない。
-pub const PACKAGE_SCHEMA: i64 = 1;
-
-/// capability 宣言を含む package schema。schema 1 も読み取る。
-pub const CAPABILITY_PACKAGE_SCHEMA: i64 = 2;
+pub const PACKAGE_SCHEMA: i64 = 3;
 
 /// package 内で manifest を置く名前。manifest が宣言する file には使えない。
-pub const MANIFEST_NAME: &str = "manifest.json";
+pub const MANIFEST_NAME: &str = "extension.toml";
 
 /// `PackageError::Bundled` の機械可読な error code。同梱拡張の取り外し拒否を識別する。
 pub const BUNDLED_EXTENSION: &str = "BUNDLED_EXTENSION";
@@ -48,109 +45,23 @@ const MAX_FILE_BYTES: u64 = 32 * 1024 * 1024;
 const MAX_FILES: usize = 1024;
 const MAX_PATH_BYTES: usize = 255;
 
-const MANIFEST_FIELDS: [&str; 8] = [
+const MANIFEST_FIELDS: [&str; 9] = [
     "schema",
     "kind",
     "id",
     "version",
+    "name",
     "requires",
     "files",
     "key_id",
     "signature",
 ];
 /// 必須ではない manifest の field。省略時の意味（`bundled` は false）が決まっている
-/// ため、旧 package もそのまま読める。
-const OPTIONAL_MANIFEST_FIELDS: [&str; 2] = ["bundled", "dispatch"];
-const REQUIREMENT_FIELDS: [&str; 3] = ["contract", "minimum", "maximum"];
+/// ため、省略した manifest もそのまま読める。
+const OPTIONAL_MANIFEST_FIELDS: [&str; 4] =
+    ["capabilities", "bundled", "dispatch", "localizations"];
 const FILE_FIELDS: [&str; 2] = ["path", "sha256"];
-
-/// package の種別。`.snowfairy` は同じ zip 形式で、manifest のこの値だけが種別を決める。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum PackageKind {
-    /// 拡張 package。この crate が読み込む対象。
-    Extension,
-    /// 拡張ではない package。読み込みは別段階の責務であり、拡張としては扱わない。
-    Host,
-}
-
-impl PackageKind {
-    fn parse(value: &str) -> Option<Self> {
-        match value {
-            "extension" => Some(Self::Extension),
-            "host" => Some(Self::Host),
-            _ => None,
-        }
-    }
-}
-
-/// manifest が宣言する 1 file。
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct PackageFile {
-    pub path: String,
-    pub sha256: String,
-}
-
-/// 検証済み manifest。
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct PackageManifest {
-    pub kind: PackageKind,
-    pub id: ExtensionPackageId,
-    pub version: ExtensionVersion,
-    pub requires: Vec<ContractRequirement>,
-    /// 拡張が利用を希望する能力。宣言だけでは権限を与えない。
-    pub capabilities: Vec<PackageCapability>,
-    /// Host に同梱される package の宣言。取り外し対象でないことを目録へ写す。
-    /// 省略時は false。
-    pub bundled: bool,
-    /// dispatch 操作の能力と resource の宣言。省略時は承認も予約もしない。
-    pub dispatch: Option<PackageDispatchPolicy>,
-    pub files: Vec<PackageFile>,
-}
-
-/// dispatch 操作ごとの能力と、Host が実行前に予約する resource の宣言。
-///
-/// Host は操作名を解釈しない。宣言に無い操作は `default` を使い、`default` も
-/// 無ければ承認を要求しない。
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct PackageDispatchPolicy {
-    pub operations: BTreeMap<String, String>,
-    pub payload_capabilities: Vec<PayloadCapability>,
-    pub default: Option<String>,
-    /// 実行前に Host が使用中を確認する resource。操作名 → payload の field 名。
-    pub resource_fields: BTreeMap<String, String>,
-    /// Remote の Session に `host.manage` まで要求する操作。絶対 path を返す操作を
-    /// 拡張が宣言する。Host は操作名を知らない。
-    pub manage_operations: Vec<String>,
-}
-
-/// payload の中身で要求能力が変わる操作の宣言。
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct PayloadCapability {
-    pub operation: String,
-    /// payload の JSON pointer。`/request/action/action` のように `/` で区切る。
-    pub pointer: String,
-    /// pointer の値がこのいずれかなら `capability` を要求する。
-    pub values: Vec<String>,
-    pub capability: String,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct PackageCapability {
-    pub id: crate::ContractId,
-    pub version: semver::Version,
-}
-
-/// 署名と内容を検証した導入済み package のスナップショット。
-/// 実行側は検証後に path を読み直さず、この bytes を使用する。
-#[derive(Debug)]
-pub struct VerifiedPackage {
-    pub manifest: PackageManifest,
-    pub files: BTreeMap<String, Vec<u8>>,
-    manifest_digest: String,
-    verified_id: ExtensionPackageId,
-    verified_capabilities: Vec<PackageCapability>,
-    signature_verified: bool,
-}
+const LOCALIZATION_FIELDS: [&str; 4] = ["locale", "name", "path", "target"];
 
 #[derive(Clone, Copy)]
 enum InstallPolicy {
@@ -168,24 +79,6 @@ impl InstallPolicy {
             self,
             Self::Missing | Self::BundledUpgrade | Self::DevelopmentRefresh
         )
-    }
-}
-
-impl VerifiedPackage {
-    /// 署名省略の開発用 package と、信頼済み鍵で署名検証した package を区別する。
-    pub fn signature_verified(&self) -> bool {
-        self.signature_verified
-    }
-    /// 署名とファイルを検証した manifest の digest。承認を正確な package に結び付ける。
-    pub fn manifest_digest(&self) -> &str {
-        &self.manifest_digest
-    }
-
-    pub(crate) fn verified_id(&self) -> &ExtensionPackageId {
-        &self.verified_id
-    }
-    pub(crate) fn declares(&self, capability: &PackageCapability) -> bool {
-        self.verified_capabilities.contains(capability)
     }
 }
 
@@ -327,3 +220,6 @@ mod archive;
 mod loader;
 mod manifest;
 mod placement;
+mod types;
+
+pub use types::*;

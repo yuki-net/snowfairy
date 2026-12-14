@@ -8,21 +8,19 @@ fn a_bundled_policy_install_marks_the_list_entry_bundled_but_an_explicit_install
     let write_bundled_package = |directory: &std::path::Path, id: &str| {
         let data = b"{}";
         let manifest = serde_json::json!({
-            "schema": 1, "kind": "extension", "id": id, "version": "1.0.0", "bundled": true,
-            "requires": [{"contract": "snowfairy.extension", "minimum": "1.0.0", "maximum": "1.0.0"}],
+            "schema": PACKAGE_SCHEMA, "kind": "extension", "id": id, "version": "1.0.0",
+            "name": id, "bundled": true,
+            "requires": requires(&[("snowfairy.extension", "1.0.0")]),
             "files": [{"path": "data.json", "sha256": format!("{:x}", sha2::Sha256::digest(data))}]
         });
-        let file = std::fs::File::create(directory.join(format!("{id}.snowfairy"))).unwrap();
+        let file = std::fs::File::create(directory.join(format!("{id}.sfext"))).unwrap();
         let mut archive = zip::ZipWriter::new(file);
         let options = zip::write::SimpleFileOptions::default();
-        archive.start_file("manifest.json", options).unwrap();
-        archive
-            .write_all(&serde_json::to_vec(&manifest).unwrap())
-            .unwrap();
+        write_manifest(&mut archive, &manifest);
         archive.start_file("data.json", options).unwrap();
         archive.write_all(data).unwrap();
         archive.finish().unwrap();
-        directory.join(format!("{id}.snowfairy"))
+        directory.join(format!("{id}.sfext"))
     };
 
     // 同梱経路で導入した package は bundled として宣言される。
@@ -60,16 +58,16 @@ fn bundled_language_is_loaded_once_and_respects_user_disable() {
     let source = state.path().join("language-ja-source");
     std::fs::create_dir_all(&source).unwrap();
     std::fs::write(
-        source.join("extension.json"),
-        serde_json::to_vec(&serde_json::json!({
-            "id": "snowfairy.language.ja", "version": "1.0.0",
-            "requires": [
-                {"contract": "snowfairy.extension", "minimum": "1.0.0", "maximum": "1.0.0"},
-                {"contract": "snowfairy.extension.contributions", "minimum": "1.0.0", "maximum": "1.0.0"}
-            ],
-            "files": ["contributions.json"]
-        }))
-        .unwrap(),
+        source.join("extension.toml"),
+        r#"id = "snowfairy.language.ja"
+version = "1.0.0"
+name = "Japanese"
+assets = ["contributions.json"]
+
+[requires]
+extension = "1.0.0"
+"extension.contributions" = "1.0.0"
+"#,
     )
     .unwrap();
     std::fs::write(
@@ -101,7 +99,7 @@ fn bundled_language_is_loaded_once_and_respects_user_disable() {
         .current_dir(&root)
         .args(["-m", "tools.extensions.package"])
         .arg(&source)
-        .arg(bundled.path().join("language.snowfairy"))
+        .arg(bundled.path().join("language.sfext"))
         .arg("--seed-file")
         .arg(seed_file)
         .args(["--key-id", "test-publisher"]);

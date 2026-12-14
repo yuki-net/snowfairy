@@ -9,11 +9,11 @@ fn a_package_with_a_duplicate_member_name_is_rejected() {
     let files: &[(&str, &[u8])] = &[("extension.wasm", b"\0asm")];
     let manifest = extension_manifest(
         "dev.example.duplicate",
-        &[(EXTENSION_CONTRACT, &host_version(), &host_version())],
+        &[(EXTENSION_CONTRACT, &host_version())],
     );
     // `zip` の writer は同名 member を書けないため、central directory を直接組んで
     // 同名 member を持つ zip を作る。
-    let path = workspace.path().join("duplicate.snowfairy");
+    let path = workspace.path().join("duplicate.sfext");
     write_duplicate_member_package(&path, &manifest, files);
 
     let error = loader().install(&mut catalog, &path, true).unwrap_err();
@@ -107,11 +107,11 @@ fn an_interrupted_install_right_after_the_catalog_write_restores_the_old_version
     let old_manifest = signed_manifest(
         "extension",
         "dev.example.terminal",
-        &[(EXTENSION_CONTRACT, &host_version(), &host_version())],
+        &[(EXTENSION_CONTRACT, &host_version())],
         old,
         |_| {},
     );
-    let package = write_package(workspace.path(), "old.snowfairy", &old_manifest, old);
+    let package = write_package(workspace.path(), "old.sfext", &old_manifest, old);
     loader.install(&mut catalog, &package, true).unwrap();
 
     // 新版を目録へ書き、退避の前に落ちた状態を再現する。
@@ -188,11 +188,11 @@ fn a_failed_catalog_write_keeps_the_previous_install_intact() {
     let manifest = signed_manifest(
         "extension",
         "dev.example.terminal",
-        &[(EXTENSION_CONTRACT, &host_version(), &host_version())],
+        &[(EXTENSION_CONTRACT, &host_version())],
         old,
         |_| {},
     );
-    let package = write_package(workspace.path(), "old.snowfairy", &manifest, old);
+    let package = write_package(workspace.path(), "old.sfext", &manifest, old);
     loader.install(&mut catalog, &package, true).unwrap();
 
     // 目録の書き込みを失敗させる。データの置き場所を file で塞ぐと、登録は配置を
@@ -205,11 +205,11 @@ fn a_failed_catalog_write_keeps_the_previous_install_intact() {
     let upgraded = signed_manifest(
         "extension",
         "dev.example.terminal",
-        &[(EXTENSION_CONTRACT, &host_version(), &host_version())],
+        &[(EXTENSION_CONTRACT, &host_version())],
         new,
         |manifest| manifest["version"] = json!("0.3.0"),
     );
-    let package = write_package(workspace.path(), "new.snowfairy", &upgraded, new);
+    let package = write_package(workspace.path(), "new.sfext", &upgraded, new);
     assert!(loader.install(&mut catalog, &package, true).is_err());
 
     // 動いている版の宣言と実体はそのまま。書きかけの実体も残さない。
@@ -273,10 +273,10 @@ fn removing_a_package_keeps_the_files_when_the_catalog_write_fails() {
     let mut catalog = ExtensionCatalog::open(workspace.path().join("extensions")).unwrap();
     let manifest = extension_manifest(
         "dev.example.terminal",
-        &[(EXTENSION_CONTRACT, &host_version(), &host_version())],
+        &[(EXTENSION_CONTRACT, &host_version())],
     );
     let files: &[(&str, &[u8])] = &[("extension.wasm", b"\0asm")];
-    let package = write_package(workspace.path(), "terminal.snowfairy", &manifest, files);
+    let package = write_package(workspace.path(), "terminal.sfext", &manifest, files);
     let loader = loader();
     loader.install(&mut catalog, &package, true).unwrap();
 

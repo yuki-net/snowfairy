@@ -1,12 +1,13 @@
-//! 拡張が要求する契約と版の範囲を、Host が提供する版と突き合わせる。
+//! 拡張が要求する契約と版の条件を、Host が提供する版と突き合わせる。
 //!
-//! manifest は契約ごとに「この範囲の版で動く」と宣言し、Host は自分が提供する
+//! manifest は契約ごとに「この条件の版で動く」と宣言し、Host は自分が提供する
 //! 契約の版を持つ。1 つでも満たさなければ package を読み込まず、非互換として扱う。
-//! 範囲は両端を含む（`minimum <= host <= maximum`）。
+//! 条件は `semver::VersionReq` であり、`1.0.0` は `^1.0.0` と同じ意味になる
+//! （Cargo の依存指定と同じ規則）。
 
 use std::{collections::BTreeMap, error::Error, fmt};
 
-use semver::Version;
+use semver::{Version, VersionReq};
 use serde::Deserialize;
 
 /// Host が拡張へ提供する package 形式の契約。manifest・ファイル照合・配置の意味。
@@ -74,51 +75,27 @@ impl fmt::Display for InvalidContractId {
 
 impl Error for InvalidContractId {}
 
-/// manifest が 1 つの契約に要求する版の範囲。両端を含む。
+/// manifest が 1 つの契約に要求する版の条件。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ContractRequirement {
     pub contract: ContractId,
-    pub minimum: Version,
-    pub maximum: Version,
+    pub requirement: VersionReq,
 }
 
 impl ContractRequirement {
-    pub fn new(
-        contract: ContractId,
-        minimum: Version,
-        maximum: Version,
-    ) -> Result<Self, InvalidContractRequirement> {
-        // SemVer の precedence で比べる。`Version` の既定順序は build metadata も比べるため、
-        // `1.0.0+b` から `1.0.0+a` のような範囲を逆転と誤判定する。
-        if minimum.cmp_precedence(&maximum).is_gt() {
-            return Err(InvalidContractRequirement);
-        }
-        Ok(Self {
+    pub fn new(contract: ContractId, requirement: VersionReq) -> Self {
+        Self {
             contract,
-            minimum,
-            maximum,
-        })
+            requirement,
+        }
     }
 
     fn contains(&self, provided: &Version) -> bool {
-        // build metadata は兼容性に影響しない（SemVer の precedence）。`1.0.0+vendor` を
+        // build metadata は互換性に影響しない（SemVer の precedence）。`1.0.0+vendor` を
         // 要求する package を、Host の `1.0.0` と一致させる。
-        self.minimum.cmp_precedence(provided).is_le()
-            && provided.cmp_precedence(&self.maximum).is_le()
+        self.requirement.matches(provided)
     }
 }
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-/// 要求する版の範囲が逆転している（`minimum > maximum`）。
-pub struct InvalidContractRequirement;
-
-impl fmt::Display for InvalidContractRequirement {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str("contract minimum version must not exceed maximum version")
-    }
-}
-
-impl Error for InvalidContractRequirement {}
 
 /// Host が提供する契約と版。読み込み時の照合にだけ使う。
 #[derive(Clone, Debug)]
@@ -159,7 +136,7 @@ impl HostContracts {
         self.provided.entry(contract).or_default().push(version);
     }
 
-    /// 要求された契約と版の範囲をすべて満たすか。
+    /// 要求された契約と版の条件をすべて満たすか。
     pub fn check(&self, requirements: &[ContractRequirement]) -> Result<(), Incompatibility> {
         for requirement in requirements {
             self.resolve(requirement)?;
@@ -167,7 +144,7 @@ impl HostContracts {
         Ok(())
     }
 
-    /// 範囲に入る提供版のうち、SemVer の優先順位が最も高い版を選ぶ。
+    /// 条件に入る提供版のうち、SemVer の優先順位が最も高い版を選ぶ。
     pub fn resolve(&self, requirement: &ContractRequirement) -> Result<&Version, Incompatibility> {
         let Some(provided) = self.provided.get(&requirement.contract) else {
             return Err(Incompatibility::UnprovidedContract {
@@ -184,17 +161,15 @@ impl HostContracts {
 
 /// 互換照合に失敗した理由。読み込まない判断と、その理由の提示に使う。
 ///
-/// `Version` をそのまま持つと error 型が大きくなり、`Result` の戻り値が膨らむ。
-/// 版は表示にだけ使うため box して保持する。
+/// 版は表示にだけ使うため、要求は文字列として保持する。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Incompatibility {
     /// Host が提供していない契約を要求している。
     UnprovidedContract { contract: ContractId },
-    /// Host の版が要求された範囲の外。
+    /// Host の版が要求された条件の外。
     VersionOutOfRange {
         contract: ContractId,
-        minimum: Box<Version>,
-        maximum: Box<Version>,
+        requirement: String,
         provided: Vec<Version>,
     },
 }
@@ -203,8 +178,7 @@ impl Incompatibility {
     fn out_of_range(requirement: &ContractRequirement, provided: &[Version]) -> Self {
         Self::VersionOutOfRange {
             contract: requirement.contract.clone(),
-            minimum: Box::new(requirement.minimum.clone()),
-            maximum: Box::new(requirement.maximum.clone()),
+            requirement: requirement.requirement.to_string(),
             provided: provided.to_vec(),
         }
     }
@@ -221,12 +195,11 @@ impl fmt::Display for Incompatibility {
             }
             Self::VersionOutOfRange {
                 contract,
-                minimum,
-                maximum,
+                requirement,
                 provided,
             } => write!(
                 formatter,
-                "契約 {contract} は {minimum} 以上 {maximum} 以下が必要ですが、Host の提供版は {} です",
+                "契約 {contract} は {requirement} が必要ですが、Host の提供版は {} です",
                 provided
                     .iter()
                     .map(ToString::to_string)

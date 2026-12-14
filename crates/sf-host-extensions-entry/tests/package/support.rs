@@ -79,24 +79,28 @@ pub(crate) fn write_sorted(value: &Value, output: &mut String) {
 pub(crate) fn signed_manifest(
     kind: &str,
     id: &str,
-    requires: &[(&str, &str, &str)],
+    requires: &[(&str, &str)],
     files: &[(&str, &[u8])],
     mutate: impl FnOnce(&mut Value),
 ) -> Value {
     use base64::Engine as _;
+    let mut requires_table = serde_json::Map::new();
+    for (contract, requirement) in requires {
+        requires_table.insert(
+            contract
+                .strip_prefix("snowfairy.")
+                .unwrap_or(contract)
+                .to_owned(),
+            json!(requirement),
+        );
+    }
     let mut manifest = json!({
         "schema": PACKAGE_SCHEMA,
         "kind": kind,
         "id": id,
         "version": "0.2.0",
-        "requires": requires
-            .iter()
-            .map(|(contract, minimum, maximum)| json!({
-                "contract": contract,
-                "minimum": minimum,
-                "maximum": maximum,
-            }))
-            .collect::<Vec<_>>(),
+        "name": id,
+        "requires": requires_table,
         "files": files
             .iter()
             .map(|(path, bytes)| json!({ "path": path, "sha256": sha256(bytes) }))
@@ -110,7 +114,7 @@ pub(crate) fn signed_manifest(
     manifest
 }
 
-pub(crate) fn extension_manifest(id: &str, requires: &[(&str, &str, &str)]) -> Value {
+pub(crate) fn extension_manifest(id: &str, requires: &[(&str, &str)]) -> Value {
     let files: &[(&str, &[u8])] = &[("extension.wasm", b"\0asm")];
     signed_manifest("extension", id, requires, files, |_| {})
 }
@@ -127,7 +131,7 @@ pub(crate) fn write_package(
     let options = zip::write::SimpleFileOptions::default();
     writer.start_file(MANIFEST_NAME, options).unwrap();
     writer
-        .write_all(&serde_json::to_vec_pretty(manifest).unwrap())
+        .write_all(&sf_host_extensions_entry::manifest_text::encode(manifest).unwrap())
         .unwrap();
     for (path, bytes) in files {
         writer.start_file(*path, options).unwrap();

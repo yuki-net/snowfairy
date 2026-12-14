@@ -67,29 +67,22 @@ fn check_native_package(image: &[u8], run_worker: bool) {
         ("dev.example.signed", true),
         ("dev.example.unsigned", false),
     ] {
-        let requires: Vec<_> = [
-            sf_host_extension_runtime::LIFECYCLE_CONTRACT,
-            sf_host_extension_runtime::DISPATCH_CONTRACT,
-            sf_host_extension_runtime::NATIVE_ABI_CONTRACT,
-        ]
-        .into_iter()
-        .map(
-            |contract| serde_json::json!({"contract":contract,"minimum":"1.0.0","maximum":"1.0.0"}),
-        )
-        .collect();
-        let mut manifest = serde_json::json!({"schema":1,"kind":"extension","id":id,"version":"1.0.0","requires":requires,
+        let entries = [
+            (sf_host_extension_runtime::LIFECYCLE_CONTRACT, "1.0.0"),
+            (sf_host_extension_runtime::DISPATCH_CONTRACT, "1.0.0"),
+            (sf_host_extension_runtime::NATIVE_ABI_CONTRACT, "1.0.0"),
+        ];
+        let mut manifest = serde_json::json!({"schema":PACKAGE_SCHEMA,"kind":"extension","id":id,"version":"1.0.0","name":id,"requires":requires(&entries),
             "files":[{"path":"native/windows-x86_64.dll","sha256":format!("{:x}", sha2::Sha256::digest(image))}]});
         if signed {
             manifest["key_id"] = "test".into();
             let signature = key.sign(&serde_json::to_vec(&canonical(&manifest)).unwrap());
             manifest["signature"] = STANDARD.encode(signature.to_bytes()).into();
         }
-        let path = state.path().join(format!("{id}.snowfairy"));
+        let path = state.path().join(format!("{id}.sfext"));
         let mut zip = zip::ZipWriter::new(std::fs::File::create(&path).unwrap());
         let options = zip::write::SimpleFileOptions::default();
-        zip.start_file("manifest.json", options).unwrap();
-        zip.write_all(&serde_json::to_vec(&manifest).unwrap())
-            .unwrap();
+        write_manifest(&mut zip, &manifest);
         zip.start_file("native/windows-x86_64.dll", options)
             .unwrap();
         zip.write_all(image).unwrap();

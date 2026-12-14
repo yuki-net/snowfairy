@@ -1,7 +1,7 @@
 //! モック v2 拡張の宣言 UI が Web で動作することの E2E。
 //!
 //! 実 Host（snowfairy-host binary）と実ブラウザー（Chromium）を使う。モック拡張は
-//! `v2-echo-extension` を `.snowfairy` package として `ext-install` し、再起動で
+//! `v2-echo-extension` を `.sfext` package として `ext-install` し、再起動で
 //! v2 接続させる。`host.v2panels.list` / `host.v2panels.action` は検証用 API
 //! （WebSession.panelsRequestJson）で送り、描画は `v2-panels.ts` の HTML をページへ載せて
 //! 実際のクリックで操作する。
@@ -189,24 +189,31 @@ test(
     const v2 = Buffer.from(
       JSON.stringify({ schema: 1, extension: "dev.example.echo", executable: ECHO_FILE, args: [] }),
     );
-    const manifest = {
-      schema: 1,
-      kind: "extension",
-      id: "dev.example.echo",
-      version: "0.1.0",
-      requires: [
-        { contract: "snowfairy.extension", minimum: "1.0.0", maximum: "1.0.0" },
-      ],
-      files: [
-        { path: "v2.json", sha256: sha256Hex(v2) },
-        { path: ECHO_FILE, sha256: sha256Hex(echoBytes) },
-      ],
-    };
-    const packagePath = join(temp, "echo.snowfairy");
+    // manifest は `extension.toml`。scalar を先に、table を後に置く。
+    const manifest = [
+      "schema = 3",
+      'kind = "extension"',
+      'id = "dev.example.echo"',
+      'version = "0.1.0"',
+      'name = "Echo"',
+      "",
+      "[requires]",
+      'extension = "1.0.0"',
+      "",
+      "[[files]]",
+      'path = "v2.json"',
+      `sha256 = "${sha256Hex(v2)}"`,
+      "",
+      "[[files]]",
+      `path = "${ECHO_FILE}"`,
+      `sha256 = "${sha256Hex(echoBytes)}"`,
+      "",
+    ].join("\n");
+    const packagePath = join(temp, "echo.sfext");
     writeFileSync(
       packagePath,
       zipStore([
-        { name: "manifest.json", data: Buffer.from(JSON.stringify(manifest)) },
+        { name: "extension.toml", data: Buffer.from(manifest) },
         { name: "v2.json", data: v2 },
         { name: ECHO_FILE, data: echoBytes },
       ]),

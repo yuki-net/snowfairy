@@ -9,8 +9,39 @@ from pathlib import Path, PurePosixPath
 import shutil
 import subprocess
 import sys
+import tomllib
 
+from tools.extensions import toml as toml_writer
 from tools.extensions.check import check
+
+ENTRY = "extension.wasm"
+NATIVE_ENTRY = "native/windows-x86_64.dll"
+NATIVE_ABI = "native-abi"
+MANIFEST_NAME = "extension.toml"
+
+
+def definition_files(directory: Path, definition: dict) -> list[str]:
+    """manifest が指す file を集める。`package._package_paths` と同じ規則である。
+
+    作者は file を列挙しない。エントリポイントと `localizations`、`assets` から決める。
+    """
+    names: list[str] = []
+    # 実行コードはこの後 cargo build で作るため、宣言だけで入口を持つ。
+    if (directory / ENTRY).is_file() or (directory / "Cargo.toml").is_file():
+        names.append(ENTRY)
+    for entry in definition.get("localizations", []):
+        names.append(entry["path"])
+    names.extend(definition.get("assets", []))
+    native = directory / "native"
+    if native.is_dir():
+        for entry in sorted(native.iterdir()):
+            if entry.is_file():
+                names.append(f"native/{entry.name}")
+    unique: list[str] = []
+    for name in names:
+        if name not in unique:
+            unique.append(name)
+    return unique
 
 
 def stage(sources: Path | list[Path], output: Path, target: Path, *, release: bool = True) -> list[str]:
@@ -29,9 +60,9 @@ def stage(sources: Path | list[Path], output: Path, target: Path, *, release: bo
                 continue
             # 定義の置き場は 3 通り。直下（data のみ）、component/（wasm component）、
             # native/（native 実行コード。native-build.json と組で native-only）。
-            direct = directory / "extension.json"
-            component = directory / "component" / "extension.json"
-            native_manifest = directory / "native" / "extension.json"
+            direct = directory / MANIFEST_NAME
+            component = directory / "component" / MANIFEST_NAME
+            native_manifest = directory / "native" / MANIFEST_NAME
             for candidate in (direct, component, native_manifest):
                 if candidate.is_symlink() or candidate.parent.is_symlink():
                     raise ValueError("拡張の定義に symlink は使えません")
@@ -43,10 +74,10 @@ def stage(sources: Path | list[Path], output: Path, target: Path, *, release: bo
             manifest = present[0]
             if manifest.stat().st_size > 1024 * 1024:
                 raise ValueError("拡張の定義が不正です")
-            definition = json.loads(manifest.read_text(encoding="utf-8"))
-            files = definition.get("files")
-            if not isinstance(files, list) or not files:
-                raise ValueError("拡張の files が不正です")
+            definition = tomllib.loads(manifest.read_text(encoding="utf-8"))
+            files = definition_files(manifest.parent, definition)
+            if not files:
+                raise ValueError("拡張の file がありません")
             native_config = directory / "native-build.json"
             if manifest == direct:
                 component_cargo = directory / "Cargo.toml" if native_config.exists() else None
@@ -85,13 +116,10 @@ def stage(sources: Path | list[Path], output: Path, target: Path, *, release: bo
                     cargo_manifest = cargo_manifest / part
                     if cargo_manifest.is_symlink():
                         raise ValueError("native manifest に symlink は使えません")
-                if not cargo_manifest.is_file() or "extension.wasm" not in files:
+                if not cargo_manifest.is_file() or ENTRY not in files:
                     raise ValueError("native または component の定義がありません")
-                requires = definition.get("requires")
-                if (not isinstance(requires, list) or any(not isinstance(item, dict) for item in requires)
-                        or any(item.get("contract") == "snowfairy.extension.native-abi" for item in requires)
-                        or files.count("extension.wasm") != 1 or "native/windows-x86_64.dll" in files):
-                    raise ValueError("native の契約または file 定義が重複しています")
+                if NATIVE_ABI in definition["requires"]:
+                    raise ValueError("native の契約が重複しています")
                 command = ["cargo", "build", "--locked", "--manifest-path", str(cargo_manifest),
                            "--target-dir", str(target), "--message-format=json"]
                 if release:
@@ -107,12 +135,11 @@ def stage(sources: Path | list[Path], output: Path, target: Path, *, release: bo
                 if len(artifacts) != 1:
                     raise ValueError("native library が一意ではありません")
                 native = artifacts[0]
-                files = ["native/windows-x86_64.dll" if name == "extension.wasm" else name for name in files]
-                definition["files"] = files
-                definition["requires"].append({"contract": "snowfairy.extension.native-abi", "minimum": "1.0.0", "maximum": "1.0.0"})
-            (destination / "extension.json").write_text(json.dumps(definition, ensure_ascii=False), encoding="utf-8")
+                files = [NATIVE_ENTRY if name == ENTRY else name for name in files]
+                definition["requires"][NATIVE_ABI] = "1.0.0"
+            (destination / MANIFEST_NAME).write_bytes(toml_writer.dumps(definition))
             if component_cargo is not None and not use_native:
-                if "extension.wasm" not in files:
+                if ENTRY not in files:
                     raise ValueError("component の Wasm 定義がありません")
                 command = ["cargo", "build", "--locked", "--manifest-path", str(component_cargo),
                            "--target", "wasm32-wasip2", "--target-dir", str(target), "--message-format=json"]
@@ -140,9 +167,9 @@ def stage(sources: Path | list[Path], output: Path, target: Path, *, release: bo
                     original = original / part
                     if original.is_symlink():
                         raise ValueError("拡張の file に symlink は使えません")
-                if name == "extension.wasm" and wasm is not None:
+                if name == ENTRY and wasm is not None:
                     original = wasm
-                if name == "native/windows-x86_64.dll" and native is not None:
+                if name == NATIVE_ENTRY and native is not None:
                     original = native
                 if not original.is_file():
                     raise ValueError(f"拡張の file がありません: {name}")

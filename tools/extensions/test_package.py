@@ -2,12 +2,14 @@ import base64
 import hashlib
 import json
 import os
+import tomllib
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
 import zipfile
 
+from tools.extensions import toml as toml_writer
 from tools.extensions.package import package
 from tools.extensions.check import bundled_roots, check
 from tools.extensions.bundle import bundle
@@ -15,6 +17,15 @@ from tools.extensions.dev_bundle import prepare
 from tools.extensions.stage import stage
 from tools.release import ed25519
 from tools.release.manifest import canonical_bytes
+
+
+def write_manifest(directory: Path, metadata: dict) -> None:
+    """テスト用の `extension.toml` を書く。"""
+    (directory / "extension.toml").write_bytes(toml_writer.dumps(metadata))
+
+
+def requires(*contracts: str, version: str = "1.0.0") -> dict[str, str]:
+    return {contract.removeprefix("snowfairy."): version for contract in contracts}
 
 
 class JapaneseLanguagePackTests(unittest.TestCase):
@@ -41,11 +52,11 @@ class PackageTests(unittest.TestCase):
             source, output, target = root / "extensions", root / "staged", root / "target"
             component = source / "terminal" / "component"
             component.mkdir(parents=True)
-            (component / "extension.json").write_text(json.dumps({
-                "id": "example.terminal", "version": "1.0.0",
-                "requires": [{"contract": "snowfairy.extension", "minimum": "1.0.0", "maximum": "1.0.0"}],
-                "files": ["extension.wasm", "views.json"]
-            }), encoding="utf-8")
+            write_manifest(component, {
+                "id": "example.terminal", "version": "1.0.0", "name": "Terminal",
+                "requires": requires("snowfairy.extension"),
+                "assets": ["views.json"],
+            })
             (component / "Cargo.toml").write_text("", encoding="utf-8")
             (component / "views.json").write_text("{}", encoding="utf-8")
             native = source / "terminal" / "native"
@@ -61,10 +72,9 @@ class PackageTests(unittest.TestCase):
                 build.return_value.stdout = json.dumps({"reason": "compiler-artifact", "manifest_path": str(native / "Cargo.toml"), "target": {"kind": ["cdylib"]}, "filenames": [str(artifact)]})
                 self.assertEqual(stage(source, output, target, release=False), ["example.terminal"])
             build.assert_called_once()
-            definition = json.loads((output / "terminal" / "extension.json").read_text(encoding="utf-8"))
-            self.assertIn("native/windows-x86_64.dll", definition["files"])
-            self.assertNotIn("extension.wasm", definition["files"])
-            self.assertIn("snowfairy.extension.native-abi", [item["contract"] for item in definition["requires"]])
+            definition = tomllib.loads((output / "terminal" / "extension.toml").read_text(encoding="utf-8"))
+            self.assertEqual(definition["requires"]["native-abi"], "1.0.0")
+            self.assertFalse((output / "terminal" / "extension.wasm").exists())
             self.assertEqual((output / "terminal" / "native/windows-x86_64.dll").read_bytes(), b"native")
             self.assertEqual((output / "terminal" / "views.json").read_text(), "{}")
 
@@ -76,12 +86,11 @@ class PackageTests(unittest.TestCase):
             # （external-extensions/git-native と同じ形）。
             native = source / "git-native"
             native.mkdir(parents=True)
-            (native / "extension.json").write_text(json.dumps({
-                "id": "snowfairy.git", "version": "1.0.0",
-                "requires": [{"contract": "snowfairy.extension", "minimum": "1.0.0", "maximum": "1.0.0"}],
+            write_manifest(native, {
+                "id": "snowfairy.git", "version": "1.0.0", "name": "Git",
+                "requires": requires("snowfairy.extension"),
                 "capabilities": [{"id": "workspace.git.read", "version": "1.0.0"}],
-                "files": ["extension.wasm"]
-            }), encoding="utf-8")
+            })
             (native / "Cargo.toml").write_text("", encoding="utf-8")
             (native / "native-build.json").write_text('{"manifest":"Cargo.toml"}', encoding="utf-8")
             artifact = target / "debug" / "git_extension_native.dll"
@@ -92,10 +101,9 @@ class PackageTests(unittest.TestCase):
                  patch("tools.extensions.stage.subprocess.run") as build:
                 build.return_value.stdout = json.dumps({"reason": "compiler-artifact", "manifest_path": str(native / "Cargo.toml"), "target": {"kind": ["cdylib"]}, "filenames": [str(artifact)]})
                 self.assertEqual(stage(source, output, target, release=False), ["snowfairy.git"])
-            definition = json.loads((output / "git-native" / "extension.json").read_text(encoding="utf-8"))
+            definition = tomllib.loads((output / "git-native" / "extension.toml").read_text(encoding="utf-8"))
             self.assertEqual(definition["id"], "snowfairy.git")
-            self.assertEqual(definition["files"], ["native/windows-x86_64.dll"])
-            self.assertIn("snowfairy.extension.native-abi", [item["contract"] for item in definition["requires"]])
+            self.assertEqual(definition["requires"]["native-abi"], "1.0.0")
             self.assertEqual(definition["capabilities"], [{"id": "workspace.git.read", "version": "1.0.0"}])
             self.assertEqual((output / "git-native" / "native" / "windows-x86_64.dll").read_bytes(), b"native")
 
@@ -105,20 +113,19 @@ class PackageTests(unittest.TestCase):
             source, output, target = root / "extensions", root / "staged", root / "target"
             native = source / "git-native"
             native.mkdir(parents=True)
-            (native / "extension.json").write_text(json.dumps({
-                "id": "snowfairy.git", "version": "1.0.0",
-                "requires": [{"contract": "snowfairy.extension", "minimum": "1.0.0", "maximum": "1.0.0"}],
-                "files": ["extension.wasm"]
-            }), encoding="utf-8")
+            write_manifest(native, {
+                "id": "snowfairy.git", "version": "1.0.0", "name": "Git",
+                "requires": requires("snowfairy.extension"),
+            })
             (native / "Cargo.toml").write_text("", encoding="utf-8")
             (native / "native-build.json").write_text('{"manifest":"Cargo.toml"}', encoding="utf-8")
             data = source / "language"
             data.mkdir()
-            (data / "extension.json").write_text(json.dumps({
-                "id": "example.language", "version": "1.0.0",
-                "requires": [{"contract": "snowfairy.extension", "minimum": "1.0.0", "maximum": "1.0.0"}],
-                "files": ["data.json"]
-            }), encoding="utf-8")
+            write_manifest(data, {
+                "id": "example.language", "version": "1.0.0", "name": "Language",
+                "requires": requires("snowfairy.extension"),
+                "assets": ["data.json"],
+            })
             (data / "data.json").write_text("{}", encoding="utf-8")
             with patch("tools.extensions.stage.sys.platform", "linux2"):
                 self.assertEqual(stage(source, output, target, release=False), ["example.language"])
@@ -130,19 +137,18 @@ class PackageTests(unittest.TestCase):
             source, output, target = root / "extensions", root / "staged", root / "target"
             data = source / "language"
             data.mkdir(parents=True)
-            (data / "extension.json").write_text(json.dumps({
-                "id": "example.language", "version": "1.0.0",
-                "requires": [{"contract": "snowfairy.extension", "minimum": "1.0.0", "maximum": "1.0.0"}],
-                "files": ["data.json"]
-            }), encoding="utf-8")
+            write_manifest(data, {
+                "id": "example.language", "version": "1.0.0", "name": "Language",
+                "requires": requires("snowfairy.extension"),
+                "assets": ["data.json"],
+            })
             (data / "data.json").write_text("{}", encoding="utf-8")
             component = source / "terminal" / "component"
             component.mkdir(parents=True)
-            (component / "extension.json").write_text(json.dumps({
-                "id": "example.terminal", "version": "1.0.0",
-                "requires": [{"contract": "snowfairy.extension", "minimum": "1.0.0", "maximum": "1.0.0"}],
-                "files": ["extension.wasm"]
-            }), encoding="utf-8")
+            write_manifest(component, {
+                "id": "example.terminal", "version": "1.0.0", "name": "Terminal",
+                "requires": requires("snowfairy.extension"),
+            })
             (component / "Cargo.toml").write_text(
                 '[package]\nname="example-terminal"\n[lib]\ncrate-type=["cdylib"]\n',
                 encoding="utf-8",
@@ -177,12 +183,11 @@ class PackageTests(unittest.TestCase):
             source = Path(temporary) / "extensions"
             native = source / "git-native"
             native.mkdir(parents=True)
-            (native / "extension.json").write_text(json.dumps({
-                "id": "snowfairy.git", "version": "1.0.0",
-                "requires": [{"contract": "snowfairy.extension", "minimum": "1.0.0", "maximum": "1.0.0"}],
+            write_manifest(native, {
+                "id": "snowfairy.git", "version": "1.0.0", "name": "Git",
+                "requires": requires("snowfairy.extension"),
                 "capabilities": [{"id": "workspace.git.read", "version": "1.0.0"}],
-                "files": ["extension.wasm"]
-            }), encoding="utf-8")
+            })
             (native / "native-build.json").write_text(
                 json.dumps({"manifest": "Cargo.toml"}), encoding="utf-8"
             )
@@ -194,21 +199,20 @@ class PackageTests(unittest.TestCase):
         self.root = Path(self.directory.name)
         (self.root / "extension.wasm").write_bytes(b"component")
         self.metadata = {
-            "id": "dev.example.hello", "version": "1.0.0",
-            "requires": [{"contract": "snowfairy.extension", "minimum": "1.0.0", "maximum": "1.0.0"}],
-            "files": ["extension.wasm"],
+            "id": "dev.example.hello", "version": "1.0.0", "name": "Hello",
+            "requires": requires("snowfairy.extension"),
         }
         self.write_metadata()
 
     def write_metadata(self):
-        (self.root / "extension.json").write_text(json.dumps(self.metadata), encoding="utf-8")
+        write_manifest(self.root, self.metadata)
 
     def test_signed_package_has_verifiable_manifest_and_matching_file(self):
         seed = bytes(range(32))
-        output = self.root / "out.snowfairy"
+        output = self.root / "out.sfext"
         package(self.root, output, seed=seed, key_id="publisher")
         with zipfile.ZipFile(output) as archive:
-            manifest = json.loads(archive.read("manifest.json"))
+            manifest = tomllib.loads(archive.read("extension.toml").decode("utf-8"))
             signature = base64.b64decode(manifest.pop("signature"))
             self.assertTrue(ed25519.verify(ed25519.public_key(seed), canonical_bytes(manifest), signature))
             self.assertEqual(manifest["files"][0]["sha256"], hashlib.sha256(archive.read("extension.wasm")).hexdigest())
@@ -217,10 +221,10 @@ class PackageTests(unittest.TestCase):
         self.metadata["bundled"] = True
         self.write_metadata()
         seed = bytes(range(32))
-        output = self.root / "out.snowfairy"
+        output = self.root / "out.sfext"
         package(self.root, output, seed=seed, key_id="publisher")
         with zipfile.ZipFile(output) as archive:
-            manifest = json.loads(archive.read("manifest.json"))
+            manifest = tomllib.loads(archive.read("extension.toml").decode("utf-8"))
             self.assertIs(manifest["bundled"], True)
             signature = base64.b64decode(manifest.pop("signature"))
             # bundled は署名対象に含まれる。
@@ -234,10 +238,10 @@ class PackageTests(unittest.TestCase):
         }
         self.write_metadata()
         seed = bytes(range(32))
-        output = self.root / "out.snowfairy"
+        output = self.root / "out.sfext"
         package(self.root, output, seed=seed, key_id="publisher")
         with zipfile.ZipFile(output) as archive:
-            manifest = json.loads(archive.read("manifest.json"))
+            manifest = tomllib.loads(archive.read("extension.toml").decode("utf-8"))
             # Host は package の宣言だけを読むため、署名対象の manifest に写す必要がある。
             self.assertEqual(manifest["dispatch"], self.metadata["dispatch"])
             signature = base64.b64decode(manifest.pop("signature"))
@@ -273,32 +277,32 @@ class PackageTests(unittest.TestCase):
             self.metadata["dispatch"] = dispatch
             self.write_metadata()
             with self.assertRaises(ValueError, msg=str(dispatch)):
-                package(self.root, self.root / "out.snowfairy", seed=None, key_id=None)
+                package(self.root, self.root / "out.sfext", seed=None, key_id=None)
 
     def test_manage_operations_must_be_a_unique_array(self):
         for bad in ("git.v1.worktree", ["git.v1.worktree", "git.v1.worktree"], [1]):
             self.metadata["dispatch"] = {"manage_operations": bad}
             self.write_metadata()
             with self.assertRaises(ValueError):
-                package(self.root, self.root / "out.snowfairy", seed=None, key_id=None)
+                package(self.root, self.root / "out.sfext", seed=None, key_id=None)
 
     def test_bundled_accepts_only_true_and_unknown_keys_are_rejected(self):
         for bad in (False, "yes", 1):
             self.metadata["bundled"] = bad
             self.write_metadata()
             with self.assertRaises(ValueError):
-                package(self.root, self.root / "out.snowfairy", seed=None, key_id=None)
+                package(self.root, self.root / "out.sfext", seed=None, key_id=None)
         self.metadata["bundled"] = True
         self.metadata["extra"] = 1
         self.write_metadata()
         with self.assertRaises(ValueError):
-            package(self.root, self.root / "out.snowfairy", seed=None, key_id=None)
+            package(self.root, self.root / "out.sfext", seed=None, key_id=None)
 
     def test_repository_bundled_extensions_are_marked_bundled(self):
         root = Path(__file__).resolve().parents[2]
         # バンドル拡張の宣言は crates/sf-host/bundled/、切り離し可能な拡張は external-extensions/ に置く（#462 / #500）。
         discovered = check(*bundled_roots(root))
-        metadata = json.loads((root / "crates/sf-host/bundled/terminal/extension.json").read_text(encoding="utf-8"))
+        metadata = tomllib.loads((root / "crates/sf-host/bundled/terminal/extension.toml").read_text(encoding="utf-8"))
         self.assertIs(metadata.get("bundled"), True)
         self.assertIn(metadata["id"], discovered)
         self.assertNotIn("snowfairy.language.ja", discovered)  # 日本語パックは sf-ext-language-ja が持つ（#664）
@@ -308,12 +312,12 @@ class PackageTests(unittest.TestCase):
         self.metadata["capabilities"] = [{"id": "process.pty", "version": "1.0.0"}]
         self.write_metadata()
         seed = bytes(range(32))
-        output = self.root / "out.snowfairy"
+        output = self.root / "out.sfext"
         package(self.root, output, seed=seed, key_id="publisher")
         with zipfile.ZipFile(output) as archive:
-            manifest = json.loads(archive.read("manifest.json"))
+            manifest = tomllib.loads(archive.read("extension.toml").decode("utf-8"))
         signature = base64.b64decode(manifest.pop("signature"))
-        self.assertEqual(manifest["schema"], 2)
+        self.assertEqual(manifest["schema"], 3)
         self.assertTrue(ed25519.verify(ed25519.public_key(seed), canonical_bytes(manifest), signature))
         manifest["capabilities"][0]["version"] = "2.0.0"
         self.assertFalse(ed25519.verify(ed25519.public_key(seed), canonical_bytes(manifest), signature))
@@ -325,22 +329,22 @@ class PackageTests(unittest.TestCase):
             self.metadata["capabilities"] = items
             self.write_metadata()
             with self.assertRaises(ValueError):
-                package(self.root, self.root / "out.snowfairy", seed=None, key_id=None)
+                package(self.root, self.root / "out.sfext", seed=None, key_id=None)
 
     def test_unsigned_package_requires_development_choice_at_call_site(self):
-        output = self.root / "out.snowfairy"
+        output = self.root / "out.sfext"
         package(self.root, output, seed=None, key_id=None)
         with zipfile.ZipFile(output) as archive:
-            manifest = json.loads(archive.read("manifest.json"))
+            manifest = tomllib.loads(archive.read("extension.toml").decode("utf-8"))
         self.assertNotIn("signature", manifest)
         with self.assertRaises(ValueError):
             package(self.root, output, seed=bytes(32), key_id=None)
 
     def test_rejects_unsafe_and_case_colliding_paths_without_replacing_output(self):
-        output = self.root / "out.snowfairy"
+        output = self.root / "out.sfext"
         output.write_bytes(b"existing")
-        for paths in (["../outside"], ["manifest.json"], ["extension.wasm", "EXTENSION.WASM"]):
-            self.metadata["files"] = paths
+        for paths in (["../outside"], ["extension.toml"], ["extension.wasm", "EXTENSION.WASM"]):
+            self.metadata["assets"] = paths
             self.write_metadata()
             with self.assertRaises(ValueError):
                 package(self.root, output, seed=None, key_id=None)
@@ -355,23 +359,23 @@ class PackageTests(unittest.TestCase):
             link.symlink_to(self.root / "extension.wasm")
         except OSError:
             self.skipTest("symlink を作成できません")
-        self.metadata["files"] = ["linked.wasm"]
+        self.metadata["assets"] = ["linked.wasm"]
         self.write_metadata()
         with self.assertRaises(ValueError):
-            package(self.root, self.root / "out.snowfairy", seed=None, key_id=None)
+            package(self.root, self.root / "out.sfext", seed=None, key_id=None)
 
     def test_check_discovers_extensions_and_rejects_duplicate_ids(self):
         extensions = self.root / "extensions"
         extensions.mkdir()
         first = extensions / "first"
         first.mkdir()
-        (first / "extension.json").write_text(json.dumps(self.metadata), encoding="utf-8")
+        write_manifest(first, self.metadata)
         (first / "extension.wasm").write_bytes(b"first")
         (extensions / "not-yet-packaged").mkdir()
         self.assertEqual(check(extensions), ["dev.example.hello"])
         second = extensions / "second"
         second.mkdir()
-        (second / "extension.json").write_text(json.dumps(self.metadata), encoding="utf-8")
+        write_manifest(second, self.metadata)
         (second / "extension.wasm").write_bytes(b"second")
         with self.assertRaises(ValueError):
             check(extensions)
@@ -381,19 +385,19 @@ class PackageTests(unittest.TestCase):
         extensions.mkdir()
         source = extensions / "language"
         source.mkdir()
-        (source / "extension.json").write_text(json.dumps(self.metadata), encoding="utf-8")
+        write_manifest(source, self.metadata)
         (source / "extension.wasm").write_bytes(b"component")
         output = self.root / "bundled"
         seed = bytes(range(32))
         bundle(extensions, output, key_id="publisher", seed=seed)
-        with zipfile.ZipFile(output / "0000.snowfairy") as archive:
-            manifest = json.loads(archive.read("manifest.json"))
+        with zipfile.ZipFile(output / "0000.sfext") as archive:
+            manifest = tomllib.loads(archive.read("extension.toml").decode("utf-8"))
             signature = base64.b64decode(manifest.pop("signature"))
             self.assertTrue(ed25519.verify(ed25519.public_key(seed), canonical_bytes(manifest), signature))
             self.assertEqual(manifest["id"], "dev.example.hello")
         second = self.root / "bundled-second"
         bundle(extensions, second, key_id="publisher", seed=seed)
-        self.assertEqual((output / "0000.snowfairy").read_bytes(), (second / "0000.snowfairy").read_bytes())
+        self.assertEqual((output / "0000.sfext").read_bytes(), (second / "0000.sfext").read_bytes())
         with self.assertRaises(ValueError):
             bundle(extensions, output, key_id="publisher", seed=seed)
 
@@ -401,7 +405,7 @@ class PackageTests(unittest.TestCase):
         extensions = self.root / "extensions"
         source = extensions / "example"
         source.mkdir(parents=True)
-        (source / "extension.json").write_text(json.dumps(self.metadata), encoding="utf-8")
+        write_manifest(source, self.metadata)
         (source / "extension.wasm").write_bytes(b"component")
         first, second = self.root / "first", self.root / "second"
         prepare(extensions, first, self.root / "target")
@@ -411,8 +415,8 @@ class PackageTests(unittest.TestCase):
             registry = json.loads((session / "hosts/extensions/trusted-keys.json").read_text(encoding="utf-8"))
             public = base64.b64decode(registry["keys"]["snowfairy-dev-session"])
             registries.append(public)
-            with zipfile.ZipFile(session / "bin/bundled-extensions/0000.snowfairy") as archive:
-                manifest = json.loads(archive.read("manifest.json"))
+            with zipfile.ZipFile(session / "bin/bundled-extensions/0000.sfext") as archive:
+                manifest = tomllib.loads(archive.read("extension.toml").decode("utf-8"))
             signature = base64.b64decode(manifest.pop("signature"))
             self.assertTrue(ed25519.verify(public, canonical_bytes(manifest), signature))
         self.assertNotEqual(*registries)
@@ -423,7 +427,7 @@ class PackageTests(unittest.TestCase):
         extensions = self.root / "extensions"
         source = extensions / "example"
         source.mkdir(parents=True)
-        (source / "extension.json").write_text(json.dumps(self.metadata), encoding="utf-8")
+        write_manifest(source, self.metadata)
         (source / "extension.wasm").write_bytes(b"component")
         hosts, key = self.root / "hosts", self.root / "private/dev-key"
         registry = hosts / "extensions/trusted-keys.json"

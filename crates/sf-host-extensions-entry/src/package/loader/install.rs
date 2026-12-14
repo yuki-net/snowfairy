@@ -59,10 +59,7 @@ impl ExtensionLoader {
             .ok_or_else(|| PackageError::Malformed(format!("{MANIFEST_NAME} がない")))?;
         let manifest = parse_manifest(manifest_value, &self.keys, self.allow_unsigned_development)?;
         if matches!(policy, InstallPolicy::DevelopmentRefresh)
-            && serde_json::from_slice::<Value>(manifest_value)
-                .map_err(|error| PackageError::Malformed(error.to_string()))?
-                .get("key_id")
-                .is_none()
+            && manifest_key_id(manifest_value)?.is_none()
         {
             return Err(PackageError::Malformed(
                 "開発用同梱物には署名が必要です".into(),
@@ -107,12 +104,8 @@ impl ExtensionLoader {
                         }
                         Err(error) => return Err(error),
                     };
-                    let old_value: Value = serde_json::from_slice(&old_raw)
-                        .map_err(|error| PackageError::Malformed(error.to_string()))?;
-                    let new_value: Value = serde_json::from_slice(manifest_value)
-                        .map_err(|error| PackageError::Malformed(error.to_string()))?;
-                    let old_key = old_value.get("key_id").and_then(Value::as_str);
-                    let new_key = new_value.get("key_id").and_then(Value::as_str);
+                    let old_key = manifest_key_id(&old_raw)?;
+                    let new_key = manifest_key_id(manifest_value)?;
                     if old_key.is_none() || old_key != new_key {
                         return Ok(None);
                     }

@@ -2,23 +2,20 @@ use super::support::*;
 
 #[test]
 fn capability_approval_is_scoped_to_signed_package_and_persists() {
-    use sf_host_extensions_entry::{
-        CAPABILITY_PACKAGE_SCHEMA, CapabilityApprovals, PackageCapability,
-    };
+    use sf_host_extensions_entry::{CapabilityApprovals, PackageCapability};
     let root = tempfile::tempdir().unwrap();
     let mut catalog = ExtensionCatalog::open(root.path().join("extensions")).unwrap();
     let files: &[(&str, &[u8])] = &[("extension.wasm", b"\0asm")];
     let manifest = signed_manifest(
         "extension",
         "dev.example.terminal",
-        &[(EXTENSION_CONTRACT, &host_version(), &host_version())],
+        &[(EXTENSION_CONTRACT, &host_version())],
         files,
         |value| {
-            value["schema"] = json!(CAPABILITY_PACKAGE_SCHEMA);
             value["capabilities"] = json!([{"id":"process.pty", "version":"1.0.0"}]);
         },
     );
-    let path = write_package(root.path(), "terminal.snowfairy", &manifest, files);
+    let path = write_package(root.path(), "terminal.sfext", &manifest, files);
     let loader = loader();
     loader.install(&mut catalog, &path, true).unwrap();
     let package = loader
@@ -41,15 +38,14 @@ fn capability_approval_is_scoped_to_signed_package_and_persists() {
     let updated = signed_manifest(
         "extension",
         "dev.example.terminal",
-        &[(EXTENSION_CONTRACT, &host_version(), &host_version())],
+        &[(EXTENSION_CONTRACT, &host_version())],
         files,
         |value| {
-            value["schema"] = json!(CAPABILITY_PACKAGE_SCHEMA);
             value["capabilities"] =
                 json!([{"id":"process.pty", "version":"1.0.0"}, {"id":"other", "version":"1.0.0"}]);
         },
     );
-    let updated_path = write_package(root.path(), "updated.snowfairy", &updated, files);
+    let updated_path = write_package(root.path(), "updated.sfext", &updated, files);
     assert!(
         loader
             .refresh_development_bundled(&mut catalog, &updated_path, true)
@@ -108,28 +104,26 @@ fn capability_approval_is_scoped_to_signed_package_and_persists() {
 
 #[test]
 fn capability_declaration_is_signed_and_legacy_packages_stay_valid() {
-    use sf_host_extensions_entry::CAPABILITY_PACKAGE_SCHEMA;
     let root = tempfile::tempdir().unwrap();
     let mut catalog = ExtensionCatalog::open(root.path().join("extensions")).unwrap();
     let files: &[(&str, &[u8])] = &[("extension.wasm", b"\0asm")];
     let mut manifest = signed_manifest(
         "extension",
         "dev.example.terminal",
-        &[(EXTENSION_CONTRACT, &host_version(), &host_version())],
+        &[(EXTENSION_CONTRACT, &host_version())],
         files,
         |value| {
-            value["schema"] = json!(CAPABILITY_PACKAGE_SCHEMA);
             value["capabilities"] = json!([{"id":"process.pty", "version":"1.0.0"}]);
         },
     );
     manifest["capabilities"][0]["version"] = json!("2.0.0");
-    let path = write_package(root.path(), "tampered.snowfairy", &manifest, files);
+    let path = write_package(root.path(), "tampered.sfext", &manifest, files);
     assert!(loader().install(&mut catalog, &path, true).is_err());
     let legacy = extension_manifest(
         "dev.example.legacy",
-        &[(EXTENSION_CONTRACT, &host_version(), &host_version())],
+        &[(EXTENSION_CONTRACT, &host_version())],
     );
-    let path = write_package(root.path(), "legacy.snowfairy", &legacy, files);
+    let path = write_package(root.path(), "legacy.sfext", &legacy, files);
     loader().install(&mut catalog, &path, true).unwrap();
     assert!(
         loader()
@@ -143,7 +137,6 @@ fn capability_declaration_is_signed_and_legacy_packages_stay_valid() {
 
 #[test]
 fn invalid_capability_declarations_are_rejected_even_when_signed() {
-    use sf_host_extensions_entry::CAPABILITY_PACKAGE_SCHEMA;
     let root = tempfile::tempdir().unwrap();
     let mut catalog = ExtensionCatalog::open(root.path().join("extensions")).unwrap();
     let files: &[(&str, &[u8])] = &[("extension.wasm", b"\0asm")];
@@ -156,16 +149,15 @@ fn invalid_capability_declarations_are_rejected_even_when_signed() {
         let manifest = signed_manifest(
             "extension",
             "dev.example.terminal",
-            &[(EXTENSION_CONTRACT, &host_version(), &host_version())],
+            &[(EXTENSION_CONTRACT, &host_version())],
             files,
             |value| {
-                value["schema"] = json!(CAPABILITY_PACKAGE_SCHEMA);
                 value["capabilities"] = capabilities;
             },
         );
         let path = write_package(
             root.path(),
-            &format!("invalid-{index}.snowfairy"),
+            &format!("invalid-{index}.sfext"),
             &manifest,
             files,
         );

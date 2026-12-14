@@ -26,24 +26,19 @@ fn dispatch_contract_is_checked_against_the_startup_package() {
         ("dev.example.legacy", false),
     ] {
         let component = b"fixture component";
-        let mut requires = vec![serde_json::json!({
-            "contract": sf_host_extension_runtime::LIFECYCLE_CONTRACT, "minimum":"1.0.0", "maximum":"1.0.0"
-        })];
+        let mut entries = vec![(sf_host_extension_runtime::LIFECYCLE_CONTRACT, "1.0.0")];
         if dispatch {
-            requires.push(serde_json::json!({
-                "contract": sf_host_extension_runtime::DISPATCH_CONTRACT, "minimum":"1.0.0", "maximum":"1.0.0"
-            }));
+            entries.push((sf_host_extension_runtime::DISPATCH_CONTRACT, "1.0.0"));
         }
         let manifest = serde_json::json!({
-            "schema":1, "kind":"extension", "id":id, "version":"1.0.0", "requires":requires,
+            "schema": PACKAGE_SCHEMA, "kind":"extension", "id":id, "version":"1.0.0",
+            "name": id, "requires": requires(&entries),
             "files":[{"path":"extension.wasm", "sha256":format!("{:x}", sha2::Sha256::digest(component))}]
         });
-        let path = state.path().join(format!("{id}.snowfairy"));
+        let path = state.path().join(format!("{id}.sfext"));
         let mut zip = zip::ZipWriter::new(std::fs::File::create(&path).unwrap());
         let options = zip::write::SimpleFileOptions::default();
-        zip.start_file("manifest.json", options).unwrap();
-        zip.write_all(&serde_json::to_vec(&manifest).unwrap())
-            .unwrap();
+        write_manifest(&mut zip, &manifest);
         zip.start_file("extension.wasm", options).unwrap();
         zip.write_all(component).unwrap();
         zip.finish().unwrap();
@@ -101,13 +96,14 @@ fn git_capabilities_default_to_unapproved_and_follow_extension_approval() {
     // git 拡張の package。schema 2 で能力を宣言する（署名なしの開発 package）。
     let component = b"fixture component";
     let manifest = serde_json::json!({
-        "schema": 2, "kind": "extension", "id": "snowfairy.git", "version": "1.0.0",
-        "requires": [
-            {"contract": "snowfairy.extension", "minimum": "1.0.0", "maximum": "1.0.0"},
-            {"contract": sf_host_extension_runtime::LIFECYCLE_CONTRACT, "minimum": "1.0.0", "maximum": "1.0.0"},
-            {"contract": sf_host_extension_runtime::DISPATCH_CONTRACT, "minimum": "1.0.0", "maximum": "1.0.0"},
-            {"contract": sf_protocol::extension_paths::CONTRACT, "minimum": "1.0.0", "maximum": "1.0.0"},
-        ],
+        "schema": PACKAGE_SCHEMA, "kind": "extension", "id": "snowfairy.git", "version": "1.0.0",
+        "name": "Git",
+        "requires": requires(&[
+            ("snowfairy.extension", "1.0.0"),
+            (sf_host_extension_runtime::LIFECYCLE_CONTRACT, "1.0.0"),
+            (sf_host_extension_runtime::DISPATCH_CONTRACT, "1.0.0"),
+            (sf_protocol::extension_paths::CONTRACT, "1.0.0"),
+        ]),
         "capabilities": [
             {"id": sf_protocol::wire::capability::WORKSPACE_GIT_READ, "version": "1.1.0"},
             {"id": sf_protocol::wire::capability::WORKSPACE_GIT_WRITE, "version": "1.0.0"},
@@ -130,12 +126,10 @@ fn git_capabilities_default_to_unapproved_and_follow_extension_approval() {
         },
         "files": [{"path": "extension.wasm", "sha256": format!("{:x}", sha2::Sha256::digest(component))}],
     });
-    let path = state.path().join("git.snowfairy");
+    let path = state.path().join("git.sfext");
     let mut zip = zip::ZipWriter::new(std::fs::File::create(&path).unwrap());
     let options = zip::write::SimpleFileOptions::default();
-    zip.start_file("manifest.json", options).unwrap();
-    zip.write_all(&serde_json::to_vec(&manifest).unwrap())
-        .unwrap();
+    write_manifest(&mut zip, &manifest);
     zip.start_file("extension.wasm", options).unwrap();
     zip.write_all(component).unwrap();
     zip.finish().unwrap();

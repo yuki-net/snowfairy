@@ -3,7 +3,7 @@
 //! 目録は Host のデータ領域にだけ置き、Client へは現在値を宣言として返す。
 //! `host.extensions.list` は `extensions.read` を要求する読み取りで、状態を変えない。
 //!
-//! `.snowfairy` package の読み込みと有効化・無効化は Host の管理操作であり、標準入力から
+//! `.sfext` package の読み込みと有効化・無効化は Host の管理操作であり、標準入力から
 //! 行う（`crates/sf-host/README.md`）。反映は入口の再起動で行うため、読み込み・状態変更は目録の
 //! 宣言を書き換えるだけにする。
 
@@ -67,12 +67,7 @@ type StartupExtensions = (
 /// 共有する。`#[cfg(windows)]` を付けていた頃は、能力一覧を組み立てる側が全 OS で
 /// この関数を参照するため、Windows 以外の `sf-host` がコンパイルできなかった。
 fn declares_pty_contract(package: &sf_host_extensions_entry::VerifiedPackage) -> bool {
-    let version = semver::Version::new(1, 0, 0);
-    package.manifest.requires.iter().any(|requirement| {
-        requirement.contract.as_str() == "snowfairy.process.pty"
-            && requirement.minimum.cmp_precedence(&version).is_le()
-            && requirement.maximum.cmp_precedence(&version).is_ge()
-    })
+    package.manifest.requires_contract("snowfairy.process.pty")
 }
 
 impl StartupContribution {
@@ -108,6 +103,7 @@ fn trusted_keys(directory: Option<&std::path::Path>) -> Result<TrustedKeys, Stri
 }
 
 mod catalog;
+mod declaration;
 mod install;
 mod load;
 mod runtime;

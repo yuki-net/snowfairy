@@ -6,11 +6,11 @@ fn explicit_publisher_key_can_authorize_an_external_package() {
     let mut catalog = ExtensionCatalog::open(workspace.path().join("extensions")).unwrap();
     let manifest = extension_manifest(
         "dev.example.terminal",
-        &[(EXTENSION_CONTRACT, &host_version(), &host_version())],
+        &[(EXTENSION_CONTRACT, &host_version())],
     );
     let package = write_package(
         workspace.path(),
-        "terminal.snowfairy",
+        "terminal.sfext",
         &manifest,
         &[("extension.wasm", b"\0asm")],
     );
@@ -41,13 +41,13 @@ fn unsigned_packages_require_explicit_development_mode() {
     let mut catalog = ExtensionCatalog::open(workspace.path().join("extensions")).unwrap();
     let mut manifest = extension_manifest(
         "dev.example.terminal",
-        &[(EXTENSION_CONTRACT, &host_version(), &host_version())],
+        &[(EXTENSION_CONTRACT, &host_version())],
     );
     manifest.as_object_mut().unwrap().remove("key_id");
     manifest.as_object_mut().unwrap().remove("signature");
     let package = write_package(
         workspace.path(),
-        "terminal.snowfairy",
+        "terminal.sfext",
         &manifest,
         &[("extension.wasm", b"\0asm")],
     );
@@ -78,7 +78,7 @@ fn unsigned_packages_require_explicit_development_mode() {
     manifest["signature"] = json!("AA==");
     let signed = write_package(
         workspace.path(),
-        "bad-signature.snowfairy",
+        "bad-signature.sfext",
         &manifest,
         &[("extension.wasm", b"\0asm")],
     );
@@ -92,16 +92,18 @@ fn independent_source_directory_can_be_packaged_and_installed() {
     std::fs::create_dir(&source).unwrap();
     std::fs::write(source.join("data.json"), br#"{"message":"hello"}"#).unwrap();
     std::fs::write(
-        source.join("extension.json"),
-        serde_json::to_vec(&json!({
-            "id": "dev.example.external", "version": "0.1.0",
-            "requires": [{"contract": "snowfairy.extension", "minimum": "1.0.0", "maximum": "1.0.0"}],
-            "files": ["data.json"]
-        }))
-        .unwrap(),
+        source.join("extension.toml"),
+        r#"id = "dev.example.external"
+version = "0.1.0"
+name = "External"
+assets = ["data.json"]
+
+[requires]
+extension = "1.0.0"
+"#,
     )
     .unwrap();
-    let output = workspace.path().join("external.snowfairy");
+    let output = workspace.path().join("external.sfext");
     let seed_file = workspace.path().join("test-seed");
     std::fs::write(&seed_file, SEED).unwrap();
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -153,22 +155,21 @@ fn independent_component_is_packaged_installed_and_activated() {
     std::fs::create_dir(&source).unwrap();
     std::fs::write(source.join("extension.wasm"), &component).unwrap();
     std::fs::write(
-        source.join("extension.json"),
-        serde_json::to_vec(&json!({
-            "id": "dev.example.external", "version": "0.1.0",
-            "requires": [
-                {"contract": "snowfairy.extension", "minimum": "1.0.0", "maximum": "1.0.0"},
-                {"contract": "snowfairy.extension.lifecycle", "minimum": "1.0.0", "maximum": "1.0.0"},
-                {"contract": "snowfairy.extension.dispatch", "minimum": "1.0.0", "maximum": "1.0.0"}
-            ],
-            "files": ["extension.wasm"]
-        }))
-        .unwrap(),
+        source.join("extension.toml"),
+        r#"id = "dev.example.external"
+version = "0.1.0"
+name = "External"
+
+[requires]
+extension = "1.0.0"
+"extension.lifecycle" = "1.0.0"
+"extension.dispatch" = "1.0.0"
+"#,
     )
     .unwrap();
     let seed_file = workspace.path().join("seed");
     std::fs::write(&seed_file, SEED).unwrap();
-    let archive = workspace.path().join("external.snowfairy");
+    let archive = workspace.path().join("external.sfext");
     assert!(
         Command::new("python")
             .current_dir(&root)

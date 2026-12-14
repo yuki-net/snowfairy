@@ -73,145 +73,35 @@ impl HostExtensions {
         for id in ids {
             match loader.load_installed(&mut catalog, &id) {
                 Ok(mut package) => {
-                    let requires_runtime = package.manifest.requires.iter().any(|requirement| {
-                        requirement.contract.as_str()
-                            == sf_host_extension_runtime::LIFECYCLE_CONTRACT
-                    });
-                    let view_bytes = package.files.remove("views.json");
-                    let views_declared = package.manifest.requires.iter().any(|requirement| {
-                        requirement.contract.as_str()
-                            == sf_protocol::extension_ui::STATIC_VIEWS_CONTRACT
-                    });
-                    let chrome_bytes = package.files.remove("chrome.json");
-                    let chrome_declared = package.manifest.requires.iter().any(|requirement| {
-                        requirement.contract.as_str()
-                            == sf_protocol::extension_ui::STATIC_CHROME_CONTRACT
-                    });
-                    if view_bytes.is_some() != views_declared
-                        || chrome_bytes.is_some() != chrome_declared
-                        || ((view_bytes.is_some() || chrome_bytes.is_some())
-                            && !package.files.contains_key("contributions.json"))
-                        || view_bytes
-                            .as_ref()
-                            .is_some_and(|bytes| bytes.len() > 256 * 1024)
-                        || chrome_bytes
-                            .as_ref()
-                            .is_some_and(|bytes| bytes.len() > 256 * 1024)
-                    {
-                        failures.insert(
-                            id.as_str().to_owned(),
-                            "表示宣言または契約が不正です".into(),
-                        );
-                        continue;
-                    }
-                    let contribution = match package.files.remove("contributions.json") {
-                        None => None,
-                        Some(bytes) => {
-                            if !package.manifest.requires.iter().any(|requirement| {
-                                requirement.contract.as_str()
-                                    == sf_protocol::extension_ui::STATIC_CONTRIBUTIONS_CONTRACT
-                            }) {
-                                failures.insert(
-                                    id.as_str().to_owned(),
-                                    "拡張宣言の契約が指定されていません".to_owned(),
-                                );
-                                continue;
-                            }
-                            if bytes.len() > 256 * 1024 {
+                    let requires_runtime = package
+                        .manifest
+                        .requires_contract(sf_host_extension_runtime::LIFECYCLE_CONTRACT);
+                    let declared = match declaration::declaration(&mut package, &id) {
+                        Ok(declared) => declared,
+                        Err(message) => {
+                            failures.insert(id.as_str().to_owned(), message);
+                            continue;
+                        }
+                    };
+                    let contribution = match declared {
+                        Some(payload) => {
+                            let encoded_size = serde_json::to_vec(&payload)
+                                .map_or(usize::MAX, |encoded| encoded.len().saturating_add(1));
+                            if total_declaration_bytes.saturating_add(encoded_size) > 256 * 1024 {
                                 failures.insert(
                                     id.as_str().to_owned(),
                                     "拡張宣言のサイズが上限を超えています".to_owned(),
                                 );
                                 continue;
                             }
-                            let parsed: Result<sf_protocol::extension_ui::StaticContributions, _> =
-                                serde_json::from_slice(&bytes);
-                            match parsed {
-                                Ok(declaration) if declaration.validate(id.as_str()).is_ok() => {
-                                    let views = match view_bytes {
-                                        Some(bytes) => {
-                                            let parsed: Result<
-                                                sf_protocol::extension_ui::StaticViews,
-                                                _,
-                                            > = serde_json::from_slice(&bytes);
-                                            match parsed {
-                                                Ok(views)
-                                                    if views
-                                                        .validate(id.as_str(), &declaration)
-                                                        .is_ok() =>
-                                                {
-                                                    Some(views)
-                                                }
-                                                _ => {
-                                                    failures.insert(
-                                                        id.as_str().to_owned(),
-                                                        "表示宣言が不正です".into(),
-                                                    );
-                                                    continue;
-                                                }
-                                            }
-                                        }
-                                        None => None,
-                                    };
-                                    let chrome = match chrome_bytes {
-                                        Some(bytes) => {
-                                            let parsed: Result<
-                                                sf_protocol::extension_ui::StaticChrome,
-                                                _,
-                                            > = serde_json::from_slice(&bytes);
-                                            match parsed {
-                                                Ok(chrome)
-                                                    if chrome.validate(id.as_str()).is_ok() =>
-                                                {
-                                                    Some(chrome)
-                                                }
-                                                _ => {
-                                                    failures.insert(
-                                                        id.as_str().to_owned(),
-                                                        "パネル外宣言が不正です".into(),
-                                                    );
-                                                    continue;
-                                                }
-                                            }
-                                        }
-                                        None => None,
-                                    };
-                                    let payload = sf_protocol::wire::HostExtensionContributions {
-                                        extension_id: id.as_str().to_owned(),
-                                        declaration,
-                                        views,
-                                        chrome,
-                                    };
-                                    let encoded_size = serde_json::to_vec(&payload)
-                                        .map_or(usize::MAX, |encoded| {
-                                            encoded.len().saturating_add(1)
-                                        });
-                                    if total_declaration_bytes.saturating_add(encoded_size)
-                                        > 256 * 1024
-                                    {
-                                        failures.insert(
-                                            id.as_str().to_owned(),
-                                            "拡張宣言のサイズが上限を超えています".to_owned(),
-                                        );
-                                        continue;
-                                    }
-                                    total_declaration_bytes += encoded_size;
-                                    Some(payload)
-                                }
-                                _ => {
-                                    failures.insert(
-                                        id.as_str().to_owned(),
-                                        "拡張宣言が不正です".to_owned(),
-                                    );
-                                    continue;
-                                }
-                            }
+                            total_declaration_bytes += encoded_size;
+                            Some(payload)
                         }
+                        None => None,
                     };
-                    let requires_native = package.manifest.requires.iter().any(|requirement| {
-                        requirement.contract.as_str()
-                            == sf_host_extension_runtime::NATIVE_ABI_CONTRACT
-                    });
+                    let requires_native = package
+                        .manifest
+                        .requires_contract(sf_host_extension_runtime::NATIVE_ABI_CONTRACT);
                     if requires_native && !requires_runtime {
                         failures.insert(
                             id.as_str().to_owned(),
@@ -220,10 +110,9 @@ impl HostExtensions {
                         continue;
                     }
                     if requires_native
-                        && !package.manifest.requires.iter().any(|requirement| {
-                            requirement.contract.as_str()
-                                == sf_host_extension_runtime::DISPATCH_CONTRACT
-                        })
+                        && !package
+                            .manifest
+                            .requires_contract(sf_host_extension_runtime::DISPATCH_CONTRACT)
                     {
                         failures.insert(
                             id.as_str().to_owned(),
@@ -271,11 +160,8 @@ impl HostExtensions {
                                 components.push(ComponentImage {
                                     id: id.as_str().to_owned(),
                                     bytes,
-                                    require_dispatch: package.manifest.requires.iter().any(
-                                        |requirement| {
-                                            requirement.contract.as_str()
-                                                == sf_host_extension_runtime::DISPATCH_CONTRACT
-                                        },
+                                    require_dispatch: package.manifest.requires_contract(
+                                        sf_host_extension_runtime::DISPATCH_CONTRACT,
                                     ),
                                 });
                             }

@@ -10,11 +10,11 @@ fn bundled_first_install_never_overwrites_disabled_or_removed_catalog_entries() 
     let mut stale = ExtensionCatalog::open(root).unwrap();
     let manifest = extension_manifest(
         "dev.example.terminal",
-        &[(EXTENSION_CONTRACT, &host_version(), &host_version())],
+        &[(EXTENSION_CONTRACT, &host_version())],
     );
     let package = write_package(
         workspace.path(),
-        "bundled.snowfairy",
+        "bundled.sfext",
         &manifest,
         &[("extension.wasm", b"\0asm")],
     );
@@ -49,15 +49,12 @@ fn bundled_upgrade_preserves_user_state_and_requires_same_signer_and_newer_versi
     let root = tempfile::tempdir().unwrap();
     let mut catalog = ExtensionCatalog::open(root.path().join("extensions")).unwrap();
     let files: &[(&str, &[u8])] = &[("extension.wasm", b"old")];
-    let requirements = &[(EXTENSION_CONTRACT, host_version(), host_version())];
-    let refs: Vec<_> = requirements
-        .iter()
-        .map(|(id, min, max)| (*id, min.as_str(), max.as_str()))
-        .collect();
+    let version = host_version();
+    let refs = [(EXTENSION_CONTRACT, version.as_str())];
     let old = signed_manifest("extension", "dev.example.update", &refs, files, |m| {
         m["version"] = json!("0.1.0")
     });
-    let old_path = write_package(root.path(), "old.snowfairy", &old, files);
+    let old_path = write_package(root.path(), "old.sfext", &old, files);
     let loader = loader();
     loader
         .install_or_upgrade_bundled(&mut catalog, &old_path, true)
@@ -68,7 +65,7 @@ fn bundled_upgrade_preserves_user_state_and_requires_same_signer_and_newer_versi
     let new = signed_manifest("extension", "dev.example.update", &refs, new_files, |m| {
         m["version"] = json!("0.2.0")
     });
-    let new_path = write_package(root.path(), "new.snowfairy", &new, new_files);
+    let new_path = write_package(root.path(), "new.sfext", &new, new_files);
     assert!(
         loader
             .install_or_upgrade_bundled(&mut catalog, &new_path, true)
@@ -99,7 +96,7 @@ fn bundled_upgrade_preserves_user_state_and_requires_same_signer_and_newer_versi
     let latest = signed_manifest("extension", "dev.example.update", &refs, new_files, |m| {
         m["version"] = json!("0.3.0")
     });
-    let latest_path = write_package(root.path(), "latest.snowfairy", &latest, new_files);
+    let latest_path = write_package(root.path(), "latest.sfext", &latest, new_files);
     assert!(
         loader
             .install_or_upgrade_bundled(&mut catalog, &latest_path, true)
@@ -114,7 +111,7 @@ fn development_refresh_replaces_same_version_only_for_the_same_signer() {
     let root = tempfile::tempdir().unwrap();
     let mut catalog = ExtensionCatalog::open(root.path().join("extensions")).unwrap();
     let version = host_version();
-    let requires = &[(EXTENSION_CONTRACT, version.as_str(), version.as_str())];
+    let requires = &[(EXTENSION_CONTRACT, version.as_str())];
     let old_files: &[(&str, &[u8])] = &[("extension.wasm", b"old")];
     let new_files: &[(&str, &[u8])] = &[("extension.wasm", b"new")];
     let old = signed_manifest(
@@ -131,8 +128,8 @@ fn development_refresh_replaces_same_version_only_for_the_same_signer() {
         new_files,
         |_| {},
     );
-    let old = write_package(root.path(), "old.snowfairy", &old, old_files);
-    let new = write_package(root.path(), "new.snowfairy", &new, new_files);
+    let old = write_package(root.path(), "old.sfext", &old, old_files);
+    let new = write_package(root.path(), "new.sfext", &new, new_files);
     let loader = loader();
     let id = id("dev.example.refresh");
     loader
@@ -187,11 +184,11 @@ fn bundled_upgrade_does_not_replace_another_signer_or_incompatible_package() {
     );
     let files: &[(&str, &[u8])] = &[("extension.wasm", b"old")];
     let version = host_version();
-    let requires = &[(EXTENSION_CONTRACT, version.as_str(), version.as_str())];
+    let requires = &[(EXTENSION_CONTRACT, version.as_str())];
     let old = signed_manifest("extension", "dev.example.update", requires, files, |m| {
         m["version"] = json!("0.1.0")
     });
-    let path = write_package(root.path(), "old.snowfairy", &old, files);
+    let path = write_package(root.path(), "old.sfext", &old, files);
     loader
         .install_or_upgrade_bundled(&mut catalog, &path, true)
         .unwrap();
@@ -199,7 +196,7 @@ fn bundled_upgrade_does_not_replace_another_signer_or_incompatible_package() {
         m["version"] = json!("0.2.0");
         m["key_id"] = json!("other");
     });
-    let path = write_package(root.path(), "other.snowfairy", &other, files);
+    let path = write_package(root.path(), "other.sfext", &other, files);
     assert!(
         loader
             .install_or_upgrade_bundled(&mut catalog, &path, true)
@@ -215,11 +212,11 @@ fn bundled_upgrade_does_not_replace_another_signer_or_incompatible_package() {
     let incompatible = signed_manifest(
         "extension",
         "dev.example.update",
-        &[(EXTENSION_CONTRACT, "999.0.0", "999.0.0")],
+        &[(EXTENSION_CONTRACT, "999")],
         files,
         |m| m["version"] = json!("0.2.0"),
     );
-    let path = write_package(root.path(), "incompatible.snowfairy", &incompatible, files);
+    let path = write_package(root.path(), "incompatible.sfext", &incompatible, files);
     assert!(matches!(
         loader
             .install_or_upgrade_bundled(&mut catalog, &path, true)
