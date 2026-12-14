@@ -83,7 +83,10 @@ fn host_crash_terminates_pty_process_tree() {
     let directory = tempfile::tempdir().unwrap();
     let mut host = KillOnDrop(
         std::process::Command::new(std::env::current_exe().unwrap())
-            .args(["--exact", "pty::tests::windows::crashed_host_fixture"])
+            .args([
+                "--exact",
+                "process::pty::tests::windows::crashed_host_fixture",
+            ])
             .env("SNOWFAIRY_PTY_TEST_DIRECTORY", directory.path())
             .creation_flags(0x08000000)
             .spawn()

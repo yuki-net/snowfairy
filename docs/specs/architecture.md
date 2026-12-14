@@ -25,8 +25,7 @@
 | `crates/sf-host/bundled/` | バンドル拡張の同梱 package 宣言（`terminal/` の `extension.json` / `contributions.json` / `views.json`。設定・翻訳・表示。#462 で `extensions/terminal/` から移動し、ディレクトリごと廃止した） | 実行時の挙動（Host の組み込みが持つ）、Client の画面モデル・状態、PTY 実装 |
 | `crates/sf-app-core/`（crate `sf-app-core`） | GPUI 非依存の Client 基盤。共通の非同期要求・応答照合と接続世代、Host への QUIC 接続・自動再接続・購読配布（#493 で protocol から移し、#549 で Host 側 transport にあったクライアント接続処理を移した）、GPUI 非依存の Client 状態（`client_state`。`sf-app-shell` から移した） | UI、GPUI、具体的な Host の server 実行 |
 | `crates/sf-host-runtime/`（crate `sf-host-runtime`） | 正規状態、操作の直列化、購読・revision・実行資源の寿命。Workbench / Document / Workspace / Auth の値・検証・port は `src/domain/` のモジュールとして持つ（#494） | Window、Panel、focus |
-| `crates/sf-host-platform/`（crate `sf-host-platform`） | FS、検索、Workspace / Workbench の永続化、credential、Host 同一性（証明書・DPAPI）のローカル実装。独立したプロセスを持たないため 1 crate のモジュールとして持つ（#494） | 画面の判断、正規状態の所有 |
-| `crates/sf-host-local-process/`（crate `sf-host-local-process`） | OS プロセスの spawn・計測・終了と PTY の実行境界 | 画面の判断、Terminal のセッション判断 |
+| `crates/sf-host-platform/`（crate `sf-host-platform`） | FS、検索、Workspace / Workbench の永続化、credential、Host 同一性（証明書・DPAPI）のローカル実装。独立したプロセスを持たないため 1 crate のモジュールとして持つ（#494）。OS プロセスの spawn・計測・終了と PTY の実行境界は `process` モジュール | 画面の判断、正規状態の所有、Terminal のセッション判断 |
 | `crates/sf-host-local-terminal/`（crate `sf-host-local-terminal`） | Terminal の Host 実装。セッション判断・Workspace ごとの状態・PTY port 配線をモジュールで持つ | Client の画面モデル、Client の Window / Panel / Tab の正規状態 |
 | `crates/sf-host-extension-runtime/`（crate `sf-host-extension-runtime`） | 別バイナリ `lapis-extension-host` と wasm / native 拡張の実行 | Host の正規状態、画面の判断 |
 | `crates/sf-host-extensions-entry/`（crate `sf-host-extensions-entry`） | 拡張の入口（導入済み拡張の目録・状態、`.snowfairy` package の読み込み・互換照合・署名検証、package と拡張データの置き場所） | Wasm ランタイム上での実行、画面の判断 |

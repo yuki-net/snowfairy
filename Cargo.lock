@@ -7414,7 +7414,7 @@ dependencies = [
  "sf-editor",
  "sf-files",
  "sf-host",
- "sf-host-local-process",
+ "sf-host-platform",
  "sf-host-runtime",
  "sf-protocol",
  "sf-terminal",
@@ -7591,7 +7591,6 @@ dependencies = [
  "sf-extension-api",
  "sf-host-extension-runtime",
  "sf-host-extensions-entry",
- "sf-host-local-process",
  "sf-host-local-terminal",
  "sf-host-platform",
  "sf-host-remote",
@@ -7644,19 +7643,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "sf-host-local-process"
-version = "0.1.0"
-dependencies = [
- "getrandom 0.3.4",
- "libc",
- "portable-pty",
- "sf-protocol",
- "sysinfo",
- "tempfile",
- "windows-sys 0.61.2",
-]
-
-[[package]]
 name = "sf-host-local-terminal"
 version = "0.1.0"
 dependencies = [
@@ -7664,7 +7650,7 @@ dependencies = [
  "portable-pty",
  "serde",
  "serde_json",
- "sf-host-local-process",
+ "sf-host-platform",
  "sf-protocol",
 ]
 
@@ -7673,7 +7659,9 @@ name = "sf-host-platform"
 version = "0.1.0"
 dependencies = [
  "getrandom 0.3.4",
+ "libc",
  "notify",
+ "portable-pty",
  "rcgen",
  "rusqlite",
  "rustls",

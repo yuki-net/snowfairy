@@ -198,7 +198,7 @@ fn main() {
         std::sync::Arc::new(sf_app_persistence::LocalDeclarationCacheRepository::user_default()),
         cache_scope,
     );
-    let local_processes = sf_host_local_process::LocalProcessRegistry::new(
+    let local_processes = sf_host_platform::process::LocalProcessRegistry::new(
         sf_protocol::process::ProcessOrigin::Desktop,
     );
     let terminal_backend: Arc<dyn sf_protocol::terminal::TerminalBackend> = host.terminals();

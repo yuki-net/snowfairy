@@ -46,7 +46,7 @@ winresource.workspace = true
 gpui.workspace = true
 sf-host = { path = "../sf-host" }
 sf-host-runtime = { path = "../sf-host-runtime" }
-sf-host-local-process = { path = "../sf-host-local-process" }
+sf-host-platform = { path = "../sf-host-platform" }
 sf-app-launcher = { path = "../sf-app-launcher" }
 sf-app-persistence = { path = "../sf-app-persistence" }
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }

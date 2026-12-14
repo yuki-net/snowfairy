@@ -18,7 +18,7 @@ use crate::extensions::HostExtensions;
 
 pub(crate) struct PtyBroker {
     extensions: Arc<HostExtensions>,
-    sessions: sf_host_local_process::pty::LocalPtyService,
+    sessions: sf_host_platform::process::pty::LocalPtyService,
     gate: Mutex<()>,
     resources: Arc<sf_host_runtime::ResourceGuard>,
     workspaces: Arc<Mutex<HashMap<PathBuf, WorkspaceId>>>,
@@ -49,7 +49,7 @@ impl PtyBroker {
     ) -> Self {
         Self {
             extensions,
-            sessions: sf_host_local_process::pty::LocalPtyService::default(),
+            sessions: sf_host_platform::process::pty::LocalPtyService::default(),
             gate: Mutex::new(()),
             resources,
             workspaces,
