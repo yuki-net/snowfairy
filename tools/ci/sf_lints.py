@@ -24,7 +24,7 @@ REPOSITORY = "https://github.com/yuki-net/sf-lints"
 SHA256SUMS = "SHA256SUMS"
 
 # dylint は取得元に tag を要求するため固定する。`sf-lint-cli` は最新リリースを使う。
-DYLINT_TAG = "v0.0.1"
+DYLINT_TAG = "v0.0.4"
 
 # (OS, machine) -> release の asset 名。digest は release の `SHA256SUMS` から引く。
 ASSETS = {
@@ -40,7 +40,7 @@ CACHED_RELEASE = CACHE / "release"
 # `path:line:column: error[rule]: message`。診断の本体行だけを拾う。
 DIAGNOSTIC = re.compile(r"^(.+?):(\d+):(\d+): error\[([^\]]+)\]: (.*)$")
 
-# #691 の移行が終わるまでの許可。ルール名だけでなく依存元 -> 依存先まで固定する。
+# #718 の解消までの許可。ルール名だけでなく依存元 -> 依存先まで固定する。
 # 同じ manifest に別の禁止依存が増えても、その診断は残る。
 # 例: `sf-host -> sf-app-core: host から sf_app_core への禁止依存`
 ALLOWED = {
@@ -219,7 +219,7 @@ def main() -> int:
         sys.stdout.write(line)
     remaining = sum(1 for line in kept if DIAGNOSTIC.match(line))
     if allowed:
-        print(f"sf-lint-cli: {remaining} 件の違反（許可 {allowed} 件: #691）", flush=True)
+        print(f"sf-lint-cli: {remaining} 件の違反（許可 {allowed} 件: #718）", flush=True)
     return 0 if not remaining else 1
 
 
