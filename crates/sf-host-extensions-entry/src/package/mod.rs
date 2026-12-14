@@ -1,4 +1,4 @@
-//! `.snowfairy` package（zip + manifest）の読み込み。
+//! `.sfext` package（zip + manifest）の読み込み。
 //!
 //! package の種別は manifest の `kind` が決める。拡張子や招待 file（`.snowfairy-host`）の
 //! 名前では区別しない。読み込みは次の順で行い、途中で失敗したら配置を変えない。

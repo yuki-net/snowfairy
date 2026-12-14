@@ -1,6 +1,6 @@
 //! v2 拡張（JSON-RPC over stdio）の起動と台帳接続。
 //!
-//! v1（Wasm / native の supervisor 経由）とは独立した経路で、`.snowfairy` package に
+//! v1（Wasm / native の supervisor 経由）とは独立した経路で、`.sfext` package に
 //! 同梱されたネイティブ実行ファイルを直接 spawn し、stdin/stdout を 1 行 1 JSON-RPC
 //! で話す。配置は既存の入口（`crates/sf-host-extensions-entry`）を再利用し、package 内の
 //! `v2.json` が v2 としての起動指定になる。

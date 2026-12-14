@@ -119,14 +119,14 @@ fn web_session_cannot_publish_as_the_git_extension() {
     )));
 }
 
-/// 署名済みの `.snowfairy` package を組み立てる。開発 mode の Host が署名なしも受け付ける。
+/// 署名済みの `.sfext` package を組み立てる。開発 mode の Host が署名なしも受け付ける。
 fn write_package(
     directory: &std::path::Path,
     files: &[(&str, &[u8])],
     manifest: &serde_json::Value,
 ) -> std::path::PathBuf {
     use std::io::Write as _;
-    let path = directory.join("package.snowfairy");
+    let path = directory.join("package.sfext");
     let mut writer = zip::ZipWriter::new(std::fs::File::create(&path).unwrap());
     let options = zip::write::SimpleFileOptions::default();
     writer

@@ -1,4 +1,4 @@
-//! `.snowfairy` package の manifest 署名検証。
+//! `.sfext` package の manifest 署名検証。
 //!
 //! リリース署名（`tools/release/manifest.py`、`crates/sf-app-launcher`）と
 //! 同じ規則を使う。Ed25519、`tools/release/trusted-keys.json` の信頼済み公開鍵、

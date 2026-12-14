@@ -89,7 +89,7 @@ impl BackendHost {
         Arc::clone(&self.inner.exec_sessions)
     }
 
-    /// `.snowfairy` package を読み込み、目録へ宣言を登録する。
+    /// `.sfext` package を読み込み、目録へ宣言を登録する。
     ///
     /// Host の管理操作であり、リモートの Client には公開しない。反映（有効な拡張の
     /// 読み込み）は入口の再起動で行う。

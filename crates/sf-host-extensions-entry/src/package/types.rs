@@ -7,7 +7,7 @@ use crate::{ExtensionPackageId, ExtensionVersion};
 
 use super::PackageError;
 
-/// package の種別。`.snowfairy` は同じ zip 形式で、manifest のこの値だけが種別を決める。
+/// package の種別。`.sfext` は同じ zip 形式で、manifest のこの値だけが種別を決める。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PackageKind {
     /// 拡張 package。この crate が読み込む対象。
