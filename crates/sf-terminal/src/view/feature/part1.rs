@@ -109,19 +109,13 @@ impl TerminalFeature {
         root: Option<PathBuf>,
         conversation: ConversationId,
         settings_catalog: std::rc::Rc<std::cell::RefCell<super::TerminalProfileCatalog>>,
-        extension_settings: Option<sf_app_core::client_state::ExtensionContributionSession>,
         cx: &mut gpui::Context<Self>,
     ) -> Self {
         let terminals = session.terminals().to_vec();
         let coordinator = sf_app_shell::runtime::settings_coordinator::SettingsCoordinator::try_shared(cx);
-        let values = extension_settings
+        let values = coordinator
             .as_ref()
-            .and_then(|session| session.resolved())
-            .or_else(|| {
-                coordinator
-                    .as_ref()
-                    .map(|coordinator| coordinator.read(cx).values.clone())
-            });
+            .map(|coordinator| coordinator.read(cx).values.clone());
         let font_family: gpui::SharedString = values
             .as_ref()
             .and_then(terminal_font_family)
@@ -129,23 +123,11 @@ impl TerminalFeature {
             .into();
         let font_size = values
             .as_ref()
-            .and_then(|values| {
-                terminal_number(
-                    values,
-                    "font-size",
-                    sf_app_core::client_state::ResolvedSettings::terminal_font_size,
-                )
-            })
+            .and_then(terminal_font_size)
             .unwrap_or_else(super::default_font_size) as f32;
         let line_height_percent = values
             .as_ref()
-            .and_then(|values| {
-                terminal_number(
-                    values,
-                    "line-height-percent",
-                    sf_app_core::client_state::ResolvedSettings::terminal_line_height_percent,
-                )
-            })
+            .and_then(terminal_line_height_percent)
             .unwrap_or_else(super::default_line_height_percent);
         let caret_shape = values.as_ref().and_then(terminal_caret).unwrap_or_default();
         let default_profile = values
@@ -163,7 +145,6 @@ impl TerminalFeature {
         let mut feature = Self {
             worker: sf_app_shell::runtime::client_adapter::ClientWorker::new(sessions),
             live_sessions,
-            extension_settings,
             terminals,
             owners: HashMap::new(),
             caller_id,
@@ -219,11 +200,7 @@ impl TerminalFeature {
         };
         if let Some(coordinator) = coordinator {
             cx.observe(&coordinator, |feature, coordinator, cx| {
-                let values = feature
-                    .extension_settings
-                    .as_ref()
-                    .and_then(|session| session.resolved())
-                    .unwrap_or_else(|| coordinator.read(cx).values.clone());
+                let values = coordinator.read(cx).values.clone();
                 feature.apply_terminal_appearance(&values, cx);
             })
             .detach();
@@ -247,7 +224,6 @@ impl TerminalFeature {
             std::rc::Rc::new(std::cell::RefCell::new(
                 super::TerminalProfileCatalog::default(),
             )),
-            None,
             cx,
         )
     }

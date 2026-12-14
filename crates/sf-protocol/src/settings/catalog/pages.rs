@@ -1,6 +1,6 @@
 use crate::settings::definition::{
-    FeaturePage, PAGE_FEATURE_TERMINAL, PAGE_VIEW_TERMINAL_GRID, PageAction, PageAvailability,
-    PageProvider, SettingNode, SettingNodeKind, SettingPage, SettingPageContent,
+    FeaturePage, PageAction, PageAvailability, PageProvider, SettingNode, SettingNodeKind,
+    SettingPage, SettingPageContent,
 };
 
 const GENERAL_PAGES: &[SettingNode] = &[
@@ -83,20 +83,14 @@ pub(super) fn pages() -> Vec<SettingPage> {
             id: "terminal.font",
             label: "settings.page.terminal.font",
             content: SettingPageContent::Settings,
-            availability: PageAvailability::UnlessFeatureViewActive {
-                owner: PAGE_FEATURE_TERMINAL,
-                content_type: PAGE_VIEW_TERMINAL_GRID,
-            },
+            availability: PageAvailability::Always,
             on_open: None,
         },
         SettingPage {
             id: "terminal.startup",
             label: "settings.page.terminal.startup",
             content: SettingPageContent::Settings,
-            availability: PageAvailability::UnlessFeatureViewActive {
-                owner: PAGE_FEATURE_TERMINAL,
-                content_type: PAGE_VIEW_TERMINAL_GRID,
-            },
+            availability: PageAvailability::Always,
             on_open: None,
         },
         SettingPage {

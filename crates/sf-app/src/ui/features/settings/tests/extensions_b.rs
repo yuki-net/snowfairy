@@ -16,7 +16,7 @@ fn the_extensions_page_renders_a_badge_and_no_toggle_for_bundled_entries(
             .apply(
                 generation,
                 serde_json::from_value(serde_json::json!({"extensions":[
-                    {"id":"snowfairy.terminal","version":"0.2.0","installed":true,"enabled":true,"active":true,"bundled":true},
+                    {"id":"dev.example.bundled","version":"0.2.0","installed":true,"enabled":true,"active":true,"bundled":true},
                     {"id":"dev.example.plain","version":"1.0.0","installed":true,"enabled":true}
                 ], "contributions":[]}))
                 .unwrap(),
@@ -40,13 +40,13 @@ fn the_extensions_page_renders_a_badge_and_no_toggle_for_bundled_entries(
     // 同梱拡張にはバッジが出て、有効化トグルは出ない。
     assert!(
         visual
-            .debug_bounds("extension-bundled-snowfairy.terminal")
+            .debug_bounds("extension-bundled-dev.example.bundled")
             .is_some(),
         "同梱拡張にはバッジを出す"
     );
     assert!(
         visual
-            .debug_bounds("extension-toggle-snowfairy.terminal")
+            .debug_bounds("extension-toggle-dev.example.bundled")
             .is_none(),
         "同梱拡張には操作を出さない"
     );
@@ -115,30 +115,6 @@ fn contributed_settings_are_searchable_and_saved(cx: &mut gpui::TestAppContext) 
                 .visible_pages()
                 .contains(&"extensions.settings")
         )
-    });
-}
-
-#[gpui::test]
-fn extension_terminal_hides_legacy_settings_pages(cx: &mut gpui::TestAppContext) {
-    let feature = cx.update(|cx| {
-        theme::init(&ThemeId::new("snowfairy.dark"), None, cx);
-        let settings =
-            sf_app_core::client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
-        SettingsCoordinator::init(settings, cx);
-        cx.new(SettingsFeature::new)
-    });
-    cx.update(|cx| {
-        feature.update(cx, |feature, _| {
-            assert!(feature.visible_pages().contains(&"terminal.font"));
-            feature.set_active_extension_views([(
-                sf_protocol::settings::PAGE_FEATURE_TERMINAL.to_owned(),
-                sf_protocol::settings::PAGE_VIEW_TERMINAL_GRID.to_owned(),
-            )]);
-            assert!(!feature.visible_pages().contains(&"terminal.font"));
-            assert!(!feature.visible_pages().contains(&"terminal.startup"));
-            feature.set_active_extension_views(std::iter::empty());
-            assert!(feature.visible_pages().contains(&"terminal.font"));
-        });
     });
 }
 

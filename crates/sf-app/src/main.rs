@@ -230,7 +230,6 @@ fn main() {
         settings_session.clone(),
     )
     .with_declaration_cache(declaration_cache)
-    .with_extension_terminal(true)
     .with_workbench_watch(workbench_watch)
     .with_session_view(session_view)
     .with_extension_loader({

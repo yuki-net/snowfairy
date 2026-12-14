@@ -48,4 +48,4 @@ requires へ追加する。`native-build.json` を持つ拡張は native-only �
 `extension.toml` に `bundled = true` を追加すると、署名対象の `manifest.json` に
 `bundled = true` が記録される（#458）。値は `true` だけを受理し、省略時は `false`。
 Host は同梱経路での導入時だけこの宣言を目録へ反映し、ストア一覧でバッジ表示する。
-現在は `crates/sf-host/bundled/terminal/extension.toml` が同梱拡張としてこの宣言を持つ（#462）。
+現在この経路で同梱する拡張は無い（Terminal は #720 で本体機能へ移した）。バンドル拡張を足すときは `crates/sf-host/bundled/<name>/extension.toml` に `bundled = true` を置く（#462）。

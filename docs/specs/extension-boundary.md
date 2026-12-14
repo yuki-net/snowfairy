@@ -9,7 +9,7 @@
 | 形態 | 例 | 契約の正本 | 実行 | 宣言の置き場 | Client 実装 | 取り外し |
 | --- | --- | --- | --- | --- | --- | --- |
 | 本体機能（core） | Editor / Files / Search / Resource Manager | 各 module の型 | 本体 crate に直結 | `crates/sf-app-shell/src/chrome/declaration` の表（binary に埋め込む） | `crates/sf-app/src/ui/features/*` | 不可 |
-| バンドル拡張（bundled） | Terminal | `crates/sf-protocol` の `terminal` / `terminal_session_api`、`crates/sf-protocol` | `crates/sf-terminal/src/host` | `crates/sf-host/bundled/terminal/*.json` | `crates/sf-terminal/src/state` / `crates/sf-terminal/src/view` | 不可（版更新のみ） |
+| バンドル拡張（bundled） | 現在なし（Terminal は #720 で本体機能へ移した） | Extension API の宣言スキーマ | 宣言だけ（実行は本体 crate） | `crates/sf-host/bundled/<name>/`（現在は空） | なし | 不可（版更新のみ） |
 | 切り離し可能な拡張（external） | Git（package id `snowfairy.git`） | Extension API v2（`sf-ext-sdk`） | `yuki-net/sf-ext-git`（別プロセス、JSON-RPC） | 拡張の `sf.ui.describe` | なし（本体の共通描画器） | 可 |
 
 3 形態は「宣言の運び方」だけが違う。宣言スキーマ・検証・描画器は共有する（[パネル外](chrome.md)・[パネル内](panel-ui.md)）。違ってよいのは実行場所と取り外し可否だけである。
@@ -42,7 +42,7 @@ R1〜R10 を、外部拡張を足すときに守る規則とする。
 | # | 状態 | 内容 |
 | --- | --- | --- |
 | 1 | 解消 | `sf-app` は `ext-git-ui` を参照しない。拡張の Feature 組み立ては `crates/sf-app-extensions`（crate `sf-app-extensions`）が行い、`sf-app` は `composition::ClientExtension` の継ぎ目だけを持つ |
-| 2 | 一部解消 | Terminal の契約は `crates/sf-protocol::terminal` へ一本化し、`crates/sf-terminal/src/view` は `sf-app` から `features::terminal` として登録する本体機能のまま残る。擬似 bundled 宣言（`crates/sf-host/bundled/terminal/`）の廃止と設定キーの本体化は未実施 |
+| 2 | 解消 | Terminal の契約は `crates/sf-protocol::terminal` へ一本化し、`crates/sf-terminal/src/view` は `sf-app` から `features::terminal` として登録する本体機能。擬似 bundled 宣言（`crates/sf-host/bundled/terminal/`）は #720 で廃止し、設定キーは本体の定義データだけを使う |
 | 3 | 未解消 | `ext-git-ui` は `sf-app-shell` / `sf-app-shell` / `sf-app-shell` / `sf-ui-kit` を引き続き参照する |
 | 4 | 未解消 | `ext-git-state` は `sf-app-shell` を参照する（dispatch port を `sf-app-shell` に置いたため） |
 | 5 | 解消 | entry は `ext-git-*` を参照しない。同期 port の能力差（Web は変更操作を `Unavailable`）は `ExtensionDispatchError::Unavailable` として port に載る |
@@ -72,7 +72,7 @@ R1〜R10 を、外部拡張を足すときに守る規則とする。
 | 9 | `sf-host-web` → `sf-app-core` | `crates/sf-host-web/src/oidc/broker.rs` の `sf_app_core::pkce` | crate 依存 | #8 と同じ |
 | 10 | `sf-app-shell` → `client-terminal-state` | `crates/sf-app-core/src/client_state/conversation/record.rs`、`session.rs` の `RestoredTerminal`、`crates/sf-app-core/src/client_state/web_host/extension_terminal.rs` | crate 依存 | R9。Conversation の保存値は `PersistedResource` で持ち、Terminal の型は `client-terminal-state` に閉じる |
 | 11 | `sf-app-shell` → `client-terminal-state` | `crates/sf-app-shell/src/runtime/client_adapter.rs` の `Option<Vec<RestoredTerminal>>` | crate 依存 | #10 と同じ |
-| 12 | 本体コードが特定の拡張 ID / content type を直書きする | `crates/sf-app/src/ui/root/background.rs` と `desktop_root.rs` の `snowfairy.terminal` / `snowfairy.content.terminal-grid.v1`、`crates/sf-protocol/src/settings/definition.rs` の `PAGE_VIEW_TERMINAL_GRID` | コード上の結合 | R4。content type と Feature ID は宣言（`StaticViews` / `FeatureDescriptor`）から引き、設定ページの表示条件も定数ではなく宣言を参照する |
+| 12 | 解消 | content type は `sf_terminal::view::CONTENT_TYPE`、Feature ID は `crates/sf-app-shell/src/ids.rs` の `core.terminal` を参照する（#720）。View・content type・見出しの宣言は `crates/sf-terminal/src/view` が持ち、設定ページの表示条件から `PAGE_VIEW_TERMINAL_GRID` は無くなった |
 | 13 | Terminal の契約が 3 系統に分裂している | `crates/sf-protocol/src/terminal_wire.rs`、`crates/sf-protocol/src/terminal_session_api.rs`、`crates/sf-protocol/src/process/pty.rs` と `crates/sf-extension-api/wit/pty-v1` | 契約の重複 | 次章の役割分担に従う。使われていない `terminal.v1.*` を wire へ一本化する |
 | 14 | `extension_ui` で宣言語彙・Client 状態・パネル内契約が同居する | `crates/sf-protocol/src/extension_ui/chrome.rs` に `CommandDeclaration` と `ChromeLayout` / `TabDisplay` / `SidebarColumns` / `CustomShortcut` が同居 | モジュール混在 | パネル UI の章の分離案に従う |
 | 15 | 拡張の検証が本体 crate に居候し、本体アプリのビルドを伴う | `crates/sf-app/tests/git_extension_worktrees.rs` と `crates/sf-host/tests/git_extension_e2e.rs` を `tools/ci/routes/extensions.py` が実行していた。step の timeout は 40 分と 20 分、route は 90 分 | テスト配置 | #577 で解消。拡張 crate の単体テストと薄い UI 接続テストへ分け、実プロセス結合は `crates/sf-host` のスモーク 2 件だけにした。#578 で route も分離し、Git 拡張は `git_extensions` route（Windows、sf-app をビルドしない）、UI 接続テストは Desktop route が持つ |
@@ -91,12 +91,11 @@ R1〜R10 を、外部拡張を足すときに守る規則とする。
 
 ## Terminal の役割分担
 
-Terminal には独立した 3 経路があり、所有する状態と寿命が違う。
+Terminal には独立した 2 経路があり、所有する状態と寿命が違う。
 
 | 経路 | 契約の正本 | Host 実装 | 所有者・寿命 | 現在の利用者 |
 | --- | --- | --- | --- | --- |
 | 本体直結（Terminal 機能） | `crates/sf-protocol` の `RequestBody::Terminal` / `TerminalRequest` と `crates/sf-protocol::terminal`（`TerminalBackend`） | `crates/sf-terminal::host` の `TerminalService` | Host の Session と `sf-host-runtime` の実行資源 | Desktop と Web の Terminal タブ |
-| 組み込み宣言（bundled） | `crates/sf-host/bundled/terminal/` の `extension.json` / `contributions.json` / `views.json`（`StaticViews` / `StaticContributions`） | なし（宣言だけ。実行は本体直結の実装） | `crates/sf-host-extensions` の目録 | View・設定・翻訳の宣言。描画は content renderer `snowfairy.content.terminal-grid.v1` |
 | 拡張向け PTY 貸出（`pty-v1`） | `crates/sf-protocol::process::pty` の `PtyService` と `crates/sf-extension-api/wit/pty-v1` | `crates/sf-host-extensions/src/extension_pty.rs` の `PtyBroker` と `crates/sf-host-platform::process::pty::LocalPtyService` | 呼び出し拡張の owner と attachment | 承認済み拡張の `pty.v1.*` |
 
 整理方針は次の 4 点。

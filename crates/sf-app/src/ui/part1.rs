@@ -9,7 +9,6 @@ impl DesktopServices {
             connect_invite: None,
             connection: None,
             terminal,
-            extension_terminal: false,
             conversation,
             settings,
             process: ProcessSession::unavailable(),
@@ -37,11 +36,6 @@ impl DesktopServices {
     /// 宣言とウィンドウ配置のローカルキャッシュを有効にする。
     pub fn with_declaration_cache(mut self, cache: sf_app_core::client_state::DeclarationCache) -> Self {
         self.declaration_cache = Some(cache);
-        self
-    }
-    /// 拡張版 Terminal を使用する構成では Host の宣言で利用可否を決める。
-    pub fn with_extension_terminal(mut self, enabled: bool) -> Self {
-        self.extension_terminal = enabled;
         self
     }
     pub fn with_connection_identity(mut self, connection: ConnectionIdentity) -> Self {
@@ -213,7 +207,6 @@ pub(crate) struct WindowFactory {
     state: std::sync::Arc<dyn sf_app_core::client_state::WorkspaceStateRepository>,
     documents: std::sync::Arc<dyn sf_protocol::document::DocumentConnection>,
     terminal: std::sync::Arc<dyn sf_protocol::terminal::TerminalBackend>,
-    extension_terminal: bool,
     conversation: std::sync::Arc<dyn sf_app_core::client_state::ConversationRepository>,
     settings: SettingsSession,
     process: ProcessSession,
@@ -242,7 +235,6 @@ impl WindowFactory {
             state: editor.state_repository(),
             documents: editor.document_connection(),
             terminal: services.terminal.backend(),
-            extension_terminal: services.extension_terminal,
             conversation: services.conversation.repository(),
             settings: services.settings.clone(),
             process: services.process.clone(),
@@ -269,7 +261,6 @@ impl WindowFactory {
         );
         services.connect_host = self.connect_host;
         services.connect_invite = self.connect_invite;
-        services.extension_terminal = self.extension_terminal;
         services.connection = self.connection;
         services.process = self.process;
         services.panels = self.panels;

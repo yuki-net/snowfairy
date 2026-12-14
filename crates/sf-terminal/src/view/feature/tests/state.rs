@@ -162,9 +162,7 @@ fn fixed_terminal_never_falls_back_and_pending_context_is_not_persistable(
 }
 
 #[gpui::test]
-fn terminal_uses_declared_settings_and_falls_back_to_previous_values(
-    cx: &mut gpui::TestAppContext,
-) {
+fn terminal_appearance_uses_body_settings(cx: &mut gpui::TestAppContext) {
     use gpui::AppContext;
     struct Memory(Mutex<sf_protocol::settings::SettingsDocument>);
     impl sf_protocol::settings::SettingsRepository for Memory {
@@ -186,30 +184,21 @@ fn terminal_uses_declared_settings_and_falls_back_to_previous_values(
         sf_protocol::settings::SettingsDocument::empty(sf_protocol::settings::SettingsScope::User);
     document.insert(
         sf_protocol::settings::TERMINAL_FONT_SIZE,
-        sf_protocol::settings::SettingValue::integer(14),
+        sf_protocol::settings::SettingValue::integer(18),
+    );
+    document.insert(
+        sf_protocol::settings::TERMINAL_LINE_HEIGHT,
+        sf_protocol::settings::SettingValue::integer(140),
+    );
+    document.insert(
+        sf_protocol::settings::TERMINAL_CARET_SHAPE,
+        sf_protocol::settings::SettingValue::text("bar"),
     );
     let settings =
         sf_app_core::client_state::SettingsSession::load(Arc::new(Memory(Mutex::new(document))))
             .unwrap();
-    let extensions = settings.extension_contributions();
-    let generation = extensions.begin_reload();
-    let declaration: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../../../crates/sf-host/bundled/terminal/contributions.json"
-    ))
-    .unwrap();
-    extensions.apply(generation, serde_json::from_value(serde_json::json!({
-        "extensions":[{"id":"snowfairy.terminal","version":"1.0.0","installed":true,"enabled":true,"active":true}],
-        "contributions":[{"extension_id":"snowfairy.terminal","declaration":declaration.clone()}]
-    })).unwrap()).unwrap();
-    let other = settings.extension_contributions();
-    let generation = other.begin_reload();
-    other.apply(generation, serde_json::from_value(serde_json::json!({
-        "extensions":[{"id":"snowfairy.terminal","version":"1.0.0","installed":true,"enabled":true,"active":true}],
-        "contributions":[{"extension_id":"snowfairy.terminal","declaration":declaration}]
-    })).unwrap()).unwrap();
-    let events = extensions.subscribe();
-    let settings_watch = settings.subscribe();
     cx.update(|cx| {
+        sf_app_shell::runtime::settings_coordinator::SettingsCoordinator::init(settings, cx);
         let backend = Arc::new(Backend::default());
         let entity = cx.new(|cx| {
             TerminalFeature::new(
@@ -219,71 +208,14 @@ fn terminal_uses_declared_settings_and_falls_back_to_previous_values(
                 std::rc::Rc::new(std::cell::RefCell::new(
                     crate::view::TerminalProfileCatalog::default(),
                 )),
-                Some(extensions.clone()),
                 cx,
             )
         });
-        assert_eq!(entity.read(cx).font_size, 14.0);
-        extensions
-            .update(
-                sf_protocol::settings::SettingsScope::User,
-                &[
-                    (
-                        "extensions/snowfairy.terminal/font-size",
-                        Some(sf_protocol::settings::SettingValue::integer(18)),
-                    ),
-                    (
-                        "extensions/snowfairy.terminal/font-family",
-                        Some(sf_protocol::settings::SettingValue::text("Example Mono")),
-                    ),
-                    (
-                        "extensions/snowfairy.terminal/line-height-percent",
-                        Some(sf_protocol::settings::SettingValue::integer(140)),
-                    ),
-                    (
-                        "extensions/snowfairy.terminal/caret-shape",
-                        Some(sf_protocol::settings::SettingValue::text("bar")),
-                    ),
-                    (
-                        "extensions/snowfairy.terminal/default-profile",
-                        Some(sf_protocol::settings::SettingValue::text("cmd")),
-                    ),
-                ],
-            )
-            .unwrap();
-        assert!(events.try_recv().is_ok());
-        assert!(settings_watch.try_recv().is_ok());
-        assert_eq!(
-            terminal_number(
-                &other.resolved().unwrap(),
-                "font-size",
-                sf_app_core::client_state::ResolvedSettings::terminal_font_size
-            ),
-            Some(18)
-        );
-        entity.update(cx, |feature, cx| feature.refresh_extension_settings(cx));
         assert_eq!(entity.read(cx).font_size, 18.0);
-        assert_eq!(entity.read(cx).font_family.as_ref(), "Example Mono");
         assert_eq!(entity.read(cx).line_height_percent, 140);
         assert_eq!(
             entity.read(cx).caret_shape,
             sf_protocol::settings::TerminalCaretShape::Bar
         );
-        assert_eq!(
-            entity
-                .read(cx)
-                .default_profile
-                .as_ref()
-                .map(|id| id.as_str()),
-            Some("cmd")
-        );
-        extensions
-            .update(
-                sf_protocol::settings::SettingsScope::User,
-                &[("extensions/snowfairy.terminal/font-size", None)],
-            )
-            .unwrap();
-        entity.update(cx, |feature, cx| feature.refresh_extension_settings(cx));
-        assert_eq!(entity.read(cx).font_size, 14.0);
     });
 }

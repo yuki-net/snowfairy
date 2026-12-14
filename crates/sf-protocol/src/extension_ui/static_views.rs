@@ -118,21 +118,4 @@ mod tests {
         let missing: StaticContributions = serde_json::from_str(r#"{"schema":1}"#).unwrap();
         assert!(declaration.validate("example.extension", &missing).is_err());
     }
-
-    #[test]
-    fn terminal_package_declares_a_valid_view() {
-        // バンドル拡張 Terminal の宣言は crates/sf-host/bundled/terminal/ に置く（#462）。
-        let root =
-            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../sf-host/bundled/terminal");
-        let contributions: StaticContributions =
-            serde_json::from_slice(&std::fs::read(root.join("contributions.json")).unwrap())
-                .unwrap();
-        let views: StaticViews =
-            serde_json::from_slice(&std::fs::read(root.join("views.json")).unwrap()).unwrap();
-        assert!(views.validate("snowfairy.terminal", &contributions).is_ok());
-        assert_eq!(
-            views.views[0].content_type,
-            "snowfairy.content.terminal-grid.v1"
-        );
-    }
 }

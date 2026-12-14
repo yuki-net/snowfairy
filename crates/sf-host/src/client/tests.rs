@@ -22,7 +22,7 @@ mod remote_namespace_tests {
     use std::sync::Arc;
 
     use rustls::pki_types::CertificateDer;
-    use sf_app_core::connection::QuicConnectionConfig;
+    use sf_host_remote::QuicConnectionConfig;
     use sf_host_remote::{CredentialHandle, CredentialId};
     use sf_protocol::wire::{
         CURRENT_PROTOCOL, ClientId, ClientKind, HelloRequest, ProtocolRange, WorkspaceId,

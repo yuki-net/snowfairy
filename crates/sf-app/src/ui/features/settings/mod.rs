@@ -2,7 +2,6 @@ use gpui::prelude::*;
 use web::{WebOperation, WebState};
 
 mod availability;
-pub(crate) use availability::active_extension_views;
 mod choice;
 mod content;
 #[cfg(test)]
@@ -43,8 +42,6 @@ pub(crate) struct SettingsFeature {
     _subscription: gpui::Subscription,
     _catalogs: Vec<gpui::Subscription>,
     values: ResolvedSettings,
-    /// 稼働中の拡張 View。ページの表示条件はこの (owner, content_type) 集合を参照する。
-    active_extension_views: BTreeSet<(String, String)>,
     root: Option<PathBuf>,
     locale: Localizer,
     message: String,
@@ -188,7 +185,6 @@ impl SettingsFeature {
             _subscription: subscription,
             _catalogs: catalogs,
             values,
-            active_extension_views: BTreeSet::new(),
             root: None,
             locale,
             message: String::new(),

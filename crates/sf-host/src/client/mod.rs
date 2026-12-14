@@ -1,5 +1,5 @@
 use crate::{BackendHost, HostProfileInfo};
-use sf_app_core::connection::{ClientLimits, QuicConnection, QuicConnectionConfig};
+use sf_host_remote::{ClientLimits, QuicConnection, QuicConnectionConfig};
 use sf_host_runtime::{BackendEventReceiver, BackendServiceError, EmbeddedClient};
 use sf_protocol::wire::{RequestBody, ResponseBody, SessionId, WorkspaceId};
 use std::{
@@ -142,9 +142,9 @@ impl Client {
     }
 }
 
-fn connection_error(error: sf_app_core::connection::ConnectionError) -> BackendServiceError {
+fn connection_error(error: sf_host_remote::ConnectionError) -> BackendServiceError {
     match error {
-        sf_app_core::connection::ConnectionError::Unavailable => BackendServiceError::Unavailable,
+        sf_host_remote::ConnectionError::Unavailable => BackendServiceError::Unavailable,
         other => BackendServiceError::Connection(other.to_string()),
     }
 }

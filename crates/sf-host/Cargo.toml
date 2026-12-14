@@ -20,7 +20,6 @@ sf-extension-worker = { path = "../sf-extension-worker", default-features = fals
 sf-terminal = { path = "../sf-terminal", default-features = false, features = ["host"] }
 sf-host-platform = { path = "../sf-host-platform" }
 sf-host-remote = { path = "../sf-host-remote" }
-sf-app-core = { path = "../sf-app-core" }
 tokio = { workspace = true, features = ["signal"] }
 rustls.workspace = true
 rcgen.workspace = true
