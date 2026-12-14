@@ -1,10 +1,10 @@
-//! `.snowfairy` package（zip + manifest）の読み込み。
+//! `.sfext` package（zip + manifest）の読み込み。
 //!
 //! package の種別は manifest の `kind` が決める。拡張子や招待 file（`.snowfairy-host`）の
 //! 名前では区別しない。読み込みは次の順で行い、途中で失敗したら配置を変えない。
 //!
 //! 1. zip として読み、member 名・重複・上限を検証する
-//! 2. `manifest.json` の形（未知・欠落 field、型、値の範囲）を検証する
+//! 2. `extension.toml` の形（未知・欠落 field、型、値の範囲）を検証する
 //! 3. `key_id` が信頼済み registry にあり、Ed25519 署名が正しいことを検証する
 //! 4. manifest が宣言する全 file の SHA-256 を zip の内容と照合する
 //! 5. manifest が要求する契約と版を Host の提供値と照合する

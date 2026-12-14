@@ -1,6 +1,6 @@
 # extensions-entry（拡張の入口）
 
-導入済み拡張の目録・状態、`.snowfairy` package の読み込み、package・拡張データの置き場所を
+導入済み拡張の目録・状態、`.sfext` package の読み込み、package・拡張データの置き場所を
 持つ crate。配布や販売を意味する `store` ではなく、拡張の入口としての最小実装。
 
 Wasm component の実行はこの crate の対象外で、別プロセスの `sf-host-extension-runtime` が担う。
@@ -38,7 +38,7 @@ schema として読み込みを拒否させる。これにより、新旧の入�
 保存済みの ID が現在の規則に合わない場合、その項目だけを捨てずに目録全体の読み込み
 エラーとする。file は上書きしないため、規則に合う形へ直すか退避するまで元の値が残る。
 
-## `.snowfairy` package の読み込み
+## `.sfext` package の読み込み
 
 package の種別は manifest の `kind`（`extension` / `host`）が決める。拡張子や招待
 ファイル（`.snowfairy-host`）の名前では区別しない。
@@ -46,7 +46,7 @@ package の種別は manifest の `kind`（`extension` / `host`）が決める�
 読み込みは次の順に行い、途中で失敗したら配置を変えない。
 
 1. zip として読み、member 名・重複・上限（file 数・サイズ）を検証する
-2. `manifest.json` の未知・欠落 field、型、値の範囲を検証する
+2. `extension.toml` の未知・欠落 field、型、値の範囲を検証する
 3. `key_id` が信頼済み registry にあることを確認し、Ed25519 署名を検証する
 4. manifest が宣言する全 file の SHA-256 を zip の内容と照合し、宣言外の file を拒否する
 5. `requires` の契約と版の範囲を Host の提供値と照合する
@@ -63,34 +63,43 @@ manifest を保存しなかった旧版の package は再導入が必要であ�
 
 manifest の形は次のとおり。
 
-```json
-{
-  "schema": 1,
-  "kind": "extension",
-  "id": "dev.example.terminal",
-  "version": "0.2.0",
-  "requires": [
-    { "contract": "snowfairy.extension", "minimum": "1.0.0", "maximum": "1.0.0" }
-  ],
-  "files": [
-    { "path": "extension.wasm", "sha256": "<小文字 16 進 64 桁>" }
-  ],
-  "key_id": "lapis-release",
-  "signature": "<base64 の 64 byte>"
-}
+```toml
+schema = 3
+kind = "extension"
+id = "dev.example.terminal"
+version = "0.2.0"
+name = "Terminal"
+
+[requires]
+extension = "1.0.0"
+
+[[files]]
+path = "extension.wasm"
+sha256 = "<小文字 16 進 64 桁>"
 ```
 
-署名対象は `signature` を除いた manifest を key 順に並べ、区切りを詰めた UTF-8 の
-JSON bytes である。`tools/release/manifest.py` の `canonical_bytes` と同じ。
+作者が書く source の `extension.toml` と、package に入るこの manifest は別物である。
+source は同梱する file を列挙しない。packager は次を集めて `files`（`path` と `sha256`）を
+組み立てる。
 
-`bundled` は省略可能な bool で、省略時は `false` として読む（旧 package もそのまま読める）。
+1. source に `extension.wasm` があればエントリポイントとして同梱する
+2. `localizations[].path` の言語パック
+3. `assets` に並べた file
+4. `native/` 直下の file
+
+source の形と検証は `tools/extensions/package.py` と `tools/extensions/README.md` が持つ。
+
+`key_id` と `signature` は署名するときにだけ入る。署名対象は `signature` を除いた manifest を
+key 順に並べ、区切りを詰めた UTF-8 の JSON bytes である（TOML を読んで JSON の値へ写してから
+比べる）。`tools/release/manifest.py` の `canonical_bytes` と同じ。
+
+`bundled` は省略可能な bool で、省略時は `false` として読む。
 `true` は「Host に同梱される package」を宣言し、署名対象に含まれる。同梱経路
 （`install_if_missing` / `install_or_upgrade_bundled` / `refresh_development_bundled`）での
 導入時だけ目録の `bundled` に写し、利用者が手動で導入した package は同梱扱いにしない。
 
-能力を要求する package は `schema: 2` とし、署名対象に
-`"capabilities": [{"id": "process.pty", "version": "1.0.0"}]` を追加する。
-能力を宣言しない旧 `schema: 1` はそのまま読める。能力の宣言と承認は別であり、
+能力を要求する package は署名対象に
+`[[capabilities]]`（`id` と `version`）を宣言する。能力の宣言と承認は別であり、
 未承認が既定である。`CapabilityApprovals` は `<state>/extensions/capability-approvals.json`
 に能力の ID・版と検証済み manifest のハッシュを保存し、package が変われば再承認が必要。
 拡張の削除時にも承認を取り消し、同じ package を再導入しても承認を引き継がない。
