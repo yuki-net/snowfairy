@@ -39,7 +39,7 @@ impl DesktopRoot {
         let terminal_key = self
             .shell
             .read(cx)
-            .first_active_tab_of(self.terminal_view.as_str())
+            .first_active_tab_of(id::VIEW_TERMINAL)
             .and_then(|tab| ViewInstanceKey::new(tab.stable_view_key()));
         let terminal_scope = terminal_key
             .as_ref()

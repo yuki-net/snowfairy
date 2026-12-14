@@ -93,7 +93,6 @@ pub struct DesktopServices {
     pub(crate) connect_invite: Option<InviteConnector>,
     pub(crate) connection: Option<ConnectionIdentity>,
     pub(crate) terminal: TerminalSession,
-    pub(crate) extension_terminal: bool,
     pub(crate) conversation: ConversationSession,
     pub(crate) settings: SettingsSession,
     pub(crate) process: ProcessSession,

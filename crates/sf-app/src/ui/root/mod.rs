@@ -40,42 +40,6 @@ mod desktop_root;
 mod subscriptions;
 static NEXT_THEME_SOURCE: AtomicU64 = AtomicU64::new(1);
 
-/// 有効設定ではなく、現在実行中で有効な表示宣言があるかを使う。
-fn extension_view_available(
-    snapshot: Option<&sf_app_core::client_state::ExtensionContributionSnapshot>,
-    owner: &str,
-    content_type: &str,
-) -> bool {
-    snapshot.is_some_and(|snapshot| snapshot.has_active_view(owner, content_type))
-}
-
-/// 切断中や起動中は直前の表示状態を維持し、確定した目録だけで切り替える。
-fn extension_view_hidden(
-    snapshot: Option<&sf_app_core::client_state::ExtensionContributionSnapshot>,
-    owner: &str,
-    content_type: &str,
-) -> Option<bool> {
-    let snapshot = snapshot?;
-    if snapshot
-        .extensions()
-        .iter()
-        .find(|entry| entry.id == owner)
-        .is_some_and(|entry| entry.active.is_none())
-    {
-        return None;
-    }
-    Some(!snapshot.has_active_view(owner, content_type))
-}
-
-fn contributed_zone(zone: sf_protocol::extension_ui::ContributedZone) -> ZonePosition {
-    match zone {
-        sf_protocol::extension_ui::ContributedZone::Main => ZonePosition::Main,
-        sf_protocol::extension_ui::ContributedZone::Left => ZonePosition::Left,
-        sf_protocol::extension_ui::ContributedZone::Bottom => ZonePosition::Bottom,
-        sf_protocol::extension_ui::ContributedZone::Right => ZonePosition::Right,
-    }
-}
-
 enum PathRequest {
     Open(std::path::PathBuf),
     Save(std::path::PathBuf, sf_protocol::ids::DocumentId),
@@ -106,7 +70,6 @@ pub(crate) struct DesktopRoot {
     pub(crate) group: Entity<crate::ui::window_host::WindowGroup>,
     /// Terminal のタブ個体と Session を所有する機能。Composition Root だけが具体型を知る。
     terminal: std::rc::Rc<std::cell::RefCell<TerminalLifecycle>>,
-    terminal_view: ViewId,
     pub(crate) editor: Entity<Editor>,
     files: Entity<FilesFeature>,
     resources: Entity<ResourceManagerFeature>,

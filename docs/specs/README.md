@@ -34,7 +34,7 @@
 | 認証・credential | [認証とセッション](auth.md) | [リモート接続の信頼境界](remote.md) | Pairing token と登録済み credential の 2 系統。capability と credential の失効は remote.md |
 | 設定 | [設定のスコープと所有者](settings.md) | `crates/sf-protocol/`（定義データが正本） | スコープは `User` / `Host` / `ProjectShared` / `ProjectLocal` |
 | client 状態 | [責務と依存方向](architecture.md) | [Desktop](../../crates/sf-app/README.md)、`crates/sf-app-core/src/client_state/`、`crates/sf-app-shell/src/runtime/` | 共有 state は `crates/sf-app-core/src/client_state`、設定の解決と保存は `crates/sf-app-shell/src/runtime` |
-| terminal | [責務と依存方向](architecture.md)（terminal の項） | `crates/sf-protocol/`、`crates/sf-terminal/src/host/`、`crates/sf-terminal/src/state/`、`crates/sf-terminal/src/view/`、`crates/sf-host/bundled/terminal/` | バンドル拡張として Host 内部にあり、PTY の寿命は Host の責務 |
+| terminal | [責務と依存方向](architecture.md)（terminal の項） | `crates/sf-protocol/`、`crates/sf-terminal/src/host/`、`crates/sf-terminal/src/state/`、`crates/sf-terminal/src/view/` | 本体機能として Host 内部にあり、PTY の寿命は Host の責務（宣言は `sf_terminal::view` が持つ） |
 | git 拡張 | [yuki-net/sf-ext-git](https://github.com/yuki-net/sf-ext-git) | [Git の拡張境界](remote.md)、[責務と依存方向](architecture.md) | 別リポジトリの Extension API v2 拡張（id `snowfairy.git`）。本体は型も画面も持たない |
 | extensions API | [crates/sf-extension-api](../../crates/sf-extension-api/README.md) | [拡張の入口](../../crates/sf-host-extensions-entry/README.md)、[拡張ワーカー](../../crates/sf-extension-worker/README.md)、[拡張の例（テンプレート）](https://github.com/yuki-net/sf-ext-templates/tree/main/external-extension) | native ABI v1 と WIT v1。署名検証は導入の既定で必須 |
 | 拡張の境界・依存追加 | [拡張・Git・Terminal・パネル UI の境界](extension-boundary.md) | [責務と依存方向](architecture.md)、`tools/ci/sf_lints.py` | 依存ルールと逆流ポイントの一覧は extension-boundary.md。検査が強制しない規則もここで判断する |

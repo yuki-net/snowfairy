@@ -33,7 +33,6 @@ pub struct TerminalTabSource {
     pub context: Rc<RefCell<TerminalContext>>,
     /// Host から取得した profile 一覧を設定の供給元へ公開するため。
     pub settings: Rc<RefCell<TerminalProfileCatalog>>,
-    pub extension_settings: Option<sf_app_core::client_state::ExtensionContributionSession>,
 }
 
 /// Terminal Feature がタブ個体と Session を所有する実装。
