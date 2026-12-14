@@ -115,6 +115,35 @@ pub(super) fn wait_until(
     }
 }
 
+/// 配信を `screen` へ流しながら、条件に合う event が現れるまで待つ。
+///
+/// `wait_for` は文字だけを見るため、`Owner` のような state の変化はこちらで拾う。
+pub(super) fn wait_for_event(
+    published: &Published,
+    id: &TerminalId,
+    screen: &mut Screen,
+    matches: impl Fn(&TerminalEvent) -> bool,
+    timeout: Duration,
+) -> bool {
+    let deadline = Instant::now() + timeout;
+    loop {
+        let mut found = false;
+        for event in take(published, id) {
+            if matches(&event) {
+                found = true;
+            }
+            screen.apply(&[event]);
+        }
+        if found {
+            return true;
+        }
+        if Instant::now() >= deadline {
+            return false;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
 pub(super) fn wait_for(published: &Published, id: &TerminalId, screen: &mut Screen, needle: &str) {
     if wait_until(published, id, screen, needle, Duration::from_secs(10)) {
         return;

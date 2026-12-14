@@ -102,9 +102,18 @@ fn every_window_can_type_and_the_last_one_drives_the_width() {
             .resize("workspace-1", "client-a", &id, 120, 30)
             .is_err()
     );
-    assert!(take(&published, &id).iter().any(
-        |event| matches!(event, TerminalEvent::Owner { owner: Some(owner) } if owner == "client-b")
-    ));
+    assert!(
+        wait_for_event(
+            &published,
+            &id,
+            &mut screen,
+            |event| matches!(event, TerminalEvent::Owner { owner: Some(owner) } if owner == "client-b"),
+            Duration::from_secs(10),
+        ),
+        "the last typing session must take the size priority"
+    );
+    // 画面サイズを変えると ConPTY は入力行を捨てるため、resize の前に echo を確認する。
+    wait_for(&published, &id, &mut screen, "snowfairy-owner");
 
     service
         .resize("workspace-1", "client-b", &id, 120, 30)
@@ -123,6 +132,7 @@ fn every_window_can_type_and_the_last_one_drives_the_width() {
         std::thread::sleep(Duration::from_millis(20));
     }
     assert!(resized, "resize must publish a delta with the new size");
+    // 幅を変えても直前までの出力は残る。
     wait_for(&published, &id, &mut screen, "snowfairy-owner");
 
     type_line(&service, "client-a", &id, "echo snowfairy-shared");
