@@ -10,6 +10,9 @@ use sf_protocol::terminal::{
 use crate::host::LocalTerminalHost;
 use crate::host::service::TerminalService;
 
+/// 入力経路が通ったかを見るための echo。
+const NEEDLE_READY: &str = "snowfairy-ready";
+
 #[cfg(windows)]
 pub(super) fn host() -> LocalTerminalHost {
     LocalTerminalHost::with_shell(
@@ -158,24 +161,25 @@ pub(super) fn type_line(service: &TerminalService, caller: &str, id: &TerminalId
         .unwrap();
 }
 
-/// 行を送り、echo が返らなければ送り直す。
+/// 入力が PTY へ届く状態になるまで待つ。
 ///
-/// ConPTY は接続直後の入力を捨てることがあり、banner を見た直後の 1 回だけでは
-/// 届かない場合がある。所有者は変わらないので、送り直しても優先権の判定は崩れない。
-pub(super) fn retype_until(
+/// ConPTY は接続直後の入力を捨てることがあるため、banner を見ただけでは足りない。
+/// 捨てられたかどうかは echo でしか分からないので、ここでだけ送り直す。ここを通した後の
+/// 検証用の入力は 1 回だけ送り、取りこぼしを再送で隠さない。
+pub(super) fn wait_for_input(
     service: &TerminalService,
     published: &Published,
     id: &TerminalId,
     screen: &mut Screen,
-    caller: &str,
-    line: &str,
-    needle: &str,
 ) {
     for _ in 0..5 {
-        if wait_until(published, id, screen, needle, Duration::from_secs(3)) {
+        type_line(service, "client-a", id, "echo snowfairy-ready");
+        if wait_until(published, id, screen, NEEDLE_READY, Duration::from_secs(3)) {
             return;
         }
-        type_line(service, caller, id, line);
     }
-    wait_for(published, id, screen, needle);
+    panic!(
+        "terminal did not accept input: {:?}",
+        screen.model.plain_text()
+    );
 }

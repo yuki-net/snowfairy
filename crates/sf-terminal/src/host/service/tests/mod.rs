@@ -62,15 +62,9 @@ fn output_is_pushed_without_a_read_request() {
 
     let mut screen = Screen::new(160, 40);
     wait_ready(&published, &id, &mut screen);
-    retype_until(
-        &service,
-        &published,
-        &id,
-        &mut screen,
-        "client-a",
-        "echo snowfairy-terminal-service",
-        "snowfairy-terminal-service",
-    );
+    wait_for_input(&service, &published, &id, &mut screen);
+    type_line(&service, "client-a", &id, "echo snowfairy-terminal-service");
+    wait_for(&published, &id, &mut screen, "snowfairy-terminal-service");
 
     service.terminate("workspace-1", "client-a", &id).unwrap();
     assert!(
@@ -97,6 +91,7 @@ fn every_window_can_type_and_the_last_one_drives_the_width() {
         .unwrap();
     let mut screen = Screen::new(160, 40);
     wait_ready(&published, &id, &mut screen);
+    wait_for_input(&service, &published, &id, &mut screen);
 
     // 入力は接続中の全 Session が行える。1 文字だけ送ると、ConPTY がそれを処理し終える
     // 前に次の行を送ったときに連結するため、行として送って出力まで待つ。
@@ -128,25 +123,10 @@ fn every_window_can_type_and_the_last_one_drives_the_width() {
         std::thread::sleep(Duration::from_millis(20));
     }
     assert!(resized, "resize must publish a delta with the new size");
-    retype_until(
-        &service,
-        &published,
-        &id,
-        &mut screen,
-        "client-b",
-        "echo snowfairy-owner",
-        "snowfairy-owner",
-    );
+    wait_for(&published, &id, &mut screen, "snowfairy-owner");
 
-    retype_until(
-        &service,
-        &published,
-        &id,
-        &mut screen,
-        "client-a",
-        "echo snowfairy-shared",
-        "snowfairy-shared",
-    );
+    type_line(&service, "client-a", &id, "echo snowfairy-shared");
+    wait_for(&published, &id, &mut screen, "snowfairy-shared");
 }
 
 #[test]
@@ -164,6 +144,7 @@ fn attach_restores_the_screen_and_later_deltas_continue_from_it() {
         .unwrap();
     let mut first = Screen::new(160, 40);
     wait_ready(&published, &id, &mut first);
+    wait_for_input(&service, &published, &id, &mut first);
     // 切断後に復帰した Client は attach の snapshot を起点にする。
     let snapshot = service.attach("workspace-1", &id).unwrap();
     let mut second = Screen {

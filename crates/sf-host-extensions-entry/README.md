@@ -79,9 +79,15 @@ sha256 = "<小文字 16 進 64 桁>"
 ```
 
 作者が書く source の `extension.toml` と、package に入るこの manifest は別物である。
-source は同梱する file を列挙せず、`assets` と言語パックの宣言から packager が
-`files`（`path` と `sha256`）を組み立てる。source の形と検証は
-`tools/extensions/package.py` と `tools/extensions/README.md` が持つ。
+source は同梱する file を列挙しない。packager は次を集めて `files`（`path` と `sha256`）を
+組み立てる。
+
+1. source に `extension.wasm` があればエントリポイントとして同梱する
+2. `localizations[].path` の言語パック
+3. `assets` に並べた file
+4. `native/` 直下の file
+
+source の形と検証は `tools/extensions/package.py` と `tools/extensions/README.md` が持つ。
 
 `key_id` と `signature` は署名するときにだけ入る。署名対象は `signature` を除いた manifest を
 key 順に並べ、区切りを詰めた UTF-8 の JSON bytes である（TOML を読んで JSON の値へ写してから
