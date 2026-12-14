@@ -44,7 +44,7 @@ EXTENSION_STEPS = (
     ),
     Step(
         "Test independent component packaging",
-        ["cargo", "test", "--locked", "-p", "sf-host-extensions-entry", "--test", "package",
+        ["cargo", "test", "--locked", "-p", "sf-host-extensions", "--test", "package",
          "independent_component_is_packaged_installed_and_activated", "--", "--ignored"],
     ),
 )
@@ -53,7 +53,7 @@ EXTENSION_STEPS = (
 # 評価されるので、ここに載せた path は rust_core が主になる。
 HOST_SHARED_PATHS = (
     "crates/sf-extension-worker/",
-    "crates/sf-host-extensions-entry/",
+    "crates/sf-host-extensions/",
     "crates/sf-terminal/",
     "crates/sf-host-platform/",
     "crates/sf-host-runtime/",

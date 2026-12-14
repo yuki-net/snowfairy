@@ -105,13 +105,12 @@ fn extension_requests_require_the_matching_capability() {
 
     // 目録へ登録すると、所有者は有効化を反映できる。
     let mut catalog =
-        sf_host_extensions_entry::ExtensionCatalog::open(env.state.path().join("extensions"))
-            .unwrap();
+        sf_host_extensions::ExtensionCatalog::open(env.state.path().join("extensions")).unwrap();
     catalog
-        .register(sf_host_extensions_entry::ExtensionEntry::new(
-            sf_host_extensions_entry::ExtensionPackageId::try_new("dev.example.one").unwrap(),
-            sf_host_extensions_entry::ExtensionVersion::parse("0.2.0").unwrap(),
-            sf_host_extensions_entry::ExtensionState::installed(true),
+        .register(sf_host_extensions::ExtensionEntry::new(
+            sf_host_extensions::ExtensionPackageId::try_new("dev.example.one").unwrap(),
+            sf_host_extensions::ExtensionVersion::parse("0.2.0").unwrap(),
+            sf_host_extensions::ExtensionState::installed(true),
         ))
         .unwrap();
     drop(catalog);
@@ -134,11 +133,10 @@ fn extension_requests_require_the_matching_capability() {
         })
     );
     let reopened =
-        sf_host_extensions_entry::ExtensionCatalog::open(env.state.path().join("extensions"))
-            .unwrap();
+        sf_host_extensions::ExtensionCatalog::open(env.state.path().join("extensions")).unwrap();
     assert!(
         !reopened
-            .get(&sf_host_extensions_entry::ExtensionPackageId::try_new("dev.example.one").unwrap())
+            .get(&sf_host_extensions::ExtensionPackageId::try_new("dev.example.one").unwrap())
             .unwrap()
             .state
             .is_enabled()

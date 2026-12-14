@@ -39,12 +39,12 @@ Workspace 間の拡張状態はまだ分離されていないため、Host 全�
 Client に再配布する。Desktop と Web は `content_type` をネイティブ描画器へ接続する。
 アイコン配布はまだ実装されていない。
 
-package の `manifest.json` には省略可能な `"bundled": true` がある（#458）。省略時は
+package の `extension.toml` には省略可能な `bundled = true` がある（#458）。省略時は
 `false` で、署名対象に含まれる。Host 同梱の拡張だけがこの宣言を持ち、Host は同梱経路での
 導入時に目録へ `bundled` として記録し、`host.extensions.list` の各拡張に `bundled: bool`
 （旧 Host は書かないため `false` として読む）として再配布する。Client はストア一覧で
 同梱拡張をバッジ表示し、取り外し操作を出さない（取り外し拒否自体は #463）。
-field 一覧と読み込み順の正本は `crates/sf-host-extensions-entry/README.md`。
+field 一覧と読み込み順の正本は `crates/sf-host-extensions/README.md`。
 
 ## Extension API v2（`src/v2`）
 

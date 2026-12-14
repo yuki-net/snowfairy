@@ -1,6 +1,4 @@
-use sf_host_extensions_entry::{
-    ExtensionEntry, ExtensionPackageId, ExtensionState, ExtensionVersion,
-};
+use sf_host_extensions::{ExtensionEntry, ExtensionPackageId, ExtensionState, ExtensionVersion};
 
 pub(super) fn entry(id: &str, enabled: bool) -> ExtensionEntry {
     ExtensionEntry::new(
@@ -22,10 +20,10 @@ pub(super) fn write_package(
     let mut writer = zip::ZipWriter::new(std::fs::File::create(&path).unwrap());
     let options = zip::write::SimpleFileOptions::default();
     writer
-        .start_file(sf_host_extensions_entry::MANIFEST_NAME, options)
+        .start_file(sf_host_extensions::MANIFEST_NAME, options)
         .unwrap();
     writer
-        .write_all(&sf_host_extensions_entry::manifest_text::encode(manifest).unwrap())
+        .write_all(&sf_host_extensions::manifest_text::encode(manifest).unwrap())
         .unwrap();
     for (name, bytes) in files {
         writer.start_file(*name, options).unwrap();

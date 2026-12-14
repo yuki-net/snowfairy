@@ -40,7 +40,7 @@ fn an_extension_package_is_verified_extracted_and_declared() {
         std::fs::read(installed.join("extension.wasm")).unwrap(),
         b"\0asm"
     );
-    let installed_manifest = sf_host_extensions_entry::manifest_text::decode(
+    let installed_manifest = sf_host_extensions::manifest_text::decode(
         &std::fs::read(installed.join(MANIFEST_NAME)).unwrap(),
     )
     .unwrap();
@@ -205,7 +205,7 @@ fn an_incompatible_package_is_declared_but_not_installed() {
             ref reason,
             kept_previous: false,
             ..
-        } if matches!(reason, sf_host_extensions_entry::Incompatibility::VersionOutOfRange { .. })
+        } if matches!(reason, sf_host_extensions::Incompatibility::VersionOutOfRange { .. })
     ));
 
     // 実体は置かず、非互換として宣言する。
@@ -249,7 +249,7 @@ fn a_package_that_requires_an_unprovided_contract_is_incompatible() {
     assert!(matches!(
         outcome,
         InstallOutcome::Incompatible {
-            reason: sf_host_extensions_entry::Incompatibility::UnprovidedContract { .. },
+            reason: sf_host_extensions::Incompatibility::UnprovidedContract { .. },
             ..
         }
     ));

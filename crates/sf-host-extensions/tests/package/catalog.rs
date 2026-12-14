@@ -103,7 +103,7 @@ fn declarations_are_aggregated_from_the_catalog() {
         ))
         .unwrap();
 
-    let declarations = sf_host_extensions_entry::ExtensionDeclarations::from_catalog(&catalog);
+    let declarations = sf_host_extensions::ExtensionDeclarations::from_catalog(&catalog);
     assert_eq!(
         declarations
             .extensions

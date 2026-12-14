@@ -1,5 +1,5 @@
 [package]
-name = "sf-host-extensions-entry"
+name = "sf-host-extensions"
 version.workspace = true
 edition.workspace = true
 description.workspace = true

@@ -7609,7 +7609,7 @@ dependencies = [
  "sf-app-core",
  "sf-extension-api",
  "sf-extension-worker",
- "sf-host-extensions-entry",
+ "sf-host-extensions",
  "sf-host-platform",
  "sf-host-remote",
  "sf-host-runtime",
@@ -7629,7 +7629,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "sf-host-extensions-entry"
+name = "sf-host-extensions"
 version = "0.1.0"
 dependencies = [
  "base64",

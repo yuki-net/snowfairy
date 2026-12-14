@@ -1,6 +1,6 @@
 pub(super) use ed25519_dalek::{Signer as _, SigningKey};
 pub(super) use serde_json::{Value, json};
-pub(super) use sf_host_extensions_entry::{
+pub(super) use sf_host_extensions::{
     ContractId, EXTENSION_CONTRACT, ExtensionCatalog, ExtensionEntry, ExtensionLoader,
     ExtensionPackageId, ExtensionState, ExtensionVersion, HOST_EXTENSION_CONTRACT_VERSION,
     HostContracts, InstallOutcome, MANIFEST_NAME, PACKAGE_SCHEMA, PackageError, PackageKind,
@@ -131,7 +131,7 @@ pub(crate) fn write_package(
     let options = zip::write::SimpleFileOptions::default();
     writer.start_file(MANIFEST_NAME, options).unwrap();
     writer
-        .write_all(&sf_host_extensions_entry::manifest_text::encode(manifest).unwrap())
+        .write_all(&sf_host_extensions::manifest_text::encode(manifest).unwrap())
         .unwrap();
     for (path, bytes) in files {
         writer.start_file(*path, options).unwrap();

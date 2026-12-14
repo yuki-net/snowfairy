@@ -1,5 +1,5 @@
 pub(super) use crate::extensions::*;
-pub(super) use sf_host_extensions_entry::{
+pub(super) use sf_host_extensions::{
     ExtensionEntry, ExtensionState, ExtensionVersion, MANIFEST_NAME, PACKAGE_SCHEMA,
 };
 pub(super) use std::sync::Mutex;
@@ -40,7 +40,7 @@ pub(crate) fn write_manifest(
         .unwrap();
     archive
         .write_all(
-            sf_host_extensions_entry::manifest_text::encode(manifest)
+            sf_host_extensions::manifest_text::encode(manifest)
                 .unwrap()
                 .as_slice(),
         )

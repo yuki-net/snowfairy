@@ -233,16 +233,16 @@ pub(super) fn parse_ext_install(input: &str) -> Option<(String, bool)> {
 }
 
 /// `ext-install` の結果を console 向けの 1 行にする。
-pub(super) fn describe_outcome(outcome: &sf_host_extensions_entry::InstallOutcome) -> String {
+pub(super) fn describe_outcome(outcome: &sf_host_extensions::InstallOutcome) -> String {
     match outcome {
-        sf_host_extensions_entry::InstallOutcome::Installed {
+        sf_host_extensions::InstallOutcome::Installed {
             id,
             version,
             enabled,
         } => format!(
             "installed={id} version={version} enabled={enabled}（有効なら入口の再起動で反映）"
         ),
-        sf_host_extensions_entry::InstallOutcome::Incompatible {
+        sf_host_extensions::InstallOutcome::Incompatible {
             id,
             version,
             reason,
