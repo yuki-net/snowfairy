@@ -4,16 +4,29 @@
 
 mod common;
 
-use std::{net::SocketAddr, time::Duration};
+use std::{net::SocketAddr, sync::OnceLock, time::Duration};
+
+use tokio::sync::{Mutex, MutexGuard};
 
 use common::live_setup;
 use sf_host_remote::*;
 
 const TIMEOUT: Duration = Duration::from_secs(10);
 
+/// この binary の live 検証を直列化する。
+///
+/// どちらも実 port を待ち受け、うち 1 本は「特定の port が空く」ことを確かめる。
+/// 並行に走らせると、片方が握っている port を他方が「まだ空かない」と見てしまい、
+/// 解放の遅れと区別できない。port を跨いだ排他は OS に任せ、ここでは test 間だけ直列化する。
+async fn exclusive() -> MutexGuard<'static, ()> {
+    static GUARD: OnceLock<Mutex<()>> = OnceLock::new();
+    GUARD.get_or_init(|| Mutex::new(())).lock().await
+}
+
 /// 自動割当でも TCP 側が同じ番号で待ち受け、ブラウザーから到達できる。
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_auto_assigned_port_serves_both_protocols() {
+    let _exclusive = exclusive().await;
     let live = live_setup();
     let servers = RemoteServers::bind(
         "127.0.0.1:0".parse().unwrap(),
@@ -37,6 +50,7 @@ async fn an_auto_assigned_port_serves_both_protocols() {
 /// 失敗した試行の QUIC は解放され、同じ番号をもう一度使える。
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_explicit_port_taken_by_tcp_fails_and_releases_quic() {
+    let _exclusive = exclusive().await;
     let live = live_setup();
     let blocker = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let address = blocker.local_addr().unwrap();
@@ -59,12 +73,13 @@ async fn an_explicit_port_taken_by_tcp_fails_and_releases_quic() {
 async fn wait_until_udp_is_free(address: SocketAddr) {
     let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
     loop {
-        if std::net::UdpSocket::bind(address).is_ok() {
-            return;
-        }
+        let error = match std::net::UdpSocket::bind(address) {
+            Ok(_) => return,
+            Err(error) => error,
+        };
         assert!(
             tokio::time::Instant::now() < deadline,
-            "失敗した試行の QUIC が解放されていない: {address}"
+            "失敗した試行の QUIC が解放されていない: {address} ({error:?})"
         );
         tokio::time::sleep(Duration::from_millis(20)).await;
     }
