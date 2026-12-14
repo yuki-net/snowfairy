@@ -1,34 +1,33 @@
 [package]
-name = "sf-app"
+name = "sf-app-desktop"
 version.workspace = true
 edition.workspace = true
 description.workspace = true
 license.workspace = true
 autobins = false
 
+[lib]
+name = "sf_app_desktop"
+path = "src/lib.rs"
+
 [[bin]]
 name = "snowfairy"
 path = "src/main.rs"
 
 [features]
-hot-reload = ["dep:async-channel", "dep:dioxus-devtools", "dep:subsecond", "gpui/hot-reload"]
+hot-reload = ["sf-app-workbench/hot-reload"]
 
 [dependencies]
 sf-protocol = { path = "../sf-protocol" }
 zeroize.workspace = true
 sf-app-core = { path = "../sf-app-core" }
 sf-app-shell = { path = "../sf-app-shell" }
+sf-app-workbench = { path = "../sf-app-workbench" }
 sf-editor = { path = "../sf-editor" }
 sf-files = { path = "../sf-files" }
 sf-terminal = { path = "../sf-terminal" }
-sf-ui-kit = { path = "../sf-ui-kit" }
 serde.workspace = true
 serde_json.workspace = true
-async-channel = { version = "2", optional = true }
-dioxus-devtools = { version = "=0.7.10", optional = true }
-subsecond = { version = "=0.7.10", optional = true }
-tracing.workspace = true
-tracing-subscriber.workspace = true
 
 [dev-dependencies]
 sf-protocol = { path = "../sf-protocol" }
@@ -48,28 +47,10 @@ sf-host = { path = "../sf-host" }
 sf-host-runtime = { path = "../sf-host-runtime" }
 sf-host-platform = { path = "../sf-host-platform" }
 sf-app-launcher = { path = "../sf-app-launcher" }
-sf-app-persistence = { path = "../sf-app-persistence" }
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
 tempfile.workspace = true
 rfd.workspace = true
 sysinfo.workspace = true
-
-[target.'cfg(target_family = "wasm")'.dependencies]
-gpui_preview = { package = "gpui-pre", version = "=0.3.9", default-features = false }
-gpui_platform = { package = "gpui-pre-platform", version = "=0.3.9", default-features = false }
-gpui_web = { package = "gpui-pre-web", version = "=0.3.9", default-features = false }
-getrandom = { workspace = true, features = ["wasm_js"] }
-gloo-timers = { version = "0.3", features = ["futures"] }
-wasm-bindgen = "=0.2.129"
-wasm-bindgen-futures = "=0.4.79"
-web-sys = { version = "=0.3.106", features = [
-    "CustomEvent",
-    "CustomEventInit",
-    "EventTarget",
-    "Location",
-    "Window",
-] }
-console_error_panic_hook = "0.1"
 
 [target.'cfg(target_os = "windows")'.dependencies]
 raw-window-handle = "0.6"

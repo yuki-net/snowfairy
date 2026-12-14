@@ -1,0 +1,60 @@
+[package]
+name = "sf-app-workbench"
+version.workspace = true
+edition.workspace = true
+description.workspace = true
+license.workspace = true
+
+[features]
+hot-reload = ["dep:async-channel", "dep:dioxus-devtools", "dep:subsecond", "gpui/hot-reload"]
+
+[dependencies]
+sf-protocol = { path = "../sf-protocol" }
+zeroize.workspace = true
+sf-app-core = { path = "../sf-app-core" }
+sf-app-shell = { path = "../sf-app-shell" }
+sf-editor = { path = "../sf-editor" }
+sf-files = { path = "../sf-files" }
+sf-terminal = { path = "../sf-terminal" }
+sf-ui-kit = { path = "../sf-ui-kit" }
+serde.workspace = true
+serde_json.workspace = true
+async-channel = { version = "2", optional = true }
+dioxus-devtools = { version = "=0.7.10", optional = true }
+subsecond = { version = "=0.7.10", optional = true }
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[dev-dependencies]
+sf-protocol = { path = "../sf-protocol" }
+gpui = { workspace = true, features = ["test-support"] }
+sf-terminal = { path = "../sf-terminal", features = ["testing"] }
+sf-editor = { path = "../sf-editor", features = ["testing"] }
+sf-app-shell = { path = "../sf-app-shell", features = ["testing"] }
+
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+gpui.workspace = true
+
+[target.'cfg(target_family = "wasm")'.dependencies]
+gpui_preview = { package = "gpui-pre", version = "=0.3.9", default-features = false }
+gpui_platform = { package = "gpui-pre-platform", version = "=0.3.9", default-features = false }
+gpui_web = { package = "gpui-pre-web", version = "=0.3.9", default-features = false }
+getrandom = { workspace = true, features = ["wasm_js"] }
+gloo-timers = { version = "0.3", features = ["futures"] }
+wasm-bindgen = "=0.2.129"
+wasm-bindgen-futures = "=0.4.79"
+web-sys = { version = "=0.3.106", features = [
+    "CustomEvent",
+    "CustomEventInit",
+    "EventTarget",
+    "Location",
+    "Window",
+] }
+console_error_panic_hook = "0.1"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+raw-window-handle = "0.6"
+windows = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging", "Win32_UI_HiDpi"] }
+
+[lints]
+workspace = true
