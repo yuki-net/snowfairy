@@ -23,9 +23,12 @@ subtle.workspace = true
 tokio = { workspace = true, features = ["macros", "net", "sync"] }
 zeroize.workspace = true
 
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# 別 Host へ繋ぐ Client 側の QUIC 接続を再エクスポートする（#718）。
+sf-app-core = { path = "../sf-app-core" }
+
 [dev-dependencies]
 sf-protocol = { path = "../../crates/sf-protocol" }
-sf-app-core = { path = "../sf-app-core" }
 # 実接続テストの Client 側だけが `connect_async` を使う。
 tokio-tungstenite = { version = "0.29", features = ["connect"] }
 tempfile.workspace = true

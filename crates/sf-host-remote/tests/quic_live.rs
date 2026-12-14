@@ -6,8 +6,8 @@
 mod common;
 
 use common::{client_limits, connect_workspace, hello, live_setup, pair, recv, request};
-use sf_app_core::connection::{QuicClient, QuicConnection, QuicConnectionConfig};
 use sf_host_remote::*;
+use sf_host_remote::{QuicClient, QuicConnection, QuicConnectionConfig};
 use sf_protocol::wire::*;
 use std::time::Duration;
 
