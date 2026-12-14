@@ -230,7 +230,7 @@ impl HostExtensions {
         )
     }
 
-    pub(crate) fn revoke_capability(
+    pub fn revoke_capability(
         &self,
         id: &ExtensionPackageId,
         capability: &ContractId,
