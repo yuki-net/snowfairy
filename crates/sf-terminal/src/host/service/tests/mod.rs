@@ -112,11 +112,30 @@ fn every_window_can_type_and_the_last_one_drives_the_width() {
         ),
         "the last typing session must take the size priority"
     );
-    // 画面サイズを変えると ConPTY は入力行を捨てるため、resize の前に echo を確認する。
     wait_for(&published, &id, &mut screen, "snowfairy-owner");
 
+    // 優先権を持たない Session も入力でき、入力すると優先権が移る。
+    type_line(&service, "client-a", &id, "echo snowfairy-shared");
+    assert!(
+        service
+            .resize("workspace-1", "client-b", &id, 120, 30)
+            .is_err()
+    );
+    assert!(
+        wait_for_event(
+            &published,
+            &id,
+            &mut screen,
+            |event| matches!(event, TerminalEvent::Owner { owner: Some(owner) } if owner == "client-a"),
+            Duration::from_secs(10),
+        ),
+        "typing must move the size priority"
+    );
+    wait_for(&published, &id, &mut screen, "snowfairy-shared");
+
+    // resize の直後は ConPTY が入力行を捨てるため、入力を送る確認より後に置く。
     service
-        .resize("workspace-1", "client-b", &id, 120, 30)
+        .resize("workspace-1", "client-a", &id, 120, 30)
         .unwrap();
     let mut resized = false;
     let deadline = Instant::now() + Duration::from_secs(10);
@@ -133,9 +152,6 @@ fn every_window_can_type_and_the_last_one_drives_the_width() {
     }
     assert!(resized, "resize must publish a delta with the new size");
     // 幅を変えても直前までの出力は残る。
-    wait_for(&published, &id, &mut screen, "snowfairy-owner");
-
-    type_line(&service, "client-a", &id, "echo snowfairy-shared");
     wait_for(&published, &id, &mut screen, "snowfairy-shared");
 }
 
