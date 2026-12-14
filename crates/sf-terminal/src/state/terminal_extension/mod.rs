@@ -38,7 +38,7 @@ pub enum ReadError {
 #[cfg(not(target_arch = "wasm32"))]
 pub struct NativeRenderer {
     cursor: OutputCursor,
-    engine: sf_protocol::terminal_renderer::TerminalEngine,
+    engine: crate::engine::TerminalEngine,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -53,7 +53,7 @@ pub struct NativeOutput {
 /// Web でも利用できる描画器と、順序を検証する出力位置。
 pub struct PortableRenderer {
     cursor: OutputCursor,
-    engine: sf_protocol::terminal_renderer::portable::Renderer,
+    engine: crate::engine::portable::Renderer,
 }
 
 pub struct PortableOutput {
@@ -77,10 +77,7 @@ impl PortableRenderer {
     ) -> Result<Self, String> {
         Ok(Self {
             cursor: OutputCursor::new(id),
-            engine: sf_protocol::terminal_renderer::portable::Renderer::with_conpty(
-                size,
-                pty == PtyFlavor::Conpty,
-            )?,
+            engine: crate::engine::portable::Renderer::with_conpty(size, pty == PtyFlavor::Conpty)?,
         })
     }
 
@@ -139,7 +136,7 @@ impl NativeRenderer {
     ) -> Self {
         Self {
             cursor: OutputCursor::new(id),
-            engine: sf_protocol::terminal_renderer::TerminalEngine::with_conpty_quirks(
+            engine: crate::engine::TerminalEngine::with_conpty_quirks(
                 size,
                 writer,
                 pty_flavor == PtyFlavor::Conpty,

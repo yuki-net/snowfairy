@@ -1,5 +1,5 @@
 use super::*;
-use crate::terminal::TerminalKeyEvent;
+use sf_protocol::terminal::TerminalKeyEvent;
 use std::time::Duration;
 
 mod basic;

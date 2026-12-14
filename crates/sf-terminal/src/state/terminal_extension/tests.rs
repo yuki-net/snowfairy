@@ -164,13 +164,9 @@ fn portable_input_matches_native_for_common_keys() {
     let (sender, receiver) = mpsc::channel();
     let size = sf_protocol::terminal::TerminalSize::new(80, 24);
     let conpty = cfg!(windows);
-    let mut native = sf_protocol::terminal_renderer::TerminalEngine::with_conpty_quirks(
-        size,
-        Box::new(Capture(sender)),
-        conpty,
-    );
-    let portable =
-        sf_protocol::terminal_renderer::portable::Renderer::with_conpty(size, conpty).unwrap();
+    let mut native =
+        crate::engine::TerminalEngine::with_conpty_quirks(size, Box::new(Capture(sender)), conpty);
+    let portable = crate::engine::portable::Renderer::with_conpty(size, conpty).unwrap();
     let key = |key, modifiers| TerminalInput::Key(TerminalKeyEvent { key, modifiers });
     let control = TerminalModifiers {
         control: true,

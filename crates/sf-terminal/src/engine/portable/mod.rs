@@ -1,6 +1,6 @@
 //! Web でも使用できる Terminal の出力描画器。
 
-use crate::terminal::{
+use sf_protocol::terminal::{
     MAX_SCROLLBACK_LINES, TerminalCell, TerminalColor, TerminalCursor, TerminalInput, TerminalKey,
     TerminalModes, TerminalModifiers, TerminalRow, TerminalScreen, TerminalSize,
 };

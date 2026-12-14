@@ -44,7 +44,7 @@ fn screen_survives_scrollback_wrap_and_keeps_row_order_and_colors() {
     for row in &screen.scrollback {
         assert_eq!(
             row.cells[0].foreground,
-            crate::terminal::TerminalColor::Indexed(1),
+            sf_protocol::terminal::TerminalColor::Indexed(1),
             "scrollback rows must keep their color attributes: {:?}",
             row.plain_text().trim_end()
         );

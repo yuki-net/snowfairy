@@ -1,5 +1,5 @@
 use super::*;
-use crate::terminal::TerminalKeyEvent;
+use sf_protocol::terminal::TerminalKeyEvent;
 
 #[test]
 fn encodes_keys_and_paste_using_terminal_modes() {

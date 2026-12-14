@@ -1,13 +1,18 @@
 //! Terminal feature: session state shared with the Host and the GPUI view.
 //!
-//! `model` は純粋なデータ型、`state` は Host と同期する Session、`view` は GPUI の
-//! 表示と表示用の状態を持つ。Feature の宣言は `view` が持つ。
+//! `engine` は PTY bytes を画面へ反映する描画エンジン、`state` は Host と同期する
+//! Session、`view` は GPUI の表示と表示用の状態を持つ。`state` / `view` は feature
+//! `app` で有効になる。
 
-#[cfg(target_family = "wasm")]
+#[cfg(all(target_family = "wasm", feature = "app"))]
 extern crate gpui_preview as gpui;
 
+pub mod engine;
 pub mod model;
+#[cfg(feature = "app")]
 pub mod state;
+#[cfg(feature = "app")]
 pub mod view;
 
+#[cfg(feature = "app")]
 pub use view::{TerminalFeature, TerminalFeatureEvent};

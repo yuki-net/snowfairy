@@ -3,7 +3,7 @@ use std::{
     sync::{Arc, mpsc},
 };
 
-use crate::terminal::{
+use sf_protocol::terminal::{
     MAX_SCROLLBACK_LINES, TerminalCell, TerminalColor, TerminalCursor, TerminalDelta,
     TerminalError, TerminalInput, TerminalKey, TerminalModes, TerminalModifiers, TerminalRevision,
     TerminalRow, TerminalRowUpdate, TerminalScreen, TerminalScrollbackDelta, TerminalSize,

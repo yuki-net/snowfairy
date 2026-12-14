@@ -9,6 +9,7 @@ license.workspace = true
 sf-protocol = { path = "../../crates/sf-protocol" }
 futures-channel = "0.3"
 sf-host-platform = { path = "../sf-host-platform" }
+sf-terminal = { path = "../sf-terminal", default-features = false, features = ["host"] }
 portable-pty.workspace = true
 
 [dev-dependencies]

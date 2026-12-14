@@ -16,7 +16,7 @@ use sf_protocol::terminal::{
     TerminalError, TerminalEvent, TerminalId, TerminalOutput, TerminalProfile, TerminalProfileId,
     TerminalProfiles, TerminalRevision, TerminalSize, TerminalSnapshot, TerminalStatus,
 };
-use sf_protocol::terminal_renderer::{TerminalEngine, normalized_size};
+use sf_terminal::engine::{TerminalEngine, normalized_size};
 
 /// 1 回の読み取りで PTY から取り出す上限。`sf_protocol::terminal_session_api` の
 /// dispatch 上限に合わせる。

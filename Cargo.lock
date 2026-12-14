@@ -7654,6 +7654,7 @@ dependencies = [
  "serde_json",
  "sf-host-platform",
  "sf-protocol",
+ "sf-terminal",
 ]
 
 [[package]]
@@ -7741,9 +7742,6 @@ dependencies = [
  "serde",
  "serde_json",
  "sf-ext-sdk",
- "vt100",
- "wezterm-surface",
- "wezterm-term",
  "wit-parser 0.243.0",
  "zeroize",
 ]
@@ -7764,6 +7762,9 @@ dependencies = [
  "sf-protocol",
  "sf-ui-kit",
  "tracing",
+ "vt100",
+ "wezterm-surface",
+ "wezterm-term",
 ]
 
 [[package]]
