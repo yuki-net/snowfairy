@@ -94,6 +94,12 @@ pub struct ExecSessions {
     remote: BTreeMap<String, RemoteExec>,
 }
 
+impl Default for ExecSessions {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl ExecSessions {
     pub fn new() -> Self {
         Self {
