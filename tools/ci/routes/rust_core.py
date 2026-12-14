@@ -20,14 +20,14 @@ EXTENSION_STEPS = (
         ["cargo", "build", "--locked", "--manifest-path", "tests/fixtures/native-extension/Cargo.toml",
          "--target-dir", "target/native-extension"],
     ),
-    Step("Test extension-runtime native", ["cargo", "test", "--locked", "-p", "sf-host-extension-runtime", "--lib", "native::tests"]),
+    Step("Test extension-runtime native", ["cargo", "test", "--locked", "-p", "sf-extension-worker", "--lib", "native::tests"]),
     Step(
         "Test native extension host",
-        ["cargo", "test", "--locked", "-p", "sf-host-extension-runtime", "--test", "native", "--", "--ignored"],
+        ["cargo", "test", "--locked", "-p", "sf-extension-worker", "--test", "native", "--", "--ignored"],
     ),
     Step(
         "Build extension host",
-        ["cargo", "build", "--locked", "-p", "sf-host-extension-runtime", "--bin", "lapis-extension-host"],
+        ["cargo", "build", "--locked", "-p", "sf-extension-worker", "--bin", "lapis-extension-host"],
     ),
     Step(
         "Build external extension example",
@@ -52,7 +52,7 @@ EXTENSION_STEPS = (
 # Host 配下のうち、Host 専用の末端ではない領域。Host route より先に
 # 評価されるので、ここに載せた path は rust_core が主になる。
 HOST_SHARED_PATHS = (
-    "crates/sf-host-extension-runtime/",
+    "crates/sf-extension-worker/",
     "crates/sf-host-extensions-entry/",
     "crates/sf-terminal/",
     "crates/sf-host-platform/",

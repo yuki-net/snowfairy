@@ -3,9 +3,7 @@
 use std::sync::{Arc, Mutex};
 
 use serde_json::Value;
-use sf_host_extension_runtime::{
-    ExtensionRuntime, InvocationContext, Request, native::NativeExtension,
-};
+use sf_extension_worker::{ExtensionRuntime, InvocationContext, Request, native::NativeExtension};
 
 fn fixture_path() -> std::path::PathBuf {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");

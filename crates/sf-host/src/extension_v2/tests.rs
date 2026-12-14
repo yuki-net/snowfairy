@@ -1,6 +1,6 @@
 //! `extension_v2` の単体テスト。
 //!
-//! 実プロセスの起動は `crates/sf-host-extension-runtime` の `tests/v2.rs` が担う。ここでは
+//! 実プロセスの起動は `crates/sf-extension-worker` の `tests/v2.rs` が担う。ここでは
 //! 起動指定の検証と、台帳への登録規則（`sf.target` 宣言の有無、起動失敗の分離）を見る。
 
 use std::sync::{Arc, Mutex};

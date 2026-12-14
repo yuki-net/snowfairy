@@ -45,10 +45,9 @@ impl BackendHost {
         let mut response = self.inner.extensions.list()?;
         let status = self.extension_host_status();
         let active = match &status {
-            Some(sf_host_extension_runtime::supervisor::SupervisorStatus::Running {
-                active,
-                ..
-            }) => active.clone(),
+            Some(sf_extension_worker::supervisor::SupervisorStatus::Running { active, .. }) => {
+                active.clone()
+            }
             _ => Vec::new(),
         };
         for entry in &mut response.extensions {
@@ -56,7 +55,7 @@ impl BackendHost {
                 Some(true)
             } else if self.inner.extension_runtime_ids.contains(&entry.id) {
                 match &status {
-                    Some(sf_host_extension_runtime::supervisor::SupervisorStatus::Starting) => None,
+                    Some(sf_extension_worker::supervisor::SupervisorStatus::Starting) => None,
                     _ => Some(active.contains(&entry.id)),
                 }
             } else {

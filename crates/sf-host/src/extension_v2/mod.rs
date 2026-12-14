@@ -15,7 +15,7 @@ use std::{
 };
 
 use sf_extension_api::v2::{CapabilityVersions, MethodCatalog, MethodEffect, MethodSpec};
-use sf_host_extension_runtime::v2::JsonRpcExtension;
+use sf_extension_worker::v2::JsonRpcExtension;
 
 use super::extension_targets::{
     JsonRpcTargetTransport, TargetHostRoutes, TargetRouter, TargetTransport,
@@ -35,7 +35,7 @@ pub const MAX_SIDECAR_ARGS: usize = 16;
 pub const MAX_SIDECAR_ARG_BYTES: usize = 512;
 
 /// 検証済みの v2 起動指定は、そのまま実行時の起動指定になる。
-pub type V2Launch = sf_host_extension_runtime::v2::ExtensionLaunch;
+pub type V2Launch = sf_extension_worker::v2::ExtensionLaunch;
 
 /// 拡張 ID → 宣言した独自メソッド。`sf.ui` のアクション実行時に効果を参照する。
 #[derive(Clone, Default)]

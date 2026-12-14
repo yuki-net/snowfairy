@@ -7,7 +7,7 @@ use sf_extension_api::v2::{
     INTERNAL_ERROR, INVALID_PARAMS, METHOD_NOT_FOUND, RpcError,
     target::{self, TargetDescriptor},
 };
-use sf_host_extension_runtime::v2::HostMethodHandler;
+use sf_extension_worker::v2::HostMethodHandler;
 
 use super::router::{TargetCallError, TargetRouter};
 

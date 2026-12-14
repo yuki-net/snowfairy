@@ -2,7 +2,7 @@
 
 use serde_json::{Value, json};
 use sf_extension_api::v2::{RpcError, ui::DESCRIBE_METHOD};
-use sf_host_extension_runtime::v2::{ExtensionLaunch, HostMethodHandler, JsonRpcExtension};
+use sf_extension_worker::v2::{ExtensionLaunch, HostMethodHandler, JsonRpcExtension};
 
 /// 宣言の取得は Host を呼ばない。
 struct NoHost;

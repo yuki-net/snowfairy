@@ -150,15 +150,14 @@ impl BackendHost {
         let service = BackendService::start(state)?;
         // 拡張プロセスからの broker 呼び出しを受ける handler。監視通知の送信 queue は
         // supervisor 起動後に確定するため、slot 経由で hub へ渡す。
-        let watch_slot: Arc<
-            std::sync::OnceLock<sf_host_extension_runtime::supervisor::WatchEventQueue>,
-        > = Arc::new(std::sync::OnceLock::new());
+        let watch_slot: Arc<std::sync::OnceLock<sf_extension_worker::supervisor::WatchEventQueue>> =
+            Arc::new(std::sync::OnceLock::new());
         let event_hub = Arc::new(crate::extension_events::ExtensionEventHub::new(
             service.clone(),
             Arc::clone(&extensions),
             Arc::clone(&watch_slot),
         ));
-        let host_calls: Arc<dyn sf_host_extension_runtime::supervisor::HostCallHandler> =
+        let host_calls: Arc<dyn sf_extension_worker::supervisor::HostCallHandler> =
             Arc::new(crate::extension_events::ExtensionHostCalls::new(
                 event_hub,
                 #[cfg(windows)]
@@ -172,7 +171,7 @@ impl BackendHost {
                     #[cfg(windows)]
                     // startup_components は native image の署名・契約と対象 OS を検証済み。
                     let supervisor = unsafe {
-                        sf_host_extension_runtime::supervisor::ExtensionSupervisor::start_with_verified_native(
+                        sf_extension_worker::supervisor::ExtensionSupervisor::start_with_verified_native(
                             path.to_path_buf(),
                             components,
                             native_components,
@@ -181,7 +180,7 @@ impl BackendHost {
                     };
                     #[cfg(not(windows))]
                     let supervisor =
-                        sf_host_extension_runtime::supervisor::ExtensionSupervisor::start_with_handler(
+                        sf_extension_worker::supervisor::ExtensionSupervisor::start_with_handler(
                             path.to_path_buf(),
                             components,
                             Some(host_calls),

@@ -51,9 +51,9 @@ fn check_native_package(image: &[u8], run_worker: bool) {
     let keys = TrustedKeys::parse(&serde_json::to_vec(&registry).unwrap()).unwrap();
     let mut contracts = HostContracts::current();
     for name in [
-        sf_host_extension_runtime::LIFECYCLE_CONTRACT,
-        sf_host_extension_runtime::DISPATCH_CONTRACT,
-        sf_host_extension_runtime::NATIVE_ABI_CONTRACT,
+        sf_extension_worker::LIFECYCLE_CONTRACT,
+        sf_extension_worker::DISPATCH_CONTRACT,
+        sf_extension_worker::NATIVE_ABI_CONTRACT,
     ] {
         contracts.add_version(
             ContractId::try_new(name).unwrap(),
@@ -68,9 +68,9 @@ fn check_native_package(image: &[u8], run_worker: bool) {
         ("dev.example.unsigned", false),
     ] {
         let entries = [
-            (sf_host_extension_runtime::LIFECYCLE_CONTRACT, "1.0.0"),
-            (sf_host_extension_runtime::DISPATCH_CONTRACT, "1.0.0"),
-            (sf_host_extension_runtime::NATIVE_ABI_CONTRACT, "1.0.0"),
+            (sf_extension_worker::LIFECYCLE_CONTRACT, "1.0.0"),
+            (sf_extension_worker::DISPATCH_CONTRACT, "1.0.0"),
+            (sf_extension_worker::NATIVE_ABI_CONTRACT, "1.0.0"),
         ];
         let mut manifest = serde_json::json!({"schema":PACKAGE_SCHEMA,"kind":"extension","id":id,"version":"1.0.0","name":id,"requires":requires(&entries),
             "files":[{"path":"native/windows-x86_64.dll","sha256":format!("{:x}", sha2::Sha256::digest(image))}]});
@@ -94,7 +94,7 @@ fn check_native_package(image: &[u8], run_worker: bool) {
     assert_eq!(native[0].id, "dev.example.signed");
     assert!(failures.contains_key("dev.example.unsigned"));
     if run_worker {
-        use sf_host_extension_runtime::supervisor::{
+        use sf_extension_worker::supervisor::{
             ExtensionSupervisor, HostCallHandler, SupervisorStatus,
         };
         use std::{

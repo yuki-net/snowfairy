@@ -4,7 +4,7 @@ use std::{
 };
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
-use sf_host_extension_runtime::{ExtensionRuntime, Request, Response};
+use sf_extension_worker::{ExtensionRuntime, Request, Response};
 
 fn component(activate_body: &str, deactivate_body: &str) -> Vec<u8> {
     wat::parse_str(format!(

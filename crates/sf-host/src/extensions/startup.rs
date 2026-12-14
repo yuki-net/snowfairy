@@ -75,7 +75,7 @@ impl HostExtensions {
                 Ok(mut package) => {
                     let requires_runtime = package
                         .manifest
-                        .requires_contract(sf_host_extension_runtime::LIFECYCLE_CONTRACT);
+                        .requires_contract(sf_extension_worker::LIFECYCLE_CONTRACT);
                     let declared = match declaration::declaration(&mut package, &id) {
                         Ok(declared) => declared,
                         Err(message) => {
@@ -101,7 +101,7 @@ impl HostExtensions {
                     };
                     let requires_native = package
                         .manifest
-                        .requires_contract(sf_host_extension_runtime::NATIVE_ABI_CONTRACT);
+                        .requires_contract(sf_extension_worker::NATIVE_ABI_CONTRACT);
                     if requires_native && !requires_runtime {
                         failures.insert(
                             id.as_str().to_owned(),
@@ -112,7 +112,7 @@ impl HostExtensions {
                     if requires_native
                         && !package
                             .manifest
-                            .requires_contract(sf_host_extension_runtime::DISPATCH_CONTRACT)
+                            .requires_contract(sf_extension_worker::DISPATCH_CONTRACT)
                     {
                         failures.insert(
                             id.as_str().to_owned(),
@@ -160,9 +160,9 @@ impl HostExtensions {
                                 components.push(ComponentImage {
                                     id: id.as_str().to_owned(),
                                     bytes,
-                                    require_dispatch: package.manifest.requires_contract(
-                                        sf_host_extension_runtime::DISPATCH_CONTRACT,
-                                    ),
+                                    require_dispatch: package
+                                        .manifest
+                                        .requires_contract(sf_extension_worker::DISPATCH_CONTRACT),
                                 });
                             }
                             None => {

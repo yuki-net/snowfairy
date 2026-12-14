@@ -14,7 +14,7 @@ impl HostExtensions {
         let package = packages.get(id).ok_or("拡張が実行されていません")?;
         Ok(package
             .manifest
-            .requires_contract(sf_host_extension_runtime::DISPATCH_CONTRACT))
+            .requires_contract(sf_extension_worker::DISPATCH_CONTRACT))
     }
 
     /// 起動時に検証した package から、path 解決の契約を宣言した拡張を返す。
@@ -155,7 +155,7 @@ impl HostExtensions {
         let package = packages.get(id).ok_or("実行中の拡張がありません")?;
         Ok(package
             .manifest
-            .requires_contract(sf_host_extension_runtime::PROCESS_INFO_CONTRACT))
+            .requires_contract(sf_extension_worker::PROCESS_INFO_CONTRACT))
     }
 
     /// 検証済みの導入 package が宣言した能力だけを承認・取消する。

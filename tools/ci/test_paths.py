@@ -139,7 +139,7 @@ class TestPathRouting(unittest.TestCase):
         """拡張の native 実行と PTY の実装は extensions route でも検証する。
 """
         self.assertEqual(
-            jobs_for_paths(["crates/sf-host-extension-runtime/src/lib.rs"]),
+            jobs_for_paths(["crates/sf-extension-worker/src/lib.rs"]),
             {"rust_core", "host", "desktop", "extensions"},
         )
         self.assertEqual(

@@ -82,7 +82,7 @@ PATH_RULES = [
     (["crates/sf-host-runtime/"], {"rust_core", "host", "desktop"}),
     # 拡張の native 実行と PTY は extensions route が持つため、その実装を
     # 含む adapter だけを先に拾う。
-    (["crates/sf-host-extension-runtime/"],
+    (["crates/sf-extension-worker/"],
      {"rust_core", "host", "desktop", "extensions"}),
     (["crates/sf-host-platform/src/process/"], {"rust_core", "host", "desktop", "extensions"}),
     (["crates/sf-host-platform/"], {"rust_core", "host", "desktop"}),

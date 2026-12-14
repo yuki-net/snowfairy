@@ -1,5 +1,5 @@
 [package]
-name = "sf-host-extension-runtime"
+name = "sf-extension-worker"
 version.workspace = true
 edition.workspace = true
 description.workspace = true

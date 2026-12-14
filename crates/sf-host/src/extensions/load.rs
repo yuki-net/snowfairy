@@ -33,28 +33,27 @@ impl HostExtensions {
             })
             .filter(|path| path.is_file())
             .and_then(|path| {
-                sf_host_extension_runtime::supervisor::probe_worker(&path)
+                sf_extension_worker::supervisor::probe_worker(&path)
                     .ok()
                     .map(|capabilities| (path, capabilities))
             });
         let supports_dispatch = worker.as_ref().is_some_and(|(_, capabilities)| {
-            capabilities.dispatch_version.as_deref()
-                == Some(sf_host_extension_runtime::DISPATCH_VERSION)
+            capabilities.dispatch_version.as_deref() == Some(sf_extension_worker::DISPATCH_VERSION)
         });
         let supports_native = cfg!(all(windows, target_arch = "x86_64"))
             && worker.as_ref().is_some_and(|(_, capabilities)| {
                 capabilities.native_version.as_deref()
-                    == Some(sf_host_extension_runtime::NATIVE_ABI_VERSION)
+                    == Some(sf_extension_worker::NATIVE_ABI_VERSION)
             });
         #[cfg(windows)]
         let supports_pty = worker.as_ref().is_some_and(|(_, capabilities)| {
-            capabilities.pty_version.as_deref() == Some(sf_host_extension_runtime::PTY_VERSION)
+            capabilities.pty_version.as_deref() == Some(sf_extension_worker::PTY_VERSION)
         });
         #[cfg(windows)]
         let supports_process_info = supports_pty
             && worker.as_ref().is_some_and(|(_, capabilities)| {
                 capabilities.process_info_version.as_deref()
-                    == Some(sf_host_extension_runtime::PROCESS_INFO_VERSION)
+                    == Some(sf_extension_worker::PROCESS_INFO_VERSION)
             });
         let worker_executable = worker.map(|(path, _)| path);
         let mut contracts = HostContracts::current();
@@ -85,23 +84,23 @@ impl HostExtensions {
         if worker_executable.is_some() {
             if supports_native {
                 contracts.add_version(
-                    ContractId::try_new(sf_host_extension_runtime::NATIVE_ABI_CONTRACT)
+                    ContractId::try_new(sf_extension_worker::NATIVE_ABI_CONTRACT)
                         .expect("valid contract id"),
-                    semver::Version::parse(sf_host_extension_runtime::NATIVE_ABI_VERSION)
+                    semver::Version::parse(sf_extension_worker::NATIVE_ABI_VERSION)
                         .expect("valid contract version"),
                 );
             }
             contracts.add_version(
-                ContractId::try_new(sf_host_extension_runtime::LIFECYCLE_CONTRACT)
+                ContractId::try_new(sf_extension_worker::LIFECYCLE_CONTRACT)
                     .expect("valid contract id"),
-                semver::Version::parse(sf_host_extension_runtime::LIFECYCLE_VERSION)
+                semver::Version::parse(sf_extension_worker::LIFECYCLE_VERSION)
                     .expect("valid contract version"),
             );
             if supports_dispatch {
                 contracts.add_version(
-                    ContractId::try_new(sf_host_extension_runtime::DISPATCH_CONTRACT)
+                    ContractId::try_new(sf_extension_worker::DISPATCH_CONTRACT)
                         .expect("valid contract id"),
-                    semver::Version::parse(sf_host_extension_runtime::DISPATCH_VERSION)
+                    semver::Version::parse(sf_extension_worker::DISPATCH_VERSION)
                         .expect("valid contract version"),
                 );
             }
@@ -115,9 +114,9 @@ impl HostExtensions {
             #[cfg(windows)]
             if supports_process_info {
                 contracts.add_version(
-                    ContractId::try_new(sf_host_extension_runtime::PROCESS_INFO_CONTRACT)
+                    ContractId::try_new(sf_extension_worker::PROCESS_INFO_CONTRACT)
                         .expect("valid contract id"),
-                    semver::Version::parse(sf_host_extension_runtime::PROCESS_INFO_VERSION)
+                    semver::Version::parse(sf_extension_worker::PROCESS_INFO_VERSION)
                         .expect("valid contract version"),
                 );
             }

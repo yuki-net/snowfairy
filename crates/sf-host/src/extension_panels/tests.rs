@@ -1,6 +1,6 @@
 //! `extension_panels` の単体テスト。
 //!
-//! 実プロセスの起動は `sf-host-extension-runtime` の `tests/v2.rs` が担う。ここでは
+//! 実プロセスの起動は `sf-extension-worker` の `tests/v2.rs` が担う。ここでは
 //! 「宣言の検証」と「効果に応じた確認」の規則だけを見るため、拡張の応答を固定する。
 
 use std::time::Duration;

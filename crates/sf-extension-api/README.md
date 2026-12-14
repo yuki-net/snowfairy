@@ -51,9 +51,9 @@ field 一覧と読み込み順の正本は `crates/sf-host-extensions-entry/READ
 v1 を置き換えずに並行して使う契約。同じ package が v1 と v2 の両方を宣言できる。
 v2 の JSON field は camelCase とする。
 
-**現行の適用範囲**: 既存の拡張ホスト（`crates/sf-host-extension-runtime` の supervisor）は v1 の
+**現行の適用範囲**: 既存の拡張ホスト（`crates/sf-extension-worker` の supervisor）は v1 の
 handshake だけを扱い、v2 のバイナリは起動しない。v2 の接続は
-`crates/sf-host-extension-runtime/src/v2`（#633）が受け、package の起動経路へ接続するのは
+`crates/sf-extension-worker/src/v2`（#633）が受け、package の起動経路へ接続するのは
 段階移行とする。この節は v2 の契約を定めるもので、現行 Host が v2 拡張を起動できる
 ことを意味しない。
 

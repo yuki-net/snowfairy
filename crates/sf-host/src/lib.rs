@@ -99,7 +99,7 @@ pub(crate) struct HostInner {
     /// その契約を宣言した全 package。イベント redaction の対象。
     path_extension_ids: Vec<String>,
     /// 拡張の有効状態と実行中のプロセスは Host 起動時に固定する。
-    extension_host: Option<sf_host_extension_runtime::supervisor::ExtensionSupervisor>,
+    extension_host: Option<sf_extension_worker::supervisor::ExtensionSupervisor>,
     #[cfg(windows)]
     extension_pty: Arc<crate::extension_pty::PtyBroker>,
     extension_contributions: Vec<crate::extensions::StartupContribution>,
@@ -178,7 +178,7 @@ impl BackendHost {
     /// 有効状態の設定とは別に、現在の拡張ホストの実行状態を返す。
     pub fn extension_host_status(
         &self,
-    ) -> Option<sf_host_extension_runtime::supervisor::SupervisorStatus> {
+    ) -> Option<sf_extension_worker::supervisor::SupervisorStatus> {
         self.inner.extension_host.as_ref().map(|host| host.status())
     }
 
@@ -198,7 +198,7 @@ impl BackendHost {
         workspace: &sf_protocol::wire::WorkspaceId,
     ) {
         if let Some(host) = &self.inner.extension_host {
-            host.session_disconnected(sf_host_extension_runtime::InvocationContext {
+            host.session_disconnected(sf_extension_worker::InvocationContext {
                 session: session.as_str().to_owned(),
                 workspace: workspace.as_str().to_owned(),
             });

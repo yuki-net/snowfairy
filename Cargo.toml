@@ -12,7 +12,7 @@ members = [
     "crates/sf-terminal",
     "crates/sf-app-shell",
     "crates/sf-host",
-    "crates/sf-host-extension-runtime",
+    "crates/sf-extension-worker",
     "crates/sf-host-extensions-entry",
     "crates/sf-host-platform",
     "crates/sf-host-remote",

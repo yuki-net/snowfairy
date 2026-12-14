@@ -11,9 +11,7 @@ use std::{
 
 use serde_json::{Value, json};
 use sf_extension_api::v2::{MethodEffect, RpcError};
-use sf_host_extension_runtime::v2::{
-    ExtensionLaunch, HostMethodHandler, JsonRpcExtension, LinkError,
-};
+use sf_extension_worker::v2::{ExtensionLaunch, HostMethodHandler, JsonRpcExtension, LinkError};
 
 const ECHO_ID: &str = "dev.example.echo";
 const PING_METHOD: &str = "dev.example.echo.ping";

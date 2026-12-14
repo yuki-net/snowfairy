@@ -32,7 +32,7 @@ pub enum TargetRoute {
 
 /// Host から v2 拡張のターゲットへ要求を送る経路。
 ///
-/// 実プロセスの接続（`sf_host_extension_runtime::v2::JsonRpcExtension`）とテスト用の
+/// 実プロセスの接続（`sf_extension_worker::v2::JsonRpcExtension`）とテスト用の
 /// 差し替えを同じ形で扱う。拡張の起動そのものはランタイム側の責務で、ここは
 /// 「呼べる相手か」だけを扱う。
 pub trait TargetTransport: Send {
