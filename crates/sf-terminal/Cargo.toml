@@ -11,7 +11,7 @@ default = ["app"]
 app = ["dep:sf-ui-kit", "dep:sf-app-core", "dep:sf-app-shell", "dep:gpui", "dep:gpui_preview"]
 # Host 側の描画エンジンと PTY セッション。
 host = ["dep:sf-host-platform", "dep:portable-pty"]
-# sf-app のテストが profile catalog を公開できるようにする。
+# sf-app-workbench のテストが profile catalog を公開できるようにする。
 testing = ["app"]
 
 [dependencies]

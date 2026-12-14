@@ -1,0 +1,60 @@
+[package]
+name = "sf-app-desktop"
+version.workspace = true
+edition.workspace = true
+description.workspace = true
+license.workspace = true
+autobins = false
+
+[lib]
+name = "sf_app_desktop"
+path = "src/lib.rs"
+
+[[bin]]
+name = "snowfairy"
+path = "src/main.rs"
+
+[features]
+hot-reload = ["sf-app-workbench/hot-reload"]
+
+[dependencies]
+sf-protocol = { path = "../sf-protocol" }
+zeroize.workspace = true
+sf-app-core = { path = "../sf-app-core" }
+sf-app-shell = { path = "../sf-app-shell" }
+sf-app-workbench = { path = "../sf-app-workbench" }
+sf-editor = { path = "../sf-editor" }
+sf-files = { path = "../sf-files" }
+sf-terminal = { path = "../sf-terminal" }
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+sf-protocol = { path = "../sf-protocol" }
+tempfile.workspace = true
+gpui = { workspace = true, features = ["test-support"] }
+sf-terminal = { path = "../sf-terminal", features = ["testing"] }
+sf-editor = { path = "../sf-editor", features = ["testing"] }
+sf-app-shell = { path = "../sf-app-shell", features = ["testing"] }
+
+[build-dependencies]
+sf-protocol = { path = "../sf-protocol" }
+winresource.workspace = true
+
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+gpui.workspace = true
+sf-host = { path = "../sf-host" }
+sf-host-runtime = { path = "../sf-host-runtime" }
+sf-host-platform = { path = "../sf-host-platform" }
+sf-app-launcher = { path = "../sf-app-launcher" }
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
+tempfile.workspace = true
+rfd.workspace = true
+sysinfo.workspace = true
+
+[target.'cfg(target_os = "windows")'.dependencies]
+raw-window-handle = "0.6"
+windows = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging", "Win32_UI_HiDpi"] }
+
+[lints]
+workspace = true

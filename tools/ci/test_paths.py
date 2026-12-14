@@ -25,7 +25,7 @@ class TestPathRouting(unittest.TestCase):
         )
         # 移設前の path も削除差分として同じ面へ割り当てる。
         self.assertEqual(jobs_for_paths(["clients/state/src/lib.rs"]), {"desktop", "rust_core", "web"})
-        self.assertEqual(jobs_for_paths(["crates/sf-app-persistence/src/lib.rs"]), {"desktop", "rust_core"})
+        self.assertEqual(jobs_for_paths(["crates/sf-app-desktop/src/persistence/mod.rs"]), {"desktop"})
         self.assertEqual(jobs_for_paths(["assets/locales/ja-JP/messages/common.json"]), {"repository", "rust_core", "desktop"})
 
     def test_route_names_match_the_workflow(self):
@@ -54,16 +54,16 @@ class TestPathRouting(unittest.TestCase):
         self.assertRegex(ROUTES["format"].rust_components, r"\brustfmt\b")
 
     def test_desktop_path_runs_desktop(self):
-        self.assertIn("desktop", jobs_for_paths(["crates/sf-app/src/main.rs"]))
+        self.assertIn("desktop", jobs_for_paths(["crates/sf-app-desktop/src/main.rs"]))
 
     def test_dioxus_manifest_runs_the_identity_check(self):
         """Dioxus.toml の表示名は dx が読むため、app-identity の一致 test を走らせる。
 
-        この規則が無いと crates/sf-app/ の汎用規則で desktop だけが走り、
+        この規則が無いと crates/sf-app-desktop/ の汎用規則で desktop だけが走り、
         Dioxus.toml の name だけを変える改名が CI 緑のまま drift する。
         """
         self.assertEqual(
-            jobs_for_paths(["crates/sf-app/Dioxus.toml"]),
+            jobs_for_paths(["crates/sf-app-desktop/Dioxus.toml"]),
             {"desktop", "rust_core"},
         )
 
@@ -83,7 +83,7 @@ class TestPathRouting(unittest.TestCase):
     def test_app_identity_inputs_run_the_identity_check(self):
         """app-identity が include する manifest と Web の直書きも rust_core を起こす。"""
         for path, expected in [
-            ("crates/sf-app/Cargo.toml", {"desktop", "rust_core"}),
+            ("crates/sf-app-desktop/Cargo.toml", {"desktop", "rust_core"}),
             ("crates/sf-host/Cargo.toml", {"host", "desktop", "rust_core"}),
             ("web/index.html", {"web", "rust_core"}),
             ("web/src/main.ts", {"web", "rust_core"}),
@@ -105,7 +105,7 @@ class TestPathRouting(unittest.TestCase):
             {"repository", "rust_core", "host", "desktop", "web", "extensions"},
         )
         self.assertEqual(
-            jobs_for_paths(["crates/sf-app/tests/environment_worktrees.rs"]),
+            jobs_for_paths(["crates/sf-app-desktop/tests/environment_worktrees.rs"]),
             {"desktop"},
         )
 
@@ -203,10 +203,10 @@ class TestPathRouting(unittest.TestCase):
         )
 
     def test_ui_path_runs_desktop_and_web(self):
-        """sf-app の UI は wasm でもビルドされるため Web ジョブも実行する。"""
+        """sf-app-workbench の UI は wasm でもビルドされるため Web ジョブも実行する。"""
         for path in (
-            "crates/sf-app/src/ui/root/mod.rs",
-            "crates/sf-app/src/assets/IBMPlexSans-Regular.ttf",
+            "crates/sf-app-workbench/src/ui/root/mod.rs",
+            "crates/sf-app-workbench/src/assets/IBMPlexSans-Regular.ttf",
         ):
             self.assertEqual(jobs_for_paths([path]), {"desktop", "web"}, path)
         # 移設前の path も削除差分として同じ面へ割り当てる。
@@ -239,9 +239,9 @@ class TestPathRouting(unittest.TestCase):
             self.assertIn("web", jobs_for_paths([path]), path)
 
     def test_wasm_build_dependency_paths_run_web(self):
-        """sf-app / sf-app-shell / 機能 crate の変更で Web ジョブが選ばれる。"""
+        """sf-app-workbench / sf-app-shell / 機能 crate の変更で Web ジョブが選ばれる。"""
         for path in (
-            "crates/sf-app/src/ui/mod.rs",
+            "crates/sf-app-workbench/src/ui/mod.rs",
             "crates/sf-app-core/src/client_state/mod.rs",
             "crates/sf-editor/src/view/mod.rs",
             "crates/sf-terminal/src/view/mod.rs",
@@ -390,7 +390,7 @@ class TestPathRouting(unittest.TestCase):
     def test_multiple_paths_combine_jobs(self):
         """複数のpathが異なるjobを要求する場合、合体される。"""
         jobs = jobs_for_paths([
-            "crates/sf-app/src/main.rs",
+            "crates/sf-app-desktop/src/main.rs",
             "crates/sf-host/src/main.rs",
         ])
         self.assertIn("desktop", jobs)
@@ -410,7 +410,7 @@ class TestPathRouting(unittest.TestCase):
         self.assertNotIn("dev_commands", jobs_for_paths(["tools/other.py"]))
 
     def test_gate_checks_mapped_jobs_and_expected_skips(self):
-        for route, path in (("desktop", "crates/sf-app/src/main.rs"), ("host", "crates/sf-host/src/main.rs")):
+        for route, path in (("desktop", "crates/sf-app-desktop/src/main.rs"), ("host", "crates/sf-host/src/main.rs")):
             selected = sorted(jobs_for_paths([path]))
             needs = {
                 "plan": {"result": "success"},

@@ -7390,49 +7390,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "sf-app"
-version = "0.1.0"
-dependencies = [
- "async-channel 2.5.0",
- "console_error_panic_hook",
- "dioxus-devtools",
- "getrandom 0.3.4",
- "gloo-timers",
- "gpui",
- "gpui-pre",
- "gpui-pre-platform",
- "gpui-pre-web",
- "raw-window-handle",
- "reqwest",
- "rfd",
- "serde",
- "serde_json",
- "sf-app-core",
- "sf-app-launcher",
- "sf-app-persistence",
- "sf-app-shell",
- "sf-editor",
- "sf-files",
- "sf-host",
- "sf-host-platform",
- "sf-host-runtime",
- "sf-protocol",
- "sf-terminal",
- "sf-ui-kit",
- "subsecond",
- "sysinfo",
- "tempfile",
- "tracing",
- "tracing-subscriber",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
- "windows 0.61.3",
- "winresource",
- "zeroize",
-]
-
-[[package]]
 name = "sf-app-core"
 version = "0.1.0"
 dependencies = [
@@ -7459,6 +7416,34 @@ dependencies = [
 ]
 
 [[package]]
+name = "sf-app-desktop"
+version = "0.1.0"
+dependencies = [
+ "gpui",
+ "raw-window-handle",
+ "reqwest",
+ "rfd",
+ "serde",
+ "serde_json",
+ "sf-app-core",
+ "sf-app-launcher",
+ "sf-app-shell",
+ "sf-app-workbench",
+ "sf-editor",
+ "sf-files",
+ "sf-host",
+ "sf-host-platform",
+ "sf-host-runtime",
+ "sf-protocol",
+ "sf-terminal",
+ "sysinfo",
+ "tempfile",
+ "windows 0.61.3",
+ "winresource",
+ "zeroize",
+]
+
+[[package]]
 name = "sf-app-launcher"
 version = "0.1.0"
 dependencies = [
@@ -7472,18 +7457,6 @@ dependencies = [
  "tempfile",
  "winresource",
  "zip",
-]
-
-[[package]]
-name = "sf-app-persistence"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
- "sf-app-core",
- "sf-app-shell",
- "sf-protocol",
- "tempfile",
 ]
 
 [[package]]
@@ -7516,15 +7489,48 @@ dependencies = [
  "js-sys",
  "serde",
  "serde_json",
- "sf-app",
  "sf-app-core",
  "sf-app-shell",
+ "sf-app-workbench",
  "sf-editor",
  "sf-protocol",
  "sf-terminal",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
+ "zeroize",
+]
+
+[[package]]
+name = "sf-app-workbench"
+version = "0.1.0"
+dependencies = [
+ "async-channel 2.5.0",
+ "console_error_panic_hook",
+ "dioxus-devtools",
+ "getrandom 0.3.4",
+ "gloo-timers",
+ "gpui",
+ "gpui-pre",
+ "gpui-pre-platform",
+ "gpui-pre-web",
+ "raw-window-handle",
+ "serde",
+ "serde_json",
+ "sf-app-core",
+ "sf-app-shell",
+ "sf-editor",
+ "sf-files",
+ "sf-protocol",
+ "sf-terminal",
+ "sf-ui-kit",
+ "subsecond",
+ "tracing",
+ "tracing-subscriber",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "windows 0.61.3",
  "zeroize",
 ]
 

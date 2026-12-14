@@ -65,7 +65,7 @@ jobs:
           python-version: "3.12"
 
       - name: Build binaries
-        run: cargo build --locked --release -p sf-app -p sf-host -p sf-app-launcher -p sf-extension-worker --bins
+        run: cargo build --locked --release -p sf-app-desktop -p sf-host -p sf-app-launcher -p sf-extension-worker --bins
 
       - name: Check out sf-ext-language-ja
         # 日本語言語パックは private リポジトリの pinned tag から取る（#664）。既定の token では読めない。

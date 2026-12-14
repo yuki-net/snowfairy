@@ -27,19 +27,18 @@ PATH_RULES = [
     (["tools/check.py", "tools/test_check.py", "tools/ci/", ".github/workflows/"],
      set(ALL_JOBS)),
     # Desktop 関連。
-    # client_state と sf-app の UI は Web の wasm ビルド（crates/sf-app-web-wasm）でも
+    # client_state と sf-app-workbench の UI は Web の wasm ビルド（crates/sf-app-web-wasm）でも
     # コンパイルされる。clients/state と clients/ui は移設前の path で、削除差分とともに
     # 現れるため同じ面へ割り当てる。
     (["clients/state/"], {"desktop", "rust_core", "web"}),
-    (["crates/sf-app-persistence/"], {"desktop", "rust_core"}),
     (["crates/sf-app-launcher/"], {"desktop", "rust_core"}),
     # Worktree の UI 接続テスト（#577）。実拡張のプロセス・DLL を起こさず Desktop の
     # 状態と保存先だけを見るため、Desktop のテストとしてだけ実行する（#578）。
-    (["crates/sf-app/tests/environment_worktrees.rs"], {"desktop"}),
+    (["crates/sf-app-desktop/tests/environment_worktrees.rs"], {"desktop"}),
     # Dioxus.toml の application.name / bundle.short_description は dx（Hot Reload）が
     # 独立に読む。表示名との一致は app-identity の test が検査するため、Dioxus.toml
-    # だけの変更でも rust_core を起こす。crates/sf-app/ の汎用規則より先に置く。
-    (["crates/sf-app/Dioxus.toml"], {"desktop", "rust_core"}),
+    # だけの変更でも rust_core を起こす。crates/sf-app-desktop/ の汎用規則より先に置く。
+    (["crates/sf-app-desktop/Dioxus.toml"], {"desktop", "rust_core"}),
     # 枠組み（Window / Panel / Tab / Extension UI）は Desktop と Web の両方が組み立てる。
     (["crates/sf-app-shell/"], {"rust_core", "desktop", "web"}),
     # 機能 crate は Desktop / Web の UI と wasm ビルドの両方に組み込まれる。
@@ -50,17 +49,20 @@ PATH_RULES = [
     (["crates/sf-terminal/"], {"rust_core", "host", "desktop", "web"}),
     # app-identity の test は Cargo manifest と Web の表示名の直書きも include して
     # 検査する。単独の変更でも rust_core を起こさないと、改名の drift が CI 緑のまま残る。
-    (["crates/sf-app/Cargo.toml"], {"desktop", "rust_core"}),
+    (["crates/sf-app-desktop/Cargo.toml"], {"desktop", "rust_core"}),
     (["web/index.html"], {"web", "rust_core"}),
-    # 本体 UI は wasm でもビルドされるため、UI と assets の変更だけ Web も検証する。
-    (["crates/sf-app/src/ui/", "crates/sf-app/src/assets/"], {"desktop", "web"}),
-    (["crates/sf-app/"], {"desktop"}),
+    # 共有 UI は wasm でもビルドされるため、workbench の変更は Web も検証する。
+    # README は記述だけなので repository だけで検証する。
+    (["crates/sf-app-workbench/README.md"], {"repository"}),
+    (["crates/sf-app-workbench/src/ui/", "crates/sf-app-workbench/src/assets/"], {"desktop", "web"}),
+    (["crates/sf-app-workbench/"], {"desktop", "web"}),
+    (["crates/sf-app-desktop/"], {"desktop"}),
     (["clients/ui/"], {"desktop", "web"}),
     # wasm でもビルドされるため web 面も検証する。
     # protocol から移した Client 共通の通信実装（Host の remote/web からも参照する）と、
     # sf-app-shell から移した GPUI 非依存の Client 状態を持つ（#698）。route は両者の和集合。
     (["crates/sf-app-core/"], {"rust_core", "host", "desktop", "web"}),
-    # devtools は debug の sf-app 内 module（wasm ではビルドしない）。
+    # devtools は debug の sf-app-workbench 内 module（wasm ではビルドしない）。
     (["vendor/gpui/"], {"desktop"}),
     (["tools/patches/gpui-"], {"desktop"}),
 

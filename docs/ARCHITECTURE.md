@@ -14,7 +14,8 @@
 - **機能**: `sf-editor` / `sf-files` / `sf-terminal`。機能同士は直接依存せず、`sf-app-shell` か
   `sf-protocol` の型を経由します。
 - **Host**: `sf-host` と `sf-host-*`（runtime・transport・OS 実装・拡張実行）。
-- **エントリ**: `sf-app`（Desktop の Composition Root）、`sf-app-*`（launcher・persistence・web）。
+- **クライアント**: `sf-app-workbench`（Desktop と Web が共有する画面の組み立て）。
+- **エントリ**: `sf-app-desktop`（Desktop の Composition Root・永続化）、`sf-app-launcher` / `sf-app-web-wasm`。
 - **拡張**: `external-extensions/*`。本体から切り離せる契約・実行コード・UI・状態を持ちます。
 
 ## Client と実行環境

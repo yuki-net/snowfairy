@@ -19,7 +19,7 @@ serde_json.workspace = true
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 console_error_panic_hook = "0.1"
-sf-app = { path = "../sf-app" }
+sf-app-workbench = { path = "../sf-app-workbench" }
 sf-editor = { path = "../sf-editor" }
 sf-terminal = { path = "../sf-terminal" }
 getrandom = { workspace = true, features = ["wasm_js"] }
