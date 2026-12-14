@@ -2,6 +2,7 @@ pub(super) use crate::extensions::*;
 pub(super) use crate::{
     ExtensionEntry, ExtensionState, ExtensionVersion, MANIFEST_NAME, PACKAGE_SCHEMA,
 };
+#[cfg(windows)]
 pub(super) use std::sync::Mutex;
 
 #[cfg(windows)]
