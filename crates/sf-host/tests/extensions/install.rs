@@ -7,7 +7,7 @@ fn a_package_without_a_trusted_signature_is_rejected_and_not_declared() {
     let state = tempfile::tempdir().unwrap();
     let host = BackendHost::start_with_state_directory(state.path().to_owned()).unwrap();
     let manifest = serde_json::json!({
-        "schema": sf_host_extensions_entry::PACKAGE_SCHEMA,
+        "schema": sf_host_extensions::PACKAGE_SCHEMA,
         "kind": "extension",
         "id": "dev.example.unsigned",
         "version": "0.1.0",
@@ -58,7 +58,7 @@ fn host_accepts_explicitly_trusted_external_publisher() {
     ).unwrap();
     let bytes = br#"{"schema":1,"settings":[{"definition":{"name":"font-size","value_kind":"integer","scopes":["user"],"default":12,"allowed_values":null},"label":"terminal.font"}],"translations":[{"target":"dev.example.language","locale":"en-US","messages":{"terminal.font":"Font"}}]}"#;
     let mut manifest = serde_json::json!({
-        "schema": sf_host_extensions_entry::PACKAGE_SCHEMA,
+        "schema": sf_host_extensions::PACKAGE_SCHEMA,
         "kind": "extension",
         "id": "dev.example.language",
         "version": "0.1.0",
@@ -203,7 +203,7 @@ fn unsigned_package_is_available_only_in_development_mode() {
     let state = tempfile::tempdir().unwrap();
     let bytes = b"language data";
     let manifest = serde_json::json!({
-        "schema": sf_host_extensions_entry::PACKAGE_SCHEMA,
+        "schema": sf_host_extensions::PACKAGE_SCHEMA,
         "kind": "extension",
         "id": "dev.example.unsigned",
         "version": "0.1.0",

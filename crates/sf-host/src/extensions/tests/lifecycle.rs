@@ -53,7 +53,7 @@ fn an_unrecovered_error_stops_the_declaration_list() {
     assert!(extensions.list().is_ok());
 
     // 回復に失敗した操作を記録すると、以後の宣言公開を止める。
-    extensions.record_recovery_failure(&sf_host_extensions_entry::PackageError::Unrecovered {
+    extensions.record_recovery_failure(&sf_host_extensions::PackageError::Unrecovered {
         cause: "配置に失敗".to_owned(),
         recovery: "旧版を戻せない".to_owned(),
     });
@@ -68,7 +68,7 @@ fn an_ordinary_install_error_keeps_publishing_the_declaration() {
     let directory = tempfile::tempdir().unwrap();
     let extensions = HostExtensions::load(Some(directory.path()));
     // 目録を変更していない失敗では、宣言の公開を止めない。
-    extensions.record_recovery_failure(&sf_host_extensions_entry::PackageError::Malformed(
+    extensions.record_recovery_failure(&sf_host_extensions::PackageError::Malformed(
         "manifest がない".to_owned(),
     ));
     assert!(extensions.list().unwrap().extensions.is_empty());

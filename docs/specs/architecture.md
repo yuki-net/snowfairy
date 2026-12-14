@@ -29,7 +29,7 @@
 | `crates/sf-host-runtime/`（crate `sf-host-runtime`） | 正規状態、操作の直列化、購読・revision・実行資源の寿命。Workbench / Document / Workspace / Auth の値・検証・port は `src/domain/` のモジュールとして持つ（#494） | Window、Panel、focus |
 | `crates/sf-host-platform/`（crate `sf-host-platform`） | FS、検索、Workspace / Workbench の永続化、credential、Host 同一性（証明書・DPAPI）のローカル実装。独立したプロセスを持たないため 1 crate のモジュールとして持つ（#494）。OS プロセスの spawn・計測・終了と PTY の実行境界は `process` モジュール | 画面の判断、正規状態の所有、Terminal のセッション判断 |
 | `crates/sf-extension-worker/`（crate `sf-extension-worker`） | 別バイナリ `lapis-extension-host` と wasm / native 拡張の実行、およびワーカーを起動・監視する supervisor | Host の正規状態、画面の判断 |
-| `crates/sf-host-extensions-entry/`（crate `sf-host-extensions-entry`） | 拡張の入口（導入済み拡張の目録・状態、`.sfext` package の読み込み・互換照合・署名検証、package と拡張データの置き場所） | Wasm ランタイム上での実行、画面の判断 |
+| `crates/sf-host-extensions/`（crate `sf-host-extensions`） | 拡張の入口（導入済み拡張の目録・状態、`.sfext` package の読み込み・互換照合・署名検証、package と拡張データの置き場所） | Wasm ランタイム上での実行、画面の判断 |
 | `crates/sf-host-remote/`（crate `sf-host-remote`）・`crates/sf-host-web/`（crate `sf-host-web`） | 認証・wire・接続と共通 Runtime への配送、Web ページ配信 | 独立した Workspace/Document 正本 |
 | `crates/sf-host/`（crate `sf-host`） | Runtime と具体実装の組み立て、開始・終了 | UI |
 
@@ -154,8 +154,8 @@
 
 ## 拡張の入口
 
-- `crates/sf-host-extensions-entry/`（crate `sf-host-extensions-entry`）は拡張の入口として、導入済み拡張の目録と状態、`.sfext` package の読み込み・互換照合・署名検証、package と拡張データの置き場所を持つ。「配布・販売」を意味する `store` は使わない。Wasm component の実行は別プロセスの `sf-extension-worker` が担当する。
-- 目録（`<state>/extensions/catalog.json`）・package・journal による中断復旧の詳細な契約は `crates/sf-host-extensions-entry/README.md` を正本とする。署名検証はリリース署名（[配布と更新の内部契約](release.md)）と同じ Ed25519 の規則を使い、信頼鍵は Host の `<state>/extensions/trusted-keys.json` で管理する。明示的なローカル開発モード以外では未署名 package を許可しない。
+- `crates/sf-host-extensions/`（crate `sf-host-extensions`）は拡張の入口として、導入済み拡張の目録と状態、`.sfext` package の読み込み・互換照合・署名検証、package と拡張データの置き場所を持つ。「配布・販売」を意味する `store` は使わない。Wasm component の実行は別プロセスの `sf-extension-worker` が担当する。
+- 目録（`<state>/extensions/catalog.json`）・package・journal による中断復旧の詳細な契約は `crates/sf-host-extensions/README.md` を正本とする。署名検証はリリース署名（[配布と更新の内部契約](release.md)）と同じ Ed25519 の規則を使い、信頼鍵は Host の `<state>/extensions/trusted-keys.json` で管理する。明示的なローカル開発モード以外では未署名 package を許可しない。
 
 ## 依存の検査
 

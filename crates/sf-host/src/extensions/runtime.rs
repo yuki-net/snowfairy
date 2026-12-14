@@ -30,7 +30,7 @@ impl HostExtensions {
     pub(crate) fn dispatch_policy(
         &self,
         id: &str,
-    ) -> Result<Option<sf_host_extensions_entry::PackageDispatchPolicy>, String> {
+    ) -> Result<Option<sf_host_extensions::PackageDispatchPolicy>, String> {
         let packages = self
             .runtime_packages
             .lock()
@@ -98,7 +98,7 @@ impl HostExtensions {
                 .map(|declared| declared.version.clone())
                 .ok_or("宣言されていない能力です")?
         };
-        let capability = sf_host_extensions_entry::PackageCapability {
+        let capability = sf_host_extensions::PackageCapability {
             id: ContractId::try_new(capability).map_err(|error| error.to_string())?,
             version,
         };
@@ -109,7 +109,7 @@ impl HostExtensions {
     pub(crate) fn capability_granted(
         &self,
         id: &str,
-        capability: &sf_host_extensions_entry::PackageCapability,
+        capability: &sf_host_extensions::PackageCapability,
     ) -> Result<bool, String> {
         let packages = self
             .runtime_packages
@@ -120,7 +120,7 @@ impl HostExtensions {
             .permissions_directory
             .as_ref()
             .ok_or("拡張の状態ディレクトリがありません")?;
-        sf_host_extensions_entry::CapabilityApprovals::new(directory.clone())
+        sf_host_extensions::CapabilityApprovals::new(directory.clone())
             .is_granted(package, capability)
             .map_err(|error| error.to_string())
     }
@@ -139,7 +139,7 @@ impl HostExtensions {
         if !declares_pty {
             return Ok(false);
         }
-        let capability = sf_host_extensions_entry::PackageCapability {
+        let capability = sf_host_extensions::PackageCapability {
             id: ContractId::try_new("process.pty").expect("valid capability"),
             version: semver::Version::new(1, 0, 0),
         };
@@ -182,7 +182,7 @@ impl HostExtensions {
         if package.manifest_digest() != expected_digest {
             return Err("Extension changed; review permissions again".into());
         }
-        let capability = sf_host_extensions_entry::PackageCapability {
+        let capability = sf_host_extensions::PackageCapability {
             id: capability_id,
             version,
         };
@@ -195,7 +195,7 @@ impl HostExtensions {
         {
             return Err("宣言されていない能力です".into());
         }
-        sf_host_extensions_entry::CapabilityApprovals::new(catalog.root().to_owned())
+        sf_host_extensions::CapabilityApprovals::new(catalog.root().to_owned())
             .set(&package, &capability, granted)
             .map_err(|error| error.to_string())
     }
@@ -243,7 +243,7 @@ impl HostExtensions {
             .permissions_directory
             .as_ref()
             .ok_or("拡張の状態ディレクトリがありません")?;
-        sf_host_extensions_entry::CapabilityApprovals::new(directory.clone())
+        sf_host_extensions::CapabilityApprovals::new(directory.clone())
             .revoke_capability(id, capability)
             .map_err(|error| error.to_string())
     }

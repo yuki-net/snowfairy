@@ -1,5 +1,5 @@
 use sf_host::{BackendClient, BackendHost};
-use sf_host_extensions_entry::{
+use sf_host_extensions::{
     ExtensionCatalog, ExtensionEntry, ExtensionPackageId, ExtensionState, ExtensionVersion,
 };
 

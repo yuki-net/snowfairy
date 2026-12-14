@@ -40,9 +40,18 @@ class JapaneseLanguagePackTests(unittest.TestCase):
         if not source:
             self.skipTest("SNOWFAIRY_LANGUAGE_JA_SOURCE が未指定のため、言語パックとの照合を省略")
         root = Path(__file__).resolve().parents[2]
-        package = json.loads((Path(source) / "contributions.json").read_text(encoding="utf-8"))
+        pack = Path(source)
+        manifest = tomllib.loads((pack / "extension.toml").read_text(encoding="utf-8"))
+        # 翻訳の実体は `[[localizations]]` が指す file。ja-JP の宣言を引く。
+        paths = [
+            entry["path"]
+            for entry in manifest.get("localizations", [])
+            if entry.get("locale") == "ja-JP"
+        ]
+        self.assertTrue(paths, "ja-JP の localizations が宣言されていない")
+        translations = json.loads((pack / paths[0]).read_text(encoding="utf-8"))
         messages = json.loads((root / "assets/locales/ja-JP/messages/common.json").read_text(encoding="utf-8"))
-        self.assertEqual(package["translations"][0]["messages"], messages)
+        self.assertEqual(translations, messages)
 
 
 class PackageTests(unittest.TestCase):
