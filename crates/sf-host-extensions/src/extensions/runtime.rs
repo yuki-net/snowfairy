@@ -1,12 +1,12 @@
 use super::*;
 
 impl HostExtensions {
-    pub(crate) fn worker_executable(&self) -> Option<&std::path::Path> {
+    pub fn worker_executable(&self) -> Option<&std::path::Path> {
         self.worker_executable.as_deref()
     }
 
     /// インストール後の変更ではなく、現在実行中の署名済み manifest を参照する。
-    pub(crate) fn declares_dispatch(&self, id: &str) -> Result<bool, String> {
+    pub fn declares_dispatch(&self, id: &str) -> Result<bool, String> {
         let packages = self
             .runtime_packages
             .lock()
@@ -18,7 +18,7 @@ impl HostExtensions {
     }
 
     /// 起動時に検証した package から、path 解決の契約を宣言した拡張を返す。
-    pub(crate) fn path_extensions(&self) -> Result<crate::extension_paths::PathExtensions, String> {
+    pub fn path_extensions(&self) -> Result<crate::extension_paths::PathExtensions, String> {
         let packages = self
             .runtime_packages
             .lock()
@@ -30,7 +30,7 @@ impl HostExtensions {
     pub(crate) fn dispatch_policy(
         &self,
         id: &str,
-    ) -> Result<Option<sf_host_extensions::PackageDispatchPolicy>, String> {
+    ) -> Result<Option<crate::PackageDispatchPolicy>, String> {
         let packages = self
             .runtime_packages
             .lock()
@@ -40,7 +40,7 @@ impl HostExtensions {
     }
 
     /// 操作が必要とする能力。Host は操作名を持たず、宣言だけを読む。
-    pub(crate) fn required_capability(
+    pub fn required_capability(
         &self,
         request: &sf_protocol::wire::HostExtensionDispatchRequest,
     ) -> Result<Option<String>, String> {
@@ -56,7 +56,7 @@ impl HostExtensions {
 
     /// 実行前に Host が使用中を確認する resource の ID。宣言が無ければ `None`。
     /// 呼び出し元 Session に `host.manage` まで要求する操作か。
-    pub(crate) fn requires_manage(&self, id: &str, operation: &str) -> Result<bool, String> {
+    pub fn requires_manage(&self, id: &str, operation: &str) -> Result<bool, String> {
         let policy = self.dispatch_policy(id)?;
         Ok(
             policy
@@ -64,7 +64,7 @@ impl HostExtensions {
         )
     }
 
-    pub(crate) fn resource_id(
+    pub fn resource_id(
         &self,
         id: &str,
         operation: &str,
@@ -79,11 +79,7 @@ impl HostExtensions {
     ///
     /// 承認は package が宣言した版に結び付く。Host が `1.0.0` を仮定すると、
     /// 宣言版が異なる package は承認しても dispatch が通らなくなる。
-    pub(crate) fn operation_capability_granted(
-        &self,
-        id: &str,
-        capability: &str,
-    ) -> Result<bool, String> {
+    pub fn operation_capability_granted(&self, id: &str, capability: &str) -> Result<bool, String> {
         let version = {
             let packages = self
                 .runtime_packages
@@ -98,7 +94,7 @@ impl HostExtensions {
                 .map(|declared| declared.version.clone())
                 .ok_or("宣言されていない能力です")?
         };
-        let capability = sf_host_extensions::PackageCapability {
+        let capability = crate::PackageCapability {
             id: ContractId::try_new(capability).map_err(|error| error.to_string())?,
             version,
         };
@@ -109,7 +105,7 @@ impl HostExtensions {
     pub(crate) fn capability_granted(
         &self,
         id: &str,
-        capability: &sf_host_extensions::PackageCapability,
+        capability: &crate::PackageCapability,
     ) -> Result<bool, String> {
         let packages = self
             .runtime_packages
@@ -120,7 +116,7 @@ impl HostExtensions {
             .permissions_directory
             .as_ref()
             .ok_or("拡張の状態ディレクトリがありません")?;
-        sf_host_extensions::CapabilityApprovals::new(directory.clone())
+        crate::CapabilityApprovals::new(directory.clone())
             .is_granted(package, capability)
             .map_err(|error| error.to_string())
     }
@@ -139,7 +135,7 @@ impl HostExtensions {
         if !declares_pty {
             return Ok(false);
         }
-        let capability = sf_host_extensions::PackageCapability {
+        let capability = crate::PackageCapability {
             id: ContractId::try_new("process.pty").expect("valid capability"),
             version: semver::Version::new(1, 0, 0),
         };
@@ -160,7 +156,7 @@ impl HostExtensions {
 
     /// 検証済みの導入 package が宣言した能力だけを承認・取消する。
     /// 能力の宣言と承認は別で、未承認が既定。package が変われば再承認が必要。
-    pub(crate) fn set_capability_approval(
+    pub fn set_capability_approval(
         &self,
         id: &str,
         capability: &str,
@@ -182,7 +178,7 @@ impl HostExtensions {
         if package.manifest_digest() != expected_digest {
             return Err("Extension changed; review permissions again".into());
         }
-        let capability = sf_host_extensions::PackageCapability {
+        let capability = crate::PackageCapability {
             id: capability_id,
             version,
         };
@@ -195,7 +191,7 @@ impl HostExtensions {
         {
             return Err("宣言されていない能力です".into());
         }
-        sf_host_extensions::CapabilityApprovals::new(catalog.root().to_owned())
+        crate::CapabilityApprovals::new(catalog.root().to_owned())
             .set(&package, &capability, granted)
             .map_err(|error| error.to_string())
     }
@@ -243,7 +239,7 @@ impl HostExtensions {
             .permissions_directory
             .as_ref()
             .ok_or("拡張の状態ディレクトリがありません")?;
-        sf_host_extensions::CapabilityApprovals::new(directory.clone())
+        crate::CapabilityApprovals::new(directory.clone())
             .revoke_capability(id, capability)
             .map_err(|error| error.to_string())
     }

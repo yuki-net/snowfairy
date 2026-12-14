@@ -1,7 +1,7 @@
 use super::*;
 
 impl HostExtensions {
-    pub(crate) fn capabilities(
+    pub fn capabilities(
         &self,
         id: &str,
     ) -> Result<sf_protocol::wire::HostExtensionCapabilitiesResponse, String> {
@@ -11,7 +11,7 @@ impl HostExtensions {
         let package = loader
             .inspect_installed(&mut catalog, &id)
             .map_err(|error| error.to_string())?;
-        let approvals = sf_host_extensions::CapabilityApprovals::new(catalog.root().to_owned());
+        let approvals = crate::CapabilityApprovals::new(catalog.root().to_owned());
         #[cfg(windows)]
         let pty_supported = self.supports_pty;
         #[cfg(not(windows))]
@@ -56,7 +56,7 @@ impl HostExtensions {
     }
 
     /// 現在の目録を宣言として返す。
-    pub(crate) fn list(&self) -> Result<HostExtensionsListResponse, String> {
+    pub fn list(&self) -> Result<HostExtensionsListResponse, String> {
         // 目録と実体が食い違ったままなら、宣言を配らない。
         if let Some(reason) = self.inconsistent() {
             return Err(reason);
@@ -91,7 +91,7 @@ impl HostExtensions {
     }
 
     /// `.sfext` package を読み込み、目録へ宣言を登録する。
-    pub(crate) fn install(
+    pub fn install(
         &self,
         package: &std::path::Path,
         enabled: bool,
@@ -108,11 +108,7 @@ impl HostExtensions {
     }
 
     /// 有効化・無効化を目録の宣言として登録する。`None` は変更できない対象。
-    pub(crate) fn set_enabled(
-        &self,
-        id: &str,
-        enabled: bool,
-    ) -> Result<Option<Registration>, String> {
+    pub fn set_enabled(&self, id: &str, enabled: bool) -> Result<Option<Registration>, String> {
         let id = ExtensionPackageId::try_new(id).map_err(|error| error.to_string())?;
         let loader = self.loader()?;
         let mut catalog = self.catalog_mut()?;
@@ -125,7 +121,7 @@ impl HostExtensions {
     ///
     /// 同梱拡張（`bundled`）は入口（sf-host-extensions）側で `BUNDLED_EXTENSION` として
     /// 拒否され、この error 文字列にもその code が含まれる（#463）。
-    pub(crate) fn remove(&self, id: &str) -> Result<(), String> {
+    pub fn remove(&self, id: &str) -> Result<(), String> {
         let id = ExtensionPackageId::try_new(id).map_err(|error| error.to_string())?;
         let loader = self.loader()?;
         let mut catalog = self.catalog_mut()?;
@@ -167,7 +163,7 @@ impl HostExtensions {
     /// 回復に失敗した操作を記録し、以後の宣言公開を止める。
     ///
     /// 次に起動して回復が成功するまで、実体と宣言が食い違ったままである。
-    pub(super) fn record_recovery_failure(&self, error: &sf_host_extensions::PackageError) {
+    pub(super) fn record_recovery_failure(&self, error: &crate::PackageError) {
         if error.leaves_inconsistent_state()
             && let Ok(mut reason) = self.inconsistent.lock()
         {
@@ -177,7 +173,7 @@ impl HostExtensions {
 }
 
 /// dispatch の宣言が参照する能力か。
-fn declares_capability(policy: &sf_host_extensions::PackageDispatchPolicy, id: &str) -> bool {
+fn declares_capability(policy: &crate::PackageDispatchPolicy, id: &str) -> bool {
     policy
         .operations
         .values()

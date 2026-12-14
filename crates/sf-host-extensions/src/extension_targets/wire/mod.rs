@@ -17,7 +17,7 @@ use super::TargetRouter;
 type Targets = Arc<Mutex<TargetRouter>>;
 
 /// `workspace.targets.list`。
-pub(crate) fn list(
+pub fn list(
     targets: &Targets,
     workspace: &WorkspaceId,
     request: WorkspaceTargetsListRequest,
@@ -32,7 +32,7 @@ pub(crate) fn list(
 }
 
 /// `workspace.targets.select`。選択後の一覧をそのまま返す。
-pub(crate) fn select(
+pub fn select(
     targets: &Targets,
     workspace: &WorkspaceId,
     request: WorkspaceTargetsSelectRequest,

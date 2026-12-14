@@ -16,7 +16,7 @@ use sf_protocol::wire::WorkspaceId;
 
 use crate::extensions::HostExtensions;
 
-pub(crate) struct PtyBroker {
+pub struct PtyBroker {
     extensions: Arc<HostExtensions>,
     sessions: sf_host_platform::process::pty::LocalPtyService,
     gate: Mutex<()>,
@@ -42,7 +42,7 @@ impl PtyBroker {
         )
     }
 
-    pub(crate) fn with_guard(
+    pub fn with_guard(
         extensions: Arc<HostExtensions>,
         workspaces: Arc<Mutex<HashMap<PathBuf, WorkspaceId>>>,
         resources: Arc<sf_host_runtime::ResourceGuard>,
@@ -56,14 +56,14 @@ impl PtyBroker {
         }
     }
 
-    pub(crate) fn active_in(&self, root: &Path) -> Result<bool, String> {
+    pub fn active_in(&self, root: &Path) -> Result<bool, String> {
         let _guard = self.gate.lock().map_err(|error| error.to_string())?;
         self.sessions
             .active_in(root)
             .map_err(|error| error.to_string())
     }
 
-    pub(crate) fn set_approval(
+    pub fn set_approval(
         &self,
         extension: &str,
         granted: bool,

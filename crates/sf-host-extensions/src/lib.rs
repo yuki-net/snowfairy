@@ -8,6 +8,15 @@
 mod catalog;
 mod compatibility;
 mod declaration;
+mod dispatch_policy;
+pub mod extension_events;
+pub mod extension_panels;
+pub mod extension_paths;
+#[cfg(windows)]
+pub mod extension_pty;
+pub mod extension_targets;
+pub mod extension_v2;
+pub mod extensions;
 mod id;
 mod journal;
 pub mod manifest_text;

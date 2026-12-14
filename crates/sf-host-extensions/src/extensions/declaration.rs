@@ -1,5 +1,5 @@
 use super::*;
-use sf_host_extensions::VerifiedPackage;
+use crate::VerifiedPackage;
 
 /// 本体の翻訳先。manifest で `target` を省いた言語パックはここへ向く。
 pub(super) const CORE_TRANSLATION_TARGET: &str = "snowfairy.core";
