@@ -45,6 +45,8 @@ PATH_RULES = [
     # 機能 crate は Desktop / Web の UI と wasm ビルドの両方に組み込まれる。
     # Terminal は Host 側の描画契約も共有するため host 面も検証する。
     (["crates/sf-editor/", "crates/sf-files/"], {"rust_core", "desktop", "web"}),
+    # Terminal の Host 実装は Host と Desktop だけが組み立てる（wasm ではビルドしない）。
+    (["crates/sf-terminal/src/host/"], {"rust_core", "host", "desktop"}),
     (["crates/sf-terminal/"], {"rust_core", "host", "desktop", "web"}),
     # app-identity の test は Cargo manifest と Web の表示名の直書きも include して
     # 検査する。単独の変更でも rust_core を起こさないと、改名の drift が CI 緑のまま残る。
@@ -83,7 +85,6 @@ PATH_RULES = [
     (["crates/sf-host-extension-runtime/"],
      {"rust_core", "host", "desktop", "extensions"}),
     (["crates/sf-host-platform/src/process/"], {"rust_core", "host", "desktop", "extensions"}),
-    (["crates/sf-host-local-terminal/"], {"rust_core", "host", "desktop"}),
     (["crates/sf-host-platform/"], {"rust_core", "host", "desktop"}),
     (["crates/sf-host-remote/"], {"rust_core", "host", "desktop"}),
     (["crates/sf-host-web/"], {"rust_core", "host", "desktop", "web"}),
@@ -109,7 +110,7 @@ PATH_RULES = [
 
     # Extensions。
     # Terminal 拡張の契約は crates/sf-protocol/terminal、client 側 crate は
-    # crates/sf-host-local-terminal/ へ移した（#459-#461）。
+    # crates/sf-terminal/ へ移した（#459-#461、Host 実装は #694 で src/host/ へ統合）。
     # 同梱 package 宣言は crates/sf-host/bundled/ へ移した（#462）。それぞれの新 path の規則に当たる。
     # 拡張の例は rust_core がビルドし、extensions route が native / PTY を
     # 実行する。fixture 自体は repository の検査対象でもある。外部拡張の

@@ -6,7 +6,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use crate::session::{TerminalHost, sessions};
+use crate::host::session::{TerminalHost, sessions};
 use sf_protocol::terminal::{TerminalError, TerminalEvent, TerminalId, TerminalOutput};
 
 use super::{MAX_READ_BYTES, OutputSink, READ_WAIT_MS, State};

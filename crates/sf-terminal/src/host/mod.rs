@@ -1,16 +1,15 @@
 //! Local Host の PTY を使う Terminal backend。
 //!
-//! Terminal の PTY 実装の正本はこの crate（`crates/sf-host-local-terminal`）だけ。
-//! 参照側は crate 名 `local_terminal`（package `local-terminal`）で依存し、
-//! この crate の複製を置かない。
+//! Terminal の PTY 実装の正本はこのモジュール（`crates/sf-terminal/src/host/`）だけ。
+//! 参照側は `sf_terminal::host` の型だけを使い、この実装の複製を置かない。
 mod backend;
-mod host;
+mod local;
 mod service;
 mod session;
 
 use backend::*;
 
-pub use host::LocalTerminalHost;
+pub use local::LocalTerminalHost;
 pub use service::TerminalService;
 // 実行先を差し替える側（v2 拡張のターゲットなど）が同じ port を実装できるよう公開する。
 pub use session::{TerminalHost, process_info, sessions};
@@ -33,7 +32,7 @@ use sf_protocol::terminal::{
     TerminalProfile, TerminalProfileId, TerminalProfiles, TerminalSize,
 };
 
-use sf_terminal::engine::{TerminalEngine, normalized_size};
+use crate::engine::{TerminalEngine, normalized_size};
 
 /// OS ごとの既定 profile。Host はこれを設定として差し替えられる。
 pub fn default_profiles() -> TerminalProfiles {

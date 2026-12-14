@@ -15,12 +15,12 @@ use std::{
     time::Duration,
 };
 
-use sf_host_local_terminal::TerminalService;
 use sf_protocol::wire::{
     RequestBody, ResponseBody, TerminalEvent, TerminalId, TerminalInput, TerminalProfileId,
     TerminalProfiles, TerminalRequest, TerminalResponse, TerminalSnapshot, WorkspaceId,
     WorkspaceRelativePath,
 };
+use sf_terminal::host::TerminalService;
 
 use crate::{BackendClient, BackendHost, features::Connections};
 

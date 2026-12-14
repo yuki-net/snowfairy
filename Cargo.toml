@@ -14,7 +14,6 @@ members = [
     "crates/sf-host",
     "crates/sf-host-extension-runtime",
     "crates/sf-host-extensions-entry",
-    "crates/sf-host-local-terminal",
     "crates/sf-host-platform",
     "crates/sf-host-remote",
     "crates/sf-host-runtime",

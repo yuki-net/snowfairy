@@ -8,6 +8,8 @@
 extern crate gpui_preview as gpui;
 
 pub mod engine;
+#[cfg(feature = "host")]
+pub mod host;
 pub mod model;
 #[cfg(feature = "app")]
 pub mod state;
