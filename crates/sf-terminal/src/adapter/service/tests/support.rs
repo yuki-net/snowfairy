@@ -7,8 +7,8 @@ use sf_protocol::terminal::{
     TerminalProfileId, TerminalRevision, TerminalScreen, TerminalSize,
 };
 
-use crate::host::LocalTerminalHost;
-use crate::host::service::TerminalService;
+use crate::adapter::LocalTerminalHost;
+use crate::adapter::service::TerminalService;
 
 /// 入力経路が通ったかを見るための echo。
 const NEEDLE_READY: &str = "snowfairy-ready";

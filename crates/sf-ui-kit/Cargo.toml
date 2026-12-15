@@ -5,6 +5,9 @@ edition.workspace = true
 description.workspace = true
 license.workspace = true
 
+[package.metadata.snowfairy]
+kind = "app-kit"
+
 [dependencies]
 sf-protocol = { path = "../sf-protocol" }
 chrono = { version = "0.4", default-features = false, features = ["clock"] }

@@ -10,7 +10,7 @@ use sf_protocol::wire::{
     EventBody, RequestBody, ResponseBody, TerminalEvent, TerminalId, TerminalRequest,
     TerminalResponse, TerminalSnapshot, WorkspaceId,
 };
-use sf_terminal::host::TerminalService;
+use sf_terminal::adapter::TerminalService;
 
 use super::{HostTerminals, Located, RESUBSCRIBE_DELAY};
 use crate::features::Connections;

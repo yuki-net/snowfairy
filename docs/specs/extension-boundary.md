@@ -95,12 +95,12 @@ Terminal には独立した 2 経路があり、所有する状態と寿命が�
 
 | 経路 | 契約の正本 | Host 実装 | 所有者・寿命 | 現在の利用者 |
 | --- | --- | --- | --- | --- |
-| 本体直結（Terminal 機能） | `crates/sf-protocol` の `RequestBody::Terminal` / `TerminalRequest` と `crates/sf-protocol::terminal`（`TerminalBackend`） | `crates/sf-terminal::host` の `TerminalService` | Host の Session と `sf-host-runtime` の実行資源 | Desktop と Web の Terminal タブ |
+| 本体直結（Terminal 機能） | `crates/sf-protocol` の `RequestBody::Terminal` / `TerminalRequest` と `crates/sf-protocol::terminal`（`TerminalBackend`） | `crates/sf-terminal::adapter` の `TerminalService` | Host の Session と `sf-host-runtime` の実行資源 | Desktop と Web の Terminal タブ |
 | 拡張向け PTY 貸出（`pty-v1`） | `crates/sf-protocol::process::pty` の `PtyService` と `crates/sf-extension-api/wit/pty-v1` | `crates/sf-host/src/extension_pty.rs` の `PtyBroker` と `crates/sf-host-platform::process::pty::LocalPtyService` | 呼び出し拡張の owner と attachment | 承認済み拡張の `pty.v1.*` |
 
 整理方針は次の 4 点。
 
-- PTY の実装は `crates/sf-host-platform::process::pty` の 1 つだけにする。`crates/sf-terminal/src/host/` も `LocalPtyService` を使う。どの経路にも 2 つ目の PTY 実装を足さない。
+- PTY の実装は `crates/sf-host-platform::process::pty` の 1 つだけにする。`crates/sf-terminal/src/adapter/` も `LocalPtyService` を使う。どの経路にも 2 つ目の PTY 実装を足さない。
 - Terminal 機能と拡張向け PTY 貸出は別の port のまま保つ。`TerminalBackend` は画面モデル・profile・セッション復元を伴い、`PtyService` は byte 列と owner / attachment だけを持つ。統合すると Terminal の内部型が拡張へ漏れ、寿命（タブと実行資源）も一致しなくなる。
 - 組み込み宣言は宣言だけを持ち、実行コードを宣言へ移さない。`extension.json` の `bundled: true` と `InstallPolicy::BundledUpgrade` が取り外し不可を表す。外部拡張と同じスキーマ・同じ登録経路を維持し、提供元ごとに分岐させない。
 - `terminal.v1.*`（`crates/sf-protocol/src/terminal_session_api.rs`）は操作名の利用者がおらず、Host 側の受け口も無い。この文字列が現れるのは定義ファイルと [責務と依存方向](architecture.md) の記述だけで、`v1::ReadRequest` / `ReadResponse` / `Exit` / `PtyFlavor` は `crates/sf-terminal/src/state` の描画器の入力型として使われ、転送は wire の `TerminalRequest` が行う。使えない入り口を残さないため、wire の `TerminalRequest` へ一本化して `v1` の操作名と DTO を削除する。Terminal を将来 external 化するときの契約は、その時点で wire 契約として設計する。

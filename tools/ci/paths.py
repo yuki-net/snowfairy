@@ -45,7 +45,7 @@ PATH_RULES = [
     # Terminal は Host 側の描画契約も共有するため host 面も検証する。
     (["crates/sf-editor/", "crates/sf-files/"], {"rust_core", "desktop", "web"}),
     # Terminal の Host 実装は Host と Desktop だけが組み立てる（wasm ではビルドしない）。
-    (["crates/sf-terminal/src/host/"], {"rust_core", "host", "desktop"}),
+    (["crates/sf-terminal/src/adapter/"], {"rust_core", "host", "desktop"}),
     (["crates/sf-terminal/"], {"rust_core", "host", "desktop", "web"}),
     # app-identity の test は Cargo manifest と Web の表示名の直書きも include して
     # 検査する。単独の変更でも rust_core を起こさないと、改名の drift が CI 緑のまま残る。

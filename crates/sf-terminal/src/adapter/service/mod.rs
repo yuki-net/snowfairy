@@ -10,8 +10,8 @@ use std::{
     sync::{Arc, Mutex, MutexGuard},
 };
 
-use crate::engine::{TerminalEngine, normalized_size};
-use crate::host::session::{TerminalHost, process_info, sessions};
+use crate::service::{TerminalEngine, normalized_size};
+use crate::adapter::session::{TerminalHost, process_info, sessions};
 use reader::{HostWriter, path_string, read_loop};
 use sf_protocol::terminal::{
     TerminalError, TerminalEvent, TerminalId, TerminalOutput, TerminalProfile, TerminalProfileId,
@@ -218,7 +218,7 @@ impl TerminalService {
             return Err(TerminalError::new("missing authenticated context"));
         }
         let profiles = self.profiles()?;
-        let profile = crate::host::session::resolve_profile(&profiles, profile)?
+        let profile = crate::adapter::session::resolve_profile(&profiles, profile)?
             .ok_or_else(|| TerminalError::new("No Terminal profile is available"))?
             .clone();
         let size = normalized_size(TerminalSize::new(columns, rows));

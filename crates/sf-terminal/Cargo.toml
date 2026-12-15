@@ -5,6 +5,9 @@ edition.workspace = true
 description.workspace = true
 license.workspace = true
 
+[package.metadata.snowfairy]
+kind = "feature"
+
 [features]
 default = ["app"]
 # Client（GPUI）の状態と View。

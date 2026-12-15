@@ -6,6 +6,9 @@ description.workspace = true
 license.workspace = true
 autobins = false
 
+[package.metadata.snowfairy]
+kind = "host-transport"
+
 [[bin]]
 name = "snowfairy-web"
 path = "src/main.rs"

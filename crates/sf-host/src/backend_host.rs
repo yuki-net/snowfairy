@@ -25,7 +25,7 @@ impl BackendHost {
         BackendClient::from(self.clone()).terminals()
     }
 
-    pub(crate) fn terminals_service(&self) -> Arc<sf_terminal::host::TerminalService> {
+    pub(crate) fn terminals_service(&self) -> Arc<sf_terminal::adapter::TerminalService> {
         Arc::clone(&self.inner.terminals)
     }
 

@@ -110,7 +110,7 @@ pub(crate) struct HostInner {
     processes: Arc<dyn sf_protocol::process::ProcessRegistry>,
     /// Host が直接所有する Terminal。拡張 PTY とは別のレジストリで、Host の
     /// `TerminalService` だけが保持する。session の終了と Workspace の破棄で回収する。
-    terminals: Arc<sf_terminal::host::TerminalService>,
+    terminals: Arc<sf_terminal::adapter::TerminalService>,
     /// 実行ターゲットの台帳と Workspace ごとの選択。ローカル実行と v2 拡張の
     /// ターゲットを同じ操作で扱うための唯一の入口。
     targets: Arc<Mutex<crate::extension_targets::TargetRouter>>,

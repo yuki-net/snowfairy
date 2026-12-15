@@ -1,9 +1,9 @@
-use crate::engine::normalized_size;
+use crate::service::normalized_size;
 use sf_protocol::terminal::{
     TerminalError, TerminalEvent, TerminalId, TerminalInput, TerminalSize,
 };
 
-use crate::host::session::sessions;
+use crate::adapter::session::sessions;
 
 use super::TerminalService;
 

@@ -5,6 +5,9 @@ edition.workspace = true
 description.workspace = true
 license.workspace = true
 
+[package.metadata.snowfairy]
+kind = "app-shell"
+
 [features]
 # UI のテストが共有状態の fixture を使えるようにする。
 testing = []

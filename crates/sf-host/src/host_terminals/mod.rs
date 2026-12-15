@@ -20,7 +20,7 @@ use sf_protocol::wire::{
     TerminalProfiles, TerminalRequest, TerminalResponse, TerminalSnapshot, WorkspaceId,
     WorkspaceRelativePath,
 };
-use sf_terminal::host::TerminalService;
+use sf_terminal::adapter::TerminalService;
 
 use crate::{BackendClient, BackendHost, features::Connections};
 

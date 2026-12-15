@@ -5,6 +5,9 @@ edition.workspace = true
 description.workspace = true
 license.workspace = true
 
+[package.metadata.snowfairy]
+kind = "feature"
+
 [dependencies]
 serde_json.workspace = true
 

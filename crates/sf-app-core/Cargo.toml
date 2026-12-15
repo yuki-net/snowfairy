@@ -5,6 +5,9 @@ edition.workspace = true
 description.workspace = true
 license.workspace = true
 
+[package.metadata.snowfairy]
+kind = "app-core"
+
 [features]
 # Client transport の回帰テストが raw frame を書くための内部 API を公開する。
 test-support = []

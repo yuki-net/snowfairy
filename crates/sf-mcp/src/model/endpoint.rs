@@ -1,6 +1,6 @@
 //! 指すだけの枠の接続先。
 
-use crate::McpError;
+use super::McpError;
 
 /// 秘密値そのものではなく、credential 保存への参照。
 #[derive(Clone, Debug, PartialEq, Eq)]

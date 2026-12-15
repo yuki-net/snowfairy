@@ -109,9 +109,9 @@ impl BackendHost {
         // 実行ターゲットの台帳は Terminal の振り分けにも使うため、TerminalService より先に作る。
         let targets = Arc::new(Mutex::new(crate::extension_targets::TargetRouter::new()));
         let exec_sessions = Arc::new(Mutex::new(crate::extension_targets::ExecSessions::new()));
-        let terminals = Arc::new(sf_terminal::host::TerminalService::new(
+        let terminals = Arc::new(sf_terminal::adapter::TerminalService::new(
             crate::extension_targets::TargetTerminalHost::new(
-                sf_terminal::host::LocalTerminalHost::new(Arc::new(
+                sf_terminal::adapter::LocalTerminalHost::new(Arc::new(
                     sf_host_platform::process::pty::LocalPtyService::default(),
                 )),
                 Arc::clone(&targets),

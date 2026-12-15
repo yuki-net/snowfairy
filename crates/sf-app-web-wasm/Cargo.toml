@@ -5,6 +5,9 @@ edition.workspace = true
 license.workspace = true
 publish = false
 
+[package.metadata.snowfairy]
+kind = "app-entry"
+
 [lib]
 name = "web"
 crate-type = ["cdylib", "rlib"]

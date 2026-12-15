@@ -2,7 +2,7 @@
 
 ルールの実装と UI テストは別リポジトリ `yuki-net/sf-lints`（公開）の `crates/sf-dylint`
 （nightly と rustc-dev が要る）。`cargo dylint --git` は取得元に tag を要求するため、
-本体は `tools/ci/sf_lints.py` の `DYLINT_TAG` で固定した tag を取り込み、
+本体は `tools/ci/sf_lints.py` の `LINT_TAG` で固定した tag を取り込み、
 `--all --workspace` で本体 workspace 全体を解析する。
 
 本体 workspace 全体を解析するため、違反はルールを触っていない PR でも本体コードの
@@ -17,10 +17,10 @@
 import sys
 
 from tools.ci.model import Route, Step
-from tools.ci.sf_lints import DYLINT_TAG, REPOSITORY
+from tools.ci.sf_lints import LINT_TAG, REPOSITORY
 
 LIBRARY_GIT = REPOSITORY
-LIBRARY_TAG = DYLINT_TAG
+LIBRARY_TAG = LINT_TAG
 LIBRARY_PATTERN = "crates/sf-dylint"
 
 # rustc driver の置き場。既定の `~/.dylint_drivers` は rust-cache に載らないため、

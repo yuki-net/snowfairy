@@ -43,9 +43,9 @@ fn lists_builtin_extension_and_endpoint_in_one_table() {
     registry
         .register(extension("snowfairy.git", &["git.status"]))
         .unwrap();
-    let mut remote = McpServer::endpoint("memo", "メモ", stdio(), vec![tool("Search")]);
-    remote.enabled = true;
+    let remote = McpServer::endpoint("memo", "メモ", stdio(), vec![tool("Search")]);
     registry.register(remote).unwrap();
+    registry.set_enabled("user.memo", true).unwrap();
     let names = registry
         .tools()
         .map(|(name, _, _)| name)
@@ -226,4 +226,16 @@ fn annotations_map_effects() {
     assert!(McpToolAnnotations::destructive().destructive);
     assert!(!McpToolAnnotations::write().destructive);
     assert!(McpToolAnnotations::read().with_open_world().open_world);
+}
+
+#[test]
+fn endpoints_must_be_registered_disabled() {
+    let mut registry = McpRegistry::new();
+    let mut remote = McpServer::endpoint("memo", "メモ", stdio(), vec![]);
+    remote.enabled = true;
+    assert_eq!(
+        registry.register(remote),
+        Err(McpError::EndpointStartsEnabled("user.memo".into()))
+    );
+    assert!(registry.is_empty());
 }

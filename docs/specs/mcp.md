@@ -22,7 +22,8 @@ McpTool { name, title, description, input_schema, output_schema?, annotations }
 - サーバー ID: `core`（本体）、`<拡張 ID>`（拡張）、`user.<名前>`（指すだけの枠）。拡張 ID の規則は `MethodScope::extension`（`sf-ext-sdk`）と同じで、`user.` と `sf` は拡張 ID に使えない。
 - 公開名は `<server>__<tool>` を `[A-Za-z0-9_-]`・64 文字以内へ写す（`.` は `_`）。写像の衝突は登録時エラー。正規化は登録表だけが持つ。
 - annotations: `read` → `readOnlyHint`、`destructive` → `destructiveHint`。外部へ繋がる枠は `openWorldHint`。
-- 層は Host の内側。UI にも拡張にも依存しない。
+- 指すだけの枠は無効で登録し、登録後に `set_enabled` で有効にする（有効で登録するとエラー）。
+- crate の形は `model`（値・規則・公開名）と `service`（登録表）。UI にも Host の実行基盤にも依存しない。
 
 ## 拡張の公開範囲
 

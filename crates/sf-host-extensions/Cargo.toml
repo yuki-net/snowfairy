@@ -5,6 +5,9 @@ edition.workspace = true
 description.workspace = true
 license.workspace = true
 
+[package.metadata.snowfairy]
+kind = "host-infra"
+
 [dependencies]
 base64 = "0.22"
 ed25519-dalek = "3"
