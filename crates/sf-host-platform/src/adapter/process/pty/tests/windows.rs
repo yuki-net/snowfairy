@@ -80,13 +80,15 @@ fn host_crash_terminates_pty_process_tree() {
             let _ = self.0.wait();
         }
     }
+    // モジュールを移してもテスト名がずれないよう、現在の module path から組み立てる。
+    let fixture = format!(
+        "{}::crashed_host_fixture",
+        module_path!().split_once("::").unwrap().1
+    );
     let directory = tempfile::tempdir().unwrap();
     let mut host = KillOnDrop(
         std::process::Command::new(std::env::current_exe().unwrap())
-            .args([
-                "--exact",
-                "process::pty::tests::windows::crashed_host_fixture",
-            ])
+            .args(["--exact", &fixture])
             .env("SNOWFAIRY_PTY_TEST_DIRECTORY", directory.path())
             .creation_flags(0x08000000)
             .spawn()
