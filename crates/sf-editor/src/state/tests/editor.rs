@@ -306,4 +306,4 @@ fn workspace_and_dirty_documents_restore() {
     assert_eq!(restored.slice_chars(0..6).unwrap(), "draft😀");
 }
 
-include!("part2.rs");
+include!("conversation_snapshot_tests.rs");

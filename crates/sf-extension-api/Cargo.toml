@@ -6,6 +6,9 @@ description.workspace = true
 license.workspace = true
 publish = false
 
+[package.metadata.snowfairy]
+kind = "contract"
+
 [dependencies]
 sf-ext-sdk.workspace = true
 serde.workspace = true

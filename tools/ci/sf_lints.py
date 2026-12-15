@@ -1,9 +1,9 @@
-"""sf-lints の `sf-lint-cli` を最新リリースから取得し、本体を検査する。
+"""sf-lints の `sf-lint-cli` を固定した版で取得し、本体を検査する。
 
-ルールの実装・テスト・理由カタログは別リポジトリ `yuki-net/sf-lints` が持つ。本体は release の
-バイナリを最新リリースから取得し、同じ release の `SHA256SUMS` で検証する。版を固定しないのは、
-新しい crate 名や層の登録が release されるたびに、本体の PR が版の更新待ちで止まるのを避けるため。
-dylint route は `--tag` が要るので `DYLINT_TAG` で固定する。
+ルールの実装・テスト・理由カタログは別リポジトリ `yuki-net/sf-lints` が持つ。本体は `LINT_TAG` の
+release からバイナリを取得し、同じ release の `SHA256SUMS` で検証する。版を固定するのは、
+sf-lints の規則が変わった release を、本体のソースを直す PR と同時に取り込むため
+（版を上げるときは、その版が出す違反を同じ PR で直す）。dylint route も同じ `LINT_TAG` を使う。
 """
 
 import hashlib
@@ -22,8 +22,8 @@ from tools.ci.model import ROOT
 REPOSITORY = "https://github.com/yuki-net/sf-lints"
 SHA256SUMS = "SHA256SUMS"
 
-# dylint は取得元に tag を要求するため固定する。`sf-lint-cli` は最新リリースを使う。
-DYLINT_TAG = "v0.0.4"
+# sf-lint-cli と sf-dylint の両方がこの tag を使う。上げるときは違反を同じ PR で直す。
+LINT_TAG = "v0.0.4"
 
 # (OS, machine) -> release の asset 名。digest は release の `SHA256SUMS` から引く。
 ASSETS = {
@@ -59,10 +59,11 @@ def parse_sums(body: str) -> dict[str, str]:
 
 
 def read_cached_release() -> Release | None:
+    """`LINT_TAG` と同じ版で取得済みの内容だけを返す（版が変わったら使わない）。"""
     if not CACHED_RELEASE.is_file():
         return None
     lines = CACHED_RELEASE.read_text(encoding="utf-8").splitlines()
-    if not lines:
+    if not lines or lines[0] != LINT_TAG:
         return None
     return Release(lines[0], parse_sums("\n".join(lines[1:])))
 
@@ -73,24 +74,13 @@ def write_cached_release(release: Release) -> None:
     CACHED_RELEASE.write_text(f"{release.tag}\n{body}", encoding="utf-8")
 
 
-def latest_tag() -> str:
-    """最新リリースの tag を返す。
-
-    `/releases/latest` は `/releases/tag/<tag>` へリダイレクトされるため、API を叩かずに版を取れる。
-    """
-    request = urllib.request.Request(f"{REPOSITORY}/releases/latest", method="HEAD")
-    with urllib.request.urlopen(request, timeout=30) as response:
-        return response.geturl().rsplit("/tag/", 1)[1].strip("/")
-
-
 def fetch_release() -> Release:
-    """最新リリースの tag と `SHA256SUMS` を読む。
+    """固定した版の `SHA256SUMS` を読む。
 
-    取得できないときは最後に取得した内容で続ける（オフラインでも同じ版を使える）。
+    取得できないときは、同じ版で取得済みの内容で続ける（オフラインでも同じ版を使える）。
     """
     try:
-        tag = latest_tag()
-        url = f"{REPOSITORY}/releases/download/{tag}/{SHA256SUMS}"
+        url = f"{REPOSITORY}/releases/download/{LINT_TAG}/{SHA256SUMS}"
         with urllib.request.urlopen(url, timeout=30) as response:
             body = response.read().decode("utf-8")
     except OSError as error:
@@ -98,11 +88,11 @@ def fetch_release() -> Release:
         if cached is None:
             raise
         print(
-            f"sf-lint-cli: 最新リリースを取得できないので、前回取得した {cached.tag} を使う（{error}）",
+            f"sf-lint-cli: {LINT_TAG} の SHA256SUMS を取得できないので、前回取得した内容を使う（{error}）",
             flush=True,
         )
         return cached
-    release = Release(tag, parse_sums(body))
+    release = Release(LINT_TAG, parse_sums(body))
     write_cached_release(release)
     return release
 

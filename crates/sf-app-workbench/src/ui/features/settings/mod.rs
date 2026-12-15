@@ -323,4 +323,4 @@ fn value_text(value: &SettingValue) -> String {
     }
 }
 
-include!("part2.rs");
+include!("render_impl.rs");

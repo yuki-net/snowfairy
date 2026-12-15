@@ -5,6 +5,9 @@ edition.workspace = true
 description.workspace = true
 license.workspace = true
 
+[package.metadata.snowfairy]
+kind = "host-runtime"
+
 [dependencies]
 sf-protocol = { path = "../../crates/sf-protocol" }
 serde.workspace = true

@@ -43,4 +43,4 @@ pub(crate) fn store(cx: &App) -> &StateStore {
     cx.global::<StateStore>()
 }
 
-include!("part1.rs");
+include!("state_store_methods.rs");

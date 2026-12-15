@@ -90,8 +90,9 @@ enum Command {
     PrepareWorkspaceOperation {
         session: BackendSession,
         request: sf_protocol::wire::WorkspaceOperationRequest,
-        respond:
-            mpsc::SyncSender<Result<crate::state::PreparedWorkspaceOperation, BackendStateError>>,
+        respond: mpsc::SyncSender<
+            Result<crate::service::state::PreparedWorkspaceOperation, BackendStateError>,
+        >,
     },
     CompleteWorkspaceOperation {
         workspace_id: WorkspaceId,
@@ -116,7 +117,9 @@ enum Command {
     PrepareWorkspaceSearch {
         session: BackendSession,
         request: sf_protocol::wire::WorkspaceSearchRequest,
-        respond: mpsc::SyncSender<Result<crate::state::PreparedWorkspaceSearch, BackendStateError>>,
+        respond: mpsc::SyncSender<
+            Result<crate::service::state::PreparedWorkspaceSearch, BackendStateError>,
+        >,
     },
     Dispatch {
         session: BackendSession,
@@ -168,7 +171,12 @@ impl BackendEventSink for ChannelEventSink {
     }
 }
 
+pub(crate) mod client;
 mod frontend;
+pub(crate) mod operations;
+pub(crate) mod path_resolver;
+pub(crate) mod resource_guard;
+pub(crate) mod state;
 mod worker;
 #[cfg(test)]
 use worker::is_watch_event;

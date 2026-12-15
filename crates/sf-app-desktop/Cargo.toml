@@ -6,6 +6,9 @@ description.workspace = true
 license.workspace = true
 autobins = false
 
+[package.metadata.snowfairy]
+kind = "app-entry"
+
 [lib]
 name = "sf_app_desktop"
 path = "src/lib.rs"

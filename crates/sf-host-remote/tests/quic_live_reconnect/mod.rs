@@ -1,5 +1,5 @@
 use super::*;
-use sf_app_core::AsyncHostConnection;
+use sf_client::AsyncHostConnection;
 
 /// 再接続の restore を遅らせ、取消し済み要求が送信されないことを確かめる handler。
 struct DelayedRestoreHandler {

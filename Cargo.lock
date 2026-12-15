@@ -7394,21 +7394,14 @@ name = "sf-app-core"
 version = "0.1.0"
 dependencies = [
  "base64",
- "bytes",
  "futures-channel",
  "futures-util",
  "getrandom 0.3.4",
  "gloo-timers",
- "js-sys",
- "quinn",
- "rustls",
  "serde",
  "serde_json",
+ "sf-client",
  "sf-protocol",
- "sha2 0.10.9",
- "tokio",
- "tokio-util",
- "tracing",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
@@ -7492,6 +7485,7 @@ dependencies = [
  "sf-app-core",
  "sf-app-shell",
  "sf-app-workbench",
+ "sf-client",
  "sf-editor",
  "sf-protocol",
  "sf-terminal",
@@ -7535,6 +7529,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "sf-client"
+version = "0.1.0"
+dependencies = [
+ "bytes",
+ "futures-channel",
+ "futures-util",
+ "gloo-timers",
+ "js-sys",
+ "quinn",
+ "rustls",
+ "serde",
+ "serde_json",
+ "sf-protocol",
+ "sha2 0.10.9",
+ "tokio",
+ "tokio-util",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "zeroize",
+]
+
+[[package]]
 name = "sf-editor"
 version = "0.1.0"
 dependencies = [
@@ -7551,7 +7568,7 @@ dependencies = [
 [[package]]
 name = "sf-ext-sdk"
 version = "0.2.0"
-source = "git+https://github.com/yuki-net/sf-ext-sdk?tag=v0.2.0#792397e4cb891ec3d2d1fd34fe39e80defc8b6d5"
+source = "git+https://github.com/yuki-net/sf-ext-sdk?tag=v0.4.0#c5d947a3f22bef929e4474a9349b200011b199cd"
 dependencies = [
  "serde",
  "serde_json",
@@ -7686,7 +7703,7 @@ dependencies = [
  "rustls",
  "serde",
  "serde_json",
- "sf-app-core",
+ "sf-client",
  "sf-host-runtime",
  "sf-protocol",
  "sha2 0.10.9",
@@ -7727,6 +7744,7 @@ name = "sf-mcp"
 version = "0.1.0"
 dependencies = [
  "serde_json",
+ "sf-extension-api",
 ]
 
 [[package]]

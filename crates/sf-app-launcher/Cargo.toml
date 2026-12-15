@@ -6,6 +6,10 @@ description.workspace = true
 license.workspace = true
 publish = false
 autobins = false
+
+[package.metadata.snowfairy]
+kind = "app-launcher"
+
 [lib]
 name = "sf_app_launcher"
 path = "src/lib.rs"

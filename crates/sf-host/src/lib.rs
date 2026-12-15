@@ -1,19 +1,14 @@
 //! 実行資源を組み立て、接続とは独立して Runtime を所有する Host。
-mod client;
-mod invitation;
-mod listening;
-mod local;
-mod profile;
-mod remote_handler;
-mod remote_targets;
-pub use invitation::{InvitationMaterial, InviteUrlError, write_invite_url_replacing};
-pub use listening::{InviteListener, local_interfaces};
-pub use local::run_managed_host;
-pub use profile::{HostProfileInfo, host_profile_info, open_host_file, open_invite_link};
-pub use remote_handler::HostRemoteHandler;
-pub use sf_host_platform::HostIdentity;
-mod document;
-pub use client::{BackendClient, ExtensionConnection, client_limits};
+
+mod adapter;
+mod model;
+mod wiring;
+pub use adapter::client::{BackendClient, ExtensionConnection, client_limits};
+pub use adapter::invitation::{InvitationMaterial, InviteUrlError, write_invite_url_replacing};
+pub use adapter::listening::{InviteListener, local_interfaces};
+pub use adapter::local::run_managed_host;
+pub use adapter::profile::{HostProfileInfo, host_profile_info, open_host_file, open_invite_link};
+pub use adapter::remote_handler::HostRemoteHandler;
 pub use sf_host_extensions::extension_panels::{
     ActionOutcome, NeedsConfirmation, fetch_panels, invoke_action,
 };
@@ -22,14 +17,7 @@ pub use sf_host_extensions::extension_targets::{
     TargetTerminalHost, TargetTransport,
 };
 pub use sf_host_extensions::extension_v2::{V2Launch, V2Methods};
-mod backend_host;
-mod dispatch_error;
-mod extension_routes;
-mod features;
-mod host_terminals;
-mod session_view;
-mod workbench;
-mod workspace;
+pub use sf_host_platform::HostIdentity;
 /// Hostが提供する操作だけをペアリングで許可する。
 pub fn supported_capabilities() -> sf_protocol::wire::CapabilitySet {
     use sf_protocol::wire::{CapabilityId, CapabilitySet, capability::*};
@@ -103,7 +91,7 @@ pub(crate) struct HostInner {
     processes: Arc<dyn sf_protocol::process::ProcessRegistry>,
     /// Host が直接所有する Terminal。拡張 PTY とは別のレジストリで、Host の
     /// `TerminalService` だけが保持する。session の終了と Workspace の破棄で回収する。
-    terminals: Arc<sf_terminal::host::TerminalService>,
+    terminals: Arc<sf_terminal::adapter::TerminalService>,
     /// 実行ターゲットの台帳と Workspace ごとの選択。ローカル実行と v2 拡張の
     /// ターゲットを同じ操作で扱うための唯一の入口。
     targets: Arc<Mutex<sf_host_extensions::extension_targets::TargetRouter>>,
@@ -326,5 +314,3 @@ impl BackendHost {
             .unwrap_or(false)
     }
 }
-
-mod startup;

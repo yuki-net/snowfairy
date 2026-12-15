@@ -340,4 +340,4 @@ fn failed_save_retains_canonical_input_and_recovery_draft_then_retries() {
     assert_eq!(repository.read_file(&path).unwrap().bytes, b"unsaved input");
 }
 
-include!("part1.rs");
+include!("recovery_tests.rs");

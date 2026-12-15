@@ -18,6 +18,7 @@
 - [拡張・Git・Terminal・パネル UI の境界と逆流ポイント](extension-boundary.md): 拡張の 3 形態、依存ルール、逆流ポイントの全件と解消方針、Terminal の役割分担。
 - [認証とセッション](auth.md): Host/Client の認証方式、credential の検証、Session の所有と失効。
 - [配布と更新の内部契約](release.md): package・署名付き manifest の schema、インストール layout、データ世代と署名鍵の扱い。
+- [MCP ゲートウェイの設計](mcp.md): 外部エージェント向け MCP の登録表・拡張の公開範囲・接続方式の設計案（未実装）。
 - [リモート接続](remote.md): 信頼境界・QUIC/WebSocket の wire と接続寿命・認証済み Session の契約。Web のブラウザーからの WebSocket 直接接続の制約もここで扱う。
 
 ## タスクから探す索引
@@ -34,7 +35,7 @@
 | 認証・credential | [認証とセッション](auth.md) | [リモート接続の信頼境界](remote.md) | Pairing token と登録済み credential の 2 系統。capability と credential の失効は remote.md |
 | 設定 | [設定のスコープと所有者](settings.md) | `crates/sf-protocol/`（定義データが正本） | スコープは `User` / `Host` / `ProjectShared` / `ProjectLocal` |
 | client 状態 | [責務と依存方向](architecture.md) | [Desktop](../../crates/sf-app-desktop/README.md)、`crates/sf-app-core/src/client_state/`、`crates/sf-app-shell/src/runtime/` | 共有 state は `crates/sf-app-core/src/client_state`、設定の解決と保存は `crates/sf-app-shell/src/runtime` |
-| terminal | [責務と依存方向](architecture.md)（terminal の項） | `crates/sf-protocol/`、`crates/sf-terminal/src/host/`、`crates/sf-terminal/src/state/`、`crates/sf-terminal/src/view/` | 本体機能として Host 内部にあり、PTY の寿命は Host の責務（宣言は `sf_terminal::view` が持つ） |
+| terminal | [責務と依存方向](architecture.md)（terminal の項） | `crates/sf-protocol/`、`crates/sf-terminal/src/adapter/`、`crates/sf-terminal/src/state/`、`crates/sf-terminal/src/view/` | 本体機能として Host 内部にあり、PTY の寿命は Host の責務（宣言は `sf_terminal::view` が持つ） |
 | git 拡張 | [yuki-net/sf-ext-git](https://github.com/yuki-net/sf-ext-git) | [Git の拡張境界](remote.md)、[責務と依存方向](architecture.md) | 別リポジトリの Extension API v2 拡張（id `snowfairy.git`）。本体は型も画面も持たない |
 | extensions API | [crates/sf-extension-api](../../crates/sf-extension-api/README.md) | [拡張の入口](../../crates/sf-host-extensions/README.md)、[拡張ワーカー](../../crates/sf-extension-worker/README.md)、[拡張の例（テンプレート）](https://github.com/yuki-net/sf-ext-templates/tree/main/external-extension) | native ABI v1 と WIT v1。署名検証は導入の既定で必須 |
 | 拡張の境界・依存追加 | [拡張・Git・Terminal・パネル UI の境界](extension-boundary.md) | [責務と依存方向](architecture.md)、`tools/ci/sf_lints.py` | 依存ルールと逆流ポイントの一覧は extension-boundary.md。検査が強制しない規則もここで判断する |

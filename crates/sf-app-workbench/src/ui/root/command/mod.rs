@@ -5,4 +5,4 @@ use gpui::{Context, Window};
 
 mod requests;
 
-include!("part1.rs");
+include!("command_lookup.rs");

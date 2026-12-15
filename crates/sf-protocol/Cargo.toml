@@ -5,6 +5,9 @@ edition.workspace = true
 description.workspace = true
 license.workspace = true
 
+[package.metadata.snowfairy]
+kind = "contract"
+
 [dependencies]
 futures-channel = "0.3"
 ropey.workspace = true

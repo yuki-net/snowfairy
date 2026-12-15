@@ -26,8 +26,8 @@ SUMS = (
     "bbbb  *sf-lint-cli-x86_64-pc-windows-msvc.exe\n"
     "cccc  unrelated\n"
 )
-TAG_PAGE = "https://github.com/yuki-net/sf-lints/releases/tag/v9.9.9"
-RESOLVED = "https://github.com/yuki-net/sf-lints/releases/download/v9.9.9/SHA256SUMS"
+TAG = "v9.9.9"
+RESOLVED = f"https://github.com/yuki-net/sf-lints/releases/download/{TAG}/SHA256SUMS"
 
 
 class SfLintsTests(unittest.TestCase):
@@ -42,40 +42,44 @@ class SfLintsTests(unittest.TestCase):
         cached = self.cached.start()
         self.addCleanup(self.cached.stop)
         self.release_file = cached
+        pin = patch.object(sf_lints, "LINT_TAG", TAG)
+        pin.start()
+        self.addCleanup(pin.stop)
 
     def responses(self, *extra):
-        return [Response(b"", TAG_PAGE), Response(SUMS.encode(), RESOLVED), *extra]
+        return [Response(SUMS.encode(), RESOLVED), *extra]
 
-    def test_latest_release_resolves_the_tag_and_digests(self):
-        with patch.object(sf_lints.urllib.request, "urlopen", side_effect=self.responses()):
+    def test_release_is_the_pinned_tag_with_its_digests(self):
+        with patch.object(sf_lints.urllib.request, "urlopen",
+                          side_effect=self.responses()) as opened:
             release = sf_lints.fetch_release()
-        self.assertEqual(release.tag, "v9.9.9")
+        self.assertEqual(release.tag, TAG)
+        self.assertEqual(opened.call_args.args[0], RESOLVED)
         self.assertEqual(release.digests["sf-lint-cli-x86_64-unknown-linux-gnu"], "aaaa")
         # `sha256sum -b` の `*` は asset 名に含めない。
         self.assertEqual(release.digests["sf-lint-cli-x86_64-pc-windows-msvc.exe"], "bbbb")
         # 取得した内容は次回のオフライン用に残す。
         self.assertTrue(self.release_file.is_file())
 
-    def test_tag_comes_from_the_latest_redirect(self):
-        with patch.object(sf_lints.urllib.request, "urlopen", side_effect=self.responses()):
-            release = sf_lints.fetch_release()
-        self.assertNotIn("latest", release.tag)
-        self.assertRegex(release.tag, r"^v\d+\.\d+\.\d+$")
+    def test_the_pin_is_a_concrete_version_not_latest(self):
+        source = Path(sf_lints.__file__).read_text(encoding="utf-8")
+        self.assertRegex(source, r'(?m)^LINT_TAG = "v\d+\.\d+\.\d+"$')
 
     def test_cached_release_is_used_when_the_fetch_fails(self):
         with patch.object(sf_lints.urllib.request, "urlopen", side_effect=self.responses()):
             sf_lints.fetch_release()
         with patch.object(sf_lints.urllib.request, "urlopen", side_effect=OSError("offline")):
             release = sf_lints.fetch_release()
-        self.assertEqual(release.tag, "v9.9.9")
+        self.assertEqual(release.tag, TAG)
         self.assertEqual(release.digests["sf-lint-cli-x86_64-unknown-linux-gnu"], "aaaa")
 
-    def test_latest_tag_is_read_from_the_redirect_of_the_release_page(self):
-        request = patch.object(sf_lints.urllib.request, "urlopen",
-                               return_value=Response(b"", TAG_PAGE))
-        with patch.object(sf_lints.urllib.request, "Request") as build, request:
-            self.assertEqual(sf_lints.latest_tag(), "v9.9.9")
-        self.assertEqual(build.call_args.args[0], f"{sf_lints.REPOSITORY}/releases/latest")
+    def test_cache_of_another_version_is_not_used(self):
+        with patch.object(sf_lints.urllib.request, "urlopen", side_effect=self.responses()):
+            sf_lints.fetch_release()
+        with patch.object(sf_lints, "LINT_TAG", "v0.0.1"):
+            with patch.object(sf_lints.urllib.request, "urlopen", side_effect=OSError("offline")):
+                with self.assertRaises(OSError):
+                    sf_lints.fetch_release()
 
     def test_fetch_failure_without_a_cache_is_raised(self):
         with patch.object(sf_lints.urllib.request, "urlopen", side_effect=OSError("offline")):
@@ -104,14 +108,13 @@ class SfLintsTests(unittest.TestCase):
                     sf_lints.download("v9.9.9", "tool", digest, destination)
         self.assertEqual(sorted(path.name for path in self.cache.iterdir()), [])
 
-    def test_binary_downloads_the_asset_of_the_latest_release(self):
+    def test_binary_downloads_the_asset_of_the_pinned_release(self):
         content = b"binary"
         digest = hashlib.sha256(content).hexdigest()
         sums = f"{digest}  sf-lint-cli-x86_64-pc-windows-msvc.exe\n"
         with patch.object(sf_lints.platform, "system", return_value="Windows"):
             with patch.object(sf_lints.platform, "machine", return_value="AMD64"):
                 with patch.object(sf_lints.urllib.request, "urlopen", side_effect=[
-                    Response(b"", TAG_PAGE),
                     Response(sums.encode(), RESOLVED),
                     Response(content, RESOLVED),
                 ]):

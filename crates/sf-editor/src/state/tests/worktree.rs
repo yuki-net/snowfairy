@@ -80,4 +80,4 @@ impl ConversationRepository for SwitchableStore {
     }
 }
 
-include!("part1.rs");
+include!("worktree_switch_tests.rs");

@@ -7,7 +7,7 @@ CI で走る検証は、ローカルでも同じものが同じコマンドで�
 - `tools/ci/routes/<route>.py`（1 route 1 ファイル）が route の検証内容の正本。OS ごとの差分 step は `tools/ci/routes/platforms/<route>_<os>.py` に置くだけで効く。
 - `tools/ci/paths.py` が変更 path → route の対応の正本。`tools/ci/plan.py` が両者を route × OS の matrix にし、`tools/ci/run.py` が 1 route をローカル / GitHub 共通で実行する。
 - `.github/workflows/ci.yml` は `plan` / `ci`（matrix）/ `policy` / `gate` の 4 job だけを持ち、step は書かない。検証を追加するときは route ファイルを、path の振り分けを変えるときは `paths.py` を編集する（`plan.py` のテストが YAML への直書きを検出して落とす）。
-- コード・構成検査（`sf-lint-cli`）と HIR が要る lint（`sf-dylint`）は別リポジトリ `yuki-net/sf-lints` が持つ。`sf-lint-cli` は `tools/ci/sf_lints.py` が最新リリースのバイナリを同じ release の `SHA256SUMS` で検証して `target/sf-lints/` に置く（版を固定しないので、crate 名や層の登録が release されるたびに本体側の更新を待たなくてよい）。取得できないときは最後に取得した内容で続ける。`dylint` route は `cargo dylint --git` が tag を要求するため、`DYLINT_TAG` で固定した tag を取って本体 workspace 全体に掛ける（Linux は desktop を check できないため Windows だけで走らせる）。
+- コード・構成検査（`sf-lint-cli`）と HIR が要る lint（`sf-dylint`）は別リポジトリ `yuki-net/sf-lints` が持つ。`sf-lint-cli` は `tools/ci/sf_lints.py` が `LINT_TAG` で固定した版のバイナリを同じ release の `SHA256SUMS` で検証して `target/sf-lints/` に置く（版を上げるときは、その版が出す違反を同じ PR で直す）。取得できないときは同じ版で取得済みの内容で続ける。`dylint` route も同じ `LINT_TAG` を `cargo dylint --git` へ渡して本体 workspace 全体に掛ける（Linux は desktop を check できないため Windows だけで走らせる）。
 
 ## route と OS の決め方
 

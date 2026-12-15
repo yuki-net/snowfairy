@@ -4,10 +4,8 @@ use std::rc::Rc;
 
 use futures_channel::mpsc;
 use futures_util::StreamExt;
-use sf_app_core::{
-    AsyncHostConnection,
-    workbench::{get, update},
-};
+use sf_app_core::workbench::{get, update};
+use sf_client::AsyncHostConnection;
 use sf_protocol::wire::{
     ClientKind, EventBody, EventEnvelope, RequestBody, WorkspaceConnectRequest, WorkspaceId,
 };
@@ -61,8 +59,8 @@ impl WebSession {
         let workspace = WorkspaceId::try_new(workspace)
             .map_err(|_| JsValue::from_str("Workspace IDが不正です"))?;
         let endpoint = endpoint_from_fragment(&url)?;
-        let connected = sf_app_core::browser::connect_web_client(
-            sf_app_core::browser::WebClientConnectOptions {
+        let connected =
+            sf_client::browser::connect_web_client(sf_client::browser::WebClientConnectOptions {
                 endpoint: &endpoint,
                 workspace: Some(workspace.clone()),
                 client_id: &client_id,
@@ -71,10 +69,9 @@ impl WebSession {
                 token: token.as_deref(),
                 credential: credential.as_deref(),
                 capabilities: sf_app_core::web_capabilities::CAPABILITIES,
-            },
-        )
-        .await
-        .map_err(|error| JsValue::from_str(&error))?;
+            })
+            .await
+            .map_err(|error| JsValue::from_str(&error))?;
         let credential = connected.credential;
         let mut connection = Rc::new(connected.connection);
         let events = Rc::get_mut(&mut connection)

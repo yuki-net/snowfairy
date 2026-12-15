@@ -143,7 +143,7 @@ class TestPathRouting(unittest.TestCase):
             {"rust_core", "host", "desktop", "extensions"},
         )
         self.assertEqual(
-            jobs_for_paths(["crates/sf-host-platform/src/process/mod.rs"]),
+            jobs_for_paths(["crates/sf-host-platform/src/adapter/process/mod.rs"]),
             {"rust_core", "host", "desktop", "extensions"},
         )
 
@@ -176,11 +176,11 @@ class TestPathRouting(unittest.TestCase):
             jobs_for_paths(["crates/sf-extension-api/src/lib.rs"]),
             {"rust_core", "host", "desktop", "extensions"},
         )
-        # Terminal の Host 実装は crates/sf-terminal/src/host/ に集約した（#492, #494, #694）。
+        # Terminal の Host 実装は crates/sf-terminal/src/adapter/ に集約した（#492, #494, #694）。
         # wasm ではビルドしないため web 面は起こさない。
         for path in (
-            "crates/sf-terminal/src/host/mod.rs",
-            "crates/sf-terminal/src/host/local.rs",
+            "crates/sf-terminal/src/adapter/mod.rs",
+            "crates/sf-terminal/src/adapter/local.rs",
         ):
             self.assertEqual(
                 jobs_for_paths([path]), {"rust_core", "host", "desktop"}, path
@@ -263,8 +263,8 @@ class TestPathRouting(unittest.TestCase):
     def test_host_public_boundary_runs_desktop(self):
         for path in (
             "crates/sf-host/src/lib.rs",
-            "crates/sf-host/src/client.rs",
-            "crates/sf-host/src/profile.rs",
+            "crates/sf-host/src/adapter/client/mod.rs",
+            "crates/sf-host/src/adapter/profile/mod.rs",
         ):
             self.assertEqual(jobs_for_paths([path]), {"host", "desktop"})
         # Cargo manifest は app-identity の一致 test が読む。
@@ -277,6 +277,7 @@ class TestPathRouting(unittest.TestCase):
         expected = {"rust_core", "host", "desktop", "web"}
         self.assertEqual(jobs_for_paths(["crates/sf-protocol/src/lib.rs"]), expected)
         self.assertEqual(jobs_for_paths(["crates/sf-app-core/src/lib.rs"]), expected)
+        self.assertEqual(jobs_for_paths(["crates/sf-client/src/lib.rs"]), expected)
 
     def test_legacy_contract_paths_stay_in_the_same_surfaces(self):
         """移設前の path は削除差分として現れるため、全 job を起こさない。"""
@@ -311,7 +312,7 @@ class TestPathRouting(unittest.TestCase):
 
     def test_host_domain_path_runs_rust_surfaces(self):
         self.assertEqual(
-            jobs_for_paths(["crates/sf-host-runtime/src/domain/document.rs"]),
+            jobs_for_paths(["crates/sf-host-runtime/src/model/document.rs"]),
             {"rust_core", "host", "desktop"},
         )
 

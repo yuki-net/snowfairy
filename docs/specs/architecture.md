@@ -22,10 +22,11 @@
 | `crates/sf-protocol/src/extension_ui/` | 拡張が公開する UI 宣言の語彙（配置・表示名・アイコン・表示条件、`UiContribution` / `FeatureDescriptor`） | GPUI の View・Entity 生成、表示状態の解決、Feature の実装 |
 | `crates/sf-protocol/src/wire/` | request/response/event、revision、認可可能な操作契約と transport 固有 DTO。crate `sf-protocol` のモジュールとして持つ | OS 実装、Client の画面構成 |
 | `crates/sf-protocol/src/terminal/` | Terminal の値・wire DTO（状態・delta・入力・snapshot）と `TerminalBackend` port の正本 | PTY 実装、Client の Window・Panel・Tab の正規状態 |
-| `crates/sf-terminal/src/host/` | Terminal の Host 実装。セッション判断・Workspace ごとの状態・PTY port 配線を `sf-terminal` の feature `host` のモジュールで持つ | Client の画面モデル、Client の Window / Panel / Tab の正規状態、PTY の byte 列と owner |
-| `crates/sf-terminal/src/engine/` | Host と Client が共有する画面モデル。PTY bytes を画面へ反映するネイティブエンジンと、wasm でもビルドできる portable エンジンを cfg で分ける。`sf-terminal` の feature `app`（Client）と `host`（Host）のどちらからも使う。PTY・セッションは所有しない | PTY 実装、Host のセッション判断、Client の画面構成 |
+| `crates/sf-terminal/src/adapter/` | Terminal の Host 実装。セッション判断・Workspace ごとの状態・PTY port 配線を `sf-terminal` の feature `host` のモジュールで持つ | Client の画面モデル、Client の Window / Panel / Tab の正規状態、PTY の byte 列と owner |
+| `crates/sf-terminal/src/service/` | Host と Client が共有する画面モデル。PTY bytes を画面へ反映するネイティブエンジンと、wasm でもビルドできる portable エンジンを cfg で分ける。`sf-terminal` の feature `app`（Client）と `host`（Host）のどちらからも使う。PTY・セッションは所有しない | PTY 実装、Host のセッション判断、Client の画面構成 |
 | `crates/sf-host/bundled/` | バンドル拡張の同梱 package 宣言（`terminal/` の `extension.json` / `contributions.json` / `views.json`。設定・翻訳・表示。#462 で `extensions/terminal/` から移動し、ディレクトリごと廃止した） | 実行時の挙動（Host の組み込みが持つ）、Client の画面モデル・状態、PTY 実装 |
-| `crates/sf-app-core/`（crate `sf-app-core`） | GPUI 非依存の Client 基盤。共通の非同期要求・応答照合と接続世代、Host への QUIC 接続・自動再接続・購読配布（#493 で protocol から移し、#549 で Host 側 transport にあったクライアント接続処理を移した）、GPUI 非依存の Client 状態（`client_state`。`sf-app-shell` から移した） | UI、GPUI、具体的な Host の server 実行 |
+| `crates/sf-client/`（crate `sf-client`） | host 側と app 側の両方が使う Client 基盤。共通の非同期要求・応答照合と接続世代、Host への QUIC 接続・自動再接続・購読配布（`sf-app-core` から切り出した） | UI、GPUI、OS 固有の処理、具体的な Host の server 実行 |
+| `crates/sf-app-core/`（crate `sf-app-core`） | GPUI 非依存の Client 状態（`client_state`。`sf-app-shell` から移した）とブラウザ接続 | UI、GPUI、具体的な Host の server 実行 |
 | `crates/sf-host-runtime/`（crate `sf-host-runtime`） | 正規状態、操作の直列化、購読・revision・実行資源の寿命。Workbench / Document / Workspace / Auth の値・検証・port は `src/domain/` のモジュールとして持つ（#494） | Window、Panel、focus |
 | `crates/sf-host-platform/`（crate `sf-host-platform`） | FS、検索、Workspace / Workbench の永続化、credential、Host 同一性（証明書・DPAPI）のローカル実装。独立したプロセスを持たないため 1 crate のモジュールとして持つ（#494）。OS プロセスの spawn・計測・終了と PTY の実行境界は `process` モジュール | 画面の判断、正規状態の所有、Terminal のセッション判断 |
 | `crates/sf-extension-worker/`（crate `sf-extension-worker`） | 別バイナリ `lapis-extension-host` と wasm / native 拡張の実行、およびワーカーを起動・監視する supervisor | Host の正規状態、画面の判断 |
@@ -37,7 +38,7 @@
 
 ### バンドル拡張と切り離し可能な拡張（#456）
 
-- バンドル拡張（現時点では Terminal）は Host と一緒にコンパイルされ、Host 内部に配置される。物理ディレクトリ `extensions/terminal/` は #462 で廃止済み。最終的な配置は #492 で確定した: 契約は `crates/sf-protocol`（#459）、共有する画面モデルは `crates/sf-terminal/src/engine/`、Host 実装は `crates/sf-terminal/src/host/`（crate `sf-terminal` の feature `host`、#460/#492、#694 で統合）、Client 実装は `crates/sf-terminal/src/state/` と `crates/sf-terminal/src/view/`（crate `sf-terminal`）（#461）、セッション操作 DTO は `crates/sf-protocol/src/terminal_session_api.rs`（#462）。同梱 package 宣言（`crates/sf-host/bundled/terminal/`）は #720 で廃止し、Terminal は同梱 package を持たない本体機能になった。Shell は Terminal の内部型を参照せず、保存する Resource は `sf_protocol::extension_ui::PersistedResource` として所有機能が種別と payload を決める。
+- バンドル拡張（現時点では Terminal）は Host と一緒にコンパイルされ、Host 内部に配置される。物理ディレクトリ `extensions/terminal/` は #462 で廃止済み。最終的な配置は #492 で確定した: 契約は `crates/sf-protocol`（#459）、共有する画面モデルは `crates/sf-terminal/src/service/`、Host 実装は `crates/sf-terminal/src/adapter/`（crate `sf-terminal` の feature `host`、#460/#492、#694 で統合）、Client 実装は `crates/sf-terminal/src/state/` と `crates/sf-terminal/src/view/`（crate `sf-terminal`）（#461）、セッション操作 DTO は `crates/sf-protocol/src/terminal_session_api.rs`（#462）。同梱 package 宣言（`crates/sf-host/bundled/terminal/`）は #720 で廃止し、Terminal は同梱 package を持たない本体機能になった。Shell は Terminal の内部型を参照せず、保存する Resource は `sf_protocol::extension_ui::PersistedResource` として所有機能が種別と payload を決める。
 - 現在同梱しているバンドル拡張は無い（Terminal は #720 で本体機能へ移した）。バンドル拡張を足す場合、拡張ストア（目録）に表示されるが取り外し（uninstall）はできない。更新は同梱 package の規則（`InstallPolicy::BundledUpgrade` による版の更新のみ）に限る。
 - バンドル拡張の UI 宣言（`extension.json` / `views.json` / `contributions.json`）は `crates/sf-host/bundled/<name>/` に置き、他の拡張と同じ拡張スキーマ・同じ登録経路で扱う。スキーマは変えない。
 - 対して Git のような切り離し可能な拡張は Host 非依存であり、Host はその拡張なしでも成立する（#446）。同梱（bundled）にはしない。Git は別リポジトリ `yuki-net/sf-ext-git` の Extension API v2 拡張（id `snowfairy.git`）で、本体はその crate にも画面にも依存しない（#672）。
@@ -57,7 +58,7 @@
 - クレートは `crates/sf-*` の直下 1 階層に置き、1 ディレクトリ = 1 クレートとする。クレートの入れ子と、クレートを包む中間フォルダを作らない。
 - package 名はディレクトリ名と同じ `sf-*` にする。
 - **R1 機能は縦に 1 クレート**：`sf-<機能>`（terminal / editor / files）。Host 側とクライアント側の両方を持つ機能は、中を `engine`（共有）/ `host` / `app` のモジュールに分け、cargo feature `host` / `app` でリンク先を選ぶ。`app` を既定 feature にし、Host 側のクレートは `default-features = false, features = ["host"]` で依存する。片側しか持たない機能はモジュールを分けない。
-- **R2 基盤は動くプロセスを接頭辞にする**：`sf-app-*` はクライアント（Desktop / ブラウザ）、`sf-host-*` は Host、`sf-extension-*` は拡張の側（拡張の作者が組み込む契約と、拡張を動かすワーカー。ワーカーを起動・監視する supervisor もワーカーとの通信の片端として同じクレートに置く）。接頭辞のない `sf-protocol` / `sf-mcp` は複数プロセスで共有する契約。
+- **R2 基盤は動くプロセスを接頭辞にする**：`sf-app-*` はクライアント（Desktop / ブラウザ）、`sf-host-*` は Host、`sf-extension-*` は拡張の側（拡張の作者が組み込む契約と、拡張を動かすワーカー。ワーカーを起動・監視する supervisor もワーカーとの通信の片端として同じクレートに置く）。接頭辞のない `sf-protocol` は複数プロセスで共有する契約。`sf-mcp` は Host が持つ MCP 登録表で、UI にも Host の実行基盤にも依存しない（[MCP ゲートウェイの設計](mcp.md)）。
 - **R3 実行物**：クライアントは `sf-app-<形態>`（`sf-app-desktop` / `sf-app-web`）。独立したプロセスは役割が分かる名前（`sf-host` / `sf-launcher` / `sf-web-server`）。バイナリ名・製品名・保存先は変えない。
 - **R4 クレートを分けてよい理由**は 4 つだけ：①プロセス・ビルド対象の境界、②重い依存の閉じ込め、③層の依存方向の強制（`boundary_layer_dependency`）、④外部に公開する契約。当てはまらなければモジュールにする。
 - **R5 肥大化**：大きくなったクレートはまずモジュールで分ける。`cargo build --timings` で増分ビルドのクリティカルパスになった部分、または R4 に当てはまる部分だけを `sf-<機能>-<部分>` として切り出す（基準値は #687 の移行後の計測で決める）。
@@ -69,7 +70,7 @@
 ### protocol のクレートとモジュール境界（#493）
 
 - アプリ共通の値・規則・port は `crates/sf-protocol`（crate `sf-protocol`）のモジュールで分割する。通信契約は同じ crate の `wire` モジュールが request/response/event と transport 固有 DTO を持ち、値のモジュールを参照する。値が wire を参照する逆方向の依存は作らない。
-- 画面モデルのようにターゲット固有の重い依存（vt100 / wezterm）を持つものは、それを必要とする機能 crate の `engine` モジュール（`crates/sf-terminal/src/engine/`）へ閉じる。値の crate（`crates/sf-protocol`）へエンジンを混ぜない。
+- 画面モデルのようにターゲット固有の重い依存（vt100 / wezterm）を持つものは、それを必要とする機能 crate の `service` モジュール（`crates/sf-terminal/src/service/`）へ閉じる。値の crate（`crates/sf-protocol`）へエンジンを混ぜない。
 - 拡張の公開契約（WIT / Native ABI / UI 宣言）は実装を持たない契約なので `crates/sf-extension-api` に置く。配置の最終判断は外部拡張整理 Issue（#500）に委ねる。
 - クレート内のモジュール境界は依存検査で強制しない。アーキテクチャ検査は crate 間の層と、crate および統合 crate 内のモジュールをまたぐ同名公開型を検査し、モジュール分割はコンパイル時の参照とレビューで保つ。
 
@@ -90,12 +91,12 @@
 - 拡張へ自己完結させる機能は、型・port を自分の contract crate が正本として持つ。Terminal は値・wire DTO と `TerminalBackend` port を `crates/sf-protocol` が正本として持つ。正本が二重にならないよう、移動は正本の移送と同じ PR で完結させる。
 - Host と Client の双方が参照する画面モデルは、値の crate に実装を混ぜず、`crates/sf-terminal` の `engine` モジュールのように分離して置く。Terminal はバイト列を画面へ反映するエンジンだけを共有し、PTY・セッション・画面構成は Host または Client の実装が持つ。
 - 自己完結した拡張は `external-extensions/<機能>-<役割>/` の 1 階層に置く。`contract` は契約、`host` は Host 側の正規状態、`adapter` は OS に触れる具体実装、`assets` は拡張が配布する固定データを持つ。役割を追加するときは、その領域の README に「誰が何を判断するために置くか」を書いてから増やす。層の意味は拡張の中でも変えない（`-host` は runtime、`-adapter` は infrastructure として依存検査する）。未登録の役割のディレクトリへ crate を置くと依存検査がエラーになる。
-- port（`WorkspaceRepository` / `TerminalBackend` / `WorkspaceSearchBackend` / `DocumentRepository` / `WorkbenchConnection` / `SettingsRepository`）は、実装ではなく利用側が正本を持つ crate に置く。`TerminalBackend` は `crates/sf-protocol`、それ以外は `crates/sf-host-runtime` の `domain` モジュールが持つ。拡張が提供する作業環境の切り替えは `crates/sf-app-core/src/client_state` の `WorktreeEnvironments` を経由する。実装は `crates/sf-host*`（Terminal は `crates/sf-terminal/src/host/`）、および自己完結した拡張の `external-extensions/<機能>-host` / `external-extensions/<機能>-adapter` が持つ。（Task の port・値型は #443 part 2 と #444 で削除済み）
+- port（`WorkspaceRepository` / `TerminalBackend` / `WorkspaceSearchBackend` / `DocumentRepository` / `WorkbenchConnection` / `SettingsRepository`）は、実装ではなく利用側が正本を持つ crate に置く。`TerminalBackend` は `crates/sf-protocol`、それ以外は `crates/sf-host-runtime` の `port` モジュールが持つ。拡張が提供する作業環境の切り替えは `crates/sf-app-core/src/client_state` の `WorktreeEnvironments` を経由する。実装は `crates/sf-host*`（Terminal は `crates/sf-terminal/src/adapter/`）、および自己完結した拡張の `external-extensions/<機能>-host` / `external-extensions/<機能>-adapter` が持つ。（Task の port・値型は #443 part 2 と #444 で削除済み）
 
 ### `crates/sf-hostlication` を独立させない
 
 - 操作の判断は `crates/sf-host-runtime/`（crate `sf-host-runtime`、`state` / `operations` / 機能クレート内の state）が持ち、`sf-host-runtime` を application とみなす。`crates/sf-hostlication` は作らない。
-- 理由: 判断と正規状態が同じ lock と寿命を共有しており、crate を分けると状態の受け渡しだけの層が増える。ドメイン値・検証・port も #494 で `crates/sf-host-runtime/src/domain/` のモジュールへ統合した。
+- 理由: 判断と正規状態が同じ lock と寿命を共有しており、crate を分けると状態の受け渡しだけの層が増える。値・検証・port も #494 で `crates/sf-host-runtime/src/` の `model` / `port` モジュールへ統合した。
 - 将来、外部 I/O を伴わない純粋な判断が増え、`sf-host-runtime` から独立した寿命を持つ場合だけ再検討する。
 
 ### Runtime を分割しない

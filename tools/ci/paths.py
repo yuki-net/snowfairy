@@ -45,7 +45,7 @@ PATH_RULES = [
     # Terminal は Host 側の描画契約も共有するため host 面も検証する。
     (["crates/sf-editor/", "crates/sf-files/"], {"rust_core", "desktop", "web"}),
     # Terminal の Host 実装は Host と Desktop だけが組み立てる（wasm ではビルドしない）。
-    (["crates/sf-terminal/src/host/"], {"rust_core", "host", "desktop"}),
+    (["crates/sf-terminal/src/adapter/"], {"rust_core", "host", "desktop"}),
     (["crates/sf-terminal/"], {"rust_core", "host", "desktop", "web"}),
     # app-identity の test は Cargo manifest と Web の表示名の直書きも include して
     # 検査する。単独の変更でも rust_core を起こさないと、改名の drift が CI 緑のまま残る。
@@ -62,6 +62,7 @@ PATH_RULES = [
     # protocol から移した Client 共通の通信実装（Host の remote/web からも参照する）と、
     # sf-app-shell から移した GPUI 非依存の Client 状態を持つ（#698）。route は両者の和集合。
     (["crates/sf-app-core/"], {"rust_core", "host", "desktop", "web"}),
+    (["crates/sf-client/"], {"rust_core", "host", "desktop", "web"}),
     # devtools は debug の sf-app-workbench 内 module（wasm ではビルドしない）。
     (["vendor/gpui/"], {"desktop"}),
     (["tools/patches/gpui-"], {"desktop"}),
@@ -72,7 +73,7 @@ PATH_RULES = [
     (["crates/sf-host/README.md"], {"repository"}),
     # Desktop が直接利用する公開境界は両 surface を検証する。
     (["crates/sf-host/Cargo.toml"], {"host", "desktop", "rust_core"}),
-    (["crates/sf-host/src/lib.rs", "crates/sf-host/src/client.rs", "crates/sf-host/src/profile.rs"],
+    (["crates/sf-host/src/lib.rs", "crates/sf-host/src/adapter/client/", "crates/sf-host/src/adapter/profile/"],
      {"host", "desktop"}),
     # バンドル拡張の同梱 package 宣言（#462 で crates/sf-host/bundled/ へ集約）。stage/package の
     # 検証に加え、Client の表示・設定宣言を読む test があるため広く検証する。
@@ -86,7 +87,7 @@ PATH_RULES = [
     # 含む adapter だけを先に拾う。
     (["crates/sf-extension-worker/"],
      {"rust_core", "host", "desktop", "extensions"}),
-    (["crates/sf-host-platform/src/process/"], {"rust_core", "host", "desktop", "extensions"}),
+    (["crates/sf-host-platform/src/adapter/process/"], {"rust_core", "host", "desktop", "extensions"}),
     (["crates/sf-host-platform/"], {"rust_core", "host", "desktop"}),
     (["crates/sf-host-remote/"], {"rust_core", "host", "desktop"}),
     (["crates/sf-host-web/"], {"rust_core", "host", "desktop", "web"}),

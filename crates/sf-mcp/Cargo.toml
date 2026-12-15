@@ -5,7 +5,11 @@ edition.workspace = true
 description.workspace = true
 license.workspace = true
 
+[package.metadata.snowfairy]
+kind = "feature"
+
 [dependencies]
+sf-extension-api = { path = "../sf-extension-api" }
 serde_json.workspace = true
 
 [lints]

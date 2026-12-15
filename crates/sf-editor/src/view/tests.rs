@@ -116,4 +116,4 @@ fn body(editor: &gpui::Entity<Editor>, cx: &mut gpui::TestAppContext) -> String 
     })
 }
 
-include!("part2.rs");
+include!("pending_input_tests.rs");

@@ -301,4 +301,4 @@ pub struct PersistedView {
     pub input: Option<String>,
 }
 
-include!("part1.rs");
+include!("workspace_persistence.rs");

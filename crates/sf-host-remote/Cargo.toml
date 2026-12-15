@@ -5,6 +5,9 @@ edition.workspace = true
 description.workspace = true
 license.workspace = true
 
+[package.metadata.snowfairy]
+kind = "host-transport"
+
 [dependencies]
 sf-protocol = { path = "../../crates/sf-protocol" }
 sf-host-runtime = { path = "../sf-host-runtime" }
@@ -25,7 +28,7 @@ zeroize.workspace = true
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 # 別 Host へ繋ぐ Client 側の QUIC 接続を再エクスポートする（#718）。
-sf-app-core = { path = "../sf-app-core" }
+sf-client = { path = "../sf-client" }
 
 [dev-dependencies]
 sf-protocol = { path = "../../crates/sf-protocol" }
