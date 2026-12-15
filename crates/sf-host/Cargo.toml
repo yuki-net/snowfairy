@@ -11,7 +11,7 @@ kind = "host-composition"
 
 [[bin]]
 name = "snowfairy-host"
-path = "src/main.rs"
+path = "src/bin/snowfairy-host/main.rs"
 
 [dependencies]
 sf-protocol = { path = "../../crates/sf-protocol" }

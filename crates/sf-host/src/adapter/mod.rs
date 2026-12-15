@@ -1,0 +1,21 @@
+pub(crate) mod client;
+pub(crate) mod document;
+pub(crate) mod extension_events;
+pub(crate) mod extension_panels;
+#[cfg(windows)]
+pub(crate) mod extension_pty;
+pub(crate) mod extension_routes;
+pub(crate) mod extension_targets;
+pub(crate) mod extension_v2;
+pub(crate) mod extensions;
+pub(crate) mod features;
+pub(crate) mod host_terminals;
+pub(crate) mod invitation;
+pub(crate) mod listening;
+pub(crate) mod local;
+pub(crate) mod profile;
+pub(crate) mod remote_handler;
+pub(crate) mod remote_targets;
+pub(crate) mod session_view;
+pub(crate) mod workbench;
+pub(crate) mod workspace;

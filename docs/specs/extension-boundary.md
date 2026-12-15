@@ -66,8 +66,8 @@ R1〜R10 を、外部拡張を足すときに守る規則とする。
 | 3 | `ext-git-ui` → `sf-app-shell` / `sf-app-shell` / `sf-app-shell` / `sf-ui-kit` | `external-extensions/git-ui/Cargo.toml` | crate 依存 | R5。拡張 UI が使う API を shell の公開 registry API と ui-kit の描画器に限定し、依存先を減らす |
 | 4 | `ext-git-state` → `sf-app-shell` | `external-extensions/git-state/Cargo.toml` | crate 依存 | R5。dispatch / event の adapter が使う型を `crates/sf-protocol` の汎用型へ寄せる |
 | 5 | `sf-app` / `sf-app-web-wasm` → `ext-git-contract` / `ext-git-state` | `crates/sf-app-desktop/src/git_host.rs`、`crates/sf-app-web-wasm/src/git_bridge.rs`、`crates/sf-app-web-wasm/src/git_host.rs` | crate 依存（Composition Root） | 許容（組み立ては Composition Root の責務）。ただし同期 port を満たす方法が Desktop（同期 dispatch）と Web（先読み cache、変更操作は `Unavailable`）で異なり、同じ操作の意味が環境で変わる。差分を能力差として宣言し、UI が黙って失敗させずに出す形へ寄せる |
-| 6 | `sf-host` が Git の拡張 ID と操作名を知る | `crates/sf-host/src/extension_capabilities.rs` の `GIT_EXTENSION_ID` と `git.v1.*` の列挙、`crates/sf-host/src/remote_handler.rs` の `starts_with("git.v1.")` | コード上の結合 | R6。操作 → capability の対応を拡張 package の宣言から読み、未知操作は書き込みとして扱う既定だけを Host に残す |
-| 7 | `sf-host` が `git.v1.worktree` の応答形状を複製する | `crates/sf-host/src/extension_routes.rs` の `WorktreeReply` / `WorktreeState` と `validate_worktree_dispatch` | コード上の結合 | R6。Host が検証に要る値（repository root 配下か、破棄済みか）だけを汎用のパス解決契約に切り出し、拡張 DTO を写さない |
+| 6 | `sf-host` が Git の拡張 ID と操作名を知る | `crates/sf-host/src/extension_capabilities.rs` の `GIT_EXTENSION_ID` と `git.v1.*` の列挙、`crates/sf-host/src/adapter/remote_handler/` の `starts_with("git.v1.")` | コード上の結合 | R6。操作 → capability の対応を拡張 package の宣言から読み、未知操作は書き込みとして扱う既定だけを Host に残す |
+| 7 | `sf-host` が `git.v1.worktree` の応答形状を複製する | `crates/sf-host/src/adapter/extension_routes.rs` の `WorktreeReply` / `WorktreeState` と `validate_worktree_dispatch` | コード上の結合 | R6。Host が検証に要る値（repository root 配下か、破棄済みか）だけを汎用のパス解決契約に切り出し、拡張 DTO を写さない |
 | 9 | `sf-host-web` → `sf-app-core` | `crates/sf-host-web/src/oidc/broker.rs` の `sf_app_core::pkce` | crate 依存 | #8 と同じ |
 | 10 | `sf-app-shell` → `client-terminal-state` | `crates/sf-app-core/src/client_state/conversation/record.rs`、`session.rs` の `RestoredTerminal`、`crates/sf-app-core/src/client_state/web_host/extension_terminal.rs` | crate 依存 | R9。Conversation の保存値は `PersistedResource` で持ち、Terminal の型は `client-terminal-state` に閉じる |
 | 11 | `sf-app-shell` → `client-terminal-state` | `crates/sf-app-shell/src/runtime/client_adapter.rs` の `Option<Vec<RestoredTerminal>>` | crate 依存 | #10 と同じ |
@@ -95,7 +95,7 @@ Terminal には独立した 2 経路があり、所有する状態と寿命が�
 | 経路 | 契約の正本 | Host 実装 | 所有者・寿命 | 現在の利用者 |
 | --- | --- | --- | --- | --- |
 | 本体直結（Terminal 機能） | `crates/sf-protocol` の `RequestBody::Terminal` / `TerminalRequest` と `crates/sf-protocol::terminal`（`TerminalBackend`） | `crates/sf-terminal::adapter` の `TerminalService` | Host の Session と `sf-host-runtime` の実行資源 | Desktop と Web の Terminal タブ |
-| 拡張向け PTY 貸出（`pty-v1`） | `crates/sf-protocol::process::pty` の `PtyService` と `crates/sf-extension-api/wit/pty-v1` | `crates/sf-host/src/extension_pty.rs` の `PtyBroker` と `crates/sf-host-platform::process::pty::LocalPtyService` | 呼び出し拡張の owner と attachment | 承認済み拡張の `pty.v1.*` |
+| 拡張向け PTY 貸出（`pty-v1`） | `crates/sf-protocol::process::pty` の `PtyService` と `crates/sf-extension-api/wit/pty-v1` | `crates/sf-host/src/adapter/extension_pty.rs` の `PtyBroker` と `crates/sf-host-platform::process::pty::LocalPtyService` | 呼び出し拡張の owner と attachment | 承認済み拡張の `pty.v1.*` |
 
 整理方針は次の 4 点。
 

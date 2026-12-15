@@ -73,7 +73,7 @@ PATH_RULES = [
     (["crates/sf-host/README.md"], {"repository"}),
     # Desktop が直接利用する公開境界は両 surface を検証する。
     (["crates/sf-host/Cargo.toml"], {"host", "desktop", "rust_core"}),
-    (["crates/sf-host/src/lib.rs", "crates/sf-host/src/client.rs", "crates/sf-host/src/profile.rs"],
+    (["crates/sf-host/src/lib.rs", "crates/sf-host/src/adapter/client/", "crates/sf-host/src/adapter/profile/"],
      {"host", "desktop"}),
     # バンドル拡張の同梱 package 宣言（#462 で crates/sf-host/bundled/ へ集約）。stage/package の
     # 検証に加え、Client の表示・設定宣言を読む test があるため広く検証する。

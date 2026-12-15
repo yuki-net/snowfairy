@@ -56,7 +56,7 @@ Web のブラウザーは Host の WebSocket（`ws://<host>:<port>/snowfairy`）
 
 ### 招待で開く外部待受
 
-Desktop が自動起動する Host は、常時 loopback だけで待ちます。他の端末へ渡せる招待を発行したときだけ、loopback 以外からの接続を受け付ける待受を別インスタンスで開きます（`crates/sf-host/src/listening.rs`）。
+Desktop が自動起動する Host は、常時 loopback だけで待ちます。他の端末へ渡せる招待を発行したときだけ、loopback 以外からの接続を受け付ける待受を別インスタンスで開きます（`crates/sf-host/src/adapter/listening.rs`）。
 
 - 外部待受は loopback の待受とは別インスタンスで、証明書・認証・handler は loopback と同じものを使います。ポートは loopback と揃える必要はなく、`0.0.0.0:0` で空き番号を選びます。WebSocket の TCP も同じ寿命で開閉し、loopback の待受は従来どおり維持します。
 - 招待に載せる候補は、外部待受の確定後に NIC の非 loopback アドレス（Tailscale 優先）から作ります。bind アドレス（`0.0.0.0` / `::`）は載せません。`host.addresses.list` は、外部待受が閉じている間は loopback の接続先だけを返します。

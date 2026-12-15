@@ -263,8 +263,8 @@ class TestPathRouting(unittest.TestCase):
     def test_host_public_boundary_runs_desktop(self):
         for path in (
             "crates/sf-host/src/lib.rs",
-            "crates/sf-host/src/client.rs",
-            "crates/sf-host/src/profile.rs",
+            "crates/sf-host/src/adapter/client/mod.rs",
+            "crates/sf-host/src/adapter/profile/mod.rs",
         ):
             self.assertEqual(jobs_for_paths([path]), {"host", "desktop"})
         # Cargo manifest は app-identity の一致 test が読む。
