@@ -18,7 +18,6 @@ sf-host-runtime = { path = "../sf-host-runtime" }
 sf-host-extensions = { path = "../sf-host-extensions" }
 sf-extension-worker = { path = "../sf-extension-worker", default-features = false }
 sf-terminal = { path = "../sf-terminal", default-features = false, features = ["host"] }
-semver = "1"
 sf-host-platform = { path = "../sf-host-platform" }
 sf-host-remote = { path = "../sf-host-remote" }
 tokio = { workspace = true, features = ["signal"] }
@@ -30,7 +29,6 @@ getrandom.workspace = true
 sha2.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-base64 = "0.22"
 tempfile.workspace = true
 sysinfo.workspace = true
 
@@ -41,14 +39,12 @@ windows-sys = { version = "0.61", features = ["Win32_Security_Cryptography", "Wi
 libc = "0.2"
 
 [dev-dependencies]
-sf-extension-worker = { path = "../sf-extension-worker", features = ["worker"] }
+base64 = "0.22"
 ed25519-dalek = "3"
 futures-util.workspace = true
 tokio-tungstenite = { version = "0.29", features = ["rustls-tls-webpki-roots"] }
 # 拡張 package の読み込み経路を確かめるテストが zip を組み立てる。
 zip = { version = "9.5.1", default-features = false, features = ["deflate-flate2"] }
-# manifest を `extension.toml` として書く。
-toml.workspace = true
 
 [build-dependencies]
 sf-protocol = { path = "../../crates/sf-protocol" }

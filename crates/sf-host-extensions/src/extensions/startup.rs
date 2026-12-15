@@ -3,7 +3,7 @@ use super::*;
 impl HostExtensions {
     /// 無効化などの目録変更は次の Host 起動までこのスナップショットへ影響しない。
     /// 起動時に有効な package の署名と内容を再検証し、その bytes を固定する。
-    pub(crate) fn startup_components(&self) -> StartupExtensions {
+    pub fn startup_components(&self) -> StartupExtensions {
         if let Ok(mut packages) = self.runtime_packages.lock() {
             packages.clear();
         }

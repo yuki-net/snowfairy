@@ -8,9 +8,7 @@ use crate::extension_v2::{SIDECAR_FILE, V2Launch, parse_sidecar};
 
 impl HostExtensions {
     /// 有効化済みの導入 package から v2 の起動指定を集める。
-    pub(crate) fn v2_launches(
-        &self,
-    ) -> (Vec<V2Launch>, std::collections::BTreeMap<String, String>) {
+    pub fn v2_launches(&self) -> (Vec<V2Launch>, std::collections::BTreeMap<String, String>) {
         let mut launches = Vec::new();
         let failures = std::collections::BTreeMap::new();
         let loader = match self.loader() {
@@ -50,9 +48,9 @@ impl HostExtensions {
     /// v2 でない package は `Ok(None)`。
     fn v2_launch(
         &self,
-        catalog: &mut sf_host_extensions::ExtensionCatalog,
-        loader: &sf_host_extensions::ExtensionLoader,
-        id: &sf_host_extensions::ExtensionPackageId,
+        catalog: &mut crate::ExtensionCatalog,
+        loader: &crate::ExtensionLoader,
+        id: &crate::ExtensionPackageId,
     ) -> Result<Option<V2Launch>, String> {
         let installed = catalog
             .installed_directory(id)

@@ -28,7 +28,7 @@ type Targets = Arc<Mutex<TargetRouter>>;
 
 /// `workspace.targets.create`。提供元の選択 UI は未着手のため、接続済み拡張のうち
 /// ID 順で最初のものへ送る暫定規則（`TargetRouter::create` と同じ）。
-pub(crate) fn create(
+pub fn create(
     targets: &Targets,
     workspace: &WorkspaceId,
     request: WorkspaceTargetsCreateRequest,
@@ -58,7 +58,7 @@ pub(crate) fn create(
 }
 
 /// `workspace.targets.destroy`。
-pub(crate) fn destroy(
+pub fn destroy(
     targets: &Targets,
     workspace: &WorkspaceId,
     request: WorkspaceTargetsDestroyRequest,
@@ -83,7 +83,7 @@ pub(crate) fn destroy(
 }
 
 /// `workspace.targets.fs.read`。
-pub(crate) fn fs_read(
+pub fn fs_read(
     targets: &Targets,
     root: Option<&Path>,
     workspace: &WorkspaceId,
@@ -124,7 +124,7 @@ pub(crate) fn fs_read(
 }
 
 /// `workspace.targets.fs.write`。
-pub(crate) fn fs_write(
+pub fn fs_write(
     targets: &Targets,
     root: Option<&Path>,
     workspace: &WorkspaceId,
@@ -165,7 +165,7 @@ pub(crate) fn fs_write(
 }
 
 /// `workspace.targets.ports`。ローカル実行は公開 port を持たない。
-pub(crate) fn ports(
+pub fn ports(
     targets: &Targets,
     workspace: &WorkspaceId,
     request: WorkspaceTargetsPortsRequest,

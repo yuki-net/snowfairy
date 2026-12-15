@@ -13,7 +13,7 @@ use sf_extension_api::v2::{
 };
 use sf_protocol::extension_ui::{HostPanel, PanelUi, UiActionEvent, UiState};
 
-use super::extension_targets::TargetTransport;
+use crate::extension_targets::TargetTransport;
 
 /// 未確認の破壊的操作。Client はダイアログで確認してから `confirmed` で再送する。
 #[derive(Clone, Debug, PartialEq, Eq)]

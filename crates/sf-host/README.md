@@ -16,7 +16,8 @@ Snowfairyの状態・実行・外部環境への接続を扱う実装領域で�
 - `runtime/`（crate `sf-host-runtime`）：正規状態、操作判断、実行リソースの寿命。Workbench / Document / Workspace / Auth の値・検証・port は `src/domain/` のモジュールとして持つ（#494 で domains クレートを統合）。
 - `platform/`（crate `sf-host-platform`）：ファイルシステム、検索、Workspace / Workbench の永続化、credential、Host 同一性（証明書・DPAPI）、OS プロセスの spawn・計測・終了と PTY のローカル実装。独立したプロセスを持たないため 1 crate のモジュールとして持ち、プロセスと PTY は `src/process/` に置く（#494 で credentials / identity / search / workbench / workspace / workspace-store を統合）。Desktop も同じ実装を使う。
 - `extension-worker/`（crate `sf-extension-worker`）：別バイナリ `lapis-extension-host` と wasm / native 拡張の実行、およびワーカーを起動・監視する supervisor。
-- `sf-host-extensions/`（crate `sf-host-extensions`）：拡張 package の読み込み・互換照合・署名検証・目録。
+- `sf-host-extensions/`（crate `sf-host-extensions`）：Host のプロセス内の拡張管理（目録・package 検証・ルーティング・ディスパッチ・拡張 PTY・ターゲット・v2 接続）。
+- `sf-host/`（crate `sf-host`）：起動・組み立てとリクエストの振り分け。
 - `remote/`（crate `sf-host-remote`）：Remote 認証・wire・接続と Runtime への配送。
 - `web/`（crate `sf-host-web`）：Web ページサーバー。実行ファイル名は `snowfairy-web`。
 - `app/`（crate `sf-host`）：Runtime と具体実装の組み立て、Desktop向けport、実行リソースの起動・終了。Desktop の接続を破棄しても Host 自体は終了しない。実行ファイル名は `snowfairy-host`。
@@ -45,7 +46,7 @@ Terminal の PTY とセッションサービスは `crates/sf-terminal/`（crate
 
 Git は Host の組み込みではなく、切り離し可能な拡張です（#446 / #672）。別リポジトリ `yuki-net/sf-ext-git` の Extension API v2 拡張（id `snowfairy.git`）を接続すると、Client は拡張が宣言するパネルを表示して操作します。Host は Git の型・状態・操作を持ちません。
 
-実行ターゲットは 2 種類です。Host 自身のローカル実行（ID `local`）と、v2 拡張が `sf.target.*` で提供するターゲットで、`crates/sf-host/src/extension_targets/` が台帳・Workspace ごとの選択・振り分けを持ちます（#632）。Terminal は `TerminalService` が使う `TerminalHost` port を `TargetTerminalHost` が包み、選択中のターゲットが拡張なら `sf.target.term.*` へ流します。拡張の出力は通知 `sf.target.output` で届くため、読み取りのたびに接続を 1 巡させて読み取り位置付きの buffer（上限 1 MiB、溢れた分は `lost_before` として画面の作り直しを促す）から返します。セッション・画面モデル・購読者への配信は既存の `TerminalService` のままで、Client から見た操作の意味は変わりません。まだ振り分けていないのは、Client からのターゲット一覧・選択を運ぶ wire 経路と、`exec` / `fs` / `git` の Host 実装です（台帳と型付きラッパーは用意済み）。拡張の接続が閉じたら台帳から落とし、選択中の Workspace はローカル実行へ戻します。拡張同士は直接依存せず、`sf.target.*` の呼び出しは Host が提供元の拡張へ中継します（呼び出し元自身のターゲットへは中継しません）。`sf.target.create` は提供元の選択 UI が入るまで、接続済み拡張のうち ID 順で最初のものへ送ります。
+実行ターゲットは 2 種類です。Host 自身のローカル実行（ID `local`）と、v2 拡張が `sf.target.*` で提供するターゲットで、`crates/sf-host-extensions/src/extension_targets/` が台帳・Workspace ごとの選択・振り分けを持ちます（#632）。Terminal は `TerminalService` が使う `TerminalHost` port を `TargetTerminalHost` が包み、選択中のターゲットが拡張なら `sf.target.term.*` へ流します。拡張の出力は通知 `sf.target.output` で届くため、読み取りのたびに接続を 1 巡させて読み取り位置付きの buffer（上限 1 MiB、溢れた分は `lost_before` として画面の作り直しを促す）から返します。セッション・画面モデル・購読者への配信は既存の `TerminalService` のままで、Client から見た操作の意味は変わりません。まだ振り分けていないのは、Client からのターゲット一覧・選択を運ぶ wire 経路と、`exec` / `fs` / `git` の Host 実装です（台帳と型付きラッパーは用意済み）。拡張の接続が閉じたら台帳から落とし、選択中の Workspace はローカル実行へ戻します。拡張同士は直接依存せず、`sf.target.*` の呼び出しは Host が提供元の拡張へ中継します（呼び出し元自身のターゲットへは中継しません）。`sf.target.create` は提供元の選択 UI が入るまで、接続済み拡張のうち ID 順で最初のものへ送ります。
 
 Host は自分が spawn したプロセスとその子孫だけを Resource Manager 用に計測します。Terminal は起動時の PID を root として登録し、子孫は PID の親子関係から解決します。（Task Run worker の登録は #443 part 2 で削除済み）計測は1秒間隔・60サンプル保持、終了した root は60秒後に一覧から削除します。終了操作は root とその子孫だけを対象とし、Host 自身は終了できません。Desktop 側の Resource Manager は Host のレジストリと Desktop 自身のローカル計測を別の所有元として表示します。
 

@@ -1,6 +1,6 @@
 //! dispatch 操作の能力と resource 予約。宣言は package が持ち、Host は解釈しない。
 
-use sf_host_extensions::PackageDispatchPolicy;
+use crate::PackageDispatchPolicy;
 
 /// 操作が必要とする能力。宣言に無ければ承認を要求しない。
 pub(crate) fn required_capability(
@@ -58,7 +58,7 @@ pub(crate) fn resource_id(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use sf_host_extensions::PayloadCapability;
+    use crate::PayloadCapability;
 
     fn policy() -> PackageDispatchPolicy {
         PackageDispatchPolicy {

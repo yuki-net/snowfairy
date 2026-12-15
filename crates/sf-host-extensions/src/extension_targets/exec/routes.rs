@@ -1,7 +1,7 @@
 use super::*;
 
 /// `workspace.targets.exec.start`。
-pub(crate) fn wire_start(
+pub fn wire_start(
     targets: &Targets,
     sessions: &Sessions,
     root: Option<&Path>,
@@ -62,7 +62,7 @@ pub(crate) fn wire_start(
 }
 
 /// `workspace.targets.exec.poll`。
-pub(crate) fn wire_poll(
+pub fn wire_poll(
     targets: &Targets,
     sessions: &Sessions,
     workspace: &WorkspaceId,
@@ -99,7 +99,7 @@ pub(crate) fn wire_poll(
 }
 
 /// `workspace.targets.exec.cancel`。
-pub(crate) fn wire_cancel(
+pub fn wire_cancel(
     targets: &Targets,
     sessions: &Sessions,
     workspace: &WorkspaceId,

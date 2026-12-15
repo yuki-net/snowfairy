@@ -12,13 +12,13 @@
 //! 既に存在しない環境が選択肢に残り、実行時にだけ失敗する。
 
 mod connection;
-pub(crate) mod exec;
-pub(crate) mod ops;
+pub mod exec;
+pub mod ops;
 mod registry;
 mod router;
 mod routes;
 mod terminal;
-pub(crate) mod wire;
+pub mod wire;
 
 #[cfg(test)]
 pub(crate) mod mock;

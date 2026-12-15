@@ -5,14 +5,11 @@ impl HostExtensions {
     ///
     /// 壊れた目録を空として扱うと、導入済み拡張の宣言を失う。上書きもしないため、
     /// 読めない間は宣言の要求にエラーを返し、file はそのまま残す。
-    pub(crate) fn load(directory: Option<&std::path::Path>) -> Self {
+    pub fn load(directory: Option<&std::path::Path>) -> Self {
         Self::load_with_development(directory, false)
     }
 
-    pub(crate) fn load_with_development(
-        directory: Option<&std::path::Path>,
-        development: bool,
-    ) -> Self {
+    pub fn load_with_development(directory: Option<&std::path::Path>, development: bool) -> Self {
         // 実行可能な worker の handshake を確認した場合にだけ、その実行契約を提供する。
         // 開発モードでは環境変数 LAPIS_DEV_EXTENSION_HOST で worker の実行ファイルを
         // 指定できる（cargo test の実行ファイルとなりディレクトリが異なる環境用。
@@ -166,7 +163,7 @@ impl HostExtensions {
                     let mut guard = catalog
                         .lock()
                         .unwrap_or_else(|poisoned| poisoned.into_inner());
-                    sf_host_extensions::recover_pending_installs(&mut guard)
+                    crate::recover_pending_installs(&mut guard)
                 };
                 match recovered {
                     Ok(_) => Catalog::Ready(catalog),

@@ -95,7 +95,7 @@ class TestPathRouting(unittest.TestCase):
         """拡張の contract は Host と Client の両方から参照するため両方の job を実行する。"""
         self.assertEqual(
             jobs_for_paths(["crates/sf-host-extensions/src/lib.rs"]),
-            {"rust_core", "host", "desktop"},
+            {"rust_core", "host", "desktop", "extensions"},
         )
 
     def test_removed_git_paths_fall_back_to_the_generic_extension_rule(self):

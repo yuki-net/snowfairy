@@ -2,11 +2,11 @@ use super::*;
 
 impl HostExtensions {
     /// 同梱物を署名・互換性検証し、同じ署名者による新しい版へ更新する。
-    pub(crate) fn install_bundled(&self, directory: &std::path::Path) -> Result<(), String> {
+    pub fn install_bundled(&self, directory: &std::path::Path) -> Result<(), String> {
         self.install_bundled_with_refresh(directory, false)
     }
 
-    pub(crate) fn install_bundled_with_refresh(
+    pub fn install_bundled_with_refresh(
         &self,
         directory: &std::path::Path,
         development_refresh: bool,

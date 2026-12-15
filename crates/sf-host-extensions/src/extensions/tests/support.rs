@@ -1,9 +1,11 @@
 pub(super) use crate::extensions::*;
-pub(super) use sf_host_extensions::{
+pub(super) use crate::{
     ExtensionEntry, ExtensionState, ExtensionVersion, MANIFEST_NAME, PACKAGE_SCHEMA,
 };
+#[cfg(windows)]
 pub(super) use std::sync::Mutex;
 
+#[cfg(windows)]
 pub(super) static PTY_TEST_LOCK: Mutex<()> = Mutex::new(());
 
 pub(crate) fn entry(id: &str, enabled: bool) -> ExtensionEntry {
@@ -39,10 +41,6 @@ pub(crate) fn write_manifest(
         .start_file(MANIFEST_NAME, zip::write::SimpleFileOptions::default())
         .unwrap();
     archive
-        .write_all(
-            sf_host_extensions::manifest_text::encode(manifest)
-                .unwrap()
-                .as_slice(),
-        )
+        .write_all(crate::manifest_text::encode(manifest).unwrap().as_slice())
         .unwrap();
 }
