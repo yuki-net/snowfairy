@@ -1,9 +1,9 @@
 //! サーバーの提供元と登録表の 1 列。
 
 use super::endpoint::validate_endpoint;
-use super::{MAX_PUBLIC_NAME, McpEndpoint, McpError, McpTool};
+use super::{McpEndpoint, McpError, McpTool};
+use sf_extension_api::v2::mcp;
 
-const SEPARATOR: &str = "__";
 /// 本体機能のサーバー ID。
 pub const CORE_SERVER_ID: &str = "core";
 /// 指すだけの枠のサーバー ID の接頭辞。
@@ -136,22 +136,7 @@ pub fn validate_tools(server: &str, tools: &[McpTool]) -> Result<(), McpError> {
     Ok(())
 }
 
-/// クライアントへ見せる名前。`[A-Za-z0-9_-]` 以外は `_` へ写し、`<server>__<tool>` にする。
+/// クライアントへ見せる名前。写し方と上限は SDK が決める。
 pub fn public_name(server: &str, tool: &str) -> Result<String, McpError> {
-    let map = |text: &str| -> String {
-        text.chars()
-            .map(|c| {
-                if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
-                    c
-                } else {
-                    '_'
-                }
-            })
-            .collect()
-    };
-    let name = format!("{}{SEPARATOR}{}", map(server), map(tool));
-    if name.len() > MAX_PUBLIC_NAME {
-        return Err(McpError::PublicNameTooLong(name));
-    }
-    Ok(name)
+    mcp::public_name(server, tool).map_err(|error| McpError::PublicNameTooLong(error.0))
 }

@@ -12,5 +12,4 @@ pub use server::{
 };
 pub use tool::{McpTool, McpToolAnnotations};
 
-/// 公開名（`<server>__<tool>`）の最大文字数。
-pub const MAX_PUBLIC_NAME: usize = 64;
+pub use sf_extension_api::v2::mcp::MAX_PUBLIC_NAME;
