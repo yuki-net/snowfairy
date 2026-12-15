@@ -6,6 +6,7 @@ members = [
     "crates/sf-app-launcher",
     "crates/sf-app-web-wasm",
     "crates/sf-app-core",
+    "crates/sf-client",
     "crates/sf-app-workbench",
     "crates/sf-editor",
     "crates/sf-files",

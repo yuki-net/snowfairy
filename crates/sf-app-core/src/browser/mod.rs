@@ -3,11 +3,11 @@ use std::{
     rc::{Rc, Weak},
 };
 
-use crate::ClientCore;
 use futures_channel::{mpsc, oneshot};
 use futures_util::StreamExt;
 use futures_util::future::{Either, select};
 use gloo_timers::future::TimeoutFuture;
+use sf_client::ClientCore;
 use sf_protocol::wire::{
     CURRENT_PROTOCOL, ClientMessage, EventEnvelope, HelloRequest, RequestBody, ResponseBody,
     ServerMessage, WebSocketFrames,
@@ -267,7 +267,7 @@ impl Drop for BrowserConnection {
     }
 }
 
-impl crate::AsyncHostConnection for BrowserConnection {
+impl sf_client::AsyncHostConnection for BrowserConnection {
     async fn request(&self, body: RequestBody) -> Result<ResponseBody, String> {
         BrowserConnection::request(self, body).await
     }

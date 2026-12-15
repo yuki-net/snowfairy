@@ -8,27 +8,17 @@ license.workspace = true
 [package.metadata.snowfairy]
 kind = "app-core"
 
-[features]
-# Client transport の回帰テストが raw frame を書くための内部 API を公開する。
-test-support = []
-
 [dependencies]
 base64 = "0.22"
 futures-channel = "0.3"
 getrandom.workspace = true
+sf-client = { path = "../sf-client" }
 sf-protocol = { path = "../../crates/sf-protocol" }
 serde.workspace = true
 serde_json.workspace = true
-sha2.workspace = true
-tracing.workspace = true
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-bytes = "1"
 futures-util.workspace = true
-quinn.workspace = true
-rustls.workspace = true
-tokio = { workspace = true, features = ["macros"] }
-tokio-util.workspace = true
 zeroize.workspace = true
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]

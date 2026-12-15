@@ -15,7 +15,7 @@
 
 ## Server側で実装済みの制御
 
-- `connection.rs`・`quic.rs`・`websocket.rs` と `tls.rs`: Remoteが有効化されていなければlistenしません。QUICはTLS 1.3のみを許可し、0-RTT は使いません（sf-app-core の QUIC 接続は `enable_early_data = false`）。WebSocket は Host の TCP 待受で平文のため TLS を使いません。認証・認可・イベント配信は transport に関係なく同じ `connection.rs` の Session 処理を使用します。
+- `connection.rs`・`quic.rs`・`websocket.rs` と `tls.rs`: Remoteが有効化されていなければlistenしません。QUICはTLS 1.3のみを許可し、0-RTT は使いません（sf-client の QUIC 接続は `enable_early_data = false`）。WebSocket は Host の TCP 待受で平文のため TLS を使いません。認証・認可・イベント配信は transport に関係なく同じ `connection.rs` の Session 処理を使用します。
 - `auth.rs`: Pairing Tokenには有効期限があり、照合時に取り除くことで再使用を防ぎます。Remote credentialはClient・許可capability・期限に結び付き、失効させると関連sessionも無効になります。`workspace.switch` を持たないcredentialはWorkspaceにも固定し、`workspace.switch` を持つcredentialは接続ごとにWorkspaceを選べます。Client bindingは維持します。Workspaceを指定しなかった場合は固定先、無ければHostが解決するprimary Workspaceを使います。未登録のWorkspace、固定先との不一致、期限切れ、別Hostのcredentialは区別したerror codeで拒否します。
 - `auth.rs`: 認証済みsessionの有効性と、requestが要求するWorkspace・capabilityを検証します。
   `workspace.connect` だけは `workspace.switch` を持つ Session に限り接続中と別の Workspace を
@@ -66,7 +66,7 @@ Desktop が自動起動する Host は、常時 loopback だけで待ちます�
 
 ## Clientの回復
 
-- `crates/sf-app-core/src/connection/` は機能workerから呼び出し、再接続では保存済みの証明書・credentialを検証し、Workspace接続とsnapshot取得でattachmentを復元します。送信済み更新要求は自動再送しません。期限を過ぎた待機要求は実行しません。切断を検知したら指数backoff（1〜30秒）で自動再接続し、復帰後は同じ接続の全購読へ `snapshot.required`（`Reconnect`）を配って各ウィンドウへ一括復帰を促します。認証拒否は自動再接続せず購読を切断します。
+- `crates/sf-client/src/adapter/connection/` は機能workerから呼び出し、再接続では保存済みの証明書・credentialを検証し、Workspace接続とsnapshot取得でattachmentを復元します。送信済み更新要求は自動再送しません。期限を過ぎた待機要求は実行しません。切断を検知したら指数backoff（1〜30秒）で自動再接続し、復帰後は同じ接続の全購読へ `snapshot.required`（`Reconnect`）を配って各ウィンドウへ一括復帰を促します。認証拒否は自動再接続せず購読を切断します。
 - Workspace を指定していない profile は、認証で Workspace を要求せず、Host が返す Workspace へ接続します。Host が返さない場合は resolver の primary Workspace、最後に `workspace.list` の先頭を使います。
 - Host は認証応答で永続化した `host_id` と表示用の `host_name` を返せます。Web / Desktop は保存済み credential の `host_id` と照合し、別 Host への誤接続を区別したエラーにします。
 - Web は接続情報を「開いたページ URL」ではなく `host_id` 単位で保存します。同じ `host_id` へ別アドレス（LAN・Tailscale・ドメイン）で接続したら、その 1 件の接続先・端末トークンを更新します。端末トークンは端末 ID に結び付くため、端末 ID も Host ごとに保持し、Host を切り替えても別 Host の端末 ID を使いません。

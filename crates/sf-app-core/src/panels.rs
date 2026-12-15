@@ -5,7 +5,7 @@ use sf_protocol::wire::{
     RequestBody, ResponseBody,
 };
 
-use crate::AsyncHostConnection;
+use sf_client::AsyncHostConnection;
 
 fn error(body: ResponseBody) -> String {
     match body {

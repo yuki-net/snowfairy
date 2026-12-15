@@ -1,0 +1,30 @@
+[package]
+name = "sf-client"
+version.workspace = true
+edition.workspace = true
+description.workspace = true
+license.workspace = true
+
+[package.metadata.snowfairy]
+kind = "client"
+
+[features]
+# Client transport の回帰テストが raw frame を書くための内部 API を公開する。
+test-support = []
+
+[dependencies]
+futures-channel = "0.3"
+sf-protocol = { path = "../../crates/sf-protocol" }
+serde_json.workspace = true
+sha2.workspace = true
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+bytes = "1"
+futures-util.workspace = true
+quinn.workspace = true
+rustls.workspace = true
+tokio = { workspace = true, features = ["macros"] }
+tokio-util.workspace = true
+
+[lints]
+workspace = true

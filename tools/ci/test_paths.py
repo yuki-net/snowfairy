@@ -277,6 +277,7 @@ class TestPathRouting(unittest.TestCase):
         expected = {"rust_core", "host", "desktop", "web"}
         self.assertEqual(jobs_for_paths(["crates/sf-protocol/src/lib.rs"]), expected)
         self.assertEqual(jobs_for_paths(["crates/sf-app-core/src/lib.rs"]), expected)
+        self.assertEqual(jobs_for_paths(["crates/sf-client/src/lib.rs"]), expected)
 
     def test_legacy_contract_paths_stay_in_the_same_surfaces(self):
         """移設前の path は削除差分として現れるため、全 job を起こさない。"""

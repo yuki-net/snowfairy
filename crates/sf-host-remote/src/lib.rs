@@ -46,7 +46,7 @@ pub use servers::RemoteServers;
 pub use session::SharedRemoteAuth;
 /// 別 Host へ繋ぐ Client 側の QUIC 接続。Host は Transport 層のここを参照する（#718）。
 #[cfg(not(target_arch = "wasm32"))]
-pub use sf_app_core::connection::{
+pub use sf_client::connection::{
     ClientLimits, ConnectionError, QuicClient, QuicConnection, QuicConnectionConfig,
 };
 pub use sf_host_runtime::{PathSecurityError, WorkspacePathResolver};

@@ -2,7 +2,8 @@
 
 use std::{cell::RefCell, rc::Rc};
 
-use crate::{AsyncHostConnection, browser::BrowserConnection};
+use crate::browser::BrowserConnection;
+use sf_client::AsyncHostConnection;
 use sf_protocol::document::ExternalChange;
 use sf_protocol::wire::{
     DocumentOpenRequest, FileTreeEntry, FileTreeRequest, RequestBody, ResponseBody,

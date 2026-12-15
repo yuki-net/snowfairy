@@ -9,7 +9,7 @@ use sf_protocol::workbench::{
     WorkbenchSaveIntent, WorkbenchUpdate, WorkbenchWritePlan,
 };
 
-use crate::AsyncHostConnection;
+use sf_client::AsyncHostConnection;
 
 /// 両Clientで同じ状態遷移を使い、通信失敗やfutureの中断時も未確定値を保持する。
 pub struct AsyncWorkbenchSync<'a, C: AsyncHostConnection> {

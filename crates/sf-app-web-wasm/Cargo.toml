@@ -15,6 +15,7 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 sf-protocol = { path = "../sf-protocol" }
 sf-app-core = { path = "../sf-app-core" }
+sf-client = { path = "../sf-client" }
 sf-app-shell = { path = "../sf-app-shell" }
 futures-channel = "0.3"
 futures-util = "0.3"

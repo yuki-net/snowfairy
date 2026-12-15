@@ -4,10 +4,8 @@ use std::rc::Rc;
 
 use futures_channel::mpsc;
 use futures_util::StreamExt;
-use sf_app_core::{
-    AsyncHostConnection,
-    workbench::{get, update},
-};
+use sf_app_core::workbench::{get, update};
+use sf_client::AsyncHostConnection;
 use sf_protocol::wire::{
     ClientKind, EventBody, EventEnvelope, RequestBody, WorkspaceConnectRequest, WorkspaceId,
 };
