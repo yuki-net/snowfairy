@@ -1,3 +1,4 @@
+#[cfg(all(windows, target_arch = "x86_64"))]
 use super::support::*;
 
 #[cfg(all(windows, target_arch = "x86_64"))]

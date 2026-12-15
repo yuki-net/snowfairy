@@ -2,8 +2,10 @@ pub(super) use crate::adapter::extensions::*;
 pub(super) use sf_host_extensions::{
     ExtensionEntry, ExtensionState, ExtensionVersion, MANIFEST_NAME, PACKAGE_SCHEMA,
 };
+#[cfg(windows)]
 pub(super) use std::sync::Mutex;
 
+#[cfg(windows)]
 pub(super) static PTY_TEST_LOCK: Mutex<()> = Mutex::new(());
 
 pub(crate) fn entry(id: &str, enabled: bool) -> ExtensionEntry {
