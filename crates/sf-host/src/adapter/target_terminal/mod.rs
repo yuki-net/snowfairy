@@ -25,7 +25,7 @@ use sf_extension_api::v2::{
 };
 use sf_terminal::adapter::{TerminalHost, process_info, sessions};
 
-use super::{TargetRoute, TargetRouter};
+use sf_host_extension_runtime::extension_targets::{TargetRoute, TargetRouter};
 
 /// 1 Terminal あたりに保持する出力。超えた分は古いものから落とす。
 pub const MAX_BUFFER_BYTES: usize = 1024 * 1024;

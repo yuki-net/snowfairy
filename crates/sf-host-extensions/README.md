@@ -1,8 +1,9 @@
 # sf-host-extensions（拡張の入口）
 
 Host のプロセス内の拡張管理を持つ crate。導入済み拡張の目録・状態、`.sfext` package の
-読み込み、package・拡張データの置き場所に加え、ルーティング・ディスパッチ・拡張 PTY・
-実行ターゲット・v2 接続を扱う。起動・組み立てとリクエストの振り分けは `sf-host` が持つ。
+読み込み、package・拡張データの置き場所を扱う。拡張の実行（ルーティング・ディスパッチ・
+拡張 PTY・実行ターゲット・v2 接続）は [`sf-host-extension-runtime`](../sf-host-extension-runtime/README.md)
+が持つ。
 配布や販売を意味する `store` は使わない。
 
 Wasm component の実行はこの crate の対象外で、別プロセスの `sf-extension-worker` が担う。
@@ -24,14 +25,6 @@ Wasm component の実行はこの crate の対象外で、別プロセスの `sf
   目録への登録、package の取り除き。
 - `declaration.rs`：`ExtensionDeclarations`。目録を Client へ見せる宣言へ集約する。
 - `journal.rs`：`PendingInstall`。導入・除去の未完了を記録し、起動時に回復する。
-- `extensions/`：`HostExtensions`。目録と package を Host の公開操作と起動時の読み込みへ接続する。
-- `dispatch_policy.rs`：manifest の宣言に基づく dispatch の能力判定と path 検査。
-- `extension_events.rs`：`ExtensionEventHub` / `ExtensionHostCalls`。拡張プロセスからの broker 呼び出しを受ける。
-- `extension_panels/`：v2 拡張の宣言 UI の検証とアクション実行。
-- `extension_paths.rs`：path 解決の契約を宣言した package の抽出。
-- `extension_pty.rs`：`PtyBroker`。承認済み拡張への PTY 貸出（Windows）。
-- `extension_targets/`：実行ターゲットの台帳・選択・振り分け。
-- `extension_v2/`：v2 拡張の起動指定の検証と接続。
 
 ## 目録
 

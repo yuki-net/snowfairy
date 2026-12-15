@@ -10,8 +10,8 @@ use sf_extension_api::v2::{RpcNotification, target, target::TargetStatus};
 use sf_terminal::adapter::{TerminalHost, process_info, sessions};
 
 use super::*;
-use crate::adapter::extension_targets::TargetRouter;
-use crate::adapter::extension_targets::mock::{CallLog, MockTarget};
+use sf_host_extension_runtime::extension_targets::TargetRouter;
+use sf_host_extension_runtime::extension_targets::mock::{CallLog, MockTarget};
 
 /// ローカル PTY の代わりに、呼ばれた操作だけを記録する。
 #[derive(Default)]

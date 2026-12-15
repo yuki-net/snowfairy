@@ -163,7 +163,7 @@ impl HostExtensions {
                     let mut guard = catalog
                         .lock()
                         .unwrap_or_else(|poisoned| poisoned.into_inner());
-                    crate::recover_pending_installs(&mut guard)
+                    sf_host_extensions::recover_pending_installs(&mut guard)
                 };
                 match recovered {
                     Ok(_) => Catalog::Ready(catalog),

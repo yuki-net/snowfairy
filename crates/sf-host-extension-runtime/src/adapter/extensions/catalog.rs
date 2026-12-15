@@ -11,7 +11,7 @@ impl HostExtensions {
         let package = loader
             .inspect_installed(&mut catalog, &id)
             .map_err(|error| error.to_string())?;
-        let approvals = crate::CapabilityApprovals::new(catalog.root().to_owned());
+        let approvals = sf_host_extensions::CapabilityApprovals::new(catalog.root().to_owned());
         #[cfg(windows)]
         let pty_supported = self.supports_pty;
         #[cfg(not(windows))]
@@ -163,7 +163,7 @@ impl HostExtensions {
     /// 回復に失敗した操作を記録し、以後の宣言公開を止める。
     ///
     /// 次に起動して回復が成功するまで、実体と宣言が食い違ったままである。
-    pub(super) fn record_recovery_failure(&self, error: &crate::PackageError) {
+    pub(super) fn record_recovery_failure(&self, error: &sf_host_extensions::PackageError) {
         if error.leaves_inconsistent_state()
             && let Ok(mut reason) = self.inconsistent.lock()
         {
@@ -173,7 +173,7 @@ impl HostExtensions {
 }
 
 /// dispatch の宣言が参照する能力か。
-fn declares_capability(policy: &crate::PackageDispatchPolicy, id: &str) -> bool {
+fn declares_capability(policy: &sf_host_extensions::PackageDispatchPolicy, id: &str) -> bool {
     policy
         .operations
         .values()

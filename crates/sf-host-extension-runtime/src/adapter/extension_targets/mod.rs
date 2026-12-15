@@ -17,11 +17,10 @@ pub mod ops;
 mod registry;
 mod router;
 mod routes;
-mod terminal;
 pub mod wire;
 
-#[cfg(test)]
-pub(crate) mod mock;
+#[cfg(any(test, feature = "test-support"))]
+pub mod mock;
 #[cfg(test)]
 mod tests;
 
@@ -30,7 +29,6 @@ pub use exec::ExecSessions;
 pub use registry::{TargetEntry, TargetRegistry, TargetSelection};
 pub use router::{TargetRoute, TargetRouter, TargetTransport};
 pub use routes::TargetHostRoutes;
-pub use terminal::TargetTerminalHost;
 
 /// Host 自身が実行するターゲットの ID。ローカル実行の既定値。
 pub const LOCAL_TARGET_ID: &str = "local";

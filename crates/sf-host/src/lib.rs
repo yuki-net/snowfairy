@@ -9,14 +9,15 @@ pub use adapter::listening::{InviteListener, local_interfaces};
 pub use adapter::local::run_managed_host;
 pub use adapter::profile::{HostProfileInfo, host_profile_info, open_host_file, open_invite_link};
 pub use adapter::remote_handler::HostRemoteHandler;
-pub use sf_host_extensions::extension_panels::{
+pub use adapter::target_terminal::TargetTerminalHost;
+pub use sf_host_extension_runtime::extension_panels::{
     ActionOutcome, NeedsConfirmation, fetch_panels, invoke_action,
 };
-pub use sf_host_extensions::extension_targets::{
+pub use sf_host_extension_runtime::extension_targets::{
     JsonRpcTargetTransport, TargetEntry, TargetHostRoutes, TargetRoute, TargetRouter,
-    TargetTerminalHost, TargetTransport,
+    TargetTransport,
 };
-pub use sf_host_extensions::extension_v2::{V2Launch, V2Methods};
+pub use sf_host_extension_runtime::extension_v2::{V2Launch, V2Methods};
 pub use sf_host_platform::HostIdentity;
 /// Hostが提供する操作だけをペアリングで許可する。
 pub fn supported_capabilities() -> sf_protocol::wire::CapabilitySet {
@@ -74,7 +75,7 @@ pub(crate) struct HostInner {
     state_directory: Option<PathBuf>,
     store: Option<Mutex<sf_host_platform::WorkspaceStore>>,
     /// 導入済み拡張の目録。state directory が無い Host は持たない。
-    extensions: Arc<sf_host_extensions::extensions::HostExtensions>,
+    extensions: Arc<sf_host_extension_runtime::extensions::HostExtensions>,
     /// `snowfairy.extension.paths` を宣言した拡張。resource の path 解決にだけ使う。
     path_resolver: Option<String>,
     /// その契約を宣言した全 package。イベント redaction の対象。
@@ -82,8 +83,8 @@ pub(crate) struct HostInner {
     /// 拡張の有効状態と実行中のプロセスは Host 起動時に固定する。
     extension_host: Option<sf_extension_worker::supervisor::ExtensionSupervisor>,
     #[cfg(windows)]
-    extension_pty: Arc<sf_host_extensions::extension_pty::PtyBroker>,
-    extension_contributions: Vec<sf_host_extensions::extensions::StartupContribution>,
+    extension_pty: Arc<sf_host_extension_runtime::extension_pty::PtyBroker>,
+    extension_contributions: Vec<sf_host_extension_runtime::extensions::StartupContribution>,
     extension_data_active: Vec<String>,
     extension_runtime_ids: Vec<String>,
     extension_startup_errors: std::collections::BTreeMap<String, String>,
@@ -94,11 +95,11 @@ pub(crate) struct HostInner {
     terminals: Arc<sf_terminal::adapter::TerminalService>,
     /// 実行ターゲットの台帳と Workspace ごとの選択。ローカル実行と v2 拡張の
     /// ターゲットを同じ操作で扱うための唯一の入口。
-    targets: Arc<Mutex<sf_host_extensions::extension_targets::TargetRouter>>,
+    targets: Arc<Mutex<sf_host_extension_runtime::extension_targets::TargetRouter>>,
     /// コマンド実行の対応表。`workspace.targets.exec.*` の読み取り位置を保持する。
-    exec_sessions: Arc<Mutex<sf_host_extensions::extension_targets::ExecSessions>>,
+    exec_sessions: Arc<Mutex<sf_host_extension_runtime::extension_targets::ExecSessions>>,
     /// 接続済み v2 拡張の独自メソッド宣言。`sf.ui` のアクション実行時に効果を参照する。
-    v2_methods: sf_host_extensions::extension_v2::V2Methods,
+    v2_methods: sf_host_extension_runtime::extension_v2::V2Methods,
 }
 
 impl HostInner {

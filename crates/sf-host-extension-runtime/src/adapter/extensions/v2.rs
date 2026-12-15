@@ -48,9 +48,9 @@ impl HostExtensions {
     /// v2 でない package は `Ok(None)`。
     fn v2_launch(
         &self,
-        catalog: &mut crate::ExtensionCatalog,
-        loader: &crate::ExtensionLoader,
-        id: &crate::ExtensionPackageId,
+        catalog: &mut sf_host_extensions::ExtensionCatalog,
+        loader: &sf_host_extensions::ExtensionLoader,
+        id: &sf_host_extensions::ExtensionPackageId,
     ) -> Result<Option<V2Launch>, String> {
         let installed = catalog
             .installed_directory(id)

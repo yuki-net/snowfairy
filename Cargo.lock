@@ -7630,6 +7630,7 @@ dependencies = [
  "serde_json",
  "sf-extension-api",
  "sf-extension-worker",
+ "sf-host-extension-runtime",
  "sf-host-extensions",
  "sf-host-platform",
  "sf-host-remote",
@@ -7649,6 +7650,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "sf-host-extension-runtime"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "ed25519-dalek",
+ "semver",
+ "serde",
+ "serde_json",
+ "sf-extension-api",
+ "sf-extension-worker",
+ "sf-host-extensions",
+ "sf-host-platform",
+ "sf-host-runtime",
+ "sf-protocol",
+ "sha2 0.10.9",
+ "tempfile",
+ "zip",
+]
+
+[[package]]
 name = "sf-host-extensions"
 version = "0.1.0"
 dependencies = [
@@ -7658,12 +7679,6 @@ dependencies = [
  "semver",
  "serde",
  "serde_json",
- "sf-extension-api",
- "sf-extension-worker",
- "sf-host-platform",
- "sf-host-runtime",
- "sf-protocol",
- "sf-terminal",
  "sha2 0.10.9",
  "tempfile",
  "toml 1.1.3+spec-1.1.0",

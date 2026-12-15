@@ -81,7 +81,8 @@ PATH_RULES = [
     (["crates/sf-host/"], {"host"}),
 
     # Backend 共通（Host 以外）。
-    (["crates/sf-host-extensions/"], {"rust_core", "host", "desktop", "extensions"}),
+    (["crates/sf-host-extensions/", "crates/sf-host-extension-runtime/"],
+     {"rust_core", "host", "desktop", "extensions"}),
     (["crates/sf-host-runtime/"], {"rust_core", "host", "desktop"}),
     # 拡張の native 実行と PTY は extensions route が持つため、その実装を
     # 含む adapter だけを先に拾う。

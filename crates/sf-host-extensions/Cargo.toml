@@ -16,19 +16,10 @@ flate2 = { version = "1.1", default-features = false, features = ["rust_backend"
 semver = "1"
 serde.workspace = true
 serde_json.workspace = true
-sf-extension-api = { path = "../sf-extension-api" }
-sf-extension-worker = { path = "../sf-extension-worker", default-features = false }
-sf-host-platform = { path = "../sf-host-platform" }
-sf-host-runtime = { path = "../sf-host-runtime" }
-sf-protocol = { path = "../sf-protocol" }
-sf-terminal = { path = "../sf-terminal", default-features = false, features = ["host"] }
 sha2.workspace = true
 tempfile.workspace = true
 toml.workspace = true
 zip = { version = "9.5.1", default-features = false, features = ["deflate-flate2"] }
-
-[dev-dependencies]
-sf-extension-worker = { path = "../sf-extension-worker", features = ["worker"] }
 
 [lints]
 workspace = true

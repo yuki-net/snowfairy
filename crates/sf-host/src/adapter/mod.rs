@@ -10,5 +10,6 @@ pub(crate) mod profile;
 pub(crate) mod remote_handler;
 pub(crate) mod remote_targets;
 pub(crate) mod session_view;
+pub(crate) mod target_terminal;
 pub(crate) mod workbench;
 pub(crate) mod workspace;
