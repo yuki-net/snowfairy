@@ -11,16 +11,6 @@ const MAX_DRAFT_BYTES: usize = 4 * 1024 * 1024;
 /// 1回のWorkbench更新全体に許す容量。Remote transportのmessage上限(16 MiB)未満に保つ。
 const MAX_VIEW_BYTES: usize = 14 * 1024 * 1024;
 
-/// 保存処理は状態workerの外で実行する。
-pub trait WorkbenchPersistence: Send + Sync {
-    fn load(&self) -> std::io::Result<VersionedViewState>;
-    fn compare_and_save(
-        &self,
-        expected: u64,
-        view: ConversationViewState,
-    ) -> std::io::Result<WorkbenchStoreResult>;
-}
-
 pub enum WorkbenchStoreResult {
     Updated(VersionedViewState),
     Conflict(VersionedViewState),

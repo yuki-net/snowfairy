@@ -5,7 +5,7 @@ use std::{
 
 use sf_protocol::wire::{EventEnvelope, ResponseBody, SessionId};
 
-use crate::{BackendEventReceiver, BackendEventSink, BackendState, state::PublishedEvent};
+use crate::{BackendEventReceiver, BackendEventSink, BackendState, service::state::PublishedEvent};
 
 use super::{
     ChannelEventSink, Command, FALLBACK_POLL_INTERVAL, SUBSCRIBER_QUEUE_CAPACITY, Subscriber,

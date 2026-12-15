@@ -2,11 +2,6 @@ use std::{sync::mpsc, time::Duration};
 
 use sf_protocol::wire::EventEnvelope;
 
-pub trait BackendEventSink: Send + Sync + 'static {
-    /// falseは購読を継続できず、Snapshot再同期が必要であることを表す。
-    fn try_send(&self, event: EventEnvelope) -> bool;
-}
-
 pub struct BackendEventReceiver {
     pub(crate) receiver: mpsc::Receiver<EventEnvelope>,
     /// 購読を作った接続を購読の寿命まで保持する。Embedded の Client は Drop で

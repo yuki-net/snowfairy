@@ -311,7 +311,7 @@ class TestPathRouting(unittest.TestCase):
 
     def test_host_domain_path_runs_rust_surfaces(self):
         self.assertEqual(
-            jobs_for_paths(["crates/sf-host-runtime/src/domain/document.rs"]),
+            jobs_for_paths(["crates/sf-host-runtime/src/model/document.rs"]),
             {"rust_core", "host", "desktop"},
         )
 

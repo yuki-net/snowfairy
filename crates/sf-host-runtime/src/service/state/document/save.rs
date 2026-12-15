@@ -1,7 +1,7 @@
 use super::*;
 
 impl BackendState {
-    pub(in crate::state) fn document_save_as(
+    pub(in crate::service::state) fn document_save_as(
         &mut self,
         session: &BackendSession,
         request: sf_protocol::wire::DocumentSaveAsRequest,
@@ -63,7 +63,7 @@ impl BackendState {
         ))
     }
 
-    pub(in crate::state) fn document_reload(
+    pub(in crate::service::state) fn document_reload(
         &mut self,
         session: &BackendSession,
         document_id: DocumentId,
@@ -100,7 +100,7 @@ impl BackendState {
         ))
     }
 
-    pub(in crate::state) fn document_discard(
+    pub(in crate::service::state) fn document_discard(
         &mut self,
         session: &BackendSession,
         request: sf_protocol::wire::DocumentDiscardRequest,
@@ -160,7 +160,7 @@ impl BackendState {
             vec![event],
         ))
     }
-    pub(in crate::state) fn document_save(
+    pub(in crate::service::state) fn document_save(
         &mut self,
         session: &BackendSession,
         document_id: DocumentId,

@@ -4,7 +4,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use crate::domain::{DocumentRegistry, DocumentResource, workbench_state};
+use crate::model::{DocumentRegistry, DocumentResource, workbench_state};
 use ::sf_protocol::document::Document;
 use sf_protocol::text::TextEdit;
 use sf_protocol::wire::{
@@ -145,7 +145,7 @@ pub(crate) struct PublishedEvent {
 }
 
 pub(crate) struct PreparedWorkspaceOperation {
-    operations: Arc<Mutex<crate::operations::WorkspaceOperations>>,
+    operations: Arc<Mutex<crate::service::operations::WorkspaceOperations>>,
     root: PathBuf,
     operation: sf_protocol::wire::WorkspaceOperation,
 }
@@ -204,7 +204,7 @@ struct WorkspaceState {
     files: Arc<dyn WorkspaceFileBackend>,
     search: Option<Arc<dyn WorkspaceSearchBackend>>,
     documents: DocumentRegistry,
-    operations: Arc<Mutex<crate::operations::WorkspaceOperations>>,
+    operations: Arc<Mutex<crate::service::operations::WorkspaceOperations>>,
     events: EventJournal,
     file_changes: Option<std::sync::mpsc::Receiver<()>>,
 }
@@ -233,14 +233,16 @@ impl WorkspaceState {
                 name: registration.name,
             },
             identity,
-            resolver: WorkspacePathResolver::new(registration.root)?,
+            resolver: WorkspacePathResolver::new(registration.root, registration.files.clone())?,
             files: registration.files,
             search: registration.search,
             documents,
-            operations: Arc::new(Mutex::new(crate::operations::WorkspaceOperations::new(
-                registration.processes,
-                &registration.workspace_id,
-            ))),
+            operations: Arc::new(Mutex::new(
+                crate::service::operations::WorkspaceOperations::new(
+                    registration.processes,
+                    &registration.workspace_id,
+                ),
+            )),
             events: EventJournal::default(),
             file_changes,
         })

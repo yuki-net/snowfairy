@@ -9,7 +9,9 @@ use std::{
 };
 
 use notify::Watcher;
-use sf_host_runtime::{FileMetadata, WorkspaceEntry, WorkspaceEntryKind, WorkspaceFileBackend};
+use sf_host_runtime::{
+    FileMetadata, PathProbe, WorkspaceEntry, WorkspaceEntryKind, WorkspaceFileBackend,
+};
 use sf_protocol::document::{DocumentError, DocumentRepository, FileData, FileFingerprint};
 use sf_protocol::workspace::{FileEntry, FileEntryKind, WorkspaceError, WorkspaceRepository};
 
@@ -106,6 +108,24 @@ impl DocumentRepository for LocalWorkspaceRepository {
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
             Err(error) => Err(DocumentError::io(error.to_string())),
         }
+    }
+}
+
+impl PathProbe for LocalWorkspaceRepository {
+    fn canonicalize(&self, path: &Path) -> std::io::Result<std::path::PathBuf> {
+        fs::canonicalize(path)
+    }
+
+    fn exists_no_follow(&self, path: &Path) -> std::io::Result<bool> {
+        match fs::symlink_metadata(path) {
+            Ok(_) => Ok(true),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
+            Err(error) => Err(error),
+        }
+    }
+
+    fn is_directory(&self, path: &Path) -> bool {
+        path.is_dir()
     }
 }
 

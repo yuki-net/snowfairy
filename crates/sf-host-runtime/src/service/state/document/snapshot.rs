@@ -6,8 +6,10 @@ pub(crate) fn document_snapshot(
     resource: &DocumentResource,
 ) -> Result<sf_protocol::wire::DocumentSnapshot, BackendStateError> {
     let mut snapshot = resource.snapshot(&workspace.summary.workspace_id);
-    let missing_root = std::fs::symlink_metadata(workspace.resolver.root())
-        .is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound);
+    let missing_root = matches!(
+        workspace.files.exists_no_follow(workspace.resolver.root()),
+        Ok(false)
+    );
     let actual = if missing_root {
         Ok(None)
     } else if let Some(path) = &resource.path {

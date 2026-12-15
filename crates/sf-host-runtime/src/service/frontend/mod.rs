@@ -207,19 +207,19 @@ impl BackendService {
         let current: Option<sf_protocol::workbench::ConversationViewState> =
             serde_json::from_value(snapshot.view.clone())
                 .map_err(|_| BackendServiceError::Unavailable)?;
-        let view = match crate::domain::workbench::parse_update_view(put.view, current.as_ref()) {
+        let view = match crate::model::workbench::parse_update_view(put.view, current.as_ref()) {
             Ok(view) => view,
             Err(error) => {
                 return Ok(ResponseEnvelope {
                     request_id: request.request_id,
-                    body: ResponseBody::Error(crate::state::protocol_error(error.into())),
+                    body: ResponseBody::Error(crate::service::state::protocol_error(error.into())),
                 });
             }
         };
-        if let Err(error) = crate::domain::workbench::validate_workspace(&view, &put.workspace_id) {
+        if let Err(error) = crate::model::workbench::validate_workspace(&view, &put.workspace_id) {
             return Ok(ResponseEnvelope {
                 request_id: request.request_id,
-                body: ResponseBody::Error(crate::state::protocol_error(error.into())),
+                body: ResponseBody::Error(crate::service::state::protocol_error(error.into())),
             });
         }
         let saved = match persistence
@@ -245,7 +245,7 @@ impl BackendService {
             .recv()
             .map_err(|_| BackendServiceError::Unavailable)?
             .map_err(BackendServiceError::State)?;
-        let snapshot = crate::domain::workbench::snapshot(&saved)
+        let snapshot = crate::model::workbench::snapshot(&saved)
             .map_err(|error| BackendServiceError::State(error.into()))?;
         Ok(ResponseEnvelope {
             request_id: request.request_id,
@@ -292,9 +292,9 @@ impl BackendService {
         let body = match prepared {
             Ok(prepared) => match prepared.execute(&cancelled) {
                 Ok(response) => ResponseBody::WorkspaceSearch(response),
-                Err(error) => ResponseBody::Error(crate::state::protocol_error(error)),
+                Err(error) => ResponseBody::Error(crate::service::state::protocol_error(error)),
             },
-            Err(error) => ResponseBody::Error(crate::state::protocol_error(error)),
+            Err(error) => ResponseBody::Error(crate::service::state::protocol_error(error)),
         };
         if let Ok(mut searches) = self.inner.searches.lock() {
             searches.remove(&search_id);

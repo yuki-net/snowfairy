@@ -95,7 +95,7 @@
 ### `crates/sf-hostlication` を独立させない
 
 - 操作の判断は `crates/sf-host-runtime/`（crate `sf-host-runtime`、`state` / `operations` / 機能クレート内の state）が持ち、`sf-host-runtime` を application とみなす。`crates/sf-hostlication` は作らない。
-- 理由: 判断と正規状態が同じ lock と寿命を共有しており、crate を分けると状態の受け渡しだけの層が増える。ドメイン値・検証・port も #494 で `crates/sf-host-runtime/src/domain/` のモジュールへ統合した。
+- 理由: 判断と正規状態が同じ lock と寿命を共有しており、crate を分けると状態の受け渡しだけの層が増える。値・検証・port も #494 で `crates/sf-host-runtime/src/` の `model` / `port` モジュールへ統合した。
 - 将来、外部 I/O を伴わない純粋な判断が増え、`sf-host-runtime` から独立した寿命を持つ場合だけ再検討する。
 
 ### Runtime を分割しない

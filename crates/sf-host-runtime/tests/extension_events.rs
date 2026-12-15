@@ -56,6 +56,20 @@ impl DocumentRepository for WatchFiles {
     }
 }
 
+impl sf_host_runtime::PathProbe for WatchFiles {
+    fn canonicalize(&self, path: &std::path::Path) -> std::io::Result<std::path::PathBuf> {
+        std::fs::canonicalize(path)
+    }
+
+    fn exists_no_follow(&self, path: &std::path::Path) -> std::io::Result<bool> {
+        Ok(std::fs::symlink_metadata(path).is_ok())
+    }
+
+    fn is_directory(&self, path: &std::path::Path) -> bool {
+        path.is_dir()
+    }
+}
+
 impl WorkspaceFileBackend for WatchFiles {
     fn create_directory(&self, _directory: &Path) -> Result<(), DocumentError> {
         Ok(())
