@@ -25,9 +25,9 @@ use sha2::{Digest, Sha256};
 use crate::{
     ExtensionCatalog, ExtensionCatalogError, ExtensionEntry, ExtensionPackageId, ExtensionState,
     ExtensionVersion, Registration,
-    compatibility::{ContractRequirement, HostContracts, Incompatibility},
-    journal::{PendingOperation, PendingPhase},
-    signature::{SignatureError, TrustedKeys},
+    adapter::journal::{PendingOperation, PendingPhase},
+    adapter::signature::{SignatureError, TrustedKeys},
+    model::compatibility::{ContractRequirement, HostContracts, Incompatibility},
 };
 
 /// manifest の schema。項目を増やすときは schema を上げ、旧 schema は受理しない。

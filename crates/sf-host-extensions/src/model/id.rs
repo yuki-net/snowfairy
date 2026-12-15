@@ -2,6 +2,9 @@ use std::{error::Error, fmt};
 
 use serde::{Deserialize, Serialize};
 
+/// 導入途中の一時 directory の接頭辞。この名前で始まる ID は取れない。
+pub(crate) const STAGING_PREFIX: &str = ".staging-";
+
 /// 拡張 ID の最大 byte 数。
 const MAX_ID_BYTES: usize = 64;
 
@@ -42,7 +45,7 @@ impl ExtensionPackageId {
                 .bytes()
                 .all(|byte| matches!(byte, b'a'..=b'z' | b'0'..=b'9' | b'.' | b'-' | b'_'))
             || value.ends_with('.')
-            || value.starts_with(crate::journal::STAGING_PREFIX)
+            || value.starts_with(STAGING_PREFIX)
             || RESERVED_IDENTIFIERS.contains(&value.as_str())
             || is_windows_device_name(&value)
         {

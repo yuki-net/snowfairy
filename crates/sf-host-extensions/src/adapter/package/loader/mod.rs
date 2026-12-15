@@ -80,7 +80,7 @@ impl ExtensionLoader {
         require_compatible: bool,
     ) -> Result<VerifiedPackage, PackageError> {
         let _lock = lock_install(catalog.root())?;
-        crate::journal::recover_locked(catalog)?;
+        crate::adapter::journal::recover_locked(catalog)?;
         catalog.reload()?;
         let entry = catalog
             .get(id)

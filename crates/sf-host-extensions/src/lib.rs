@@ -5,35 +5,28 @@
 //! が要求する契約と版を Host の提供値と照合し、リリース署名と同じ Ed25519 の規則で署名を
 //! 検証する。Wasm ランタイム上での実行はこの crate の対象外（将来段階）。
 
-mod catalog;
-mod compatibility;
-mod declaration;
-mod id;
-mod journal;
-pub mod manifest_text;
-mod package;
-mod permissions;
-mod signature;
-mod state;
-mod version;
+mod adapter;
+mod model;
 
-pub use catalog::{
+pub use model::manifest_text;
+
+pub use adapter::catalog::{
     CATALOG_SCHEMA, CatalogDocument, ExtensionCatalog, ExtensionCatalogError, ExtensionEntry,
     Registration,
 };
-pub use compatibility::{
-    ContractId, ContractRequirement, EXTENSION_CONTRACT, HOST_EXTENSION_CONTRACT_VERSION,
-    HostContracts, Incompatibility, InvalidContractId,
-};
-pub use declaration::{ExtensionDeclaration, ExtensionDeclarations};
-pub use id::{ExtensionPackageId, InvalidExtensionPackageId};
-pub use journal::{JOURNAL_SCHEMA, PendingInstall, PendingOperation, PendingPhase};
-pub use package::{
+pub use adapter::journal::{JOURNAL_SCHEMA, PendingInstall, PendingOperation, PendingPhase};
+pub use adapter::package::{
     BUNDLED_EXTENSION, ExtensionLoader, InstallOutcome, MANIFEST_NAME, PACKAGE_SCHEMA,
     PackageCapability, PackageDispatchPolicy, PackageError, PackageFile, PackageKind,
     PackageLocalization, PackageManifest, PayloadCapability, VerifiedPackage,
 };
-pub use permissions::CapabilityApprovals;
+pub use adapter::permissions::CapabilityApprovals;
+pub use model::compatibility::{
+    ContractId, ContractRequirement, EXTENSION_CONTRACT, HOST_EXTENSION_CONTRACT_VERSION,
+    HostContracts, Incompatibility, InvalidContractId,
+};
+pub use model::declaration::{ExtensionDeclaration, ExtensionDeclarations};
+pub use model::id::{ExtensionPackageId, InvalidExtensionPackageId};
 
 /// Host の起動時に、中断した導入・除去を完了または取り消す。
 ///
@@ -43,8 +36,8 @@ pub use permissions::CapabilityApprovals;
 pub fn recover_pending_installs(
     catalog: &mut ExtensionCatalog,
 ) -> Result<usize, ExtensionCatalogError> {
-    journal::recover(catalog)
+    adapter::journal::recover(catalog)
 }
-pub use signature::{SignatureError, TrustedKeys};
-pub use state::ExtensionState;
-pub use version::{ExtensionVersion, InvalidExtensionVersion};
+pub use adapter::signature::{SignatureError, TrustedKeys};
+pub use model::state::ExtensionState;
+pub use model::version::{ExtensionVersion, InvalidExtensionVersion};

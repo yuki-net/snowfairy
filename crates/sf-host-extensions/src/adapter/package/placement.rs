@@ -148,11 +148,13 @@ pub(super) fn place(
 }
 
 pub(super) fn swap_path(root: &Path, id: &ExtensionPackageId) -> PathBuf {
-    crate::journal::swap_path(root, id)
+    crate::adapter::journal::swap_path(root, id)
 }
 
 /// 同じ package の同時導入を直列化する。回復と同じ lock を使い、導入中の操作を
 /// 別の入口が中断済みと誤認しないようにする。
-pub(super) fn lock_install(root: &Path) -> Result<crate::journal::InstallLock, PackageError> {
-    crate::journal::InstallLock::acquire(root).map_err(PackageError::Catalog)
+pub(super) fn lock_install(
+    root: &Path,
+) -> Result<crate::adapter::journal::InstallLock, PackageError> {
+    crate::adapter::journal::InstallLock::acquire(root).map_err(PackageError::Catalog)
 }

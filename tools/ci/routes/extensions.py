@@ -53,7 +53,7 @@ STEPS = (
         paths=(
             "tests/fixtures/pty-extension/",
             "crates/sf-extension-api/wit/pty-v1/",
-            "crates/sf-host-platform/src/process/",
+            "crates/sf-host-platform/src/adapter/process/",
             "crates/sf-extension-worker/",
             "Cargo.toml", "Cargo.lock", ".cargo/",
         ),
@@ -64,7 +64,7 @@ STEPS = (
         paths=(
             "tests/fixtures/pty-extension/",
             "crates/sf-extension-api/wit/pty-v1/",
-            "crates/sf-host-platform/src/process/",
+            "crates/sf-host-platform/src/adapter/process/",
             "crates/sf-extension-worker/",
             "Cargo.toml", "Cargo.lock", ".cargo/",
         ),

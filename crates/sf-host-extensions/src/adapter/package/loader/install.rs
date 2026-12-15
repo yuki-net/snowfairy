@@ -73,7 +73,7 @@ impl ExtensionLoader {
         let _lock = lock_install(catalog.root())?;
         // 前回の中断を先に回復する。目録と実体が食い違ったまま判断しない。
         // lock は取得済みなので、入れ子にせず `recover_locked` を呼ぶ。
-        crate::journal::recover_locked(catalog)?;
+        crate::adapter::journal::recover_locked(catalog)?;
         // 別の入口が同じ目録を変えている可能性がある。判断の前に file を正本にする。
         catalog.reload()?;
         if let Some(entry) = catalog.get(&manifest.id) {
@@ -133,7 +133,7 @@ impl ExtensionLoader {
                 let staged = stage(catalog, &manifest, &archive)?;
                 // ここから先で終了しても、次の起動が journal を見て段階に応じて回復する。
                 // 記録は「前の宣言」であり、取り消すときに戻す値になる。
-                if let Err(error) = crate::journal::begin(
+                if let Err(error) = crate::adapter::journal::begin(
                     catalog.root(),
                     &manifest.id,
                     PendingOperation::Install,
@@ -151,7 +151,7 @@ impl ExtensionLoader {
                         )
                         .with_bundled(bundled),
                     )?;
-                    crate::journal::advance(
+                    crate::adapter::journal::advance(
                         catalog.root(),
                         &manifest.id,
                         PendingPhase::CatalogWritten,
@@ -159,9 +159,17 @@ impl ExtensionLoader {
                     // 退避まで進めたら段階を記録し、その後で新しい実体を置く。
                     // 退避したまま落ちても、回復が旧版を戻せるようにするため。
                     backup(catalog, &manifest.id)?;
-                    crate::journal::advance(catalog.root(), &manifest.id, PendingPhase::BackedUp)?;
+                    crate::adapter::journal::advance(
+                        catalog.root(),
+                        &manifest.id,
+                        PendingPhase::BackedUp,
+                    )?;
                     place(catalog, &manifest.id, &staged)?;
-                    crate::journal::advance(catalog.root(), &manifest.id, PendingPhase::Swapped)?;
+                    crate::adapter::journal::advance(
+                        catalog.root(),
+                        &manifest.id,
+                        PendingPhase::Swapped,
+                    )?;
                     Ok(())
                 })();
                 match result {
@@ -173,7 +181,7 @@ impl ExtensionLoader {
                         {
                             eprintln!("拡張 {} の退避した旧版を消せません: {error}", manifest.id);
                         }
-                        crate::journal::finish(catalog.root(), &manifest.id)?;
+                        crate::adapter::journal::finish(catalog.root(), &manifest.id)?;
                         Ok(Some(InstallOutcome::Installed {
                             id: manifest.id,
                             version: manifest.version,
@@ -185,7 +193,7 @@ impl ExtensionLoader {
                         // 操作前へ戻す。回復できなければ、目録を宣言として配ってはいけない
                         // 状態であることを呼び出し側へ伝える。
                         let _ = fs::remove_dir_all(&staged);
-                        match crate::journal::recover_locked(catalog) {
+                        match crate::adapter::journal::recover_locked(catalog) {
                             Ok(_) => Err(error),
                             Err(recovery) => Err(PackageError::Unrecovered {
                                 cause: error.to_string(),
@@ -259,7 +267,7 @@ impl ExtensionLoader {
         let _lock = lock_install(catalog.root())?;
         // 前回の中断を先に回復する。目録と実体が食い違ったまま判断しない。
         // lock は取得済みなので、入れ子にせず `recover_locked` を呼ぶ。
-        crate::journal::recover_locked(catalog)?;
+        crate::adapter::journal::recover_locked(catalog)?;
         // 別の入口が同じ目録を変えている可能性がある。判断の前に file を正本にする。
         catalog.reload()?;
         let entry = catalog
@@ -275,7 +283,7 @@ impl ExtensionLoader {
             .revoke_extension(id)
             .map_err(PackageError::Io)?;
         // 退避より先に記録する。退避したまま落ちても回復が実体を戻せるようにするため。
-        crate::journal::begin(
+        crate::adapter::journal::begin(
             catalog.root(),
             id,
             PendingOperation::Remove,
@@ -283,7 +291,7 @@ impl ExtensionLoader {
         )?;
         let result = (|| -> Result<(), PackageError> {
             backup_removal(catalog, id)?;
-            crate::journal::advance(catalog.root(), id, PendingPhase::BackedUp)?;
+            crate::adapter::journal::advance(catalog.root(), id, PendingPhase::BackedUp)?;
             catalog.register(
                 ExtensionEntry::new(
                     entry.id.clone(),
@@ -292,19 +300,19 @@ impl ExtensionLoader {
                 )
                 .with_bundled(entry.bundled),
             )?;
-            crate::journal::advance(catalog.root(), id, PendingPhase::Swapped)?;
+            crate::adapter::journal::advance(catalog.root(), id, PendingPhase::Swapped)?;
             Ok(())
         })();
         match result {
             Ok(()) => {
                 remove_directory(&swap_path(catalog.root(), id))?;
-                crate::journal::finish(catalog.root(), id)?;
+                crate::adapter::journal::finish(catalog.root(), id)?;
                 Ok(())
             }
             Err(error) => {
                 // 導入と同じ回復経路に委ねる。段階に応じて実体と宣言を操作前へ戻す。
                 // 回復できなければ、目録を配ってはいけない状態であることを伝える。
-                match crate::journal::recover_locked(catalog) {
+                match crate::adapter::journal::recover_locked(catalog) {
                     Ok(_) => Err(error),
                     Err(recovery) => Err(PackageError::Unrecovered {
                         cause: error.to_string(),

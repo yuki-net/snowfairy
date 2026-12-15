@@ -43,11 +43,11 @@ package 形式は v1 と同じ `.sfext`（`extension.toml` + `[[files]]` の sha
 
 ### 子孫の回収
 
-`crates/sf-host-platform/src/process` は Host 全体の resource 表示用レジストリで、root の登録・sysinfo に
+`crates/sf-host-platform/src/adapter/process` は Host 全体の resource 表示用レジストリで、root の登録・sysinfo に
 よるサンプリング・履歴保持を伴う。v2 拡張は spawn 直後に確実に回収したいので登録せず、
 OS のまとめ役に任せる。Windows は Job Object（`KILL_ON_JOB_CLOSE`）、それ以外は
 `process_group(0)` で作ったプロセスグループを `killpg` で落とす。「PID を再解決せず、
-登録時に取得した OS の対象へ終了をかける」という原則は `crates/sf-host-platform/src/process` と同じ。
+登録時に取得した OS の対象へ終了をかける」という原則は `crates/sf-host-platform/src/adapter/process` と同じ。
 Job Object への割り当ては spawn 直後に行うため、割り当て前に拡張が作った子孫は job の外に
 出る（`std::process::Command` が作成を停止状態にできない制約）。また Host 自身が入れ子を
 許さない job に属する環境では割り当てに失敗するため、その場合は直接の子だけを終了する。

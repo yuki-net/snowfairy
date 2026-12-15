@@ -86,7 +86,7 @@ PATH_RULES = [
     # 含む adapter だけを先に拾う。
     (["crates/sf-extension-worker/"],
      {"rust_core", "host", "desktop", "extensions"}),
-    (["crates/sf-host-platform/src/process/"], {"rust_core", "host", "desktop", "extensions"}),
+    (["crates/sf-host-platform/src/adapter/process/"], {"rust_core", "host", "desktop", "extensions"}),
     (["crates/sf-host-platform/"], {"rust_core", "host", "desktop"}),
     (["crates/sf-host-remote/"], {"rust_core", "host", "desktop"}),
     (["crates/sf-host-web/"], {"rust_core", "host", "desktop", "web"}),

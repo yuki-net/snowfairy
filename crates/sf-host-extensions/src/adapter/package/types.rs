@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::compatibility::ContractRequirement;
+use crate::model::compatibility::ContractRequirement;
 use crate::{ExtensionPackageId, ExtensionVersion};
 
 use super::PackageError;

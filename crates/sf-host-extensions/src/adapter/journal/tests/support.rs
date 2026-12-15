@@ -1,4 +1,4 @@
-pub(super) use crate::journal::*;
+pub(super) use crate::adapter::journal::*;
 pub(super) use crate::{ExtensionState, ExtensionVersion};
 
 pub(crate) fn id(value: &str) -> ExtensionPackageId {

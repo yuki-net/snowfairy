@@ -17,7 +17,7 @@ const REGISTRY_FIELDS: [&str; 2] = ["schema", "keys"];
 /// launcher と同じ repository の registry を build 時に埋め込む。
 ///
 /// 信頼の起点はこの file だけであり、package に含めた公開鍵を信頼しない。
-const REPOSITORY_REGISTRY: &str = include_str!("../../../tools/release/trusted-keys.json");
+const REPOSITORY_REGISTRY: &str = include_str!("../../../../tools/release/trusted-keys.json");
 
 /// 署名鍵の識別子から検証鍵を引く registry。
 #[derive(Clone)]

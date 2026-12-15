@@ -45,8 +45,13 @@ pub(super) fn parse_manifest(
             .ok_or_else(|| PackageError::Malformed("signature が文字列でない".to_owned()))?;
         let mut payload = object.clone();
         payload.remove("signature");
-        crate::signature::verify_signature(keys, key_id, signature, &Value::Object(payload))
-            .map_err(PackageError::Signature)?;
+        crate::adapter::signature::verify_signature(
+            keys,
+            key_id,
+            signature,
+            &Value::Object(payload),
+        )
+        .map_err(PackageError::Signature)?;
     }
 
     let kind = object["kind"]

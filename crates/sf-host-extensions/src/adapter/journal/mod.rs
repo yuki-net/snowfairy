@@ -23,6 +23,7 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 
+use crate::model::id::STAGING_PREFIX;
 use crate::{ExtensionCatalog, ExtensionCatalogError, ExtensionEntry, ExtensionPackageId};
 
 mod recovery;
@@ -40,7 +41,6 @@ pub(crate) const SWAP_DIR: &str = ".swap";
 ///
 /// `installed/` 直下でこの prefix を持つ directory は、回復処理が残骸として削除する。
 /// 拡張 ID としても予約する。
-pub(crate) const STAGING_PREFIX: &str = ".staging-";
 /// 導入の排他 file。
 const LOCK_FILE: &str = "installed.lock";
 
