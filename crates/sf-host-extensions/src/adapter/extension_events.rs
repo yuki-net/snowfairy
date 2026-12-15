@@ -57,7 +57,7 @@ fn service_error(error: BackendServiceError) -> String {
 }
 
 /// 拡張プロセスからのイベント発行・監視購読の broker。
-pub(crate) struct ExtensionEventHub {
+pub struct ExtensionEventHub {
     service: BackendService,
     extensions: Arc<HostExtensions>,
     /// 監督スレッドへ監視通知を渡す queue。supervisor 起動後に確定する。
@@ -65,7 +65,7 @@ pub(crate) struct ExtensionEventHub {
 }
 
 impl ExtensionEventHub {
-    pub(crate) fn new(
+    pub fn new(
         service: BackendService,
         extensions: Arc<HostExtensions>,
         watch_events: Arc<OnceLock<WatchEventQueue>>,
@@ -201,14 +201,14 @@ impl HostCallHandler for ExtensionEventHub {
 
 /// 拡張ホストの broker 呼び出しを、この module のイベント経路と
 /// （Windows では）PTY 能力へ振り分ける。
-pub(crate) struct ExtensionHostCalls {
+pub struct ExtensionHostCalls {
     hub: Arc<ExtensionEventHub>,
     #[cfg(windows)]
     pty: Arc<crate::adapter::extension_pty::PtyBroker>,
 }
 
 impl ExtensionHostCalls {
-    pub(crate) fn new(
+    pub fn new(
         hub: Arc<ExtensionEventHub>,
         #[cfg(windows)] pty: Arc<crate::adapter::extension_pty::PtyBroker>,
     ) -> Self {

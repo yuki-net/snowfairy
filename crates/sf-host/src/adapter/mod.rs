@@ -1,13 +1,6 @@
 pub(crate) mod client;
 pub(crate) mod document;
-pub(crate) mod extension_events;
-pub(crate) mod extension_panels;
-#[cfg(windows)]
-pub(crate) mod extension_pty;
 pub(crate) mod extension_routes;
-pub(crate) mod extension_targets;
-pub(crate) mod extension_v2;
-pub(crate) mod extensions;
 pub(crate) mod features;
 pub(crate) mod host_terminals;
 pub(crate) mod invitation;

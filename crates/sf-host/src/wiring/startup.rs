@@ -39,12 +39,12 @@ impl BackendHost {
             None => None,
         };
         let extensions = Arc::new(if development {
-            crate::adapter::extensions::HostExtensions::load_with_development(
+            sf_host_extensions::extensions::HostExtensions::load_with_development(
                 state_directory.as_deref(),
                 true,
             )
         } else {
-            crate::adapter::extensions::HostExtensions::load(state_directory.as_deref())
+            sf_host_extensions::extensions::HostExtensions::load(state_directory.as_deref())
         });
         let bundled_failure = if state_directory.is_some() {
             std::env::current_exe()
@@ -78,7 +78,7 @@ impl BackendHost {
         }
         let workspaces = Arc::new(Mutex::new(HashMap::new()));
         #[cfg(windows)]
-        let extension_pty = Arc::new(crate::adapter::extension_pty::PtyBroker::with_guard(
+        let extension_pty = Arc::new(sf_host_extensions::extension_pty::PtyBroker::with_guard(
             Arc::clone(&extensions),
             Arc::clone(&workspaces),
             state.resource_guard(),
@@ -108,13 +108,13 @@ impl BackendHost {
         let (terminal_outputs, terminal_events) = std::sync::mpsc::channel();
         // 実行ターゲットの台帳は Terminal の振り分けにも使うため、TerminalService より先に作る。
         let targets = Arc::new(Mutex::new(
-            crate::adapter::extension_targets::TargetRouter::new(),
+            sf_host_extensions::extension_targets::TargetRouter::new(),
         ));
         let exec_sessions = Arc::new(Mutex::new(
-            crate::adapter::extension_targets::ExecSessions::new(),
+            sf_host_extensions::extension_targets::ExecSessions::new(),
         ));
         let terminals = Arc::new(sf_terminal::adapter::TerminalService::new(
-            crate::adapter::extension_targets::TargetTerminalHost::new(
+            sf_host_extensions::extension_targets::TargetTerminalHost::new(
                 sf_terminal::adapter::LocalTerminalHost::new(Arc::new(
                     sf_host_platform::process::pty::LocalPtyService::default(),
                 )),
@@ -127,10 +127,10 @@ impl BackendHost {
         state.set_terminal_outputs(terminal_events);
         // v2 拡張は package 内の v2.json を起動指定として直接 spawn する。
         // 1 件の失敗はその拡張の記録に残し、Host の起動も他の拡張も止めない。
-        let v2_methods = crate::adapter::extension_v2::V2Methods::new();
+        let v2_methods = sf_host_extensions::extension_v2::V2Methods::new();
         {
             let (launches, mut failures) = extensions.v2_launches();
-            failures.extend(crate::adapter::extension_v2::connect_all(
+            failures.extend(sf_host_extensions::extension_v2::connect_all(
                 &targets,
                 &v2_methods,
                 launches,
@@ -156,17 +156,20 @@ impl BackendHost {
         // supervisor 起動後に確定するため、slot 経由で hub へ渡す。
         let watch_slot: Arc<std::sync::OnceLock<sf_extension_worker::supervisor::WatchEventQueue>> =
             Arc::new(std::sync::OnceLock::new());
-        let event_hub = Arc::new(crate::adapter::extension_events::ExtensionEventHub::new(
-            service.clone(),
-            Arc::clone(&extensions),
-            Arc::clone(&watch_slot),
-        ));
-        let host_calls: Arc<dyn sf_extension_worker::supervisor::HostCallHandler> =
-            Arc::new(crate::adapter::extension_events::ExtensionHostCalls::new(
+        let event_hub = Arc::new(
+            sf_host_extensions::extension_events::ExtensionEventHub::new(
+                service.clone(),
+                Arc::clone(&extensions),
+                Arc::clone(&watch_slot),
+            ),
+        );
+        let host_calls: Arc<dyn sf_extension_worker::supervisor::HostCallHandler> = Arc::new(
+            sf_host_extensions::extension_events::ExtensionHostCalls::new(
                 event_hub,
                 #[cfg(windows)]
                 Arc::clone(&extension_pty),
-            ));
+            ),
+        );
         let extension_host = if components.is_empty() && native_components.is_empty() {
             None
         } else {

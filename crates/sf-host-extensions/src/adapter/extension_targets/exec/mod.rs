@@ -94,6 +94,12 @@ pub struct ExecSessions {
     remote: BTreeMap<String, RemoteExec>,
 }
 
+impl Default for ExecSessions {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl ExecSessions {
     pub fn new() -> Self {
         Self {
@@ -321,7 +327,7 @@ pub fn encode_base64(bytes: &[u8]) -> String {
 
 mod routes;
 
-pub(crate) use routes::{wire_cancel, wire_poll, wire_start};
+pub use routes::{wire_cancel, wire_poll, wire_start};
 
 type Targets = Arc<Mutex<TargetRouter>>;
 type Sessions = Arc<Mutex<ExecSessions>>;

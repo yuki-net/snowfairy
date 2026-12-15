@@ -12,8 +12,9 @@ use sf_protocol::wire::{
     HostV2PanelsListResponse, ProtocolError, RequestBody, ResponseBody, WorkspaceId, capability,
 };
 
-use super::extension_panels::{check_action, describe_panels, describe_params};
 use crate::BackendHost;
+use sf_host_extensions::extension_panels::{check_action, describe_panels, describe_params};
+use sf_host_extensions::extension_targets::{exec, ops, wire};
 
 /// Host が扱う `workspace.targets.*` 要求か。振り分け先の判定に使う。
 pub(super) fn is_host_handled(body: &RequestBody) -> bool {
@@ -69,51 +70,29 @@ pub(super) fn dispatch(
     let root = host.workspace_root(workspace);
     let targets = host.targets();
     let response = match body {
-        RequestBody::WorkspaceTargets(request) => {
-            super::extension_targets::wire::list(&targets, workspace, request)
-        }
-        RequestBody::WorkspaceTargetsSelect(request) => {
-            super::extension_targets::wire::select(&targets, workspace, request)
-        }
-        RequestBody::WorkspaceTargetsCreate(request) => {
-            super::extension_targets::ops::create(&targets, workspace, request)
-        }
-        RequestBody::WorkspaceTargetsDestroy(request) => {
-            super::extension_targets::ops::destroy(&targets, workspace, request)
-        }
+        RequestBody::WorkspaceTargets(request) => wire::list(&targets, workspace, request),
+        RequestBody::WorkspaceTargetsSelect(request) => wire::select(&targets, workspace, request),
+        RequestBody::WorkspaceTargetsCreate(request) => ops::create(&targets, workspace, request),
+        RequestBody::WorkspaceTargetsDestroy(request) => ops::destroy(&targets, workspace, request),
         RequestBody::WorkspaceTargetsFsRead(request) => {
-            super::extension_targets::ops::fs_read(&targets, root.as_deref(), workspace, request)
+            ops::fs_read(&targets, root.as_deref(), workspace, request)
         }
         RequestBody::WorkspaceTargetsFsWrite(request) => {
-            super::extension_targets::ops::fs_write(&targets, root.as_deref(), workspace, request)
+            ops::fs_write(&targets, root.as_deref(), workspace, request)
         }
-        RequestBody::WorkspaceTargetsPorts(request) => {
-            super::extension_targets::ops::ports(&targets, workspace, request)
-        }
-        RequestBody::WorkspaceTargetsExecStart(request) => {
-            super::extension_targets::exec::wire_start(
-                &targets,
-                &host.exec_sessions(),
-                root.as_deref(),
-                workspace,
-                request,
-            )
-        }
+        RequestBody::WorkspaceTargetsPorts(request) => ops::ports(&targets, workspace, request),
+        RequestBody::WorkspaceTargetsExecStart(request) => exec::wire_start(
+            &targets,
+            &host.exec_sessions(),
+            root.as_deref(),
+            workspace,
+            request,
+        ),
         RequestBody::WorkspaceTargetsExecPoll(request) => {
-            super::extension_targets::exec::wire_poll(
-                &targets,
-                &host.exec_sessions(),
-                workspace,
-                request,
-            )
+            exec::wire_poll(&targets, &host.exec_sessions(), workspace, request)
         }
         RequestBody::WorkspaceTargetsExecCancel(request) => {
-            super::extension_targets::exec::wire_cancel(
-                &targets,
-                &host.exec_sessions(),
-                workspace,
-                request,
-            )
+            exec::wire_cancel(&targets, &host.exec_sessions(), workspace, request)
         }
         _ => return None,
     };

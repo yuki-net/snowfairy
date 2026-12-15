@@ -8,7 +8,13 @@
 mod adapter;
 mod model;
 
+#[cfg(windows)]
+pub use adapter::extension_pty;
+pub use adapter::{
+    extension_events, extension_panels, extension_targets, extension_v2, extensions,
+};
 pub use model::manifest_text;
+pub use model::{dispatch_policy, extension_paths};
 
 pub use adapter::catalog::{
     CATALOG_SCHEMA, CatalogDocument, ExtensionCatalog, ExtensionCatalogError, ExtensionEntry,

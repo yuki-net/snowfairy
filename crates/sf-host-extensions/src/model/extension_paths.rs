@@ -4,14 +4,14 @@
 
 use std::collections::BTreeMap;
 
-use sf_host_extensions::VerifiedPackage;
+use crate::VerifiedPackage;
 
 /// 契約を宣言した package 群から、path 解決の宛先とイベント redaction の対象を決める。
-pub(crate) struct PathExtensions {
+pub struct PathExtensions {
     /// resource の path 解決に使う package。宣言が無ければ `None`。
-    pub(crate) resolver: Option<String>,
+    pub resolver: Option<String>,
     /// 契約を宣言した全 package。イベント redaction はこの全てを対象にする。
-    pub(crate) declared: Vec<String>,
+    pub declared: Vec<String>,
 }
 
 /// 複数の package が宣言しても Host は起動を止めず、id 順の先頭を解決に使う。
