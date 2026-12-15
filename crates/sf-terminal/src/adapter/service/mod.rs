@@ -10,8 +10,8 @@ use std::{
     sync::{Arc, Mutex, MutexGuard},
 };
 
-use crate::service::{TerminalEngine, normalized_size};
 use crate::adapter::session::{TerminalHost, process_info, sessions};
+use crate::service::{TerminalEngine, normalized_size};
 use reader::{HostWriter, path_string, read_loop};
 use sf_protocol::terminal::{
     TerminalError, TerminalEvent, TerminalId, TerminalOutput, TerminalProfile, TerminalProfileId,

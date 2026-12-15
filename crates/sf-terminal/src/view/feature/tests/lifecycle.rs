@@ -305,4 +305,4 @@ fn two_tab_instances_own_independent_sessions_and_closing_one_keeps_the_other(
     });
 }
 
-include!("part1.rs");
+include!("tab_close_tests.rs");

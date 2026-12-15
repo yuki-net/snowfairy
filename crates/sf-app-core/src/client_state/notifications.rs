@@ -155,4 +155,4 @@ enum SessionViewHandleInner {
     Web(SessionViewWatch),
 }
 
-include!("part2.rs");
+include!("session_view_handle.rs");

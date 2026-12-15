@@ -7,10 +7,10 @@
 #[cfg(all(target_family = "wasm", feature = "app"))]
 extern crate gpui_preview as gpui;
 
-pub mod model;
-pub mod service;
 #[cfg(feature = "host")]
 pub mod adapter;
+pub mod model;
+pub mod service;
 #[cfg(feature = "app")]
 pub mod state;
 #[cfg(feature = "app")]

@@ -7,4 +7,4 @@ struct KeyboardTarget {
     saves: usize,
 }
 
-include!("part1.rs");
+include!("rebind_tests.rs");

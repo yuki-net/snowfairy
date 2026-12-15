@@ -312,5 +312,5 @@ impl SettingsFeature {
 
 }
 
-include!("part7.rs");
+include!("web_value_row.rs");
 

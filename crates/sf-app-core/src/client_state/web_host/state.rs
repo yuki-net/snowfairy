@@ -186,4 +186,4 @@ fn first_file(replica: &Replica) -> Option<(PathBuf, WorkspaceRelativePath)> {
     Some((entry.path.clone(), relative))
 }
 
-include!("part2.rs");
+include!("replica_planning.rs");

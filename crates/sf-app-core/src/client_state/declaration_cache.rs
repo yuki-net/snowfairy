@@ -193,4 +193,4 @@ impl DeclarationCache {
     }
 }
 
-include!("part1.rs");
+include!("declaration_cache_tests.rs");

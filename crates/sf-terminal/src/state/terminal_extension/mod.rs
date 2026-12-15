@@ -77,7 +77,10 @@ impl PortableRenderer {
     ) -> Result<Self, String> {
         Ok(Self {
             cursor: OutputCursor::new(id),
-            engine: crate::service::portable::Renderer::with_conpty(size, pty == PtyFlavor::Conpty)?,
+            engine: crate::service::portable::Renderer::with_conpty(
+                size,
+                pty == PtyFlavor::Conpty,
+            )?,
         })
     }
 

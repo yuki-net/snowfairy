@@ -199,4 +199,4 @@ fn semantic_key(key: &gpui::Keystroke) -> Option<TerminalKeyEvent> {
     })
 }
 
-include!("part1.rs");
+include!("input_handler.rs");

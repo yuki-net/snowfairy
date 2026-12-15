@@ -13,4 +13,4 @@ fn view(active: &str) -> WorkspaceView {
     }
 }
 
-include!("part1.rs");
+include!("replica_event_tests.rs");

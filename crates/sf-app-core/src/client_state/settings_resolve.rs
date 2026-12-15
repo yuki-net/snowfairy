@@ -41,4 +41,4 @@ pub struct ResolvedSettings {
     extension_settings: BTreeMap<String, ResolvedSetting>,
 }
 
-include!("part4.rs");
+include!("resolved_settings.rs");

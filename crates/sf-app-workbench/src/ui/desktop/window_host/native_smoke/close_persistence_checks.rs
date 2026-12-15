@@ -275,4 +275,4 @@ pub(super) async fn verify_close_and_persistence(
     verify_child_groups(this, id, shared_path, shared_conversation, cx).await;
 }
 
-include!("part4.rs");
+include!("child_group_checks.rs");

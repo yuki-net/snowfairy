@@ -319,4 +319,4 @@ fn over_limit_snapshot_is_clamped_and_surfaces_the_omitted_count() {
 }
 
 
-include!("part2.rs");
+include!("panel_action_tests.rs");

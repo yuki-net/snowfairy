@@ -60,4 +60,4 @@ fn wire_document(content: &str) -> DocumentSnapshot {
     }
 }
 
-include!("part1.rs");
+include!("resync_tests.rs");

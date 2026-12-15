@@ -16,4 +16,4 @@ use super::backend::{WebBackend, ensure_mutation_allowed};
 use crate::client_state::web_replica::{DocumentState, cache_of, local_id};
 use crate::client_state::web_switch::Command;
 
-include!("part1.rs");
+include!("document_connection.rs");

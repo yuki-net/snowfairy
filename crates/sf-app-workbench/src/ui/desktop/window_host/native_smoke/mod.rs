@@ -53,4 +53,4 @@ impl sf_app_core::client_state::ConversationRepository for SmokeFailConversation
     }
 }
 
-include!("part1.rs");
+include!("smoke_run.rs");

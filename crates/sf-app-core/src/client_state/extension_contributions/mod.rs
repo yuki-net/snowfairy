@@ -248,4 +248,4 @@ fn locale_pack(
         .map_err(|error| SettingsError::new(format!("翻訳データが不正です: {error:?}")))
 }
 
-include!("part1.rs");
+include!("snapshot_build.rs");

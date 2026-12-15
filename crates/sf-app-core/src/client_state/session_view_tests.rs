@@ -135,4 +135,4 @@ impl SessionViewEvents for SharedEvents {
 }
 
 
-include!("part3.rs");
+include!("session_view_sync_tests.rs");

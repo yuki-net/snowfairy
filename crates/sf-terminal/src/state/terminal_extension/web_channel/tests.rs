@@ -203,4 +203,4 @@ fn scripted_wire(host_ids: &[&str]) -> Rc<FakeWire> {
 }
 
 
-include!("part2.rs");
+include!("channel_event_tests.rs");

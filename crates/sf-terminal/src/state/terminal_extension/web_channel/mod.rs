@@ -129,4 +129,4 @@ pub(super) fn display_snapshot(root: &Path, snapshot: TerminalSnapshot) -> Termi
     TerminalSnapshot { cwd, ..snapshot }
 }
 
-include!("part1.rs");
+include!("channel_discovery.rs");

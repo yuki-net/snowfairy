@@ -1,3 +1,3 @@
 use super::*;
 
-include!("part1.rs");
+include!("extension_settings.rs");

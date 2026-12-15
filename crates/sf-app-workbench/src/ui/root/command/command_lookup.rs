@@ -112,4 +112,4 @@ impl DesktopRoot {
     }
 }
 
-include!("part3.rs");
+include!("command_dispatch.rs");

@@ -54,4 +54,4 @@ fn model(context: SettingsContext) -> (SettingsModel, Arc<MemoryRepository>) {
     (model, repository)
 }
 
-include!("part2.rs");
+include!("extension_settings_tests.rs");

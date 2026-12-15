@@ -1,10 +1,10 @@
-use self::helpers::*;
+use self::fixtures::*;
 use super::*;
 use sf_protocol::terminal::{TerminalEvent, TerminalInput, TerminalSize, TerminalStatus};
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
-mod helpers;
+mod fixtures;
 mod input;
 mod lifecycle;
 mod menu;

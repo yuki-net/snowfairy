@@ -151,7 +151,7 @@ impl UpdaterHandle {
     }
 }
 
-include!("part1.rs");
+include!("desktop_services.rs");
 
 impl DesktopServices {
     /// 接続先の v2 拡張の宣言パネルを有効にする。

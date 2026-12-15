@@ -20,4 +20,4 @@ use super::transport::{fetch_tree, preload, request};
 use crate::client_state::web_cache::CachedWorkspace;
 use crate::client_state::web_replica::{Replica, versioned_workbench};
 
-include!("part3.rs");
+include!("workspace_switching.rs");

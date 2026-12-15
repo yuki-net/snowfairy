@@ -346,4 +346,4 @@ fn additional_builtin_bindings_are_not_limited_by_adapter_slots() {
     );
 }
 
-include!("part2.rs");
+include!("default_binding_tests.rs");

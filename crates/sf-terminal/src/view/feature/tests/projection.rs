@@ -343,4 +343,4 @@ fn refresh_reports_only_actual_terminal_changes() {
     assert!(!sessions.drain().unwrap());
 }
 
-include!("part2.rs");
+include!("idle_projection_tests.rs");

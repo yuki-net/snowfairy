@@ -14,4 +14,4 @@ fn first_visible_page(node: &SettingNode, visible: &[&'static str]) -> Option<&'
     }
 }
 
-include!("part3.rs");
+include!("navigation_tree.rs");
