@@ -3,7 +3,7 @@
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 
 /// 起動時に案内する接続候補を表示する。
-pub(super) fn print(address: SocketAddr) {
+pub(crate) fn print(address: SocketAddr) {
     for (label, url) in candidates(
         address,
         sysinfo::System::host_name().as_deref(),
