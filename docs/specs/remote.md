@@ -45,10 +45,10 @@ Desktopは招待リンクから一回限りのtokenを取り込み、接続前�
 
 ### WebSocket（ブラウザーからの直接接続）
 
-Web のブラウザーは Host の WebSocket（`ws://<host>:<port>/snowfairy`）へ直接接続します。中継プロセスはありません。認証・request/response・event 連番の契約は QUIC と共通で、`crates/sf-host-remote/src/connection.rs` の同じ Session 処理へ合流します。
+Web のブラウザーは Host の WebSocket（`ws://<host>:<port>/snowfairy`）へ直接接続します。中継プロセスはありません。認証・request/response・event 連番の契約は QUIC と共通で、`crates/sf-host-remote/src/adapter/connection/` の同じ Session 処理へ合流します。
 
 - 1 WebSocket 接続 = 1 認証済み Session（Desktop の 1 QUIC 接続と同じ扱い）。各フレームの payload は QUIC と同じ「4 byte big-endian 長 + UTF-8 JSON」です。Host から Client へは、メッセージの先頭 1 byte の kind（`0` = 完全な frame、`1` = 分割中の frame の続き、`sf_protocol::wire::WEB_SOCKET_KIND_*`）の後に payload を置きます。16 KiB を超える frame は kind `1` のメッセージへ分割し、制御応答は分割の途中でも kind `0` の独立したメッセージとして挟まります。Client は kind `1` を長さの分だけ連結し、完成ごとに 1 frame として扱います（`crates/sf-app-core/src/browser.rs`）。Client から Host へは分割せず、kind を付けません。空フレーム・サイズ超過・不正 JSON は 1 つの `PROTOCOL_ERROR` → 接続 close です。受信メッセージの kind が不明、または分割中に kind `0` が来た場合は wire の破損として同じ扱いにします。
-- ポートは QUIC と同じ番号を TCP で待ち受けます（UDP が QUIC、TCP が WebSocket）。招待の `host:port` は 1 つで足ります。port 0 を指定した場合、QUIC が選んだ UDP の番号をそのまま使うと TCP 側が埋まっていることがあるため、TCP を待ち受けられなければ QUIC ごと捨てて選び直します（`crates/sf-host-remote/src/servers.rs`）。
+- ポートは QUIC と同じ番号を TCP で待ち受けます（UDP が QUIC、TCP が WebSocket）。招待の `host:port` は 1 つで足ります。port 0 を指定した場合、QUIC が選んだ UDP の番号をそのまま使うと TCP 側が埋まっていることがあるため、TCP を待ち受けられなければ QUIC ごと捨てて選び直します（`crates/sf-host-remote/src/wiring/servers.rs`）。
 - Host は `wss://` の TLS 終端を持ちません。招待の fragment から組み立てる接続先も `ws://` だけで、`wss://` は前段の reverse proxy で終端する想定です。現行の Web クライアントは scheme を選ばないため、使うにはクライアント側の対応が別途必要です。ブラウザーは証明書を pin しないため、`serverCertificateHashes` の制約（ECDSA P-256・有効期間 14 日以内・secure context）は適用されません。`http://100.x…` のページからも `ws://` へ接続できます。
 - Host の証明書は Desktop の QUIC 用にだけ存在し、有効期間は実質無期限（10 年）です。期限に合わせた作り直しはせず、保存済みの同一性を読めない場合だけ作り直します。
 - NAT 越えは行いません。同一端末は loopback で直結し、遠隔は Tailscale 経由で直結します。P2P UDP ホールパンチングとリレーフォールバックはスコープ外です。
@@ -150,7 +150,7 @@ delta として受け取る。Desktop と Web の両方が購読する。
   Session ごとに配信自体を絞ると未購読 Session がずれを検出して切断される。
 - 内容は読取り権限で絞る。`workspace.sync` を持たない Session へは `view` を `null` に
   した `workspace.view_changed` を届け、文書 path とカーソル位置を渡さない。絞り込みは
-  Remote の配信境界（`crates/sf-host-remote/src/backend_handler.rs` の event sink）で
+  Remote の配信境界（`crates/sf-host-remote/src/adapter/backend_handler/` の event sink）で
   行い、Runtime は全 Session へ同じ event を配る。Client は自ら購読していない間と
   `view` が `null` の `workspace.view_changed` を適用しない。
 - パネル構成と開いているタブ一覧は既存の Workbench 同期 (`ConversationViewState.layout`)
