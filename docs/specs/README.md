@@ -18,6 +18,7 @@
 - [拡張・Git・Terminal・パネル UI の境界と逆流ポイント](extension-boundary.md): 拡張の 3 形態、依存ルール、逆流ポイントの全件と解消方針、Terminal の役割分担。
 - [認証とセッション](auth.md): Host/Client の認証方式、credential の検証、Session の所有と失効。
 - [配布と更新の内部契約](release.md): package・署名付き manifest の schema、インストール layout、データ世代と署名鍵の扱い。
+- [MCP ゲートウェイの設計](mcp.md): 外部エージェント向け MCP の登録表・拡張の公開範囲・接続方式の設計案（未実装）。
 - [リモート接続](remote.md): 信頼境界・QUIC/WebSocket の wire と接続寿命・認証済み Session の契約。Web のブラウザーからの WebSocket 直接接続の制約もここで扱う。
 
 ## タスクから探す索引
