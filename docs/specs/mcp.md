@@ -1,6 +1,6 @@
 # MCP ゲートウェイの設計
 
-Host を外部 AI エージェント（Claude Code / Codex など）向けの MCP サーバーにするときの、登録表・公開範囲・接続方式の判断をする人が読む文書。**全体が未実装の設計案**で、採用済みの不変条件ではない。実装を始めるときに採用分だけを残し、不要な記述は削除する。
+Host を外部 AI エージェント（Claude Code / Codex など）向けの MCP サーバーにするときの、登録表・公開範囲・接続方式の判断をする人が読む文書。**登録表（`crates/sf-mcp`）だけが実装済み**で、拡張の公開宣言・接続方式・core ツールは未実装の設計案である。実装するときに採用分だけを残し、不要な記述は削除する。
 
 ## 前提と範囲
 
@@ -9,7 +9,7 @@ Host を外部 AI エージェント（Claude Code / Codex など）向けの MC
   - `Builtin`: 本体機能（core）を公開する枠。
   - `Extension`: v2 拡張が**明示した**メソッドだけを公開する枠。
   - `Endpoint`: 既存の MCP サーバー（stdio / HTTP）を指すだけの枠。Host が中継する。
-- 現状の `crates/sf-mcp` は利用者がなく、in-process の `McpProvider` trait で登録する形。別プロセスの v2 拡張は実装できないため、データ駆動の登録表へ置き換える。
+- 旧 `sf-mcp` は in-process の `McpProvider` trait で登録する形で、別プロセスの v2 拡張は実装できなかった。データ駆動の登録表へ置き換え済み（`crates/sf-mcp`）。Host からの利用はまだない。
 
 ## 登録表
 
@@ -26,7 +26,7 @@ McpTool { name, title, description, input_schema, output_schema?, annotations }
 
 ## 拡張の公開範囲
 
-v2 の `MethodSpec` に省略可能な `mcp`（`title` / `description`）を足す案。`mcp` を宣言したメソッドだけがツールになり、UI 用の内部メソッドは漏れない。`sf.*` には付けない。OpenRPC には `x-snowfairy-mcp` として載せる。契約の正本は `yuki-net/sf-ext-sdk` で、SDK を先に変えてタグを上げる。
+`sf-ext-sdk` の `MethodSpec` に省略可能な `mcp`（`title` / `description`）を足した（`yuki-net/sf-ext-sdk` の同名ブランチ。本体はタグ固定のため、タグを上げてから取り込む）。`mcp` を宣言したメソッドだけがツールになり、UI 用の内部メソッドは漏れない。`sf.*` には付けない。OpenRPC には `x-snowfairy-mcp` として載せる。契約の正本は `yuki-net/sf-ext-sdk` で、SDK を先に変えてタグを上げる。
 
 ## 接続方式
 
