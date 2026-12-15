@@ -15,6 +15,7 @@ test-support = []
 [dependencies]
 futures-channel = "0.3"
 sf-protocol = { path = "../../crates/sf-protocol" }
+serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
 
@@ -25,6 +26,21 @@ quinn.workspace = true
 rustls.workspace = true
 tokio = { workspace = true, features = ["macros"] }
 tokio-util.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+futures-util = "0.3"
+gloo-timers = { version = "0.3", features = ["futures"] }
+js-sys = "0.3"
+wasm-bindgen = "=0.2.129"
+wasm-bindgen-futures = "=0.4.79"
+web-sys = { version = "=0.3.106", features = [
+    "BinaryType",
+    "CloseEvent",
+    "Event",
+    "MessageEvent",
+    "WebSocket",
+] }
+zeroize.workspace = true
 
 [lints]
 workspace = true

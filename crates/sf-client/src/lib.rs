@@ -5,6 +5,8 @@ mod model;
 mod port;
 mod service;
 
+#[cfg(target_arch = "wasm32")]
+pub use adapter::browser;
 #[cfg(not(target_arch = "wasm32"))]
 pub use adapter::connection;
 pub use model::ClientError;
