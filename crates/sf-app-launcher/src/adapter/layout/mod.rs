@@ -7,8 +7,8 @@
 use std::fs::File;
 use std::path::{Path, PathBuf};
 
-use crate::archive;
-use crate::manifest::{self, MANIFEST_NAME};
+use crate::adapter::archive;
+use crate::adapter::manifest::{self, MANIFEST_NAME};
 
 pub(crate) const POINTER_NAME: &str = "current.json";
 pub(crate) const POINTER_SCHEMA: i64 = 1;

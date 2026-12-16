@@ -33,7 +33,7 @@ const ASSET_FIELDS: [&str; 2] = ["source", "sha256"];
 const REGISTRY_FIELDS: [&str; 2] = ["schema", "keys"];
 
 /// launcher 自身に埋め込む信頼済み公開鍵 registry。鍵の追加・失効は launcher の再配布を伴う。
-const REPOSITORY_REGISTRY: &str = include_str!("../../../../tools/release/trusted-keys.json");
+const REPOSITORY_REGISTRY: &str = include_str!("../../../../../tools/release/trusted-keys.json");
 
 pub(crate) struct Asset {
     pub(crate) source: String,

@@ -8,7 +8,7 @@ use std::path::Path;
 
 use zip::read::ZipFile;
 
-use crate::manifest::sha256_bytes;
+use crate::adapter::manifest::sha256_bytes;
 use crate::{Error, Result};
 
 /// layout が root に置くため、package に含めてはいけない名前。
@@ -183,7 +183,10 @@ fn directory_hashes(directory: &Path, skip: &[&str]) -> Result<BTreeMap<String, 
             } else if metadata.is_dir() {
                 pending.push(path);
             } else {
-                hashes.insert(relative, Some(crate::manifest::sha256_file(&path)?));
+                hashes.insert(
+                    relative,
+                    Some(crate::adapter::manifest::sha256_file(&path)?),
+                );
             }
         }
     }

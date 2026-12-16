@@ -3,7 +3,8 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use crate::{
-    Error, INSTALL_ROOT_ENV, INSTALL_ROOT_FLAG, Result, apply_pending, install_root, layout,
+    Error, INSTALL_ROOT_ENV, INSTALL_ROOT_FLAG, Result, adapter::layout, apply_pending,
+    install_root,
 };
 
 /// launcher の実体。staging を適用して本体を起動し、終了 code を返す。

@@ -38,7 +38,7 @@
 
 次は変更側の都合では動かせないため旧名称を残す。動かすときは、ここに書いた前提ごと更新する。
 
-- 改名前に署名・公開した履歴 fixture（`crates/sf-app-launcher/tests/fixtures/` 配下の package 名、`crates/sf-app-launcher/src/layout.rs`・`crates/sf-app-launcher/src/manifest.rs` が参照する `lapis-*.zip` の file 名、中の `lapis.exe`）。manifest の署名と SHA-256 が名前を含むため、名前を変えると fixture が検証を通らなくなる
+- 改名前に署名・公開した履歴 fixture（`crates/sf-app-launcher/tests/fixtures/` 配下の package 名、`crates/sf-app-launcher/src/adapter/layout/`・`crates/sf-app-launcher/src/adapter/manifest/` が参照する `lapis-*.zip` の file 名、中の `lapis.exe`）。manifest の署名と SHA-256 が名前を含むため、名前を変えると fixture が検証を通らなくなる
 - `assets/lapis.ico`。ファイル名は `.github/workflows/release.yml` が参照し、内容はアイコン制作（別 Issue）の範囲にある
 - 拡張ホスト実行ファイル `lapis-extension-host` と、その path を渡す環境変数 `LAPIS_DEV_EXTENSION_HOST`、git 拡張の fixture を渡す `LAPIS_GIT_EXTENSION_DLL` / `LAPIS_REQUIRE_GIT_FIXTURE`。`tools/ci/routes/` が `--bin` 名と env 名を直接指定しているため、片側だけ変えると CI がその拡張テストを静かに skip する
 - リリース署名の key id `lapis-release` と環境変数 `LAPIS_RELEASE_SIGNING_KEY`（`tools/release/cli.py` の `keygen --key-id` と `tools/release/trusted-keys.json`）。key id は署名鍵ファイルの中身に埋め込まれ、そのファイルは GitHub Secret が持つ。repo 側だけ変えると release の署名検証が通らない

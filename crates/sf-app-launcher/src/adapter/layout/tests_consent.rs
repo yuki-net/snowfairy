@@ -5,7 +5,7 @@ use super::*;
 fn staging_a_tampered_distribution_leaves_no_candidate() {
     let root = tempfile::tempdir().expect("temp");
     let source = tempfile::tempdir().expect("source");
-    crate::manifest::fixtures::copy("distribution2", source.path());
+    crate::adapter::manifest::fixtures::copy("distribution2", source.path());
     let package = source.path().join("lapis-0.1.0-alpha.2-windows-x86_64.zip");
     let mut bytes = std::fs::read(&package).expect("package");
     bytes[0] ^= 0xff;

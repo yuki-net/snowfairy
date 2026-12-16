@@ -5,14 +5,14 @@ pub(super) const PLATFORM: &str = "windows-x86_64";
 pub(super) fn stage(root: &Path, fixture: &str, version: &str) {
     let path = staging_dir(root).join(version);
     std::fs::create_dir_all(&path).expect("staging");
-    crate::manifest::fixtures::copy(fixture, &path);
+    crate::adapter::manifest::fixtures::copy(fixture, &path);
 }
 
 pub(super) fn apply(
     root: &Path,
     version: &str,
     platform: &str,
-    keys: &crate::manifest::TrustedKeys,
+    keys: &crate::adapter::manifest::TrustedKeys,
     options: crate::ApplyOptions,
 ) -> Result<crate::Applied> {
     apply_with_platform(root, version, platform, keys, options)
@@ -21,7 +21,7 @@ pub(super) fn apply(
 #[test]
 fn staged_distributions_are_installed_and_pointer_moves() {
     let root = tempfile::tempdir().expect("temp");
-    let keys = crate::manifest::fixtures::keys();
+    let keys = crate::adapter::manifest::fixtures::keys();
     stage(root.path(), "distribution", "0.1.0-alpha.1");
     let applied = apply(
         root.path(),
@@ -63,7 +63,7 @@ fn staged_distributions_are_installed_and_pointer_moves() {
 #[test]
 fn applying_a_second_version_keeps_the_previous_one() {
     let root = tempfile::tempdir().expect("temp");
-    let keys = crate::manifest::fixtures::keys();
+    let keys = crate::adapter::manifest::fixtures::keys();
     stage(root.path(), "distribution", "0.1.0-alpha.1");
     apply(
         root.path(),
@@ -106,7 +106,7 @@ fn applying_a_second_version_keeps_the_previous_one() {
 #[test]
 fn a_third_version_prunes_to_two_generations_and_keeps_quarantined_directories() {
     let root = tempfile::tempdir().expect("temp");
-    let keys = crate::manifest::fixtures::keys();
+    let keys = crate::adapter::manifest::fixtures::keys();
     stage(root.path(), "distribution", "0.1.0-alpha.1");
     apply(
         root.path(),
@@ -147,7 +147,7 @@ fn a_third_version_prunes_to_two_generations_and_keeps_quarantined_directories()
 #[test]
 fn a_tampered_staged_distribution_does_not_move_the_pointer() {
     let root = tempfile::tempdir().expect("temp");
-    let keys = crate::manifest::fixtures::keys();
+    let keys = crate::adapter::manifest::fixtures::keys();
     stage(root.path(), "distribution", "0.1.0-alpha.1");
     apply(
         root.path(),
@@ -188,7 +188,7 @@ fn a_tampered_staged_distribution_does_not_move_the_pointer() {
 #[test]
 fn breaking_distributions_are_not_applied_without_consent() {
     let root = tempfile::tempdir().expect("temp");
-    let keys = crate::manifest::fixtures::keys();
+    let keys = crate::adapter::manifest::fixtures::keys();
     stage(root.path(), "distribution", "0.1.0-alpha.1");
     apply(
         root.path(),
@@ -209,7 +209,7 @@ fn breaking_distributions_are_not_applied_without_consent() {
 #[test]
 fn older_candidates_do_not_move_the_pointer() {
     let root = tempfile::tempdir().expect("temp");
-    let keys = crate::manifest::fixtures::keys();
+    let keys = crate::adapter::manifest::fixtures::keys();
     stage(root.path(), "distribution3", "0.2.0");
     apply(root.path(), "0.2.0", PLATFORM, &keys, Default::default()).expect("first");
     stage(root.path(), "distribution", "0.1.0-alpha.1");
@@ -232,7 +232,7 @@ fn older_candidates_do_not_move_the_pointer() {
 #[test]
 fn a_broken_newest_candidate_falls_back_to_the_next_one() {
     let root = tempfile::tempdir().expect("temp");
-    let keys = crate::manifest::fixtures::keys();
+    let keys = crate::adapter::manifest::fixtures::keys();
     stage(root.path(), "distribution2", "0.1.0-alpha.2");
     stage(root.path(), "distribution", "0.1.0-alpha.1");
     // 0.1.0-alpha.2 が壊れている場合、launcher は 0.1.0-alpha.1 を試す。
@@ -257,7 +257,7 @@ fn installed_version_must_match_the_pointer() {
     let directory = version_dir(root.path(), "0.1.0-alpha.1").expect("dir");
     std::fs::create_dir_all(&directory).expect("mkdir");
     assert!(!installed_version_matches(root.path(), "0.1.0-alpha.1").expect("check"));
-    crate::manifest::fixtures::copy("distribution", &directory);
+    crate::adapter::manifest::fixtures::copy("distribution", &directory);
     assert!(installed_version_matches(root.path(), "0.1.0-alpha.1").expect("check"));
     assert!(!installed_version_matches(root.path(), "0.2.0").expect("check"));
 }
@@ -295,8 +295,8 @@ fn a_verified_distribution_is_staged_without_moving_the_pointer() {
         Some("0.1.0-alpha.2".to_owned())
     );
 }
-pub(super) fn keys() -> crate::manifest::TrustedKeys {
-    crate::manifest::fixtures::keys()
+pub(super) fn keys() -> crate::adapter::manifest::TrustedKeys {
+    crate::adapter::manifest::fixtures::keys()
 }
 
 pub(super) fn stage_fixture(
@@ -306,7 +306,7 @@ pub(super) fn stage_fixture(
 ) -> Result<crate::Staged> {
     stage_with_keys(
         root,
-        &crate::manifest::fixtures::directory(fixture),
+        &crate::adapter::manifest::fixtures::directory(fixture),
         &keys(),
         options,
     )
