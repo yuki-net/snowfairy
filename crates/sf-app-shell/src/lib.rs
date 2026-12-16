@@ -14,41 +14,21 @@
 #[cfg(target_family = "wasm")]
 extern crate gpui_preview as gpui;
 
-pub mod actions;
-pub mod chrome;
-pub mod command_search;
-pub mod commands;
-mod dock_geometry;
-pub mod drag_preview;
-pub mod extension_ui;
-pub mod file_display;
-pub mod ids;
-mod layout;
-pub mod main;
-mod panel;
-mod panel_layout;
-pub mod panel_transition;
-pub mod platform;
-pub mod runtime;
-pub mod screen;
+mod model;
 mod state;
-mod tab_state;
 #[cfg(test)]
 mod test_support;
-pub mod view_state;
-pub mod window_group;
-pub mod workbench;
-mod zone;
-mod zone_policy;
+mod view;
 
-pub use commands::InvokeCommand;
-pub use layout::{DockLayout, PanelDrop};
-pub use panel::PanelHost;
-pub use panel_layout::PanelEdge;
+pub use model::layout::{DockLayout, PanelDrop};
+pub use model::panel::PanelHost;
+pub use model::panel_layout::PanelEdge;
+pub use model::tab_state::{PanelId, PanelTab, ViewInstanceId};
 pub use state::{
     HeaderMenuSection, PanelSpanTransition, PickerTarget, ResizeMode, ResizeTarget, ShellState,
 };
-pub use tab_state::{DraggedPanelTab, PanelId, PanelTab, ViewInstanceId};
+pub use view::commands::InvokeCommand;
+pub use view::tab_drag::DraggedPanelTab;
 
 /// Workspace selection candidate shown in the connection menu.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -115,3 +95,19 @@ pub struct ScreenPoint {
     pub x: i32,
     pub y: i32,
 }
+pub use model::file_display;
+pub use model::ids;
+pub use model::panel_transition;
+pub use model::window_group;
+pub use model::workbench;
+pub use view::actions;
+pub use view::chrome;
+pub use view::command_search;
+pub use view::commands;
+pub use view::drag_preview;
+pub use view::extension_ui;
+pub use view::main;
+pub use view::platform;
+pub use view::runtime;
+pub use view::screen;
+pub use view::view_state;

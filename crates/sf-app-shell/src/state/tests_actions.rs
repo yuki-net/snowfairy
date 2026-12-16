@@ -1,4 +1,4 @@
-use crate::ids as id;
+use crate::model::ids as id;
 use sf_protocol::extension_ui::ViewId;
 use sf_ui_kit::time::Instant;
 

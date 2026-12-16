@@ -141,11 +141,15 @@ impl ShellState {
         self.active_document = next_active;
     }
 
-    pub fn synchronize_activation(&self, registry: &mut FeatureRegistry) {
-        registry.set_visible_views(self.layout.visible_panels().filter_map(|panel| {
-            self.visible_active(panel)
-                .and_then(PanelTab::view_id)
-                .cloned()
-        }));
+    /// 表示中のパネルで前面にある View。機能の有効化の判定に使う。
+    pub fn visible_views(&self) -> Vec<sf_protocol::extension_ui::ViewId> {
+        self.layout
+            .visible_panels()
+            .filter_map(|panel| {
+                self.visible_active(panel)
+                    .and_then(PanelTab::view_id)
+                    .cloned()
+            })
+            .collect()
     }
 }

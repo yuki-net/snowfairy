@@ -3,7 +3,6 @@ use std::time::Duration;
 
 use sf_app_core::client_state::DocumentTab;
 
-use crate::extension_ui::FeatureRegistry;
 use sf_protocol::extension_ui::ZonePosition;
 
 use super::{DockLayout, PanelHost, PanelId, PanelTab, ViewInstanceId};
@@ -156,7 +155,7 @@ impl PointerPosition {
 
 #[derive(Clone, Debug)]
 pub(super) struct PanelResize {
-    pub(super) boundary: crate::dock_geometry::PanelBoundary,
+    pub(super) boundary: crate::model::dock_geometry::PanelBoundary,
     pub(super) previous: PointerPosition,
 }
 
@@ -190,9 +189,9 @@ pub struct ShellState {
     /// 直近の viewport 幅から決めたレイアウト。Compact では Panel 配置を保存しない。
     pub layout_profile: std::cell::Cell<sf_ui_kit::layout_profile::LayoutProfile>,
     /// パネル外バーの利用者配置と表示アニメーション。
-    pub chrome: crate::chrome::ChromeState,
+    pub chrome: crate::state::chrome::ChromeState,
     /// 組み込みと稼働中拡張のパネル外宣言。タブ・バーと同じ Window 状態が所有する。
-    pub chrome_declarations: crate::chrome::declaration::ChromeRegistry,
+    pub chrome_declarations: crate::model::chrome::ChromeRegistry,
 }
 
 impl Default for ShellState {
@@ -241,7 +240,7 @@ impl ShellState {
     /// 表示中パネルで選択されているタブだけを見る。同じパネルの別タブを表示している
     /// あいだは、Terminal タブは画面に出ていない。
     pub fn terminal_tab_visible(&self) -> bool {
-        self.view_visible_in_layout(crate::ids::VIEW_TERMINAL)
+        self.view_visible_in_layout(crate::model::ids::VIEW_TERMINAL)
     }
 
     /// 指定 View が表示中パネルで選択されているか。表示中だけ動かす処理の判定に使う。
@@ -290,6 +289,7 @@ impl ShellState {
 
 mod shell;
 
+pub(crate) mod chrome;
 #[cfg(test)]
 mod tests_actions;
 #[cfg(test)]

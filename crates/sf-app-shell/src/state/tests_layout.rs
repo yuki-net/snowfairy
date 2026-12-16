@@ -1,4 +1,4 @@
-use crate::ids as id;
+use crate::model::ids as id;
 use sf_ui_kit::time::Instant;
 use std::time::Duration;
 
@@ -151,7 +151,7 @@ fn removing_last_tab_closes_panel_after_transition() {
     assert!(state.layout.panel(&panel_id).is_some());
     state
         .layout
-        .finish_due_closes(now + crate::panel_transition::PANEL_ANIMATION_DURATION);
+        .finish_due_closes(now + crate::model::panel_transition::PANEL_ANIMATION_DURATION);
     assert!(state.layout.panel(&panel_id).is_none());
     assert!(!state.layout.zone_open(ZonePosition::Left));
 }
@@ -168,7 +168,7 @@ fn closing_panel_remains_until_its_transition_completes() {
     assert!(
         state
             .layout
-            .finish_due_closes(now + crate::panel_transition::PANEL_ANIMATION_DURATION)
+            .finish_due_closes(now + crate::model::panel_transition::PANEL_ANIMATION_DURATION)
     );
     assert!(state.layout.panel(&panel_id).is_none());
 }
@@ -183,7 +183,7 @@ fn reopening_a_panel_cancels_its_pending_empty_close() {
     assert!(state.open_panel_tab(&panel_id, tab.clone()));
     state
         .layout
-        .finish_due_closes(now + crate::panel_transition::PANEL_ANIMATION_DURATION);
+        .finish_due_closes(now + crate::model::panel_transition::PANEL_ANIMATION_DURATION);
     assert!(state.layout.panel(&panel_id).unwrap().contains(&tab));
 }
 

@@ -214,7 +214,7 @@ class TestPathRouting(unittest.TestCase):
 
     def test_client_paths_run_ui_surfaces(self):
         """workbench は Desktop と Web の UI に組み込まれる。"""
-        for path in ("crates/sf-app-shell/src/layout.rs", "crates/sf-ui-kit/assets/themes/dark.json"):
+        for path in ("crates/sf-app-shell/src/model/layout", "crates/sf-ui-kit/assets/themes/dark.json"):
             self.assertEqual(jobs_for_paths([path]), {"rust_core", "desktop", "web"}, path)
 
     def test_state_path_runs_web_for_wasm_build(self):
