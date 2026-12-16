@@ -1,7 +1,7 @@
 //! Web の起動処理（GPUI Web backend と初期 window）。
 
 use gpui::Application;
-use sf_app_workbench::ui::{DesktopServices, InitialView};
+use sf_app_workbench::{DesktopServices, InitialView};
 use sf_editor::state::EditorSession;
 
 pub fn run_web(
@@ -26,8 +26,8 @@ pub fn run_web(
     let http_client = std::sync::Arc::new(platform.fetch_http_client());
     Application::with_platform(platform)
         .with_http_client(http_client)
-        .with_assets(sf_app_workbench::ui::application_assets())
+        .with_assets(sf_app_workbench::application_assets())
         .run_embedded(move |cx| {
-            sf_app_workbench::ui::boot(session, services, initial_view, fonts, on_ready, cx);
+            sf_app_workbench::boot(session, services, initial_view, fonts, on_ready, cx);
         })
 }

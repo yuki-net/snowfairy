@@ -199,26 +199,26 @@ pub fn run() {
     let terminal_session = TerminalSession::new(terminal_backend);
 
     let show_terminal = arguments.iter().any(|value| value == "--show-terminal");
-    let initial_view = sf_app_workbench::ui::InitialView {
+    let initial_view = sf_app_workbench::InitialView {
         empty_window: false,
         native_window_smoke: arguments.iter().any(|value| value == "--window-host-smoke"),
         show_terminal,
     };
     let connection_identity = host_profile
-        .map(|info| sf_app_workbench::ui::ConnectionIdentity {
+        .map(|info| sf_app_workbench::ConnectionIdentity {
             host_name: Some(info.name),
             host_id: info.host_id,
             address: info.address,
             ..Default::default()
         })
         .or_else(|| {
-            (!is_remote).then(|| sf_app_workbench::ui::ConnectionIdentity {
+            (!is_remote).then(|| sf_app_workbench::ConnectionIdentity {
                 host_name: Some("Local Host".to_owned()),
                 ..Default::default()
             })
         });
     let poll_cache = declaration_cache.clone();
-    let mut desktop_services = sf_app_workbench::ui::DesktopServices::new(
+    let mut desktop_services = sf_app_workbench::DesktopServices::new(
         terminal_session,
         conversation_session,
         settings_session.clone(),
@@ -299,7 +299,7 @@ pub fn run() {
             move || updater.settings_changed()
         };
         desktop_services = desktop_services.with_updater(
-            sf_app_workbench::ui::UpdaterHandle::new(
+            sf_app_workbench::UpdaterHandle::new(
                 updater.clone(),
                 updater.watch(),
                 crate::adapter::updater::CHECK_INTERVAL,

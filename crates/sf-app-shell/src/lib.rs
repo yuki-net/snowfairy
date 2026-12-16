@@ -73,7 +73,7 @@ pub fn shortcut_label(cx: &gpui::App, command: &sf_protocol::extension_ui::Comma
 }
 
 /// DevTool toggle supplied by the native client. The shell must not depend on
-/// `devtools` (sf-app-workbench/src/ui/devtools) directly because devtools inspects the desktop root.
+/// `devtools` (sf-app-workbench/src/view/devtools) directly because devtools inspects the desktop root.
 pub type DevtoolsToggleFn = fn(&mut gpui::Window, &mut gpui::App) -> Result<bool, String>;
 
 #[derive(Clone, Copy, Default)]

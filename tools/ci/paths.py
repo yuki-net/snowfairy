@@ -54,7 +54,7 @@ PATH_RULES = [
     # 共有 UI は wasm でもビルドされるため、workbench の変更は Web も検証する。
     # README は記述だけなので repository だけで検証する。
     (["crates/sf-app-workbench/README.md"], {"repository"}),
-    (["crates/sf-app-workbench/src/ui/", "crates/sf-app-workbench/src/assets/"], {"desktop", "web"}),
+    (["crates/sf-app-workbench/src/view/", "crates/sf-app-workbench/src/assets/"], {"desktop", "web"}),
     (["crates/sf-app-workbench/"], {"desktop", "web"}),
     (["crates/sf-app-desktop/"], {"desktop"}),
     (["clients/ui/"], {"desktop", "web"}),

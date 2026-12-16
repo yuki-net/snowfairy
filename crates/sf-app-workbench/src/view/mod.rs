@@ -1,0 +1,35 @@
+pub(crate) mod app;
+pub(crate) use sf_app_shell::commands;
+mod desktop;
+// 開発時のみ使う Inspector・診断 UI。crate 内の module として持ち、
+// 他領域のソースを #[path] で読み込まない。
+#[cfg(all(debug_assertions, not(target_family = "wasm")))]
+pub(crate) mod devtools;
+mod entry;
+#[cfg(not(target_family = "wasm"))]
+pub(crate) use sf_app_shell::runtime::extension_loading;
+pub(crate) mod features;
+pub(crate) use sf_ui_kit::gpui_compat;
+pub mod keymap;
+pub mod registry;
+mod root;
+/// 文書 worker と UI が共有する snapshot。
+pub(crate) mod client_adapter {
+    pub(crate) use sf_app_shell::runtime::client_adapter::{ClientSnapshot, ClientWorker};
+    pub(crate) use sf_editor::client_adapter::{DocumentClient, PersistedView};
+}
+pub(crate) use sf_app_shell as shell;
+pub(crate) use sf_ui_kit::time;
+pub(crate) use sf_ui_kit::timer;
+pub mod web_bridge;
+pub(crate) use sf_app_shell::workbench;
+
+pub(crate) use desktop::window_host;
+pub(crate) use sf_ui_kit::components;
+
+pub use app::{ConnectionIdentity, DesktopServices, InitialView, UpdaterHandle, WorkspaceOption};
+#[cfg(not(target_family = "wasm"))]
+pub use app::{desktop_application, on_last_window_closed, open_desktop_window};
+#[cfg(target_family = "wasm")]
+pub use entry::web_fonts;
+pub use entry::{application_assets, boot};

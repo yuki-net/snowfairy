@@ -1,6 +1,6 @@
 /// Wasm UI の依存が収まるディレクトリ。ここにある `.rs` を監視する。
 pub(crate) const WATCHED_DIRECTORIES: [&str; 10] = [
-    "crates/sf-app-workbench/src/ui",
+    "crates/sf-app-workbench/src/view",
     "crates/sf-app-core/src/client_state",
     "crates/sf-app-shell/src/view/runtime",
     "crates/sf-editor/src",

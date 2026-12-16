@@ -2,7 +2,7 @@
 
 Desktop と同じ Rust/GPUI の UI を WebAssembly でブラウザーに表示します。ページの HTML は GPUI を起動するための最小限のシェルだけです。
 
-`crates/sf-app-web-wasm` が GPUI の Wasm エントリ（Host 接続とページ起動）を持ち、`crates/sf-app-workbench/src/ui`（`sf-app-workbench`）は Desktop と共通の UI を提供します。このディレクトリはその Wasm を読み込んで配信します。Host へ接続した場合は、ファイルの読み込み・編集・保存を Host 経由で行います。
+`crates/sf-app-web-wasm` が GPUI の Wasm エントリ（Host 接続とページ起動）を持ち、`crates/sf-app-workbench/src/view`（`sf-app-workbench`）は Desktop と共通の UI を提供します。このディレクトリはその Wasm を読み込んで配信します。Host へ接続した場合は、ファイルの読み込み・編集・保存を Host 経由で行います。
 
 ## Host へ接続する
 
@@ -72,7 +72,7 @@ Workbench（タブ構成・パネルの開閉と配置）は Host を正本と�
 
 ## フォント
 
-Web の GPUI は空の fontdb から起動し、ブラウザーや OS のフォントを引けません。使えるのは `crates/sf-app-workbench/src/ui` と `crates/sf-ui-kit` が同梱して読み込むフォントだけです。
+Web の GPUI は空の fontdb から起動し、ブラウザーや OS のフォントを引けません。使えるのは `crates/sf-app-workbench/src/view` と `crates/sf-ui-kit` が同梱して読み込むフォントだけです。
 
 - UI テキストは `crates/sf-app-workbench/src/assets/IBMPlexSans-*.ttf`。
 - Terminal は罫線・ブロック要素・点字を等幅で描く必要があるため、`crates/sf-ui-kit/assets/CascadiaMono-*.ttf` を同梱し、`crates/sf-ui-kit/src/model/bundled_font.rs` で読み込みます。Desktop (Windows) の既定と同じ family です。

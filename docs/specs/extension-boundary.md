@@ -8,7 +8,7 @@
 
 | 形態 | 例 | 契約の正本 | 実行 | 宣言の置き場 | Client 実装 | 取り外し |
 | --- | --- | --- | --- | --- | --- | --- |
-| 本体機能（core） | Editor / Files / Search / Resource Manager | 各 module の型 | 本体 crate に直結 | `crates/sf-app-shell/src/model/chrome` の表（binary に埋め込む） | `crates/sf-app-workbench/src/ui/features/*` | 不可 |
+| 本体機能（core） | Editor / Files / Search / Resource Manager | 各 module の型 | 本体 crate に直結 | `crates/sf-app-shell/src/model/chrome` の表（binary に埋め込む） | `crates/sf-app-workbench/src/view/features/*` | 不可 |
 | バンドル拡張（bundled） | 現在なし（Terminal は #720 で本体機能へ移した） | Extension API の宣言スキーマ | 宣言だけ（実行は本体 crate） | `crates/sf-host/bundled/<name>/`（現在は空） | なし | 不可（版更新のみ） |
 | 切り離し可能な拡張（external） | Git（package id `snowfairy.git`） | Extension API v2（`sf-ext-sdk`） | `yuki-net/sf-ext-git`（別プロセス、JSON-RPC） | 拡張の `sf.ui.describe` | なし（本体の共通描画器） | 可 |
 
@@ -61,7 +61,7 @@ R1・R2 は `boundary_layer_dependency`（種別の許可表）が検査する�
 
 | # | 逆向きの実体 | 裏付け | 種別 | 解消方針（#576） |
 | --- | --- | --- | --- | --- |
-| 1 | `sf-app` → `ext-git-ui` | `crates/sf-app-desktop/Cargo.toml`、`crates/sf-app-workbench/src/ui/features/mod.rs` の `pub(crate) use ext_git_ui as git;` と `bundled_registry()` の `git::descriptor()` | crate 依存 | R4。Feature の登録を Composition Root へ移し、`sf-app` から ext を外す |
+| 1 | `sf-app` → `ext-git-ui` | `crates/sf-app-desktop/Cargo.toml`、`crates/sf-app-workbench/src/view/features/mod.rs` の `pub(crate) use ext_git_ui as git;` と `bundled_registry()` の `git::descriptor()` | crate 依存 | R4。Feature の登録を Composition Root へ移し、`sf-app` から ext を外す |
 | 2 | `sf-app` → `client-terminal-ui` | 同じく `features/mod.rs` の `pub(crate) use sf_terminal as terminal;` | crate 依存（内部機能） | #1 と同じ移動で解消する。Terminal は bundled なので、登録は組み込み表と Composition Root から行う |
 | 3 | `ext-git-ui` → `sf-app-shell` / `sf-app-shell` / `sf-app-shell` / `sf-ui-kit` | `external-extensions/git-ui/Cargo.toml` | crate 依存 | R5。拡張 UI が使う API を shell の公開 registry API と ui-kit の描画器に限定し、依存先を減らす |
 | 4 | `ext-git-state` → `sf-app-shell` | `external-extensions/git-state/Cargo.toml` | crate 依存 | R5。dispatch / event の adapter が使う型を `crates/sf-protocol` の汎用型へ寄せる |
@@ -114,7 +114,7 @@ Terminal には独立した 2 経路があり、所有する状態と寿命が�
 
 ### パネル内
 
-描画器は `sf-ui-kit/src/components/panel_ui` の 1 つで、公開 API は `panel_ui(tree, state, on_action, cx)`。内部機能は構築 API、外部拡張は JSON を使い、どちらも `validate(owner)` と上限（1024 node、深さ 32、1 list / tree 256 行）を通る（[パネル内 UI ツリーの宣言と描画](panel-ui.md)）。現在の内部利用は Resource Manager（`crates/sf-app-workbench/src/ui/features/resource_manager/panel_ui/`）と Terminal のパネルメニュー・終了確認で、外部拡張からのパネルツリー配信はまだ無い。
+描画器は `sf-ui-kit/src/components/panel_ui` の 1 つで、公開 API は `panel_ui(tree, state, on_action, cx)`。内部機能は構築 API、外部拡張は JSON を使い、どちらも `validate(owner)` と上限（1024 node、深さ 32、1 list / tree 256 行）を通る（[パネル内 UI ツリーの宣言と描画](panel-ui.md)）。現在の内部利用は Resource Manager（`crates/sf-app-workbench/src/view/features/resource_manager/panel_ui/`）と Terminal のパネルメニュー・終了確認で、外部拡張からのパネルツリー配信はまだ無い。
 
 境界の規則は 2 つだけ置く。パネル内の型は面・スロット・配置を持たない（それは `chrome` の語彙）。パネル外の型はノード・バインディングを持たない。
 
