@@ -73,7 +73,7 @@ class TestPathRouting(unittest.TestCase):
         汎用の web/ 規則だけだと Web job しか走らず、これらの path だけを
         変えたときに app-identity の一致 test が CI で動かない。
         """
-        for path in ("web/src/main.ts", "crates/sf-app-web-wasm/src/prototype/mod.rs"):
+        for path in ("web/src/main.ts", "crates/sf-app-web-wasm/src/adapter/prototype/mod.rs"):
             self.assertEqual(
                 jobs_for_paths([path]),
                 {"web", "rust_core"},
@@ -232,8 +232,8 @@ class TestPathRouting(unittest.TestCase):
             "crates/sf-terminal/src/state/terminal_extension/web_projection.rs",
             "clients/state/src/web_host/extension_terminal.rs",
             "clients/state/src/terminal_extension/web_projection.rs",
-            "crates/sf-app-web-wasm/src/entry.rs",
-            "crates/sf-app-web-wasm/src/startup.rs",
+            "crates/sf-app-web-wasm/src/wiring/entry.rs",
+            "crates/sf-app-web-wasm/src/wiring/startup.rs",
         ):
             self.assertIn("web", jobs_for_paths([path]), path)
 

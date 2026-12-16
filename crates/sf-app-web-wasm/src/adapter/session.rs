@@ -12,7 +12,7 @@ use sf_protocol::wire::{
 use sf_protocol::workbench::{ConversationViewState, WorkbenchReplica, WorkbenchWritePlan};
 use wasm_bindgen::prelude::*;
 
-use crate::connection::BrowserConnection;
+use crate::adapter::connection::BrowserConnection;
 
 /// invite v2 の fragment から WebSocket の接続先を作る。
 ///

@@ -20,7 +20,7 @@ use sf_protocol::terminal::{TerminalBackend, TerminalError, TerminalEvent, Termi
 use sf_protocol::workspace::{FileEntry, FileEntryKind, WorkspaceError, WorkspaceRepository};
 
 /// プロトタイプ Workspace のルート。表示名は Web の定義から取る。
-pub(super) fn workspace_root() -> PathBuf {
+pub(crate) fn workspace_root() -> PathBuf {
     Path::new("/").join(sf_protocol::app_identity::WEB.display_name)
 }
 const UNAVAILABLE: &str = "Webではこの機能に接続していません";
@@ -32,7 +32,7 @@ fn lock<T>(mutex: &Mutex<T>) -> Result<std::sync::MutexGuard<'_, T>, String> {
 }
 
 #[derive(Clone)]
-pub(super) struct PrototypeBackend {
+pub(crate) struct PrototypeBackend {
     files: Arc<Mutex<BTreeMap<PathBuf, Vec<u8>>>>,
     documents: Arc<Mutex<HashMap<DocumentId, Document>>>,
     snapshot: Arc<Mutex<Option<WorkspaceViewState>>>,
@@ -42,7 +42,7 @@ pub(super) struct PrototypeBackend {
 }
 
 impl PrototypeBackend {
-    pub(super) fn new() -> Self {
+    pub(crate) fn new() -> Self {
         let mut files = BTreeMap::new();
         for (name, content) in [
             (

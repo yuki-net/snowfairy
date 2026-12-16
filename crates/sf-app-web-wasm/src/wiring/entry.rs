@@ -139,8 +139,8 @@ fn notify_workspace_switched() {
 }
 
 fn start_prototype(backend_preference: &str) -> Result<(), String> {
-    let backend = Arc::new(crate::prototype::PrototypeBackend::new());
-    let root = crate::prototype::workspace_root();
+    let backend = Arc::new(crate::adapter::prototype::PrototypeBackend::new());
+    let root = crate::adapter::prototype::workspace_root();
     launch(
         backend,
         &root,
@@ -222,7 +222,7 @@ pub(crate) fn host_sessions() -> Result<(EditorSession, DesktopServices), String
         web_sys::console::warn_1(&format!("拡張宣言を登録できません: {error}").into());
     }
     let terminal: Arc<dyn TerminalBackend> =
-        Arc::new(crate::terminal_backend::ExtensionTerminalBackend);
+        Arc::new(crate::adapter::terminal_backend::ExtensionTerminalBackend);
     let mut services = DesktopServices::new(TerminalSession::new(terminal), conversation, settings)
         .with_panels_session(PanelsSession::new(Arc::new(
             sf_app_core::client_state::web_host::WebPanels,
@@ -263,7 +263,7 @@ fn launch_host(backend_preference: &str) -> Result<(), String> {
 }
 
 fn run(session: EditorSession, services: DesktopServices, backend_preference: &str) {
-    let handle = crate::startup::run_web(
+    let handle = crate::wiring::startup::run_web(
         session,
         services,
         InitialView::default(),

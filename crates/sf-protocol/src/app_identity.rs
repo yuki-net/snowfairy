@@ -276,18 +276,18 @@ name = "example-cli"
     fn web_prototype_uses_the_web_display_name() {
         // ルートと README はデモ画面に表示される。直書きが戻ると、Web だけを
         // 改名したときにデモ画面だけが旧名で残る。
-        let source = include_str!("../../../crates/sf-app-web-wasm/src/prototype/mod.rs");
+        let source = include_str!("../../../crates/sf-app-web-wasm/src/adapter/prototype/mod.rs");
         assert!(
             source.contains("Path::new(\"/\").join(sf_protocol::app_identity::WEB.display_name)"),
-            "crates/sf-app-web-wasm/src/prototype/mod.rs のルートが Web の表示名から作られていない"
+            "crates/sf-app-web-wasm/src/adapter/prototype/mod.rs のルートが Web の表示名から作られていない"
         );
         assert!(
             source.contains("\"# {}\\n\\n"),
-            "crates/sf-app-web-wasm/src/prototype/mod.rs の README が Web の表示名から作られていない"
+            "crates/sf-app-web-wasm/src/adapter/prototype/mod.rs の README が Web の表示名から作られていない"
         );
         assert!(
             !source.contains(WEB.display_name),
-            "crates/sf-app-web-wasm/src/prototype/mod.rs に Web 表示名の直書きが残っている"
+            "crates/sf-app-web-wasm/src/adapter/prototype/mod.rs に Web 表示名の直書きが残っている"
         );
     }
 
