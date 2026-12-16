@@ -57,7 +57,7 @@
 
 ## アーキテクチャ
 - workspace は `crates/sf-*` のフラット構成。基盤（`sf-protocol`, `sf-mcp`）、拡張（`sf-extension-*`, `sf-host-extensions`）、Host（`sf-host*`）、クライアント（`sf-app-*`）、機能（`sf-terminal`, `sf-editor`, `sf-files`）。命名規則は `docs/specs/architecture.md` の『クレート配置と命名』を正本とする。`external-extensions/*` は切り離し可能な拡張。
-- 状態の所有・配置・依存方向は `docs/specs/architecture.md` を正本とし、領域固有の判断はその `README.md` を参照する。
+- 依存方向とモジュールの向きは sf-lints のルール（`crates/sf-lint-cli/docs/rules/`）を正本とする。状態の所有と配置は `docs/specs/architecture.md`、領域固有の判断はその `README.md` を参照する。
 - 変更時は `python tools/check.py repository architecture` を実行する。例外・allowlist は持たない。
 - コード・構成の検査規則は `yuki-net/sf-lints` が持つ（`stable` の `sf-lint-cli` と `nightly` の `sf-dylint`）。`sf-lint-cli` と `sf-dylint` は `tools/ci/sf_lints.py` の `LINT_TAG` で固定した版を使う。規則のテストは sf-lints の `cargo test` で行う。
 

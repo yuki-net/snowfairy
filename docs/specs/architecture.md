@@ -81,7 +81,7 @@
 - GPUI 非依存は `crates/sf-app-core` が担い、`crates/sf-app-shell` は GPUI を使って画面を組む。`sf-ui-kit` / `sf-app-workbench` も GPUI を使ってよいが、`sf-app-core` から `sf-app-shell` / `sf-ui-kit` / `sf-app-workbench` への依存方向を逆転させない。
 - Wasm と Desktop の境界は crate ではなく cfg と注入で持つ。`sf-app-shell` は OS API を直接参照せず、`platform::NativeWindowAdapter` を起動時に受け取る。Desktop entry（`crates/sf-app-desktop/src/window_platform.rs`）が Windows 実装を登録し、未登録の wasm / 非 Windows は座標変換とネイティブ drag preview を行わない。`sf-app-shell` / `sf-app-core` / `sf-ui-kit` の `windows` / `raw-window-handle` 依存は `boundary_layer_dependency` が拒否する。debug の Inspector / native smoke は `sf-app-workbench` の cfg 付き module に残るが、製品の window 操作を行うのは Desktop entry の adapter だけである。
 - UI アセット（アイコン・フォント・テーマ）は `crates/sf-ui-kit/assets` と `crates/sf-app-workbench/src/assets` に残す。Web も Desktop と同じアセットを読む。
-- クレート内のモジュール境界は依存検査で強制しない。アーキテクチャ検査は crate 間の層方向と、crate および統合 crate（`sf-protocol` / `sf-extension-api`）内の同名公開型を検査し、Client のモジュール分割はコンパイル時の参照とレビューで保つ。
+- 標準モジュールを強制する種別（`sf-app-core` など）の crate では、モジュールの向きを `boundary_module_direction` が検査する。まだ揃えていない Client の crate（`sf-app-shell` / `sf-app-workbench` など）は、コンパイル時の参照とレビューで保つ。
 
 ### `crates/sf-protocol` の集約方針
 
@@ -161,10 +161,7 @@
 
 ## 依存の検査
 
-`boundary_layer_dependency` は `cargo metadata --locked --no-deps` の全 workspace member と全 dependency（dev/build/target 条件を含む）を検査する。
-許可行列は `sf-lints` の `crates/sf-lint-spec`（`Role::allowed_dependencies`）が実行上の正本。models（`sf-protocol` は wire を内包するため models 層）は models のみ、application は models、runtime は application/models/protocol、infrastructure は application/runtime/models、transport は runtime/protocol/models へ依存できる。各層内の依存も許可する。
-Desktop の Composition Root は `crates/sf-app-desktop/` として具体実装を組み立てる。Client 側の crate（`crates/sf-app-core/src/client_state`・`crates/sf-app-workbench/src/ui` 等）は models/protocol への依存に限定し、Backend の実装に直接依存させない。`crates/sf-app-workbench/src/ui` は `crates/sf-app-core/src/client_state` / `crates/sf-app-shell/src/runtime` / `crates/sf-app-shell` / `sf-ui-kit` と models/protocol へ依存できる。`crates/sf-app-core` の `client_state` は models/protocol のみへ依存し、GPUI と OS 実装へ依存しない。Desktop 表示状態を保存する `crates/sf-app-desktop/src/persistence` は state/models のみへ依存できる。Backend からこれらの Client 実装への依存は dev-dependency も禁止する。
-Backend と共通契約から GPUI/native dialog への依存は禁止。
+crate の種別は各 crate の `Cargo.toml` の `[package.metadata.snowfairy] kind` で宣言する。種別ごとに依存してよい範囲は sf-lints の `crates/sf-lint-spec`（`Kind::allowed_dependencies`）、標準モジュールを強制する種別の crate 内のモジュールの向きは `boundary_module_direction` が正本。ルールと直し方は sf-lints の `crates/sf-lint-cli/docs/rules/` を参照する。
 
 依存の例外ファイルは持たない。違反は依存方向そのものを直し、「移行中」として例外を追加しない。
 
