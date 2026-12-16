@@ -18,8 +18,8 @@
 
 R1〜R10 を、外部拡張を足すときに守る規則とする。
 
-- R1 `crates/sf-protocol` は本体の他領域（`crates/sf-*` / `external-extensions`）へ依存しない。
-- R2 `crates/sf-host*` は UI 側 へ依存しない。例外は `sf-app-core` だけで、これは R7 で解消する。
+- R1 `crates/sf-protocol` は本体の他領域（`crates/sf-*` / `external-extensions`）へ依存しない（`boundary_layer_dependency`）。
+- R2 `crates/sf-host*` は UI 側へ依存しない（`boundary_layer_dependency`）。
 - R3 `client` の共通 crate（`sf-app-core` / `sf-app-shell` / `sf-ui-kit`）は外部拡張の crate へ依存しない。
 - R4 `sf-app-workbench` は機能の組み立て（Feature の登録、content renderer の登録、拡張 ID の解決）を持たない。組み立ては `crates/sf-app-desktop` / `crates/sf-app-web-wasm` の Composition Root が行う。
 - R5 外部拡張の実装は `crates/sf-protocol` と自分の contract crate にだけ依存する。UI 側 の型を直接使わず、公開描画器の API と宣言型だけを使う。
@@ -31,7 +31,7 @@ R1〜R10 を、外部拡張を足すときに守る規則とする。
 
 ### 検査が強制している範囲
 
-`sf-lints` の `sf-lint-spec`（`Role::allowed_dependencies`）が強制するのは R1 と R2 の一部だけである。`external-extensions/git-ui` は `ui` 層、`git-state` は `client_state` 層として扱われるため、R3〜R5（`ui` ↔ `ui`、`client_state` ↔ `client_state` の相互依存）は検査を通ってしまう。`sf-host`（`host` 層）は `extension_contract` を参照できないため、R6 の違反は検査ではなく「Host が DTO を複製する」形で現れる。逆に `host` 層の許可には `infrastructure` が含まれるため、`host-*` から `ext-*-adapter` / `ext-*-native`（infrastructure 層）への依存は検査を通る（現在の 105 本に該当なし）。例外ファイルは持たない。
+R1・R2 は `boundary_layer_dependency`（種別の許可表）が検査する。R3〜R10 は種別の許可表では表せないので、依存を足す前にここで判断する。例外ファイルは持たない。
 
 したがって、逆流の有無は「検査が通ったか」ではなく次の一覧で判断する。
 
