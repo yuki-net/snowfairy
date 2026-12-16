@@ -1,0 +1,35 @@
+[package]
+name = "sf-host-extension-runtime"
+version.workspace = true
+edition.workspace = true
+description.workspace = true
+license.workspace = true
+
+[package.metadata.snowfairy]
+kind = "host-composition"
+
+[dependencies]
+base64 = "0.22"
+semver = "1"
+serde.workspace = true
+serde_json.workspace = true
+sf-extension-api = { path = "../sf-extension-api" }
+sf-extension-worker = { path = "../sf-extension-worker", default-features = false }
+sf-host-extensions = { path = "../sf-host-extensions" }
+sf-host-platform = { path = "../sf-host-platform" }
+sf-host-runtime = { path = "../sf-host-runtime" }
+sf-protocol = { path = "../sf-protocol" }
+
+[features]
+# 拡張接続の模擬を、この crate を使う側のテストへ出す。
+test-support = []
+
+[dev-dependencies]
+ed25519-dalek = "3"
+sha2.workspace = true
+tempfile.workspace = true
+sf-extension-worker = { path = "../sf-extension-worker", features = ["worker"] }
+zip = { version = "9.5.1", default-features = false, features = ["deflate-flate2"] }
+
+[lints]
+workspace = true

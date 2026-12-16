@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::VerifiedPackage;
+use sf_host_extensions::VerifiedPackage;
 
 /// 契約を宣言した package 群から、path 解決の宛先とイベント redaction の対象を決める。
 pub struct PathExtensions {

@@ -15,19 +15,19 @@ use sf_extension_api::v2::{
 use super::TargetTransport;
 
 /// 拡張へ送った (method, params) の記録。
-pub(crate) type CallLog = Arc<Mutex<Vec<(String, Value)>>>;
+pub type CallLog = Arc<Mutex<Vec<(String, Value)>>>;
 
-pub(crate) struct MockTarget {
-    pub(crate) calls: CallLog,
+pub struct MockTarget {
+    pub calls: CallLog,
     /// `sf.target.list` が返す一覧。
-    pub(crate) targets: Vec<TargetDescriptor>,
+    pub targets: Vec<TargetDescriptor>,
     /// 次の `drain` で返す通知。
-    pub(crate) notifications: Vec<RpcNotification>,
-    pub(crate) closed: bool,
+    pub notifications: Vec<RpcNotification>,
+    pub closed: bool,
 }
 
 impl MockTarget {
-    pub(crate) fn new(targets: &[(&str, TargetStatus)]) -> (Self, CallLog) {
+    pub fn new(targets: &[(&str, TargetStatus)]) -> (Self, CallLog) {
         let calls = Arc::new(Mutex::new(Vec::new()));
         let targets = targets
             .iter()
@@ -50,7 +50,7 @@ impl MockTarget {
     }
 
     /// 端末出力の通知を積む。
-    pub(crate) fn push_output(&mut self, target_id: &str, terminal_id: &str, data: &str) {
+    pub fn push_output(&mut self, target_id: &str, terminal_id: &str, data: &str) {
         self.notifications.push(RpcNotification::new(
             target::OUTPUT_NOTIFICATION,
             Some(json!({

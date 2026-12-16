@@ -9,11 +9,11 @@
 
 use std::sync::Mutex;
 
-use crate::{
+use sf_extension_worker::supervisor::ComponentImage;
+use sf_host_extensions::{
     ContractId, ExtensionCatalog, ExtensionDeclarations, ExtensionLoader, ExtensionPackageId,
     HostContracts, InstallOutcome, Registration, TrustedKeys,
 };
-use sf_extension_worker::supervisor::ComponentImage;
 use sf_protocol::wire::{HostExtension, HostExtensionsListResponse};
 
 /// Host が起動時に読み込んだ拡張の目録。
@@ -26,7 +26,8 @@ pub struct HostExtensions {
     /// ここが `Some` の間は目録を宣言として配らない。実体の無い「導入済み」や、
     /// 実体が旧版なのに宣言が新版、という状態を Client に見せないため。
     inconsistent: Mutex<Option<String>>,
-    runtime_packages: Mutex<std::collections::BTreeMap<String, crate::VerifiedPackage>>,
+    runtime_packages:
+        Mutex<std::collections::BTreeMap<String, sf_host_extensions::VerifiedPackage>>,
     permissions_directory: Option<std::path::PathBuf>,
     #[cfg(windows)]
     supports_pty: bool,
@@ -65,7 +66,7 @@ type StartupExtensions = (
 /// manifest を読むだけで OS API を使わないため、PTY を提供しない Host でも同じ判定を
 /// 共有する。`#[cfg(windows)]` を付けていた頃は、能力一覧を組み立てる側が全 OS で
 /// この関数を参照するため、Windows 以外の `sf-host` がコンパイルできなかった。
-fn declares_pty_contract(package: &crate::VerifiedPackage) -> bool {
+fn declares_pty_contract(package: &sf_host_extensions::VerifiedPackage) -> bool {
     package.manifest.requires_contract("snowfairy.process.pty")
 }
 

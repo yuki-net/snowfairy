@@ -13,8 +13,8 @@ use sf_protocol::wire::{
 };
 
 use crate::BackendHost;
-use sf_host_extensions::extension_panels::{check_action, describe_panels, describe_params};
-use sf_host_extensions::extension_targets::{exec, ops, wire};
+use sf_host_extension_runtime::extension_panels::{check_action, describe_panels, describe_params};
+use sf_host_extension_runtime::extension_targets::{exec, ops, wire};
 
 /// Host が扱う `workspace.targets.*` 要求か。振り分け先の判定に使う。
 pub(super) fn is_host_handled(body: &RequestBody) -> bool {

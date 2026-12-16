@@ -43,7 +43,7 @@ STEPS = (
     ),
     Step(
         "Test signed native package in host",
-        ["cargo", "test", "--locked", "-p", "sf-host-extensions", "signed_native_package_runs_in_extension_host", "--", "--ignored"],
+        ["cargo", "test", "--locked", "-p", "sf-host-extension-runtime", "signed_native_package_runs_in_extension_host", "--", "--ignored"],
     ),
     Step(
         "Build pty example extension",
@@ -55,18 +55,20 @@ STEPS = (
             "crates/sf-extension-api/wit/pty-v1/",
             "crates/sf-host-platform/src/adapter/process/",
             "crates/sf-host-extensions/",
+            "crates/sf-host-extension-runtime/",
             "crates/sf-extension-worker/",
             "Cargo.toml", "Cargo.lock", ".cargo/",
         ),
     ),
     Step(
         "Test approved wasm pty",
-        ["cargo", "test", "--locked", "-p", "sf-host-extensions", "approved_wasm_uses_host_pty_and_shutdown_reclaims_it", "--", "--ignored"],
+        ["cargo", "test", "--locked", "-p", "sf-host-extension-runtime", "approved_wasm_uses_host_pty_and_shutdown_reclaims_it", "--", "--ignored"],
         paths=(
             "tests/fixtures/pty-extension/",
             "crates/sf-extension-api/wit/pty-v1/",
             "crates/sf-host-platform/src/adapter/process/",
             "crates/sf-host-extensions/",
+            "crates/sf-host-extension-runtime/",
             "crates/sf-extension-worker/",
             "Cargo.toml", "Cargo.lock", ".cargo/",
         ),

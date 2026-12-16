@@ -3,18 +3,12 @@
 //! ここが扱うのは「どの拡張が入っていて、有効か、非互換か」と「その実体をどこへ置くか」、
 //! そして `.sfext` package（zip + `extension.toml`）の読み込みである。読み込みでは manifest
 //! が要求する契約と版を Host の提供値と照合し、リリース署名と同じ Ed25519 の規則で署名を
-//! 検証する。Wasm ランタイム上での実行はこの crate の対象外（将来段階）。
+//! 検証する。拡張の実行は `sf-host-extension-runtime` が持つ。
 
 mod adapter;
 mod model;
 
-#[cfg(windows)]
-pub use adapter::extension_pty;
-pub use adapter::{
-    extension_events, extension_panels, extension_targets, extension_v2, extensions,
-};
 pub use model::manifest_text;
-pub use model::{dispatch_policy, extension_paths};
 
 pub use adapter::catalog::{
     CATALOG_SCHEMA, CatalogDocument, ExtensionCatalog, ExtensionCatalogError, ExtensionEntry,

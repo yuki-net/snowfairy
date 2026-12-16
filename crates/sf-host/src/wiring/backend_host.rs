@@ -86,7 +86,7 @@ impl BackendHost {
     /// コマンド実行の対応表。`workspace.targets.exec.*` の読み取り位置を保持する。
     pub(crate) fn exec_sessions(
         &self,
-    ) -> Arc<Mutex<sf_host_extensions::extension_targets::ExecSessions>> {
+    ) -> Arc<Mutex<sf_host_extension_runtime::extension_targets::ExecSessions>> {
         Arc::clone(&self.inner.exec_sessions)
     }
 
