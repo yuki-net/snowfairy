@@ -20,15 +20,15 @@ use crate::{
 use worker::Worker;
 
 const RESPONSE_LIMIT: u64 = 512 * 1024;
-pub(super) const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
-pub(super) const POLL: Duration = Duration::from_millis(100);
-pub(super) const TERMINATION_TIMEOUT: Duration = Duration::from_secs(2);
+pub(crate) const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
+pub(crate) const POLL: Duration = Duration::from_millis(100);
+pub(crate) const TERMINATION_TIMEOUT: Duration = Duration::from_secs(2);
 const MAX_PENDING_DISCONNECTS: usize = 1024;
 /// 監視通知の滞留上限。超えた分は古いものから捨てる。
 pub const MAX_PENDING_WATCH_EVENTS: usize = 1024;
 /// 1 回の監督 loop で送る監視通知の上限。
-pub(super) const MAX_WATCH_EVENTS_PER_POLL: usize = 64;
-pub(super) const WATCH_EVENT_TIMEOUT: Duration = Duration::from_secs(5);
+pub(crate) const MAX_WATCH_EVENTS_PER_POLL: usize = 64;
+pub(crate) const WATCH_EVENT_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// Host → 拡張の監視通知の送信 queue。(extension id, payload)。
 /// supervisor の監督スレッドが受け取り、購読中の拡張へ dispatch する。

@@ -1,5 +1,5 @@
-use super::*;
-use super::{native, process_info_bindings, pty_bindings};
+use crate::*;
+use crate::{adapter::native, process_info_bindings, pty_bindings};
 
 #[cfg(feature = "worker")]
 pub(crate) struct WorkerState {
