@@ -73,7 +73,6 @@
 - アプリ共通の値・規則・port は `crates/sf-protocol`（crate `sf-protocol`）のモジュールで分割する。通信契約は同じ crate の `wire` モジュールが request/response/event と transport 固有 DTO を持ち、値のモジュールを参照する。値が wire を参照する逆方向の依存は作らない。
 - 画面モデルのようにターゲット固有の重い依存（vt100 / wezterm）を持つものは、それを必要とする機能 crate の `service` モジュール（`crates/sf-terminal/src/service/`）へ閉じる。値の crate（`crates/sf-protocol`）へエンジンを混ぜない。
 - 拡張の公開契約（WIT / Native ABI / UI 宣言）は実装を持たない契約なので `crates/sf-extension-api` に置く。配置の最終判断は外部拡張整理 Issue（#500）に委ねる。
-- クレート内のモジュール境界は依存検査で強制しない。アーキテクチャ検査は crate 間の層と、crate および統合 crate 内のモジュールをまたぐ同名公開型を検査し、モジュール分割はコンパイル時の参照とレビューで保つ。
 
 ### Client のクレート構成と OS 境界（#495）
 
@@ -81,7 +80,7 @@
 - GPUI 非依存は `crates/sf-app-core` が担い、`crates/sf-app-shell` は GPUI を使って画面を組む。`sf-ui-kit` / `sf-app-workbench` も GPUI を使ってよいが、`sf-app-core` から `sf-app-shell` / `sf-ui-kit` / `sf-app-workbench` への依存方向を逆転させない。
 - Wasm と Desktop の境界は crate ではなく cfg と注入で持つ。`sf-app-shell` は OS API を直接参照せず、`platform::NativeWindowAdapter` を起動時に受け取る。Desktop entry（`crates/sf-app-desktop/src/view/window_platform.rs`）が Windows 実装を登録し、未登録の wasm / 非 Windows は座標変換とネイティブ drag preview を行わない。`sf-app-shell` / `sf-app-core` / `sf-ui-kit` の `windows` / `raw-window-handle` 依存は `boundary_layer_dependency` が拒否する。debug の Inspector / native smoke は `sf-app-workbench` の cfg 付き module に残るが、製品の window 操作を行うのは Desktop entry の adapter だけである。
 - UI アセット（アイコン・フォント・テーマ）は `crates/sf-ui-kit/assets` と `crates/sf-app-workbench/src/assets` に残す。Web も Desktop と同じアセットを読む。
-- 標準モジュールを強制する種別（`sf-app-core` など）の crate では、モジュールの向きを `boundary_module_direction` が検査する。まだ揃えていない Client の crate（`sf-app-shell` / `sf-app-workbench` など）は、コンパイル時の参照とレビューで保つ。
+- crate 内のモジュールの向きは `boundary_module_direction` が検査する（標準モジュールを強制する種別は `Kind::enforces_module_shape`）。
 
 ### `crates/sf-protocol` の集約方針
 
