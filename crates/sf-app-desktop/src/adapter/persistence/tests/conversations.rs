@@ -8,7 +8,7 @@ use sf_protocol::ids::ConversationId;
 use sf_protocol::terminal::RestoredTerminal;
 use sf_protocol::terminal::TerminalStatus;
 
-use crate::persistence::LocalConversationRepository;
+use crate::adapter::persistence::LocalConversationRepository;
 
 #[test]
 fn conversation_repository_round_trips_active_view_draft_and_terminal_summary() {

@@ -10,7 +10,7 @@ use std::path::Path;
 const SCHEME: &str = "snowfairy";
 
 /// 実行中のバイナリをこの scheme の担当として登録する。既に登録済みなら何もしない。
-pub(super) fn ensure_registered() -> Result<(), String> {
+pub(crate) fn ensure_registered() -> Result<(), String> {
     let exe = std::env::current_exe().map_err(|error| error.to_string())?;
     register(&exe)
 }

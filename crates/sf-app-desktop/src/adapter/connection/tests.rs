@@ -94,7 +94,7 @@ fn explicit_worktree_state_keeps_settings_and_hosts_separate() {
         let startup = Startup::open(&arguments).unwrap().unwrap();
         assert_eq!(startup.directory, *directory);
         assert_eq!(startup.connector_directory, *directory);
-        let settings = sf_app_desktop::persistence::LocalUserSettingsRepository::in_directory(
+        let settings = crate::adapter::persistence::LocalUserSettingsRepository::in_directory(
             &startup.directory,
         );
         let settings =

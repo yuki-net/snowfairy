@@ -8,7 +8,7 @@ use sf_protocol::settings::{
     SettingsError, SettingsRepository, SettingsScope,
 };
 
-use crate::persistence::storage::{atomic_json_write, user_data_directory};
+use crate::adapter::persistence::storage::{atomic_json_write, user_data_directory};
 
 #[derive(Clone)]
 pub struct LocalUserSettingsRepository {

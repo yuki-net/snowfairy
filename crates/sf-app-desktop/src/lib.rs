@@ -1,3 +1,8 @@
-//! Desktop の bin が使う保存層。統合テストも同じ module を参照する。
+//! Desktop Client。bin（`snowfairy`）の起動と組み立て、保存層を持つ。統合テストは保存層を参照する。
 
-pub mod persistence;
+mod adapter;
+mod view;
+mod wiring;
+
+pub use adapter::persistence;
+pub use wiring::startup::run;

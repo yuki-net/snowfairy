@@ -18,7 +18,7 @@ impl LocalWorkspaceStateRepository {
     }
 
     pub fn user_default() -> Self {
-        Self::new(crate::persistence::user_data_directory().join("session-v1.txt"))
+        Self::new(crate::adapter::persistence::user_data_directory().join("session-v1.txt"))
     }
 }
 

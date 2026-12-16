@@ -2,7 +2,7 @@ use std::fs;
 
 use sf_protocol::settings::{SettingsDocument, SettingsRepository, SettingsScope};
 
-use crate::persistence::LocalUserSettingsRepository;
+use crate::adapter::persistence::LocalUserSettingsRepository;
 
 #[test]
 fn user_settings_repository_round_trips_values() {

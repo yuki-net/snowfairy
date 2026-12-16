@@ -3,9 +3,9 @@ use std::path::PathBuf;
 use sf_app_core::client_state::WorkspaceDialog;
 
 #[derive(Default)]
-pub(super) struct NativeWorkspaceDialog;
+pub(crate) struct NativeWorkspaceDialog;
 
-pub(super) struct RemoteWorkspaceDialog(pub PathBuf);
+pub(crate) struct RemoteWorkspaceDialog(pub PathBuf);
 impl WorkspaceDialog for RemoteWorkspaceDialog {
     fn path_scope(&self) -> Option<PathBuf> {
         Some(self.0.clone())

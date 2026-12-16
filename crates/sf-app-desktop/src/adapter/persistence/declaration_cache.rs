@@ -18,7 +18,7 @@ impl LocalDeclarationCacheRepository {
     }
 
     pub fn user_default() -> Self {
-        Self::new(crate::persistence::user_data_directory().join("declarations-v1.json"))
+        Self::new(crate::adapter::persistence::user_data_directory().join("declarations-v1.json"))
     }
 }
 

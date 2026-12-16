@@ -19,7 +19,9 @@ use sf_app_core::client_state::{SettingsSession, UpdateController, UpdateStatus,
 use sf_app_launcher::{StageOptions, Verifier};
 use sf_protocol::settings::{UpdateMode, UpdateSource};
 
-use crate::update_fetch::{ManifestSource, RemoteManifest, fetch_and_stage, fetch_manifest};
+use crate::adapter::update_fetch::{
+    ManifestSource, RemoteManifest, fetch_and_stage, fetch_manifest,
+};
 
 /// 更新の確認間隔。起動時と、その後のセッション中に同じ間隔で確認する。
 pub(crate) const CHECK_INTERVAL: std::time::Duration = std::time::Duration::from_secs(6 * 60 * 60);

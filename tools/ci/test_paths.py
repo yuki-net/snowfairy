@@ -25,7 +25,7 @@ class TestPathRouting(unittest.TestCase):
         )
         # 移設前の path も削除差分として同じ面へ割り当てる。
         self.assertEqual(jobs_for_paths(["clients/state/src/lib.rs"]), {"desktop", "rust_core", "web"})
-        self.assertEqual(jobs_for_paths(["crates/sf-app-desktop/src/persistence/mod.rs"]), {"desktop"})
+        self.assertEqual(jobs_for_paths(["crates/sf-app-desktop/src/adapter/persistence/mod.rs"]), {"desktop"})
         self.assertEqual(jobs_for_paths(["assets/locales/ja-JP/messages/common.json"]), {"repository", "rust_core", "desktop"})
 
     def test_route_names_match_the_workflow(self):

@@ -5,7 +5,7 @@ use std::{
 };
 type Error = Box<dyn std::error::Error + Send + Sync>;
 
-pub(super) fn open_picker(directory: PathBuf) -> Result<(), String> {
+pub(crate) fn open_picker(directory: PathBuf) -> Result<(), String> {
     let mut command =
         std::process::Command::new(std::env::current_exe().map_err(|error| error.to_string())?);
     command
@@ -22,7 +22,7 @@ pub(super) fn open_picker(directory: PathBuf) -> Result<(), String> {
 }
 
 /// 招待リンクを渡して接続を開く。起動中のウィンドウはそのままにする。
-pub(super) fn open_invite(link: &str) -> Result<(), String> {
+pub(crate) fn open_invite(link: &str) -> Result<(), String> {
     let mut command =
         std::process::Command::new(std::env::current_exe().map_err(|error| error.to_string())?);
     command.arg("--open-invite").arg(link);
@@ -35,7 +35,7 @@ pub(super) fn open_invite(link: &str) -> Result<(), String> {
     Ok(())
 }
 
-pub(super) struct Startup {
+pub(crate) struct Startup {
     pub backend: BackendClient,
     pub root: Option<PathBuf>,
     pub directory: PathBuf,

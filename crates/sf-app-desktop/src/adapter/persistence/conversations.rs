@@ -7,7 +7,7 @@ use sf_app_core::client_state::{
 };
 use sf_protocol::ids::ConversationId;
 
-use crate::persistence::storage::{atomic_json_write, user_data_directory};
+use crate::adapter::persistence::storage::{atomic_json_write, user_data_directory};
 
 #[derive(Clone)]
 pub struct LocalConversationRepository {

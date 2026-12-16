@@ -30,7 +30,7 @@ pub(super) fn local_hosts_directory(
         Some(hosts) => PathBuf::from(hosts),
         // Local Host の接続 credential は data 世代の外に置く。世代交代で再 pairing を
         // 起こさない（docs/specs/release.md）。
-        None => match crate::install::InstallLayout::detect() {
+        None => match crate::adapter::install::InstallLayout::detect() {
             Some(layout) => {
                 let target = layout.credentials_directory().join("hosts");
                 migrate_legacy_hosts(&target, directory);
@@ -55,7 +55,7 @@ fn migrate_legacy_hosts(target: &Path, state_directory: &Path) {
     if let Ok(user) = BackendClient::user_directory() {
         sources.push(user.join("hosts"));
     }
-    let legacy = sf_app_desktop::persistence::user_data_directory();
+    let legacy = crate::adapter::persistence::user_data_directory();
     sources.push(legacy.join("hosts"));
     for source in sources {
         if same_path(&source, target) || !source.is_dir() {

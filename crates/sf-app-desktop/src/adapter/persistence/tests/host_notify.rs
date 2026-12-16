@@ -7,7 +7,7 @@ use sf_app_core::client_state::{
 };
 use sf_protocol::ids::{ConversationId, WorkspaceId};
 
-use crate::persistence::{HostConversationRepository, LocalConversationRepository};
+use crate::adapter::persistence::{HostConversationRepository, LocalConversationRepository};
 
 use super::support::*;
 

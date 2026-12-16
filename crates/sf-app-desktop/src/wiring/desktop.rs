@@ -6,7 +6,7 @@ use sf_editor::state::EditorSession;
 /// Desktop のイベントループを開始し、最後の Window が閉じた後に終了する。
 pub fn run(session: EditorSession, services: DesktopServices, initial_view: InitialView) {
     #[cfg(target_os = "windows")]
-    crate::window_platform::install();
+    crate::view::window_platform::install();
     sf_app_workbench::ui::init_tracing();
     sf_app_workbench::ui::desktop_application().run(move |cx| {
         sf_app_workbench::ui::initialize(cx, &services);
