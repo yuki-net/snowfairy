@@ -6,8 +6,8 @@ use std::{
     },
 };
 
-use super::runtime::{Broker, ExtensionRuntime};
-use super::*;
+use crate::adapter::runtime::{Broker, ExtensionRuntime};
+use crate::*;
 
 /// 1 行 1 request / response。長すぎる入力は処理せず接続を閉じる。
 ///

@@ -15,11 +15,8 @@ use wasmtime::{
 #[cfg(feature = "worker")]
 use wasmtime_wasi::{WasiCtx, WasiCtxBuilder, WasiCtxView, WasiView};
 
-#[cfg(feature = "worker")]
-pub mod native;
-pub mod supervisor;
-/// Extension API v2（1 行 1 JSON-RPC 2.0 over stdio）の接続。
-pub mod v2;
+mod adapter;
+mod wiring;
 
 #[cfg(feature = "worker")]
 #[allow(dead_code)]
@@ -37,8 +34,6 @@ mod process_info_bindings {
         world: "process-info-host",
     });
 }
-#[cfg(feature = "worker")]
-mod pty_worker;
 
 /// 双方向の能力呼び出し。操作名と payload は能力契約側が定める。
 #[derive(Debug, Deserialize, Serialize)]
@@ -153,10 +148,10 @@ pub struct Response {
 }
 
 #[cfg(feature = "worker")]
-mod runtime;
+pub use adapter::native;
 #[cfg(feature = "worker")]
-mod serve;
+pub use adapter::runtime::ExtensionRuntime;
+pub use adapter::supervisor;
+pub use adapter::v2;
 #[cfg(feature = "worker")]
-pub use runtime::ExtensionRuntime;
-#[cfg(feature = "worker")]
-pub use serve::serve;
+pub use wiring::serve::serve;
