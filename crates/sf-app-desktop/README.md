@@ -21,7 +21,7 @@ Desktop と Web が共有する画面（Feature 画面・Tab / Panel / Layout）
 - `src/persistence/` は Desktop の Conversation・Window 表示状態・設定を保存します。Backend の実行資源を復元・再起動する責務は持ちません。
 - `src/window_platform.rs` は Desktop のネイティブ window 操作（画面座標・ウィンドウ配置・drag preview）を実装し、共通 shell の `platform::NativeWindowAdapter` として起動時に登録します。共通 Shell は製品の window 操作で OS API を直接参照しません（debug の Inspector / native smoke は `sf-app-workbench` の cfg 付き module に残ります）。
 - Local Host は Web 等の端末 credential と失効状態を Host の状態ディレクトリに保存します。Desktop bootstrap 用の credential は起動ごとに生成し、端末用の保存対象から除きます。
-- `../../crates/sf-app-shell/` は Window・Panel・Tab・Layout、`../../crates/sf-app-workbench/src/ui/features/` は個別機能の表示・入力・描画を担当します。
+- `../../crates/sf-app-shell/` は Window・Panel・Tab・Layout、`../../crates/sf-app-workbench/src/view/features/` は個別機能の表示・入力・描画を担当します。
 - 会話の選択・Primary/Sub・文書とPanelの復元参照はDesktopの保存状態です。既存のConversation IDを復元キーに再利用します。切替ではHostの文書・PTY・CLIを終了しません。Worktreeの作成・カスタマイズはGit操作として扱います。
 - Project / Conversationの保存状態が壊れている場合はエラーを表示して書き戻しを拒否します。従来の会話はrootごとのProjectへ移行し、Project未所属の下書きはProject外の復元項目として残します。
 - UI に Backend の正規状態や実行ロジックを移さず、機能横断的な `#[path]` 取り込みは禁止します。

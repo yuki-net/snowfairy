@@ -51,7 +51,7 @@ fn missing_pointer_does_not_guess_an_executable() {
 #[test]
 fn corrupt_pointer_is_not_repaired() {
     let root = tempfile::tempdir().expect("temp");
-    let pointer = layout::pointer_path(root.path());
+    let pointer = adapter::layout::pointer_path(root.path());
     std::fs::write(&pointer, "not json").expect("pointer");
     assert!(launch(root.path(), &[]).is_err());
     assert_eq!(
@@ -63,9 +63,9 @@ fn corrupt_pointer_is_not_repaired() {
 #[test]
 fn missing_manifest_for_the_pointer_version_is_an_error() {
     let root = tempfile::tempdir().expect("temp");
-    std::fs::create_dir_all(layout::version_dir(root.path(), "0.1.0").expect("dir"))
+    std::fs::create_dir_all(adapter::layout::version_dir(root.path(), "0.1.0").expect("dir"))
         .expect("mkdir");
-    layout::write_pointer(root.path(), "0.1.0").expect("pointer");
+    adapter::layout::write_pointer(root.path(), "0.1.0").expect("pointer");
     assert!(launch(root.path(), &[]).is_err());
 }
 
@@ -75,8 +75,8 @@ fn only_a_consented_version_may_apply_a_breaking_candidate() {
     // 同意記録の無い候補は breaking の適用を許可しない。
     assert!(!apply_options_for(root.path(), "0.3.0").allow_breaking);
     // 同意を記録した version だけ許可する。
-    std::fs::create_dir_all(generation::generation_dir(root.path(), 2)).expect("data");
-    generation::record_consent(root.path(), "0.3.0", 2).expect("consent");
+    std::fs::create_dir_all(adapter::generation::generation_dir(root.path(), 2)).expect("data");
+    adapter::generation::record_consent(root.path(), "0.3.0", 2).expect("consent");
     assert!(apply_options_for(root.path(), "0.3.0").allow_breaking);
     assert!(!apply_options_for(root.path(), "0.3.1").allow_breaking);
 }

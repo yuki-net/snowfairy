@@ -24,7 +24,8 @@ UIの共通の意図は [Design](../../docs/DESIGN.md)、手動検証の扱い�
 
 ## ディレクトリの責務
 
-- `src/ui/` は個別機能の表示・入力・描画と、Panel・Tab・Layout の組み立てを持ちます。Desktop と Web の両方から同じ API を使います。
+- `src/view/` は個別機能の表示・入力・描画と、Panel・Tab・Layout の組み立てを持ちます。Desktop と Web の両方から同じ API を使います。
+- `src/wiring/` は Desktop の起動時に一度だけ行う初期化（診断ログ・App Global・hot reload）を持ちます。
 - `src/assets/` は共有 UI の同梱フォントを持ちます。Web も同じアセットを読みます。
 - 左のProject / Conversationで既存フォルダをProjectへ登録し、登録先からPrimaryを一つ、Subを任意で一つ選んで会話を作成します。Git管理されていない既存ソースフォルダも選べます。
 - 会話の選択・Primary/Sub・文書とPanelの復元参照はDesktopの保存状態です。既存のConversation IDを復元キーに再利用します。切替ではHostの文書・PTY・CLIを終了しません。Worktreeの作成・カスタマイズはGit操作として扱います。
@@ -53,7 +54,7 @@ Scrollback は Host の Model に含まれる履歴を画面の前に描画し�
 ## 共通Tab操作
 
 - TabBar、TabItem、追加PickerはPanel固有の実装にせず、Shellの共通描画・`FeatureRegistry`の`UiContribution`を使う。Featureが独自のTab管理やPickerを持たない。
-- `UiContribution`は表示名、アイコン、カテゴリ、初期配置、複数起動方針、配置能力、表示条件、タブの参照方法を宣言する。Pickerは登録情報から表示し、未登録のダミー操作を追加しない。宣言の型は `crates/sf-protocol` が正本で、`FeatureRegistry`（GPUI の実体解決）は `src/ui/extension_ui` に残す。
+- `UiContribution`は表示名、アイコン、カテゴリ、初期配置、複数起動方針、配置能力、表示条件、タブの参照方法を宣言する。Pickerは登録情報から表示し、未登録のダミー操作を追加しない。宣言の型は `crates/sf-protocol` が正本で、`FeatureRegistry`（GPUI の実体解決）は `crates/sf-app-shell/src/view/extension_ui` に残す。
 - タブの個体を所有する機能は `ViewLifecycle` を実装して `FeatureRegistry` へ登録する。Terminalはこの形で「宣言の供給者」と「個体とSessionの所有者」を兼ね、Shellにターミナル固有の分岐を持たない。`references_external_resource` を宣言したタブは、Session IDを保存値へ持ち、Resourceの開始・接続・終了を所有する機能が行う。
 - Tool Pickerはクリックされた`+`の座標をアンカーにし、共通PopupのWindow端補正、外側クリック、Escape、上下キー、Enter、ShellへのFocus復帰を使う。
 - HeaderのZone開閉ボタン群は表示設定で隠せるが、ViewメニューとCommand Searchから同じZone Commandを実行できる。個別Panelの非表示はタブとHost Resourceを保持する。
@@ -83,7 +84,7 @@ Scrollback は Host の Model に含まれる履歴を画面の前に描画し�
 
 ## Layout の責務
 
-Shell の`DockLayout`はZone・Panel・Tabの配置と表示状態を所有します。`ZonePolicy`がMainの常設Panel、Sideの最大3 Panelと成長方向を定め、`PanelLayout`はZone内部の順序と比率を管理します。`DockGeometry`がWindow・Panelの描画と操作に使う矩形を計算します。Zoneの開閉入口は共通Commandを呼びます。Layout 変更時は `crates/sf-app-shell/src/layout.rs` の共通 Layout API を先に確認し、詳細な契約は `crates/sf-app-shell` の実装とテストを正本とします。
+Shell の`DockLayout`はZone・Panel・Tabの配置と表示状態を所有します。`ZonePolicy`がMainの常設Panel、Sideの最大3 Panelと成長方向を定め、`PanelLayout`はZone内部の順序と比率を管理します。`DockGeometry`がWindow・Panelの描画と操作に使う矩形を計算します。Zoneの開閉入口は共通Commandを呼びます。Layout 変更時は `crates/sf-app-shell/src/model/layout` の共通 Layout API を先に確認し、詳細な契約は `crates/sf-app-shell` の実装とテストを正本とします。
 
 ## Hot Reload の実装境界
 
@@ -91,12 +92,12 @@ Shell の`DockLayout`はZone・Panel・Tabの配置と表示状態を所有し�
 
 - GPUIの共通View dispatchにHot Reload境界を置き、各Entity / AnyViewの通常描画を対象とします。Theme / Syntaxの可変状態はApp Globalで所有します。
 - Document / 未保存編集 / Tab / Panel / Terminalの状態維持を意図しています。
-- 接続先はDioxus CLIが設定する環境変数から取得し、接続は起動時の1回だけです。実装は `src/ui/hot_reload.rs` を参照してください。
+- 接続先はDioxus CLIが設定する環境変数から取得し、接続は起動時の1回だけです。実装は `src/wiring/hot_reload.rs` を参照してください。
 
 ## Inspector / 診断 UI
 
 Debugの独立Inspectorは既存のHelpメニュー/コマンドから開く。検査APIとの境界は
-`src/ui/devtools/inspection.rs`、Treeの表示状態とOverlayは同じdevtools内が所有する。
+`src/view/devtools/inspection.rs`、Treeの表示状態とOverlayは同じdevtools内が所有する。
 各Root/Detachedから独立して開ける。同じTargetへのOpenは既存Inspectorを使用し、
 Target終了時は対応するInspectorだけを解放する。共通Window chromeを使うがタブ配置には含めない。
 Tree/Detailsは通常Panelと共通のアイランドで、Refresh/PickはDetails内のヘッダーに置く。

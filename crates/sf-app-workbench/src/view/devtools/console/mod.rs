@@ -1,0 +1,10 @@
+//! DevTool Console タブ。
+//!
+//! tracing ベースの診断ログを収集し、DevTool Console で表示する。
+
+pub(crate) mod entry;
+mod layer;
+pub(crate) mod store;
+
+pub(crate) use layer::diagnostic_layer;
+pub(crate) use store::init;

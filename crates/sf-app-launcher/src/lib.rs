@@ -8,18 +8,14 @@
 //!   アプリは repository の registry で作った `Verifier` を使う。
 //! - [`run`]: staging を適用して本体を起動する。launcher の実体が使う。
 
-mod archive;
-mod generation;
-mod layout;
-mod manifest;
-
+mod adapter;
 #[cfg(test)]
 use std::ffi::OsString;
 use std::fmt;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-pub use generation::{
+pub use adapter::generation::{
     activate_generation, consented_generation, credentials_dir, data_dir, generation_dir,
     generation_for, prepare_generation, read_generation, record_consent, record_generation,
     write_generation,
@@ -98,20 +94,20 @@ pub struct ApplyOptions {
 /// 信頼の起点は repository の `tools/release/trusted-keys.json` だけである。配布物に含めた
 /// 公開鍵を信頼の起点にしない。launcher は build 時に registry を埋め込む。
 pub struct Verifier {
-    keys: manifest::TrustedKeys,
+    keys: adapter::manifest::TrustedKeys,
 }
 
 impl Verifier {
     pub fn repository() -> Result<Self> {
         Ok(Self {
-            keys: manifest::TrustedKeys::repository()?,
+            keys: adapter::manifest::TrustedKeys::repository()?,
         })
     }
 
     /// registry の bytes を明示して作る。検証規則を確かめるテストが使う。
     pub fn from_registry(raw: &[u8]) -> Result<Self> {
         Ok(Self {
-            keys: manifest::TrustedKeys::parse(raw)?,
+            keys: adapter::manifest::TrustedKeys::parse(raw)?,
         })
     }
 
@@ -126,8 +122,8 @@ impl Verifier {
     ///
     /// 取得そのものはアプリ側が行う。launcher は network をリンクしない。
     pub fn inspect(&self, raw: &[u8]) -> Result<ManifestInfo> {
-        manifest::verify_signature(raw, &self.keys)?;
-        let parsed = manifest::parse(raw)?;
+        adapter::manifest::verify_signature(raw, &self.keys)?;
+        let parsed = adapter::manifest::parse(raw)?;
         Ok(ManifestInfo {
             version: parsed.version,
             breaking: parsed.breaking,
@@ -142,7 +138,7 @@ impl Verifier {
 
     /// 配布物の署名と SHA-256 を検証する。layout は変えない。
     pub fn verify(&self, distribution: &Path) -> Result<Verified> {
-        let verified = manifest::verify_distribution(distribution, &self.keys)?;
+        let verified = adapter::manifest::verify_distribution(distribution, &self.keys)?;
         Ok(Verified {
             version: verified.manifest.version,
             breaking: verified.manifest.breaking,
@@ -151,14 +147,14 @@ impl Verifier {
 
     /// `staging/<version>/` に置いた適用候補を返す。無ければ `None`。
     pub fn staged(&self, root: &Path, version: &str) -> Result<Option<Staged>> {
-        layout::staged_with_keys(root, version, &self.keys)
+        adapter::layout::staged_with_keys(root, version, &self.keys)
     }
 
     /// staging に置かれた候補を新しい順に返す。検証できない候補は飛ばす。
     pub fn pending_staging(&self, root: &Path) -> Result<Vec<Staged>> {
         let mut pending = Vec::new();
-        for version in layout::candidates(root)? {
-            match layout::staged_with_keys(root, &version, &self.keys) {
+        for version in adapter::layout::candidates(root)? {
+            match adapter::layout::staged_with_keys(root, &version, &self.keys) {
                 Ok(Some(staged)) => pending.push(staged),
                 Ok(None) => {}
                 Err(error) => eprintln!("staging の {version} を検証できません: {error}"),
@@ -172,18 +168,18 @@ impl Verifier {
     /// 現行 version と同じか古い配布物は置かない。`breaking: true` は同意済み
     /// （`allow_breaking`）のときだけ置く。
     pub fn stage(&self, root: &Path, distribution: &Path, options: StageOptions) -> Result<Staged> {
-        layout::stage_with_keys(root, distribution, &self.keys, options)
+        adapter::layout::stage_with_keys(root, distribution, &self.keys, options)
     }
 
     /// `staging/<version>/` を検証して `versions/<version>/` へ入れ、pointer を進める。
     pub fn apply(&self, root: &Path, version: &str, options: ApplyOptions) -> Result<Applied> {
         let platform = platform_name().ok_or_else(|| Error::new("対応していない platform"))?;
-        layout::apply_with_platform(root, version, &platform, &self.keys, options)
+        adapter::layout::apply_with_platform(root, version, &platform, &self.keys, options)
     }
 
     /// 現在の pointer が指す version。pointer が無ければ `None`。
     pub fn current_version(&self, root: &Path) -> Result<Option<String>> {
-        layout::read_pointer(root)
+        adapter::layout::read_pointer(root)
     }
 }
 
@@ -215,7 +211,7 @@ pub fn platform_name() -> Option<String> {
 
 /// `candidate` が `current` より新しいか。比較できない形式では、同じでなければ true。
 pub fn is_newer(candidate: &str, current: &str) -> bool {
-    layout::is_newer(candidate, current)
+    adapter::layout::is_newer(candidate, current)
 }
 
 /// per-user の install root。`--install-root` を除いた既定値。
@@ -236,7 +232,7 @@ pub fn install_root() -> PathBuf {
 /// `breaking: true` の候補は、アプリが同意を記録した version だけ許可する。同意記録の
 /// 無い breaking 候補は拒否し、記録を読めない場合も安全側に倒して拒否する。
 fn apply_options_for(root: &Path, version: &str) -> ApplyOptions {
-    let allow_breaking = generation::consented_generation(root, version)
+    let allow_breaking = adapter::generation::consented_generation(root, version)
         .map(|consented| consented.is_some())
         .unwrap_or(false);
     ApplyOptions { allow_breaking }
@@ -250,20 +246,27 @@ fn apply_options_for(root: &Path, version: &str) -> ApplyOptions {
 /// `breaking: true` の候補は、アプリが同意を記録した version だけ適用する。適用できた
 /// breaking 版に対してだけ、準備済みの data 世代を現在世代へ進める。
 fn apply_pending(root: &Path) -> Result<()> {
-    let candidates = layout::candidates(root)?;
+    let candidates = adapter::layout::candidates(root)?;
     if candidates.is_empty() {
         return Ok(());
     }
     let verifier = Verifier::repository()?;
     let platform = platform_name().ok_or_else(|| Error::new("対応していない platform"))?;
     for version in candidates {
-        let consented = generation::consented_generation(root, &version).unwrap_or(None);
+        let consented = adapter::generation::consented_generation(root, &version).unwrap_or(None);
         let options = apply_options_for(root, &version);
-        match layout::apply_with_platform(root, &version, &platform, verifier.keys(), options) {
+        match adapter::layout::apply_with_platform(
+            root,
+            &version,
+            &platform,
+            verifier.keys(),
+            options,
+        ) {
             Ok(applied) => {
                 // 同意済みの breaking 版が実際に起動したので、ここで現在世代を進める。
                 if let Some(generation) = consented
-                    && let Err(error) = generation::activate_generation(root, &applied.version)
+                    && let Err(error) =
+                        adapter::generation::activate_generation(root, &applied.version)
                 {
                     eprintln!("launcher: data 世代を切り替えません: {error} ({generation})");
                 }
@@ -278,7 +281,7 @@ fn apply_pending(root: &Path) -> Result<()> {
 }
 
 impl Verifier {
-    fn keys(&self) -> &manifest::TrustedKeys {
+    fn keys(&self) -> &adapter::manifest::TrustedKeys {
         &self.keys
     }
 }
@@ -293,10 +296,9 @@ pub fn exit_code(result: Result<u8>) -> ExitCode {
     }
 }
 
-mod launch;
 #[cfg(test)]
-pub(crate) use launch::{app_command, parse_arguments};
-pub use launch::{launch, run};
+pub(crate) use adapter::launch::{app_command, parse_arguments};
+pub use adapter::launch::{launch, run};
 
 #[cfg(test)]
 mod tests;

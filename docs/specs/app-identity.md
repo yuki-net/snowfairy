@@ -19,7 +19,7 @@
 - Desktop と Host は現在同じ保存先名 `Snowfairy` を持つ。片方だけ変えると Local Host と Desktop が同じ状態ディレクトリを共有しなくなるため、保存先を変えるときは両方の定義と起動経路を同時に確認する。Launcher の保存先 `.snowfairy`（ホーム配下のディレクトリ名）は拡張 package の拡張子 `.sfext`（ファイル名の接尾辞）とは別物である。
 - package 名は `Cargo.toml` の `[package]`、実行ファイル名は `[[bin]]` と一致していなければならない。両者は別名でよく、crate 名には領域プレフィックスのみを付け、ブランド名は実行ファイル名に残す。`app-identity` は参照用の定義を持ち、テストが manifest との不一致を拒否する。
 - dx（Hot Reload）は `Dioxus.toml` の `application.name` と `bundle.short_description` を独立して使う。`app-identity` のテストが `DESKTOP.display_name` との一致を検査する。生成に寄せるまでの手動箇所であり、改名時は同じ PR で更新する。
-- Web の表示名は `WEB.display_name` を正本とし、`web/index.html` の `<title>`、`web/src/main.ts` の `APP_NAME`（ローディング・ログイン画面と Workspace 一覧の `<h1>`・エラー文言はこの定数から組む）、`crates/sf-app-web-wasm/src/prototype/mod.rs` のプロトタイプ Workspace のルートと README が同じ値を使う。`app-identity` のテストが、title・`APP_NAME` の値・`main.ts` に `APP_NAME` 以外の直書きが無いこと・`prototype.rs` のルートと README が `WEB.display_name` から作られることを検査するため、Web だけを改名したときに旧名が残らない。
+- Web の表示名は `WEB.display_name` を正本とし、`web/index.html` の `<title>`、`web/src/main.ts` の `APP_NAME`（ローディング・ログイン画面と Workspace 一覧の `<h1>`・エラー文言はこの定数から組む）、`crates/sf-app-web-wasm/src/adapter/prototype/mod.rs` のプロトタイプ Workspace のルートと README が同じ値を使う。`app-identity` のテストが、title・`APP_NAME` の値・`main.ts` に `APP_NAME` 以外の直書きが無いこと・`prototype.rs` のルートと README が `WEB.display_name` から作られることを検査するため、Web だけを改名したときに旧名が残らない。
 
 ## 内部識別子
 
@@ -38,7 +38,7 @@
 
 次は変更側の都合では動かせないため旧名称を残す。動かすときは、ここに書いた前提ごと更新する。
 
-- 改名前に署名・公開した履歴 fixture（`crates/sf-app-launcher/tests/fixtures/` 配下の package 名、`crates/sf-app-launcher/src/layout.rs`・`crates/sf-app-launcher/src/manifest.rs` が参照する `lapis-*.zip` の file 名、中の `lapis.exe`）。manifest の署名と SHA-256 が名前を含むため、名前を変えると fixture が検証を通らなくなる
+- 改名前に署名・公開した履歴 fixture（`crates/sf-app-launcher/tests/fixtures/` 配下の package 名、`crates/sf-app-launcher/src/adapter/layout/`・`crates/sf-app-launcher/src/adapter/manifest/` が参照する `lapis-*.zip` の file 名、中の `lapis.exe`）。manifest の署名と SHA-256 が名前を含むため、名前を変えると fixture が検証を通らなくなる
 - `assets/lapis.ico`。ファイル名は `.github/workflows/release.yml` が参照し、内容はアイコン制作（別 Issue）の範囲にある
 - 拡張ホスト実行ファイル `lapis-extension-host` と、その path を渡す環境変数 `LAPIS_DEV_EXTENSION_HOST`、git 拡張の fixture を渡す `LAPIS_GIT_EXTENSION_DLL` / `LAPIS_REQUIRE_GIT_FIXTURE`。`tools/ci/routes/` が `--bin` 名と env 名を直接指定しているため、片側だけ変えると CI がその拡張テストを静かに skip する
 - リリース署名の key id `lapis-release` と環境変数 `LAPIS_RELEASE_SIGNING_KEY`（`tools/release/cli.py` の `keygen --key-id` と `tools/release/trusted-keys.json`）。key id は署名鍵ファイルの中身に埋め込まれ、そのファイルは GitHub Secret が持つ。repo 側だけ変えると release の署名検証が通らない

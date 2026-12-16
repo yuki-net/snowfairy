@@ -1,0 +1,13 @@
+pub mod chrome;
+pub(crate) mod dock_geometry;
+pub mod file_display;
+pub mod ids;
+pub(crate) mod layout;
+pub(crate) mod panel;
+pub(crate) mod panel_layout;
+pub mod panel_transition;
+pub(crate) mod tab_state;
+pub mod window_group;
+pub mod workbench;
+pub(crate) mod zone;
+pub(crate) mod zone_policy;

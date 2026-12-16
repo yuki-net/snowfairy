@@ -25,7 +25,7 @@ class TestPathRouting(unittest.TestCase):
         )
         # 移設前の path も削除差分として同じ面へ割り当てる。
         self.assertEqual(jobs_for_paths(["clients/state/src/lib.rs"]), {"desktop", "rust_core", "web"})
-        self.assertEqual(jobs_for_paths(["crates/sf-app-desktop/src/persistence/mod.rs"]), {"desktop"})
+        self.assertEqual(jobs_for_paths(["crates/sf-app-desktop/src/adapter/persistence/mod.rs"]), {"desktop"})
         self.assertEqual(jobs_for_paths(["assets/locales/ja-JP/messages/common.json"]), {"repository", "rust_core", "desktop"})
 
     def test_route_names_match_the_workflow(self):
@@ -73,7 +73,7 @@ class TestPathRouting(unittest.TestCase):
         汎用の web/ 規則だけだと Web job しか走らず、これらの path だけを
         変えたときに app-identity の一致 test が CI で動かない。
         """
-        for path in ("web/src/main.ts", "crates/sf-app-web-wasm/src/prototype/mod.rs"):
+        for path in ("web/src/main.ts", "crates/sf-app-web-wasm/src/adapter/prototype/mod.rs"):
             self.assertEqual(
                 jobs_for_paths([path]),
                 {"web", "rust_core"},
@@ -204,7 +204,7 @@ class TestPathRouting(unittest.TestCase):
     def test_ui_path_runs_desktop_and_web(self):
         """sf-app-workbench の UI は wasm でもビルドされるため Web ジョブも実行する。"""
         for path in (
-            "crates/sf-app-workbench/src/ui/root/mod.rs",
+            "crates/sf-app-workbench/src/view/root/mod.rs",
             "crates/sf-app-workbench/src/assets/IBMPlexSans-Regular.ttf",
         ):
             self.assertEqual(jobs_for_paths([path]), {"desktop", "web"}, path)
@@ -214,7 +214,7 @@ class TestPathRouting(unittest.TestCase):
 
     def test_client_paths_run_ui_surfaces(self):
         """workbench は Desktop と Web の UI に組み込まれる。"""
-        for path in ("crates/sf-app-shell/src/layout.rs", "crates/sf-ui-kit/assets/themes/dark.json"):
+        for path in ("crates/sf-app-shell/src/model/layout", "crates/sf-ui-kit/assets/themes/dark.json"):
             self.assertEqual(jobs_for_paths([path]), {"rust_core", "desktop", "web"}, path)
 
     def test_state_path_runs_web_for_wasm_build(self):
@@ -232,15 +232,15 @@ class TestPathRouting(unittest.TestCase):
             "crates/sf-terminal/src/state/terminal_extension/web_projection.rs",
             "clients/state/src/web_host/extension_terminal.rs",
             "clients/state/src/terminal_extension/web_projection.rs",
-            "crates/sf-app-web-wasm/src/entry.rs",
-            "crates/sf-app-web-wasm/src/startup.rs",
+            "crates/sf-app-web-wasm/src/wiring/entry.rs",
+            "crates/sf-app-web-wasm/src/wiring/startup.rs",
         ):
             self.assertIn("web", jobs_for_paths([path]), path)
 
     def test_wasm_build_dependency_paths_run_web(self):
         """sf-app-workbench / sf-app-shell / 機能 crate の変更で Web ジョブが選ばれる。"""
         for path in (
-            "crates/sf-app-workbench/src/ui/mod.rs",
+            "crates/sf-app-workbench/src/view/mod.rs",
             "crates/sf-app-core/src/client_state/mod.rs",
             "crates/sf-editor/src/view/mod.rs",
             "crates/sf-terminal/src/view/mod.rs",

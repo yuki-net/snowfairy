@@ -3,8 +3,8 @@
 //! Production clients build the full registry in `sf-app-workbench`. Keeping a small
 //! registry here avoids a dev-dependency cycle between the shell and its consumer.
 
-use crate::extension_ui::FeatureRegistry;
-use crate::ids;
+use crate::model::ids;
+use crate::view::extension_ui::FeatureRegistry;
 use sf_protocol::extension_ui::{FeatureDescriptor, ToolInstancePolicy, UiContribution, UiSlot};
 
 pub fn registry() -> FeatureRegistry {

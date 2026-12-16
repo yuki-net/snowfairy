@@ -54,7 +54,7 @@ PATH_RULES = [
     # 共有 UI は wasm でもビルドされるため、workbench の変更は Web も検証する。
     # README は記述だけなので repository だけで検証する。
     (["crates/sf-app-workbench/README.md"], {"repository"}),
-    (["crates/sf-app-workbench/src/ui/", "crates/sf-app-workbench/src/assets/"], {"desktop", "web"}),
+    (["crates/sf-app-workbench/src/view/", "crates/sf-app-workbench/src/assets/"], {"desktop", "web"}),
     (["crates/sf-app-workbench/"], {"desktop", "web"}),
     (["crates/sf-app-desktop/"], {"desktop"}),
     (["clients/ui/"], {"desktop", "web"}),
@@ -136,7 +136,7 @@ PATH_RULES = [
     (["clients/web/"], {"web"}),
     # main.ts と prototype.rs の表示名は app-identity の一致 test が読む。
     # Dioxus.toml と同じく、変更時は Web に加えて rust_core も起こす。
-    (["web/src/main.ts", "crates/sf-app-web-wasm/src/prototype/mod.rs"], {"web", "rust_core"}),
+    (["web/src/main.ts", "crates/sf-app-web-wasm/src/adapter/prototype/mod.rs"], {"web", "rust_core"}),
     (["web/"], {"web"}),
 
     # 運用ツール（tools/）。狭い規則を汎用の tools/ より先に置く。
