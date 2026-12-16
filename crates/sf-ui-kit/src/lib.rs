@@ -1,16 +1,17 @@
 //! Shared GPUI widgets, theme tokens and platform compatibility helpers.
 
+mod model;
+mod view;
 #[cfg(target_family = "wasm")]
 extern crate gpui_preview as gpui;
-
-pub mod bundled_font;
-pub mod components;
-pub mod gpui_compat;
-pub mod icons;
-pub mod layout_profile;
-pub mod localization;
-pub mod notification;
-pub mod theme;
-pub mod time;
-pub mod timer;
-pub mod tokens;
+pub use model::bundled_font;
+pub use model::icons;
+pub use model::layout_profile;
+pub use model::localization;
+pub use model::time;
+pub use view::components;
+pub use view::gpui_compat;
+pub use view::notification;
+pub use view::theme;
+pub use view::timer;
+pub use view::tokens;

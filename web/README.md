@@ -75,7 +75,7 @@ Workbench（タブ構成・パネルの開閉と配置）は Host を正本と�
 Web の GPUI は空の fontdb から起動し、ブラウザーや OS のフォントを引けません。使えるのは `crates/sf-app-workbench/src/ui` と `crates/sf-ui-kit` が同梱して読み込むフォントだけです。
 
 - UI テキストは `crates/sf-app-workbench/src/assets/IBMPlexSans-*.ttf`。
-- Terminal は罫線・ブロック要素・点字を等幅で描く必要があるため、`crates/sf-ui-kit/assets/CascadiaMono-*.ttf` を同梱し、`crates/sf-ui-kit/src/bundled_font.rs` で読み込みます。Desktop (Windows) の既定と同じ family です。
+- Terminal は罫線・ブロック要素・点字を等幅で描く必要があるため、`crates/sf-ui-kit/assets/CascadiaMono-*.ttf` を同梱し、`crates/sf-ui-kit/src/model/bundled_font.rs` で読み込みます。Desktop (Windows) の既定と同じ family です。
 
 ブラウザーや OS のフォントに頼る chain は Web では成立しません。`monospace` のような総称名は解決できず、読み込んだ UI フォントへ落ちて等幅でなくなり、罫線・ブロック要素が豆腐 (□) になります。そのため Web の Terminal の family は同梱フォントへ固定します。同梱フォントが family 名・グリフ被覆・等幅性を満たすことは `crates/sf-ui-kit` のテストで検証します。
 
