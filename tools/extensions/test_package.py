@@ -91,8 +91,7 @@ class PackageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             source, output, target = root / "extensions", root / "staged", root / "target"
-            # extension.json + Cargo.toml + native-build.json の native-only 拡張
-            # （external-extensions/git-native と同じ形）。
+            # extension.json + Cargo.toml + native-build.json の native-only 拡張。
             native = source / "git-native"
             native.mkdir(parents=True)
             write_manifest(native, {
@@ -183,9 +182,6 @@ class PackageTests(unittest.TestCase):
             (root / "tests/fixtures/pty-extension/wit/deps/dispatch/dispatch.wit").read_bytes(),
             (root / "crates/sf-extension-api/wit/dispatch-v1/dispatch.wit").read_bytes(),
         )
-
-    def test_japanese_language_pack_is_not_kept_in_this_repository(self):
-        self.assertFalse((Path(__file__).resolve().parents[2] / "external-extensions/language-ja").exists())
 
     def test_check_validates_native_manifest_without_a_built_image(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -309,7 +305,6 @@ class PackageTests(unittest.TestCase):
 
     def test_repository_bundled_extensions_are_marked_bundled(self):
         root = Path(__file__).resolve().parents[2]
-        # バンドル拡張の宣言は crates/sf-host/bundled/、切り離し可能な拡張は external-extensions/ に置く（#462 / #500）。
         discovered = check(*bundled_roots(root))
         for manifest in sorted((root / "crates/sf-host/bundled").glob("*/extension.toml")):
             metadata = tomllib.loads(manifest.read_text(encoding="utf-8"))

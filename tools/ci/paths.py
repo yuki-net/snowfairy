@@ -27,10 +27,6 @@ PATH_RULES = [
     (["tools/check.py", "tools/test_check.py", "tools/ci/", ".github/workflows/"],
      set(ALL_JOBS)),
     # Desktop 関連。
-    # client_state と sf-app-workbench の UI は Web の wasm ビルド（crates/sf-app-web-wasm）でも
-    # コンパイルされる。clients/state と clients/ui は移設前の path で、削除差分とともに
-    # 現れるため同じ面へ割り当てる。
-    (["clients/state/"], {"desktop", "rust_core", "web"}),
     (["crates/sf-app-launcher/"], {"desktop", "rust_core"}),
     # Worktree の UI 接続テスト（#577）。実拡張のプロセス・DLL を起こさず Desktop の
     # 状態と保存先だけを見るため、Desktop のテストとしてだけ実行する（#578）。
@@ -57,7 +53,6 @@ PATH_RULES = [
     (["crates/sf-app-workbench/src/view/", "crates/sf-app-workbench/src/assets/"], {"desktop", "web"}),
     (["crates/sf-app-workbench/"], {"desktop", "web"}),
     (["crates/sf-app-desktop/"], {"desktop"}),
-    (["clients/ui/"], {"desktop", "web"}),
     # wasm でもビルドされるため web 面も検証する。
     # protocol から移した Client 共通の通信実装（Host の remote/web からも参照する）と、
     # sf-app-shell から移した GPUI 非依存の Client 状態を持つ（#698）。route は両者の和集合。
@@ -107,33 +102,13 @@ PATH_RULES = [
     (["crates/sf-ui-kit/"], {"rust_core", "desktop", "web"}),
     # MCP の登録ハブは Host の実行基盤が読み込む。
     (["crates/sf-mcp/"], {"rust_core", "host"}),
-    # 移設前の path は削除差分として現れるため、全 route を起こさず元の面へ割り当てる。
-    (["contracts/extension-api/native/"], {"rust_core", "host", "desktop"}),
-    (["contracts/"], {"rust_core", "host", "desktop", "web"}),
-    (["clients/transport/"], {"rust_core", "host", "desktop", "web"}),
 
     # Extensions。
-    # Terminal 拡張の契約は crates/sf-protocol/terminal、client 側 crate は
-    # crates/sf-terminal/ へ移した（#459-#461、Host 実装は #694 で src/host/ へ統合）。
-    # 同梱 package 宣言は crates/sf-host/bundled/ へ移した（#462）。それぞれの新 path の規則に当たる。
-    # 拡張の例は rust_core がビルドし、extensions route が native / PTY を
-    # 実行する。fixture 自体は repository の検査対象でもある。外部拡張の
-    # 実体と同じ領域に置き、generic の external-extensions/ より先に評価する。
+    # テスト用拡張は rust_core がビルドし、extensions route が native / PTY を
+    # 実行する。fixture 自体は repository の検査対象でもある。
     (["tests/fixtures/"], {"repository", "rust_core", "extensions"}),
-    # 領域の README はコード変更ではないため repository だけで検証する。
-    (["external-extensions/README.md"], {"repository"}),
-    # 未登録の拡張・宣言・アセットも Client へ影響し得るため、既知の Host
-    # 専用箇所以外は広く検証する。native / PTY は extensions route も見る。
-    (["external-extensions/"], {"repository", "rust_core", "host", "desktop", "web", "extensions"}),
-
-    # 移設前の path は削除差分として現れるため、同じ面へ割り当てる（#500）。
-    # 全 route を起こすと削除だけの差分で CI が過剰になる。
-    (["extensions/"], {"repository", "rust_core", "host", "desktop", "web", "extensions"}),
-    (["examples/"], {"repository", "rust_core", "extensions"}),
 
     # Web。
-    # 移設前の path は削除差分として現れるため、全 job を起こさず Web の検証へ割り当てる。
-    (["clients/web/"], {"web"}),
     # main.ts と prototype.rs の表示名は app-identity の一致 test が読む。
     # Dioxus.toml と同じく、変更時は Web に加えて rust_core も起こす。
     (["web/src/main.ts", "crates/sf-app-web-wasm/src/adapter/prototype/mod.rs"], {"web", "rust_core"}),

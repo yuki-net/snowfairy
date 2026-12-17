@@ -20,11 +20,9 @@ class TestPathRouting(unittest.TestCase):
 
     def test_client_persistence_and_locales_select_rust_core(self):
         self.assertEqual(
-            jobs_for_paths(["crates/sf-app-core/src/client_state/mod.rs"]),
+            jobs_for_paths(["crates/sf-app-core/src/state/mod.rs"]),
             {"rust_core", "host", "desktop", "web"},
         )
-        # 移設前の path も削除差分として同じ面へ割り当てる。
-        self.assertEqual(jobs_for_paths(["clients/state/src/lib.rs"]), {"desktop", "rust_core", "web"})
         self.assertEqual(jobs_for_paths(["crates/sf-app-desktop/src/adapter/persistence/mod.rs"]), {"desktop"})
         self.assertEqual(jobs_for_paths(["assets/locales/ja-JP/messages/common.json"]), {"repository", "rust_core", "desktop"})
 
@@ -97,38 +95,16 @@ class TestPathRouting(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertEqual(jobs_for_paths([path]), {"rust_core", "host", "desktop", "extensions"})
 
-    def test_removed_git_paths_fall_back_to_the_generic_extension_rule(self):
-        """Git 拡張は別リポジトリへ移した。削除差分は汎用の拡張規則で検証する。"""
-        self.assertEqual(
-            jobs_for_paths(["external-extensions/git-ui/src/lib.rs"]),
-            {"repository", "rust_core", "host", "desktop", "web", "extensions"},
-        )
+    def test_worktree_ui_test_runs_only_desktop(self):
         self.assertEqual(
             jobs_for_paths(["crates/sf-app-desktop/tests/environment_worktrees.rs"]),
             {"desktop"},
         )
 
-    def test_new_extension_paths_run_repository_and_all_rust_surfaces(self):
-        """拡張の事前登録がなくても、コードと宣言・アセットを検証する。"""
-        expected = {"repository", "rust_core", "host", "desktop", "web", "extensions"}
-        for path in (
-            "external-extensions/new-plugin/manifest.json",
-            "external-extensions/new-plugin/host/src/lib.rs",
-            "external-extensions/new-plugin/assets/messages/ja.json",
-        ):
-            self.assertEqual(jobs_for_paths([path]), expected, path)
-
-    def test_legacy_example_paths_stay_in_their_surfaces(self):
-        """#500 の移設前 path は削除差分として現れるため、同じ面へ割り当てる。"""
+    def test_fixtures_run_extension_surfaces(self):
         self.assertEqual(
-            jobs_for_paths(["examples/native-extension/src/lib.rs"]),
+            jobs_for_paths(["tests/fixtures/native-extension/src/lib.rs"]),
             {"repository", "rust_core", "extensions"},
-        )
-
-    def test_extension_readme_runs_only_repository(self):
-        """外部拡張領域の README は記述だけなので、コードの job を起こさない。"""
-        self.assertEqual(
-            jobs_for_paths(["external-extensions/README.md"]), {"repository"}
         )
 
     def test_extension_packaging_scripts_also_run_host_tests(self):
@@ -208,9 +184,6 @@ class TestPathRouting(unittest.TestCase):
             "crates/sf-app-workbench/src/assets/IBMPlexSans-Regular.ttf",
         ):
             self.assertEqual(jobs_for_paths([path]), {"desktop", "web"}, path)
-        # 移設前の path も削除差分として同じ面へ割り当てる。
-        for path in ("clients/ui/src/root.rs", "clients/ui/assets/IBMPlexSans-Regular.ttf"):
-            self.assertEqual(jobs_for_paths([path]), {"desktop", "web"}, path)
 
     def test_client_paths_run_ui_surfaces(self):
         """workbench は Desktop と Web の UI に組み込まれる。"""
@@ -218,20 +191,16 @@ class TestPathRouting(unittest.TestCase):
             self.assertEqual(jobs_for_paths([path]), {"rust_core", "desktop", "web"}, path)
 
     def test_state_path_runs_web_for_wasm_build(self):
-        """client_state は wasm ビルドの依存に入るため Web ジョブも実行する。"""
+        """sf-app-core の state は wasm ビルドの依存に入るため Web ジョブも実行する。"""
         self.assertEqual(
-            jobs_for_paths(["crates/sf-app-core/src/client_state/mod.rs"]),
+            jobs_for_paths(["crates/sf-app-core/src/state/mod.rs"]),
             {"rust_core", "host", "desktop", "web"},
         )
-        # 移設前の path も削除差分として同じ面へ割り当てる。
-        self.assertEqual(jobs_for_paths(["clients/state/src/lib.rs"]), {"desktop", "rust_core", "web"})
 
     def test_web_host_paths_run_web(self):
         for path in (
-            "crates/sf-app-core/src/client_state/web_host/mod.rs",
+            "crates/sf-app-core/src/state/web_host/mod.rs",
             "crates/sf-terminal/src/state/terminal_extension/web_projection.rs",
-            "clients/state/src/web_host/extension_terminal.rs",
-            "clients/state/src/terminal_extension/web_projection.rs",
             "crates/sf-app-web-wasm/src/wiring/entry.rs",
             "crates/sf-app-web-wasm/src/wiring/startup.rs",
         ):
@@ -241,7 +210,7 @@ class TestPathRouting(unittest.TestCase):
         """sf-app-workbench / sf-app-shell / 機能 crate の変更で Web ジョブが選ばれる。"""
         for path in (
             "crates/sf-app-workbench/src/view/mod.rs",
-            "crates/sf-app-core/src/client_state/mod.rs",
+            "crates/sf-app-core/src/state/mod.rs",
             "crates/sf-editor/src/view/mod.rs",
             "crates/sf-terminal/src/view/mod.rs",
             "crates/sf-app-core/src/lib.rs",
@@ -278,21 +247,6 @@ class TestPathRouting(unittest.TestCase):
         self.assertEqual(jobs_for_paths(["crates/sf-app-core/src/lib.rs"]), expected)
         self.assertEqual(jobs_for_paths(["crates/sf-client/src/lib.rs"]), expected)
 
-    def test_legacy_contract_paths_stay_in_the_same_surfaces(self):
-        """移設前の path は削除差分として現れるため、全 job を起こさない。"""
-        expected = {"rust_core", "host", "desktop", "web"}
-        for path in (
-            "contracts/protocol/src/lib.rs",
-            "contracts/transport/wire/src/lib.rs",
-            "contracts/domain/document/src/lib.rs",
-            "clients/transport/src/lib.rs",
-        ):
-            self.assertEqual(jobs_for_paths([path]), expected, path)
-        self.assertEqual(
-            jobs_for_paths(["contracts/extension-api/native/src/lib.rs"]),
-            {"rust_core", "host", "desktop"},
-        )
-
     def test_protocol_readmes_run_only_repository(self):
         for path in ("crates/sf-protocol/README.md", "crates/sf-extension-api/README.md"):
             self.assertEqual(jobs_for_paths([path]), {"repository"}, path)
@@ -318,10 +272,6 @@ class TestPathRouting(unittest.TestCase):
     def test_web_path_runs_web(self):
         for path in ("web/package.json", "crates/sf-app-web-wasm/src/lib.rs"):
             self.assertIn("web", jobs_for_paths([path]), path)
-
-    def test_removed_web_path_stays_in_web(self):
-        """移設前の path は削除差分で現れるため、全 job を起こさない。"""
-        self.assertEqual(jobs_for_paths(["clients/web/package.json"]), {"web"})
 
     def test_ci_definitions_run_every_route(self):
         """CI 定義を変えたときは、どの route が壊れたか分からないので全部回す。"""

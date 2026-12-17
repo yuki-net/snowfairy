@@ -426,7 +426,7 @@ class JsonDiagnosticsTests(unittest.TestCase):
     def test_diagnostics_are_annotated_on_github(self):
         route = route_with(Step(
             "lint",
-            [sys.executable, "-c", print_line(cargo_message(file="clients/ui/src/root.rs", line=7, column=3))],
+            [sys.executable, "-c", print_line(cargo_message(file="crates/sf-app-workbench/src/view/app.rs", line=7, column=3))],
             json_diagnostics=True,
         ))
         with tempfile.TemporaryDirectory() as directory:
@@ -435,7 +435,7 @@ class JsonDiagnosticsTests(unittest.TestCase):
                 with redirect_stdout(io.StringIO()) as output:
                     payload = run.execute(route, None, quiet=True)
         self.assertIn(
-            "::warning file=clients/ui/src/root.rs,line=7,col=3",
+            "::warning file=crates/sf-app-workbench/src/view/app.rs,line=7,col=3",
             output.getvalue(),
         )
         self.assertFalse(payload["ok"])

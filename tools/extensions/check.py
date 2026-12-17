@@ -9,10 +9,8 @@ import tempfile
 
 from tools.extensions.package import package, validate_manifest
 
-# repository 内で同梱拡張の宣言を探す source 根。バンドル拡張（Host と一緒に配布される
-# 拡張）の宣言は Host 側の `crates/sf-host/bundled/<name>/` に置き（#462）、切り離し可能な拡張は
-# `external-extensions/<name>/` に置く。
-BUNDLED_SOURCES = ("external-extensions", "crates/sf-host/bundled")
+# repository 内で同梱拡張（Host と一緒に配布される拡張）の宣言を探す source 根。
+BUNDLED_SOURCES = ("crates/sf-host/bundled",)
 
 # stage.py と同じ 3 通り。実行コードを持つ拡張は image のビルド前なので、
 # ここでは manifest だけを検証し、package 化は stage に任せる。

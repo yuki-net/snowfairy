@@ -75,7 +75,7 @@
 
 ## ダイアログ
 
-確認・入力は `DialogRequest` を渡して共通の `PanelDialog`（`crates/sf-ui-kit/src/view/components/panel_ui/dialog.rs`）を開く。正本は `crates/sf-protocol/src/extension_ui/panel/dialog.rs`。
+確認・入力は `DialogRequest` を渡して共通の `PanelDialog`（`crates/sf-ui-kit/src/view/components/panel_ui/dialog/`）を開く。正本は `crates/sf-protocol/src/extension_ui/panel/dialog.rs`。
 
 - ツリーは `PanelUi` の text / input / button / row / column だけで組み立てる。`DialogRequest::panel_ui()` がタイトル・本文・入力欄・確認/キャンセルボタンを宣言し、`validate_ui()` が `snowfairy.core` 名前空間で構造を検査する。
 - ボタンのアクションは `snowfairy.core.dialog.confirm` と `snowfairy.core.dialog.cancel` に固定する。入力欄のノード ID は `field_node_id(key)` で取得でき、入力値は `SearchInput` が所有する。

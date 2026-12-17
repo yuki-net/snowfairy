@@ -17,7 +17,7 @@ Desktop と Web が共有する画面（Feature 画面・Tab / Panel / Layout）
 - `crates/sf-app-desktop/`（crate `sf-app-desktop`）は Desktop の起動・終了と依存注入を行う Composition Root。Backend の具体実装を組み立てるのはここに限定します。ネイティブ window の起動 entry は `src/desktop.rs` が持ち、`sf_app_workbench::ui` の初期化 API をイベントループから呼びます。
 - `../sf-app-launcher/` は起動時に staging 済みの更新を適用してから本体を起動します。manifest の取得・download・更新の同意画面は持ちません（[配布と更新の内部契約](../../docs/specs/release.md)）。
   - library として検証・staging・適用を公開し、Desktop 本体（`crates/sf-app-desktop/`）の更新処理と同じ規則を使います。manifest の取得と download は `crates/sf-app-desktop/` が行うため、launcher の実行ファイルは network をリンクしません。
-- `../../crates/sf-app-core/src/client_state/` は Host の表示 cache・Client 操作・復元用表示状態を所有し、GPUI や具体的な OS 実装には依存しません。
+- `../../crates/sf-app-core/src/state/` は Host の表示 cache・Client 操作・復元用表示状態を所有し、GPUI や具体的な OS 実装には依存しません。
 - `src/persistence/` は Desktop の Conversation・Window 表示状態・設定を保存します。Backend の実行資源を復元・再起動する責務は持ちません。
 - `src/window_platform.rs` は Desktop のネイティブ window 操作（画面座標・ウィンドウ配置・drag preview）を実装し、共通 shell の `platform::NativeWindowAdapter` として起動時に登録します。共通 Shell は製品の window 操作で OS API を直接参照しません（debug の Inspector / native smoke は `sf-app-workbench` の cfg 付き module に残ります）。
 - Local Host は Web 等の端末 credential と失効状態を Host の状態ディレクトリに保存します。Desktop bootstrap 用の credential は起動ごとに生成し、端末用の保存対象から除きます。
