@@ -6,6 +6,7 @@ pub(crate) mod editor;
 pub(crate) mod file_tree;
 pub(crate) mod resource_manager;
 pub(crate) mod settings;
+pub(crate) mod terminal;
 pub(crate) use sf_app_shell::runtime::{settings_coordinator, settings_sources};
 pub(crate) mod update;
 pub(crate) mod v2_panels;

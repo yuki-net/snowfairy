@@ -2,8 +2,8 @@ use gpui::{Pixels, Point, point};
 
 use sf_protocol::terminal::{TerminalRow, TerminalScreen};
 
-use crate::view::TerminalFeature;
-use crate::view::TerminalMetrics;
+use crate::view::features::terminal::TerminalFeature;
+use crate::view::features::terminal::TerminalMetrics;
 
 /// 等幅グリッドのセル位置。行はスクロールバックを含む表示行の通し番号。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -8,11 +8,13 @@ impl TerminalFeature {
         cx: &mut gpui::Context<Self>,
     ) {
         let family: gpui::SharedString = terminal_font_family(values)
-            .unwrap_or_else(|| crate::view::default_font_family().to_owned())
+            .unwrap_or_else(|| crate::view::features::terminal::default_font_family().to_owned())
             .into();
-        let size = terminal_font_size(values).unwrap_or_else(crate::view::default_font_size) as f32;
+        let size = terminal_font_size(values)
+            .unwrap_or_else(crate::view::features::terminal::default_font_size)
+            as f32;
         let line_height_percent = terminal_line_height_percent(values)
-            .unwrap_or_else(crate::view::default_line_height_percent);
+            .unwrap_or_else(crate::view::features::terminal::default_line_height_percent);
         let caret_shape = terminal_caret(values).unwrap_or_default();
         let default_profile =
             terminal_profile(values).map(sf_protocol::terminal::TerminalProfileId::new);

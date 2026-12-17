@@ -26,7 +26,7 @@ impl TerminalFeature {
     pub(super) fn queue_mut(
         &mut self,
         id: &sf_protocol::terminal::TerminalId,
-    ) -> &mut crate::view::input::TerminalInputQueue {
+    ) -> &mut crate::view::features::terminal::input::TerminalInputQueue {
         let index = match self.inputs.iter().position(|(terminal, _)| terminal == id) {
             Some(index) => index,
             None => {
@@ -44,7 +44,10 @@ impl TerminalFeature {
         }
         self.input_flush_scheduled = true;
         cx.spawn(async move |this, cx| {
-            sf_ui_kit::timer::Timer::after(crate::view::input::INPUT_BATCH_DELAY).await;
+            sf_ui_kit::timer::Timer::after(
+                crate::view::features::terminal::input::INPUT_BATCH_DELAY,
+            )
+            .await;
             this.update(cx, |feature, cx| {
                 feature.input_flush_scheduled = false;
                 feature.flush_pending_inputs(cx);

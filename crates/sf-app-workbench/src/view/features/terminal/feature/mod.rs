@@ -16,10 +16,10 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 
-use crate::state::{RestoredTerminal, TerminalSession};
 use sf_app_core::state::ResolvedSettings;
 use sf_protocol::ids::ConversationId;
 use sf_protocol::terminal::{TerminalError, TerminalInput};
+use sf_terminal::state::{RestoredTerminal, TerminalSession};
 
 use appearance::{
     terminal_caret, terminal_font_family, terminal_font_size, terminal_line_height_percent,

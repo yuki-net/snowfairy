@@ -1,20 +1,10 @@
-//! Terminal feature: session state shared with the Host and the GPUI view.
+//! Terminal feature: Host と同期する Session 状態と描画エンジン。GPUI は持たない。
 //!
 //! `service` は PTY bytes を画面へ反映する描画エンジン、`adapter` は Host 側の PTY
-//! セッション、`state` は Host と同期する Session、`view` は GPUI の表示と表示用の状態を
-//! 持つ。`adapter` は feature `host`、`state` / `view` は feature `app` で有効になる。
-
-#[cfg(all(target_family = "wasm", feature = "app"))]
-extern crate gpui_preview as gpui;
+//! セッション、`state` は Host と同期する Session。`adapter` は feature `host` で有効になる。
 
 #[cfg(feature = "host")]
 pub mod adapter;
 pub mod model;
 pub mod service;
-#[cfg(feature = "app")]
 pub mod state;
-#[cfg(feature = "app")]
-pub mod view;
-
-#[cfg(feature = "app")]
-pub use view::{TerminalFeature, TerminalFeatureEvent};

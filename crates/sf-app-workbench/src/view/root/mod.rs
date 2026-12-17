@@ -1,6 +1,7 @@
 use crate::view::features::editor::{Editor, EditorEvent};
 use crate::view::features::file_tree::FilesFeature;
 use crate::view::features::resource_manager::{ProcessWorker, ResourceManagerFeature};
+use crate::view::features::terminal::{TerminalContext, TerminalLifecycle};
 use crate::view::{
     app::{ConnectionIdentity, DesktopServices, InitialView},
     client_adapter::{ClientWorker, DocumentClient},
@@ -22,7 +23,6 @@ use gpui::{
 };
 use sf_editor::state::EditorSession;
 use sf_protocol::extension_ui::{ViewId, ZonePosition};
-use sf_terminal::view::{TerminalContext, TerminalLifecycle};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 

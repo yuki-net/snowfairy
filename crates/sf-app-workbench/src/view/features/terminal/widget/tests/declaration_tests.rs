@@ -6,15 +6,15 @@ use sf_protocol::extension_ui::CORE_OWNER;
 use sf_protocol::terminal::TerminalId;
 
 use super::support::*;
-use crate::view::TerminalFeatureEvent;
-use crate::view::widget::*;
+use crate::view::features::terminal::TerminalFeatureEvent;
+use crate::view::features::terminal::widget::*;
 
 #[gpui::test]
 fn declared_context_menu_applies_session_conditions(cx: &mut TestAppContext) {
     let (feature, _visual) = open_feature(cx, &Arc::new(StubBackend::default()));
     let _ = _visual;
     feature.update(cx, |feature, _| {
-        let menu = crate::view::widget::menu::resolved(feature);
+        let menu = crate::view::features::terminal::widget::menu::resolved(feature);
         assert!(menu.validate(CORE_OWNER).is_ok());
         // 新しいタブ + 拡大/縮小/全体表示 + Host の端末を探す。
         assert_eq!(menu.visible_items(&feature.menu_context()).len(), 10);
@@ -132,7 +132,7 @@ fn resolved_menu_appends_profile_and_attach_items(cx: &mut TestAppContext) {
         feature.default_profile = Some(sf_protocol::terminal::TerminalProfileId::new("pwsh"));
         feature.discovered.push(snapshot("host-1"));
         feature.discovered.push(snapshot("host-2"));
-        let menu = crate::view::widget::menu::resolved(feature);
+        let menu = crate::view::features::terminal::widget::menu::resolved(feature);
         let found = menu
             .items
             .iter()

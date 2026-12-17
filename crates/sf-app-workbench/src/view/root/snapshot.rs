@@ -1,10 +1,10 @@
 use super::*;
 use crate::view::client_adapter::ClientSnapshot;
+use crate::view::features::terminal::TerminalContext;
 use crate::view::shell::main::ShellPresentation;
 use crate::view::workbench::ViewInstanceKey;
 use gpui::Context;
 use sf_app_shell::runtime::client_adapter::ClientWorkerSubmit;
-use sf_terminal::view::TerminalContext;
 
 impl DesktopRoot {
     /// Updates root feature contexts and shell presentation from a snapshot filtered for this host.

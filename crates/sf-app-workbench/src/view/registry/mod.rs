@@ -65,7 +65,7 @@ pub fn registry(extensions: impl IntoIterator<Item = FeatureDescriptor>) -> Feat
         sf_editor::descriptor(),
         crate::view::features::conversation::descriptor(),
         sf_files::files_descriptor(),
-        sf_terminal::view::descriptor(),
+        crate::view::features::terminal::descriptor(),
         sf_files::resource_descriptor(),
         crate::view::features::v2_panels::descriptor(),
         sf_editor::rust_descriptor(),
