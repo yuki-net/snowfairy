@@ -58,7 +58,7 @@ Terminal には独立した 2 経路があり、所有する状態と寿命が�
 
 ### パネル内
 
-描画器は `crates/sf-ui-kit/src/view/components/panel_ui` の 1 つで、公開 API は `panel_ui(tree, state, on_action, cx)`。内部機能は構築 API、外部拡張は JSON を使い、どちらも `validate(owner)` と上限（1024 node、深さ 32、1 list / tree 256 行）を通る（[パネル内 UI ツリーの宣言と描画](panel-ui.md)）。現在の内部利用は Resource Manager（`crates/sf-files/src/view/resource_manager/panel_ui/`）と Terminal のパネルメニュー・終了確認で、外部拡張からのパネルツリー配信はまだ無い。
+描画器は `crates/sf-ui-kit/src/view/components/panel_ui` の 1 つで、公開 API は `panel_ui(tree, state, on_action, cx)`。内部機能は構築 API、外部拡張は JSON を使い、どちらも `validate(owner)` と上限（1024 node、深さ 32、1 list / tree 256 行）を通る（[パネル内 UI ツリーの宣言と描画](panel-ui.md)）。現在の内部利用は Resource Manager（`crates/sf-app-workbench/src/view/features/resource_manager/panel_ui/`）と Terminal のパネルメニュー・終了確認で、外部拡張からのパネルツリー配信はまだ無い。
 
 境界の規則は 2 つだけ置く。パネル内の型は面・スロット・配置を持たない（それは `chrome` の語彙）。パネル外の型はノード・バインディングを持たない。
 
