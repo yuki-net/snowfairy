@@ -259,7 +259,7 @@ impl SettingsFeature {
                     .child(description)
                     .child(status);
                 if capability.supported || capability.approved {
-                    let request = sf_app_core::client_state::HostExtensionSetCapabilityRequest {
+                    let request = sf_app_core::state::HostExtensionSetCapabilityRequest {
                         id: info.id.clone(),
                         manifest_digest: info.manifest_digest.clone(),
                         capability: capability.id.clone(),

@@ -43,13 +43,13 @@ impl Zone {
     }
 
     /// 遷移中の空Panelは永続状態から除く。閉鎖中の見た目は実行時状態のみ。
-    pub(crate) fn capture(&self) -> sf_app_core::client_state::ZoneViewState {
+    pub(crate) fn capture(&self) -> sf_app_core::state::ZoneViewState {
         let mut stable = self.clone();
         let closing = stable.closing.keys().cloned().collect::<Vec<_>>();
         for id in closing {
             stable.finish_empty_close(&id);
         }
-        sf_app_core::client_state::ZoneViewState {
+        sf_app_core::state::ZoneViewState {
             position: crate::model::layout::zone_position_name(stable.position).to_owned(),
             open: stable.open,
             extent_ratio: stable.extent_ratio,
@@ -57,38 +57,36 @@ impl Zone {
             panels: stable
                 .panels
                 .iter()
-                .map(
-                    |(id, panel)| sf_app_core::client_state::ZonePanelViewState {
-                        id: id.as_str(),
-                        tabs: panel
-                            .tabs
-                            .iter()
-                            .map(crate::model::layout::serialize_tab)
-                            .collect(),
-                        pinned_tabs: panel
-                            .tabs
-                            .iter()
-                            .filter(|tab| panel.pinned.contains(*tab))
-                            .map(crate::model::layout::serialize_tab)
-                            .collect(),
-                        active_tab: panel
-                            .active
-                            .as_ref()
-                            .map(crate::model::layout::serialize_tab),
-                        open: panel.requested_open(),
-                    },
-                )
+                .map(|(id, panel)| sf_app_core::state::ZonePanelViewState {
+                    id: id.as_str(),
+                    tabs: panel
+                        .tabs
+                        .iter()
+                        .map(crate::model::layout::serialize_tab)
+                        .collect(),
+                    pinned_tabs: panel
+                        .tabs
+                        .iter()
+                        .filter(|tab| panel.pinned.contains(*tab))
+                        .map(crate::model::layout::serialize_tab)
+                        .collect(),
+                    active_tab: panel
+                        .active
+                        .as_ref()
+                        .map(crate::model::layout::serialize_tab),
+                    open: panel.requested_open(),
+                })
                 .collect(),
         }
     }
 
     /// 不正な配置は候補全体を拒否し、利用できないTabだけを取り除く。
     pub(crate) fn restore<F>(
-        saved: &sf_app_core::client_state::ZoneViewState,
+        saved: &sf_app_core::state::ZoneViewState,
         parse_tab: &mut F,
     ) -> Option<Self>
     where
-        F: FnMut(&sf_app_core::client_state::TabRef) -> Option<PanelTab>,
+        F: FnMut(&sf_app_core::state::TabRef) -> Option<PanelTab>,
     {
         let position = crate::model::layout::zone_position(&saved.position)?;
         if crate::model::layout::zone_position_name(position) != saved.position

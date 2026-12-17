@@ -1,4 +1,4 @@
-use sf_app_core::client_state::{
+use sf_app_core::state::{
     DocumentAction, DocumentCloseDisposition, DocumentCloseFailure, DocumentCloseProgress,
     DocumentCloseStage, DocumentTab, DocumentViewState, WorkspaceDialog, WorkspaceRepository,
     WorkspaceStateRepository, WorkspaceViewState,

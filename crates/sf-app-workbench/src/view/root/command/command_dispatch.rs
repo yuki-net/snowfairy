@@ -114,7 +114,7 @@ impl DesktopRoot {
                     };
                     self.set_status("Workspaceを切り替えています…".into(), cx);
                     cx.spawn_in(window, async move |_, cx| {
-                        match sf_app_core::client_state::web_host::switch_workspace(&workspace).await {
+                        match sf_app_core::state::web_host::switch_workspace(&workspace).await {
                             Ok(()) => {
                                 // ブラウザーのWindowは閉じると再生成できないため、
                                 // 同じWindowのRootを新しいWorkspaceのSessionで組み直す。
@@ -137,12 +137,12 @@ impl DesktopRoot {
                                 match error {
                                     // 画面の再構築が成功してから URL と保存済み選択を追従させる。
                                     None => {
-                                        sf_app_core::client_state::web_host::finish_workspace_switch();
+                                        sf_app_core::state::web_host::finish_workspace_switch();
                                         crate::view::web_bridge::notify_workspace_switched();
                                     }
                                     Some(error) => {
                                         // 画面を作れない場合は、attachmentと複製を元へ戻す。
-                                        match sf_app_core::client_state::web_host::rollback_workspace_switch()
+                                        match sf_app_core::state::web_host::rollback_workspace_switch()
                                             .await
                                         {
                                             Ok(()) => {

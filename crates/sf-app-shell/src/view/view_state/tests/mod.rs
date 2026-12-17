@@ -1,7 +1,7 @@
 #![allow(unused_imports)]
 use super::*;
 use crate::PanelId;
-use sf_app_core::client_state::{ZonePanelViewState, ZoneViewState};
+use sf_app_core::state::{ZonePanelViewState, ZoneViewState};
 use sf_ui_kit::layout_profile::LayoutProfile;
 
 /// 寸法を除いた構造。端末ごとに異なる比率を比較から外す。
@@ -102,7 +102,7 @@ fn shared_layout(
 ) -> ZoneLayoutViewState {
     let single = |id: &str| Some(PanelLayoutViewState::Panel { id: id.into() });
     ZoneLayoutViewState {
-        version: sf_app_core::client_state::ZONE_LAYOUT_VERSION,
+        version: sf_app_core::state::ZONE_LAYOUT_VERSION,
         zones: vec![
             ZoneViewState {
                 position: "main".into(),

@@ -80,7 +80,7 @@ pub struct Shell {
     extension_view_titles: HashMap<
         ViewId,
         (
-            sf_app_core::client_state::ExtensionContributionSnapshot,
+            sf_app_core::state::ExtensionContributionSnapshot,
             String,
             sf_protocol::localization::MessageId,
         ),
@@ -104,7 +104,7 @@ struct DropPreview {
 
 #[derive(Default)]
 pub struct ShellPresentation {
-    pub documents: Vec<sf_app_core::client_state::DocumentTab>,
+    pub documents: Vec<sf_app_core::state::DocumentTab>,
     pub root: Option<std::path::PathBuf>,
     pub workspace_name: String,
     pub workspace_id: Option<String>,
@@ -112,11 +112,11 @@ pub struct ShellPresentation {
     pub active: Option<sf_protocol::ids::DocumentId>,
     pub cursor: (usize, usize),
     pub line_ending: &'static str,
-    pub encoding: sf_app_core::client_state::Encoding,
+    pub encoding: sf_app_core::state::Encoding,
     pub recent_workspaces: Vec<std::path::PathBuf>,
 }
 impl ShellPresentation {
-    fn tabs(&self) -> Vec<sf_app_core::client_state::DocumentTab> {
+    fn tabs(&self) -> Vec<sf_app_core::state::DocumentTab> {
         self.documents.clone()
     }
     fn workspace_root(&self) -> Option<&std::path::Path> {
@@ -141,7 +141,7 @@ impl ShellPresentation {
             .map(|tab| tab.display_name.clone())
             .unwrap_or_else(|| "Untitled".into())
     }
-    fn encoding(&self) -> sf_app_core::client_state::Encoding {
+    fn encoding(&self) -> sf_app_core::state::Encoding {
         self.encoding
     }
 }

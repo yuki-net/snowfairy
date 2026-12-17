@@ -2,7 +2,7 @@ use super::*;
 use crate::view::client_adapter::ClientWorker;
 use crate::view::components::{Icon, IconName};
 use gpui::{Context, div, px};
-use sf_app_core::client_state::{HostDevice, WebAccessControl};
+use sf_app_core::state::{HostDevice, WebAccessControl};
 use sf_ui_kit::theme;
 use std::sync::Arc;
 

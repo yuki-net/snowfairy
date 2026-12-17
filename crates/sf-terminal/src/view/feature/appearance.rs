@@ -1,4 +1,4 @@
-use sf_app_core::client_state::ResolvedSettings;
+use sf_app_core::state::ResolvedSettings;
 
 pub(super) fn terminal_font_family(values: &ResolvedSettings) -> Option<String> {
     values

@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use sf_app_core::client_state::{
+use sf_app_core::state::{
     SessionViewSync, SessionViewWatch, WorkspaceStateRepository, WorkspaceViewState,
 };
 use sf_editor::state::EditorSession;
@@ -11,7 +11,7 @@ struct Client {
     editor: EditorSession,
     sync: Arc<SessionViewSync>,
     applied: u64,
-    published: Option<sf_app_core::client_state::WorkspaceView>,
+    published: Option<sf_app_core::state::WorkspaceView>,
 }
 
 impl Client {
@@ -131,7 +131,7 @@ fn two_client_states_share_tab_set_and_active_document() {
         .editor
         .close_document(
             &id,
-            sf_app_core::client_state::DocumentCloseDisposition::DiscardChanges,
+            sf_app_core::state::DocumentCloseDisposition::DiscardChanges,
         )
         .unwrap();
     second.publish();
@@ -235,7 +235,7 @@ impl WorkspaceStateRepository for ViewStore {
 
 struct NoDialog;
 
-impl sf_app_core::client_state::WorkspaceDialog for NoDialog {
+impl sf_app_core::state::WorkspaceDialog for NoDialog {
     fn choose_workspace_path(&self) -> Option<std::path::PathBuf> {
         None
     }

@@ -130,10 +130,9 @@ impl Shell {
 
     fn footer_encoding(&self) -> &'static str {
         match self.session.encoding() {
-            sf_app_core::client_state::Encoding::Utf8
-            | sf_app_core::client_state::Encoding::Utf8Bom => "UTF-8",
-            sf_app_core::client_state::Encoding::Utf16Le => "UTF-16 LE",
-            sf_app_core::client_state::Encoding::Utf16Be => "UTF-16 BE",
+            sf_app_core::state::Encoding::Utf8 | sf_app_core::state::Encoding::Utf8Bom => "UTF-8",
+            sf_app_core::state::Encoding::Utf16Le => "UTF-16 LE",
+            sf_app_core::state::Encoding::Utf16Be => "UTF-16 BE",
         }
     }
 }

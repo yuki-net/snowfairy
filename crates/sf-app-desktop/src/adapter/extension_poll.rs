@@ -1,7 +1,7 @@
 //! 接続中に拡張 Host の状態変化を取り込む。
 use std::{sync::mpsc, time::Duration};
 
-use sf_app_core::client_state::ExtensionContributionSession;
+use sf_app_core::state::ExtensionContributionSession;
 use sf_protocol::wire::HostExtensionsListResponse;
 
 /// 内容が変わらない取得でも、この間隔で宣言キャッシュの有効期限を更新する。
@@ -12,7 +12,7 @@ pub(crate) fn run(
     generation: u64,
     cancelled: mpsc::Receiver<()>,
     interval: Duration,
-    declaration_cache: Option<sf_app_core::client_state::DeclarationCache>,
+    declaration_cache: Option<sf_app_core::state::DeclarationCache>,
     mut fetch: impl FnMut() -> Result<HostExtensionsListResponse, String>,
 ) {
     // 再接続前の最初の取得が失敗しても、直近の宣言で画面枠を維持する。
@@ -81,7 +81,7 @@ pub(crate) fn run(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use sf_app_core::client_state::SettingsSession;
+    use sf_app_core::state::SettingsSession;
     use sf_protocol::settings::{
         SettingsDocument, SettingsError, SettingsRepository, SettingsScope,
     };

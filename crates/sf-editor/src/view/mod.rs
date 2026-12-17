@@ -113,7 +113,7 @@ impl DeferredSharedActive {
     fn apply_to(
         &mut self,
         active: &mut Option<DocumentId>,
-        tabs: &[sf_app_core::client_state::DocumentTab],
+        tabs: &[sf_app_core::state::DocumentTab],
     ) {
         let Some(id) = self.0.take() else {
             return;

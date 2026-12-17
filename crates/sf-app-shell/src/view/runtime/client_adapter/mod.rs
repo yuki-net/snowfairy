@@ -6,7 +6,7 @@ use sf_protocol::ids::{ConversationId, DocumentId, WorkspaceId};
 use sf_protocol::workspace::FileEntry;
 use std::path::PathBuf;
 
-use sf_app_core::client_state::{ConversationRecord, ConversationViewState, DocumentTab};
+use sf_app_core::state::{ConversationRecord, ConversationViewState, DocumentTab};
 
 #[derive(Clone)]
 pub struct ClientSnapshot {
@@ -21,15 +21,15 @@ pub struct ClientSnapshot {
     pub workspace_name: String,
     pub files: Vec<FileEntry>,
     pub conversations: Vec<ConversationRecord>,
-    pub projects: Vec<sf_app_core::client_state::Project>,
+    pub projects: Vec<sf_app_core::state::Project>,
     pub project_error: Option<String>,
     pub conversation: ConversationId,
     pub view: ConversationViewState,
     pub edit_epoch: EditEpoch,
-    pub workspace_view: sf_app_core::client_state::WorkspaceViewState,
+    pub workspace_view: sf_app_core::state::WorkspaceViewState,
 }
 
-pub use crate::view::runtime::client_worker::{ClientWorker, EditChain, EditEpoch, ResponseGate};
+pub use crate::state::runtime::client_worker::{ClientWorker, EditChain, EditEpoch, ResponseGate};
 
 impl<State: Send + 'static> ClientWorker<State> {
     pub fn submit<Entity: 'static, Output: Send + 'static>(

@@ -1,7 +1,7 @@
 use crate::{
     DockLayout, PanelTab, ShellState, ViewInstanceId, view::extension_ui::FeatureRegistry,
 };
-use sf_app_core::client_state::{
+use sf_app_core::state::{
     ConversationViewState, DocumentTab, PanelLayoutViewState, TabRef, ZoneLayoutViewState,
 };
 use sf_protocol::extension_ui::{ViewId, ZonePosition};

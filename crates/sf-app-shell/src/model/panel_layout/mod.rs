@@ -237,16 +237,14 @@ impl PanelLayout {
             }
         }
     }
-    pub(crate) fn capture(&self) -> sf_app_core::client_state::PanelLayoutViewState {
+    pub(crate) fn capture(&self) -> sf_app_core::state::PanelLayoutViewState {
         match self {
-            Self::Panel(id) => {
-                sf_app_core::client_state::PanelLayoutViewState::Panel { id: id.as_str() }
-            }
+            Self::Panel(id) => sf_app_core::state::PanelLayoutViewState::Panel { id: id.as_str() },
             Self::Arrangement {
                 axis,
                 children,
                 weights,
-            } => sf_app_core::client_state::PanelLayoutViewState::Arrangement {
+            } => sf_app_core::state::PanelLayoutViewState::Arrangement {
                 direction: match axis {
                     Axis::Horizontal => "horizontal",
                     Axis::Vertical => "vertical",
@@ -258,12 +256,12 @@ impl PanelLayout {
         }
     }
 
-    pub(crate) fn restore(saved: &sf_app_core::client_state::PanelLayoutViewState) -> Option<Self> {
+    pub(crate) fn restore(saved: &sf_app_core::state::PanelLayoutViewState) -> Option<Self> {
         match saved {
-            sf_app_core::client_state::PanelLayoutViewState::Panel { id } => {
+            sf_app_core::state::PanelLayoutViewState::Panel { id } => {
                 Some(Self::Panel(PanelId::parse(id)?))
             }
-            sf_app_core::client_state::PanelLayoutViewState::Arrangement {
+            sf_app_core::state::PanelLayoutViewState::Arrangement {
                 direction,
                 children,
                 weights,

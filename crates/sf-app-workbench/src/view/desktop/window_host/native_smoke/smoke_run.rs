@@ -241,7 +241,7 @@ pub(crate) fn run_native_smoke(
                             .editor
                             .close_document(
                                 &recovered,
-                                sf_app_core::client_state::DocumentCloseDisposition::DiscardChanges,
+                                sf_app_core::state::DocumentCloseDisposition::DiscardChanges,
                             )
                             .map(|_| ())
                             .map_err(|e| e.to_string())

@@ -6,7 +6,7 @@ use std::{
     sync::Arc,
 };
 
-use sf_app_core::client_state::{
+use sf_app_core::state::{
     ConversationRepository, PanelsSession, SettingsSession, WorkspaceDialog, WorkspaceRepository,
     WorkspaceStateRepository,
 };
@@ -45,7 +45,7 @@ pub fn is_ready() -> bool {
 /// 接続中の Host/Workspace 識別子と切り替え候補を JSON で返す。
 #[wasm_bindgen::prelude::wasm_bindgen(js_name = connectionInfo)]
 pub fn connection_info() -> Option<String> {
-    sf_app_core::client_state::web_host::connection_info()
+    sf_app_core::state::web_host::connection_info()
         .and_then(|info| serde_json::to_string(&info).ok())
 }
 
@@ -72,29 +72,26 @@ pub async fn start(
     CONNECTED_HOST_URL.with(|current| *current.borrow_mut() = Some(url.clone()));
     // 接続先はページの invite fragment から渡される。
     let endpoint = web_endpoint(host).map_err(|error| JsValue::from_str(&error))?;
-    let credential = sf_app_core::client_state::web_host::connect(
-        sf_app_core::client_state::web_host::HostConfig {
+    let credential =
+        sf_app_core::state::web_host::connect(sf_app_core::state::web_host::HostConfig {
             url,
             endpoint,
             workspace: workspace.unwrap_or_default(),
             client_id,
             token,
             credential,
-        },
-    )
-    .await
-    .map_err(|error| JsValue::from_str(&error))?;
+        })
+        .await
+        .map_err(|error| JsValue::from_str(&error))?;
     launch_host(backend_preference).map_err(|error| JsValue::from_str(&error))?;
     Ok(credential)
 }
 
-fn web_endpoint(
-    host: Option<String>,
-) -> Result<sf_app_core::client_state::web_host::WebEndpoint, String> {
+fn web_endpoint(host: Option<String>) -> Result<sf_app_core::state::web_host::WebEndpoint, String> {
     let host = host
         .filter(|host| !host.trim().is_empty())
         .ok_or("接続先の host:port がありません")?;
-    sf_app_core::client_state::web_host::WebEndpoint::from_host(&host)
+    sf_app_core::state::web_host::WebEndpoint::from_host(&host)
 }
 
 fn start_without_host(backend_preference: &str) -> Result<Option<String>, JsValue> {
@@ -120,7 +117,7 @@ fn demo_requested() -> bool {
 
 /// 切替後の接続情報をページへ渡し、URL と保存済みの選択を更新させる。
 fn notify_workspace_switched() {
-    let Some(info) = sf_app_core::client_state::web_host::connection_info() else {
+    let Some(info) = sf_app_core::state::web_host::connection_info() else {
         return;
     };
     let Some(window) = web_sys::window() else {
@@ -195,10 +192,10 @@ where
 /// Workspace 切替後にここで Root を作り直すため、Web 接続情報の供給元も
 /// ここで設定し、切替後も接続ページを表示できるようにする。
 pub(crate) fn host_sessions() -> Result<(EditorSession, DesktopServices), String> {
-    let backend = Arc::new(sf_app_core::client_state::web_host::WebBackend);
-    let workbench_watch = sf_app_core::client_state::WorkbenchWatch::new();
-    sf_app_core::client_state::web_host::bind_workbench_watch(workbench_watch.clone());
-    let root = PathBuf::from(sf_app_core::client_state::web_host::ROOT);
+    let backend = Arc::new(sf_app_core::state::web_host::WebBackend);
+    let workbench_watch = sf_app_core::state::WorkbenchWatch::new();
+    sf_app_core::state::web_host::bind_workbench_watch(workbench_watch.clone());
+    let root = PathBuf::from(sf_app_core::state::web_host::ROOT);
     let mut session = EditorSession::new_empty(
         backend.clone(),
         backend.clone(),
@@ -209,28 +206,27 @@ pub(crate) fn host_sessions() -> Result<(EditorSession, DesktopServices), String
         .open_workspace(root.clone())
         .map_err(|error| error.to_string())?;
     let conversation = ConversationSession::new(backend.clone(), session.snapshot());
-    if let Some(snapshot) = sf_app_core::client_state::web_host::restore_snapshot(root) {
+    if let Some(snapshot) = sf_app_core::state::web_host::restore_snapshot(root) {
         session
             .restore_snapshot(snapshot)
             .map_err(|error| error.to_string())?;
-    } else if let Some(path) = sf_app_core::client_state::web_host::initial_path() {
+    } else if let Some(path) = sf_app_core::state::web_host::initial_path() {
         let _ = session.open_path(path);
     }
     let settings = SettingsSession::load(backend.clone()).map_err(|error| error.to_string())?;
-    if let Err(error) = sf_app_core::client_state::web_host::bind_extension_contributions(&settings)
-    {
+    if let Err(error) = sf_app_core::state::web_host::bind_extension_contributions(&settings) {
         web_sys::console::warn_1(&format!("拡張宣言を登録できません: {error}").into());
     }
     let terminal: Arc<dyn TerminalBackend> =
         Arc::new(crate::adapter::terminal_backend::ExtensionTerminalBackend);
     let mut services = DesktopServices::new(TerminalSession::new(terminal), conversation, settings)
         .with_panels_session(PanelsSession::new(Arc::new(
-            sf_app_core::client_state::web_host::WebPanels,
+            sf_app_core::state::web_host::WebPanels,
         )))
         // Host から確定した Workbench を UI へ live 反映する。
         .with_workbench_watch(workbench_watch);
     // 表示用の Workspace 名と切替候補は既存の ConnectionInfo をそのまま使う。
-    if let Some(info) = sf_app_core::client_state::web_host::connection_info() {
+    if let Some(info) = sf_app_core::state::web_host::connection_info() {
         services = services.with_connection_identity(sf_app_workbench::ConnectionIdentity {
             host_name: Some(info.host_name),
             host_id: info.host_id,
@@ -250,8 +246,8 @@ pub(crate) fn host_sessions() -> Result<(EditorSession, DesktopServices), String
         });
     }
     // 接続側が受けた共有 view state を、UI と同じ watch で適用する。
-    services = services.with_session_view(sf_app_core::client_state::SessionViewHandle::new(
-        sf_app_core::client_state::web_host::session_view_watch(),
+    services = services.with_session_view(sf_app_core::state::SessionViewHandle::new(
+        sf_app_core::state::web_host::session_view_watch(),
     ));
     Ok((session, services))
 }

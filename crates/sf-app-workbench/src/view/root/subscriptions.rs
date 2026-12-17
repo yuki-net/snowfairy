@@ -32,7 +32,7 @@ pub(super) fn root_subscriptions(
         cx.observe(group, |root, _, cx| root.synchronize_group(cx)),
         cx.subscribe(
             settings,
-            |root, _, values: &sf_app_core::client_state::ResolvedSettings, cx| {
+            |root, _, values: &sf_app_core::state::ResolvedSettings, cx| {
                 let locale = values.locale();
                 root.shell
                     .update(cx, |shell, cx| shell.set_locale(locale.clone(), cx));

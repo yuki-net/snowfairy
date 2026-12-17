@@ -8,4 +8,3 @@ pub mod state;
 pub use model::browser_endpoint;
 pub use model::web_capabilities;
 pub use service::{panels, targets, workbench};
-pub use state as client_state;

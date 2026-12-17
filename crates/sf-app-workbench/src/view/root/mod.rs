@@ -59,7 +59,7 @@ type PersistSignature = (
         f32,
         f32,
     )>,
-    sf_app_core::client_state::ConversationViewState,
+    sf_app_core::state::ConversationViewState,
     Option<sf_protocol::ids::ConversationId>,
     Option<Vec<sf_protocol::terminal::RestoredTerminal>>,
     sf_protocol::extension_ui::ChromeLayout,
@@ -99,7 +99,7 @@ pub(crate) struct DesktopRoot {
     persist_signature: Option<PersistSignature>,
     /// 保存済み Resource を読み戻せなかった理由。同じ破損を毎回通知しないために保持する。
     persist_resource_error: std::cell::Cell<Option<String>>,
-    workbench_publish_signature: Option<sf_app_core::client_state::ConversationViewState>,
+    workbench_publish_signature: Option<sf_app_core::state::ConversationViewState>,
     /// Workspace view の購読から受け取った共有 view を UI へ反映する。
     /// 適用中に次の通知が来ても取りこぼさないよう、完了後にもう一度確認する。
     session_view: Option<crate::view::app::SessionViewHandle>,
@@ -114,20 +114,20 @@ pub(crate) struct DesktopRoot {
     session_view_resync_pending: bool,
     #[cfg(not(target_family = "wasm"))]
     native_smoke_requested: bool,
-    workbench_watch: Option<sf_app_core::client_state::WorkbenchWatch>,
+    workbench_watch: Option<sf_app_core::state::WorkbenchWatch>,
     workbench_revision: u64,
     workbench: WorkbenchState,
     connection: Option<ConnectionIdentity>,
     window_title: Option<String>,
     /// 直近の公開宣言とバー配置。取得・保存は background で行う。
-    declaration_cache: Option<sf_app_core::client_state::DeclarationCache>,
+    declaration_cache: Option<sf_app_core::state::DeclarationCache>,
     /// キャッシュからバー配置を読み終えるまで、既定値での上書き保存を止める。
     chrome_layout_restored: bool,
 }
 
 struct TerminalContextTarget<'a> {
     conversation: sf_protocol::ids::ConversationId,
-    record: Option<&'a sf_app_core::client_state::ConversationRecord>,
+    record: Option<&'a sf_app_core::state::ConversationRecord>,
 }
 
 /// Resource固定のタブはそのResourceを所有する会話を使う。未確定なら既存コンテキストへ
@@ -135,7 +135,7 @@ struct TerminalContextTarget<'a> {
 fn terminal_context_target<'a>(
     scope: Option<&ViewScope>,
     current: &sf_protocol::ids::ConversationId,
-    records: &'a [sf_app_core::client_state::ConversationRecord],
+    records: &'a [sf_app_core::state::ConversationRecord],
 ) -> Option<TerminalContextTarget<'a>> {
     if let Some(ViewScope::Resource(resource)) = scope {
         return records
@@ -163,7 +163,7 @@ fn terminal_context_target<'a>(
 
 /// 共有状態として通知するWorkbench部分だけを取り出す。Cursorやdraftは保存経路に任せる。
 fn workbench_publish_view(
-    layout: &sf_app_core::client_state::ConversationViewState,
-) -> sf_app_core::client_state::ConversationViewState {
+    layout: &sf_app_core::state::ConversationViewState,
+) -> sf_app_core::state::ConversationViewState {
     layout.clone().for_shared_workbench()
 }

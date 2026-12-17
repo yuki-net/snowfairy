@@ -5,7 +5,7 @@ impl SettingsFeature {
     pub(in crate::view::features::settings) fn manage_capabilities(
         &mut self,
         id: String,
-        action: Option<sf_app_core::client_state::HostExtensionSetCapabilityRequest>,
+        action: Option<sf_app_core::state::HostExtensionSetCapabilityRequest>,
         cx: &mut Context<Self>,
     ) {
         if action.is_none() {
@@ -67,13 +67,13 @@ impl SettingsFeature {
     pub(in crate::view::features::settings) fn manage_capabilities(
         &mut self,
         id: String,
-        action: Option<sf_app_core::client_state::HostExtensionSetCapabilityRequest>,
+        action: Option<sf_app_core::state::HostExtensionSetCapabilityRequest>,
         cx: &mut Context<Self>,
     ) {
         if action.is_none() {
             self.capability_info = None;
         }
-        if action.is_some() && !sf_app_core::client_state::web_host::can_manage_extensions() {
+        if action.is_some() && !sf_app_core::state::web_host::can_manage_extensions() {
             self.message = self.t("settings.extensions.read-only");
             cx.notify();
             return;
@@ -86,9 +86,9 @@ impl SettingsFeature {
         cx.spawn(async move |this, cx| {
             let result = async {
                 if let Some(action) = action {
-                    sf_app_core::client_state::web_host::set_extension_capability(action).await?;
+                    sf_app_core::state::web_host::set_extension_capability(action).await?;
                 }
-                sf_app_core::client_state::web_host::extension_capabilities(id).await
+                sf_app_core::state::web_host::extension_capabilities(id).await
             }
             .await;
             let _ = this.update(cx, |this, cx| {

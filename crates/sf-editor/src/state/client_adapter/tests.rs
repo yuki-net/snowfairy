@@ -105,7 +105,7 @@ fn restoring_a_remote_workbench_keeps_local_dirty_edits() {
     let fixture = Fixture::default();
     let mut client = fixture.client();
     client.editor.replace_range(0..0, "未保存の入力").unwrap();
-    let shared = sf_app_core::client_state::SharedWorkspaceView {
+    let shared = sf_app_core::state::SharedWorkspaceView {
         workspace_id: WorkspaceId::new("workspace"),
         open_documents: Vec::new(),
         active_path: None,

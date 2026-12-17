@@ -8,8 +8,8 @@ use crate::client_adapter::{ClientSnapshot, ClientWorker};
 use gpui::prelude::*;
 use sf_protocol::ids::DocumentId;
 
-fn tab(id: &str) -> sf_app_core::client_state::DocumentTab {
-    sf_app_core::client_state::DocumentTab {
+fn tab(id: &str) -> sf_app_core::state::DocumentTab {
+    sf_app_core::state::DocumentTab {
         id: DocumentId::new(id),
         display_name: id.to_owned(),
         path: None,
@@ -20,7 +20,7 @@ fn tab(id: &str) -> sf_app_core::client_state::DocumentTab {
     }
 }
 
-fn tabs(ids: &[&str]) -> Vec<sf_app_core::client_state::DocumentTab> {
+fn tabs(ids: &[&str]) -> Vec<sf_app_core::state::DocumentTab> {
     ids.iter().map(|id| tab(id)).collect()
 }
 

@@ -3,12 +3,12 @@ use super::*;
 #[allow(clippy::too_many_arguments)]
 pub(super) fn start_background(
     cx: &mut Context<DesktopRoot>,
-    settings_session: &sf_app_core::client_state::SettingsSession,
-    locale_contributions: Option<sf_app_core::client_state::ExtensionContributionSession>,
+    settings_session: &sf_app_core::state::SettingsSession,
+    locale_contributions: Option<sf_app_core::state::ExtensionContributionSession>,
     theme_source: u64,
-    notifications: Option<sf_app_core::client_state::SyncNotifications>,
+    notifications: Option<sf_app_core::state::SyncNotifications>,
     has_session_view_watch: bool,
-    declaration_cache: Option<sf_app_core::client_state::DeclarationCache>,
+    declaration_cache: Option<sf_app_core::state::DeclarationCache>,
 ) {
     // 起動直後はバー配置だけを復元する。拡張宣言は extension_poll が同じ
     // generation でキャッシュから適用するため、ここで世代を進めない。
@@ -155,14 +155,12 @@ pub(super) fn start_background(
         cx.spawn(async move |root, cx| {
             while let Some(event) = notifications.next().await {
                 let alive = root.update(cx, |root, cx| match event {
-                    sf_app_core::client_state::SyncEvent::SessionView => {
+                    sf_app_core::state::SyncEvent::SessionView => {
                         root.apply_remote_session_view(cx);
                         root.sync_session_view_stale(cx);
                     }
-                    sf_app_core::client_state::SyncEvent::Workbench => {
-                        root.apply_remote_workbench(cx)
-                    }
-                    sf_app_core::client_state::SyncEvent::Documents => {
+                    sf_app_core::state::SyncEvent::Workbench => root.apply_remote_workbench(cx),
+                    sf_app_core::state::SyncEvent::Documents => {
                         // Web の DocumentConnection は同期購読を持たないため、Host からの
                         // 文書変更通知で Editor に再同期を要求する。
                         root.editor.update(cx, |editor, cx| editor.request_sync(cx));

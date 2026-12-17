@@ -5,7 +5,7 @@ use crate::adapter::persistence::{
     HostConversationRepository, LocalConversationRepository, LocalUserSettingsRepository,
     LocalWorkspaceStateRepository,
 };
-use sf_app_core::client_state::{ConversationRepository, PanelsSession, SettingsSession};
+use sf_app_core::state::{ConversationRepository, PanelsSession, SettingsSession};
 use sf_editor::state::{ConversationSession, EditorSession};
 use sf_files::ProcessSession;
 use sf_terminal::state::TerminalSession;
@@ -45,7 +45,7 @@ pub fn run() {
         startup.directory.join("session-v1.txt"),
     ));
     let mut session = if let Some(root) = startup.root.as_ref() {
-        use sf_app_core::client_state::WorkspaceStateRepository;
+        use sf_app_core::state::WorkspaceStateRepository;
         let mut session = EditorSession::new_empty(
             host.workspaces(),
             Arc::new(crate::adapter::workspace_dialog::RemoteWorkspaceDialog(
@@ -100,13 +100,13 @@ pub fn run() {
     let local_conversations = Arc::new(LocalConversationRepository::new(
         startup.directory.join("conversations-v1.json"),
     ));
-    let workbench_watch = sf_app_core::client_state::WorkbenchWatch::new();
+    let workbench_watch = sf_app_core::state::WorkbenchWatch::new();
     // Workspace view の共有は接続時に遅延して購読する。Workspace を持たない Window でも
     // 後から Workspace を開いたときに同じ SessionViewSync を使えるよう常に作る。
-    let session_view = sf_app_core::client_state::SessionViewHandle::new(std::sync::Arc::new(
-        sf_app_core::client_state::SessionViewSync::new(
+    let session_view = sf_app_core::state::SessionViewHandle::new(std::sync::Arc::new(
+        sf_app_core::state::SessionViewSync::new(
             host.session_view(),
-            sf_app_core::client_state::SessionViewWatch::new(),
+            sf_app_core::state::SessionViewWatch::new(),
         ),
     ));
     // Workbench 共有は起動時の Workspace に依存させない。Workspace を持たない Window でも
@@ -186,7 +186,7 @@ pub fn run() {
                 }
             }),
     );
-    let declaration_cache = sf_app_core::client_state::DeclarationCache::scoped(
+    let declaration_cache = sf_app_core::state::DeclarationCache::scoped(
         std::sync::Arc::new(
             crate::adapter::persistence::LocalDeclarationCacheRepository::user_default(),
         ),

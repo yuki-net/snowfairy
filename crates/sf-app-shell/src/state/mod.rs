@@ -1,7 +1,7 @@
 use sf_ui_kit::time::Instant;
 use std::time::Duration;
 
-use sf_app_core::client_state::DocumentTab;
+use sf_app_core::state::DocumentTab;
 
 use sf_protocol::extension_ui::ZonePosition;
 
@@ -287,6 +287,7 @@ impl ShellState {
     }
 }
 
+pub(crate) mod runtime;
 mod shell;
 
 pub(crate) mod chrome;

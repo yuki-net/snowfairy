@@ -17,7 +17,7 @@ use std::sync::{
 };
 
 use crate::state::{RestoredTerminal, TerminalSession};
-use sf_app_core::client_state::ResolvedSettings;
+use sf_app_core::state::ResolvedSettings;
 use sf_protocol::ids::ConversationId;
 use sf_protocol::terminal::{TerminalError, TerminalInput};
 

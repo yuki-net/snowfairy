@@ -195,8 +195,7 @@ fn terminal_appearance_uses_body_settings(cx: &mut gpui::TestAppContext) {
         sf_protocol::settings::SettingValue::text("bar"),
     );
     let settings =
-        sf_app_core::client_state::SettingsSession::load(Arc::new(Memory(Mutex::new(document))))
-            .unwrap();
+        sf_app_core::state::SettingsSession::load(Arc::new(Memory(Mutex::new(document)))).unwrap();
     cx.update(|cx| {
         sf_app_shell::runtime::settings_coordinator::SettingsCoordinator::init(settings, cx);
         let backend = Arc::new(Backend::default());

@@ -39,7 +39,7 @@ fn pending_save_survives_feature_release(cx: &mut gpui::TestAppContext) {
     let coordinator = cx.update(|cx| {
         theme::init(&ThemeId::new("snowfairy.dark"), None, cx);
         SettingsCoordinator::init(
-            sf_app_core::client_state::SettingsSession::load(repository.clone()).unwrap(),
+            sf_app_core::state::SettingsSession::load(repository.clone()).unwrap(),
             cx,
         );
         SettingsCoordinator::shared(cx)

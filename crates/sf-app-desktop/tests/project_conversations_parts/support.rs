@@ -1,4 +1,4 @@
-use sf_app_core::client_state::WorkspaceDialog;
+use sf_app_core::state::WorkspaceDialog;
 use sf_host::BackendHost;
 use std::{path::PathBuf, sync::Arc};
 
