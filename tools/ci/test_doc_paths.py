@@ -8,6 +8,7 @@
 
 from __future__ import annotations
 
+import fnmatch
 import re
 import subprocess
 import unittest
@@ -22,29 +23,48 @@ LINK = re.compile(r"\]\(([^)\s#]+)(?:#[^)]*)?\)")
 PATTERN = re.compile(r"[*<>{}]")
 
 
+def tracked_files(root: Path) -> list[str]:
+    output = subprocess.run(["git", "ls-files"], cwd=root, check=True, capture_output=True, text=True)
+    return output.stdout.splitlines()
+
+
 def tracked_markdown(root: Path) -> list[str]:
-    output = subprocess.run(["git", "ls-files", "*.md"], cwd=root, check=True, capture_output=True, text=True)
-    return [path for path in output.stdout.splitlines() if not path.startswith(SKIPPED_PREFIXES)]
+    return [
+        path for path in tracked_files(root)
+        if path.endswith(".md") and not path.startswith(SKIPPED_PREFIXES)
+    ]
 
 
-def ignored(root: Path, path: str) -> bool:
-    candidates = [path, path.rstrip("/") + "/"]
-    return any(
-        subprocess.run(["git", "check-ignore", "-q", "--no-index", candidate], cwd=root).returncode == 0
-        for candidate in candidates
-    )
+def ignore_patterns(root: Path) -> list[str]:
+    lines = (root / ".gitignore").read_text(encoding="utf-8").splitlines()
+    return [line.strip() for line in lines if line.strip() and not line.startswith("#")]
+
+
+def ignored(patterns: list[str], path: str) -> bool:
+    """ルートの .gitignore の規則で無視される path か。git の実装差（OS ごとの挙動）に依存しない。"""
+    parts = path.strip("/").split("/")
+    for pattern in patterns:
+        name = pattern.strip("/")
+        if pattern.startswith("/") or "/" in name:
+            anchored = name.split("/")
+            if parts[: len(anchored)] == anchored:
+                return True
+        elif any(fnmatch.fnmatchcase(part, name) for part in parts):
+            return True
+    return False
 
 
 def missing_paths(root: Path, document: str, text: str) -> list[str]:
     base = (root / document).parent
-    top_level = {entry.name for entry in root.iterdir()}
+    top_level = {path.split("/")[0] for path in tracked_files(root)}
+    patterns = ignore_patterns(root)
     missing = []
     for number, line in enumerate(text.splitlines(), start=1):
         for match in CODE.finditer(line):
             path = re.sub(r":\d+(?::\d+)?$", "", match.group(1))
             if "/" not in path or PATTERN.search(path) or path.split("/")[0] not in top_level:
                 continue
-            if not ((root / path).exists() or (base / path).exists() or ignored(root, path)):
+            if not ((root / path).exists() or (base / path).exists() or ignored(patterns, path)):
                 missing.append(f"{document}:{number}: `{path}`")
         for match in LINK.finditer(line):
             target = match.group(1)
