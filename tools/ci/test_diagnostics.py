@@ -65,13 +65,13 @@ class CollectorTests(unittest.TestCase):
         collector = Collector()
         collector.feed(message(
             code="clippy::disallowed_methods",
-            file="clients/ui/src/root.rs",
+            file="crates/sf-app-workbench/src/view/app.rs",
             line=12,
             column=5,
         ) + "\n")
         annotation = collector.annotations()[0]
         self.assertTrue(annotation.startswith("::warning "))
-        self.assertIn("file=clients/ui/src/root.rs,line=12,col=5", annotation)
+        self.assertIn("file=crates/sf-app-workbench/src/view/app.rs,line=12,col=5", annotation)
         self.assertIn("title=clippy%3A%3Adisallowed_methods", annotation)
 
     def test_diagnostics_without_a_span_have_no_file(self):

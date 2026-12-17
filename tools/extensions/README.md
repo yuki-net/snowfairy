@@ -26,8 +26,7 @@ Ed25519 seed を file から読む。秘密鍵を repository や package に含�
 発行者公開鍵は Host 管理者が信頼鍵一覧へ明示的に追加する。読み込み時の厳密な manifest・
 署名・ハッシュ・互換性の検証は Host が行う。
 
-同梱拡張は source 根（`external-extensions/` と `crates/sf-host/bundled/`。バンドル拡張の宣言は #462 で
-Host 側の `crates/sf-host/bundled/` へ集約）の `<name>/extension.toml` の存在で自動発見し、
+同梱拡張は `crates/sf-host/bundled/<name>/extension.toml` の存在で自動発見し、
 repository check で package 作成を検証する。まだ package 化していない既存のディレクトリは対象にしない。
 
 実行コードを持つ拡張は `<name>/component/extension.toml`（wasm component）または

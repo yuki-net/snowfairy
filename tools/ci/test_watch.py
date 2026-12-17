@@ -67,8 +67,8 @@ class LineTests(unittest.TestCase):
 
     def test_activity_prefers_a_file_path_over_the_raw_line(self):
         self.assertEqual(
-            watch.activity_of({"last_line": "warning: unused import in clients/ui/src/shell/layout.rs:12"}),
-            "clients/ui/src/shell/layout.rs",
+            watch.activity_of({"last_line": "warning: unused import in crates/sf-app-shell/src/view/layout.rs:12"}),
+            "crates/sf-app-shell/src/view/layout.rs",
         )
         self.assertEqual(
             watch.activity_of({"last_line": "test result: ok. 12 passed"}),

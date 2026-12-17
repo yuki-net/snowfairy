@@ -29,7 +29,7 @@ class ProtectedPathTests(unittest.TestCase):
     def test_product_code_is_not_protected(self):
         for path in (
             "crates/sf-app-desktop/src/main.rs",
-            "clients/state/src/lib.rs",
+            "crates/sf-app-core/src/lib.rs",
             "docs/ci.md",
         ):
             self.assertIsNone(pattern_for(path), path)
