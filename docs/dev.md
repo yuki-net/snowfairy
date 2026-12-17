@@ -126,7 +126,7 @@ loopback で待ち受けているときは `open` の 1 行だけです。`hostn
 - 初回と依存 crate を変えたときは数十秒かかります。2回目以降は cargo の増分ビルドで数秒です。
 - 250ms 以内の連続保存は1回にまとまり、ビルド中に保存した分は終わってから1回だけ追加で走ります。ビルドは常に1本です。
 - 失敗すると `snowfairy-web` のコンソールに `web: build failed` と出力の末尾20行が出て、古い `dist` を配り続けます。画面は壊れず、修正して保存すれば再試行します。
-- 監視するのは `crates/sf-app-workbench/src/view`・`crates/sf-app-core/src/client_state`・`crates/sf-protocol` の `.rs` と `web` のページ一式です。`vendor/`（patched GPUI）や `web/src/generated` 配下は監視しません。必要なら `npm run wasm` を手で実行してください。
+- 監視するのは Wasm UI が依存する crate の `.rs` と `web` のページ一式です（一覧は `crates/sf-host-web/src/model/watch_targets.rs`）。`vendor/`（patched GPUI）や `web/src/generated` 配下は監視しません。必要なら `npm run wasm` を手で実行してください。
 - 再ビルドは開発サーバーだけの機能です。`npm run build` と CI は起動時に1回だけ生成します。
 
 ## Windows でのプロセス表示

@@ -47,7 +47,7 @@ Desktopは招待リンクから一回限りのtokenを取り込み、接続前�
 
 Web のブラウザーは Host の WebSocket（`ws://<host>:<port>/snowfairy`）へ直接接続します。中継プロセスはありません。認証・request/response・event 連番の契約は QUIC と共通で、`crates/sf-host-remote/src/adapter/connection/` の同じ Session 処理へ合流します。
 
-- 1 WebSocket 接続 = 1 認証済み Session（Desktop の 1 QUIC 接続と同じ扱い）。各フレームの payload は QUIC と同じ「4 byte big-endian 長 + UTF-8 JSON」です。Host から Client へは、メッセージの先頭 1 byte の kind（`0` = 完全な frame、`1` = 分割中の frame の続き、`sf_protocol::wire::WEB_SOCKET_KIND_*`）の後に payload を置きます。16 KiB を超える frame は kind `1` のメッセージへ分割し、制御応答は分割の途中でも kind `0` の独立したメッセージとして挟まります。Client は kind `1` を長さの分だけ連結し、完成ごとに 1 frame として扱います（`crates/sf-app-core/src/browser.rs`）。Client から Host へは分割せず、kind を付けません。空フレーム・サイズ超過・不正 JSON は 1 つの `PROTOCOL_ERROR` → 接続 close です。受信メッセージの kind が不明、または分割中に kind `0` が来た場合は wire の破損として同じ扱いにします。
+- 1 WebSocket 接続 = 1 認証済み Session（Desktop の 1 QUIC 接続と同じ扱い）。各フレームの payload は QUIC と同じ「4 byte big-endian 長 + UTF-8 JSON」です。Host から Client へは、メッセージの先頭 1 byte の kind（`0` = 完全な frame、`1` = 分割中の frame の続き、`sf_protocol::wire::WEB_SOCKET_KIND_*`）の後に payload を置きます。16 KiB を超える frame は kind `1` のメッセージへ分割し、制御応答は分割の途中でも kind `0` の独立したメッセージとして挟まります。Client は kind `1` を長さの分だけ連結し、完成ごとに 1 frame として扱います（`crates/sf-client/src/adapter/browser/`）。Client から Host へは分割せず、kind を付けません。空フレーム・サイズ超過・不正 JSON は 1 つの `PROTOCOL_ERROR` → 接続 close です。受信メッセージの kind が不明、または分割中に kind `0` が来た場合は wire の破損として同じ扱いにします。
 - ポートは QUIC と同じ番号を TCP で待ち受けます（UDP が QUIC、TCP が WebSocket）。招待の `host:port` は 1 つで足ります。port 0 を指定した場合、QUIC が選んだ UDP の番号をそのまま使うと TCP 側が埋まっていることがあるため、TCP を待ち受けられなければ QUIC ごと捨てて選び直します（`crates/sf-host-remote/src/wiring/servers.rs`）。
 - Host は `wss://` の TLS 終端を持ちません。招待の fragment から組み立てる接続先も `ws://` だけで、`wss://` は前段の reverse proxy で終端する想定です。現行の Web クライアントは scheme を選ばないため、使うにはクライアント側の対応が別途必要です。ブラウザーは証明書を pin しないため、`serverCertificateHashes` の制約（ECDSA P-256・有効期間 14 日以内・secure context）は適用されません。`http://100.x…` のページからも `ws://` へ接続できます。
 - Host の証明書は Desktop の QUIC 用にだけ存在し、有効期間は実質無期限（10 年）です。期限に合わせた作り直しはせず、保存済みの同一性を読めない場合だけ作り直します。
@@ -98,7 +98,7 @@ Desktop が自動起動する Host は、常時 loopback だけで待ちます�
 Client は定期ポーリングで状態を取りに行かず、Host のイベントを契機に更新する。
 
 - Workbench は `workbench.changed`、Document は `document.*` を購読する。Terminal は `terminal.output` を購読する。
-- 外部ファイル変更は Host の Workspace 監視から `files.changed` として publish する。変化の通知だけを運び、状態の正本は snapshot とする。Task の `task.changed` と `workspace.execute` の Task 操作（`tasks` / `start_task` / `control_task`）・`workspace.tasks.*` capability は #443 part 2 と #444 で Host / Client の両側から削除済み（再設計待ち）。
+- 外部ファイル変更は Host の Workspace 監視から `files.changed` として publish する。変化の通知だけを運び、状態の正本は snapshot とする。
 - 購読は `DocumentConnection::subscribe` のように Adapter が通知 channel を返す。購読できない接続では初回取得だけを行う。
 - 通知の欠落・購読の切断時は Snapshot と revision で再同期し、購読を張り直す。再接続待ちの短い backoff はタイマーで持ってよいが、通常時の定期 refresh は行わない。
 - Workbench の表示変更はローカル保存の debounce を待たずに Host へ通知し、同じ Workspace の購読者へ反映する。ディスク保存は従来どおり debounce し、反映と永続化を分離する。
@@ -134,7 +134,7 @@ delta として受け取る。Desktop と Web の両方が購読する。
   誰も見ていない更新で workspace の event 連番を消費しないため。
 - Host は Workspace を閉じても最後に受理した view state を保持し、次に参加した Client へ
   snapshot として返す。永続化はせず、Host の終了で失う。
-- `WorkspaceView` は `crates/sf-app-core/src/client_state` の `WorkspaceViewState` のうち、Client 固有の
+- `WorkspaceView` は `crates/sf-app-core/src/state` の `WorkspaceViewState` のうち、Client 固有の
   `root`（絶対 path）と未保存内容（`draft_content`）を除いた形。Document の内容は
   保存済みのものだけを既存の Workbench 同期・Document API 経由で共有し、未保存 buffer の
   リアルタイム共有はこの契約に含めない。

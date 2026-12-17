@@ -80,7 +80,7 @@ Scrollback は Host の Model に含まれる履歴を画面の前に描画し�
 
 - 会話はProject配下の作業単位です。左のProject / Conversation一覧から`UiCommand::SelectConversation`を入口に選択し、Command Searchなどの入口が異なっても同じAPIを使います。
 - Viewの所属はShared WorkbenchとResource参照として表示上だけ管理し、`ConversationViewState.workbench.bindings`へ保存します。所属変更でHost Resourceの所有権を移動しません。Terminalの参照は接続先の会話へ保存し、再Attachや操作待ちの未確定表示で既存参照を消さない。Host ResourceやSessionの実体は保存しません。
-- Agent実行エンジンの再実装はこの共通基盤の対象外である（Task 機能は #443/#444 で削除済み）。
+- Agent実行エンジンの再実装はこの共通基盤の対象外である。
 
 ## Layout の責務
 

@@ -9,7 +9,7 @@ Host を外部 AI エージェント（Claude Code / Codex など）向けの MC
   - `Builtin`: 本体機能（core）を公開する枠。
   - `Extension`: v2 拡張が**明示した**メソッドだけを公開する枠。
   - `Endpoint`: 既存の MCP サーバー（stdio / HTTP）を指すだけの枠。Host が中継する。
-- 旧 `sf-mcp` は in-process の `McpProvider` trait で登録する形で、別プロセスの v2 拡張は実装できなかった。データ駆動の登録表へ置き換え済み（`crates/sf-mcp`）。Host からの利用はまだない。
+- 実装は `crates/sf-mcp`。Host からの利用はまだない。
 
 ## 登録表
 
