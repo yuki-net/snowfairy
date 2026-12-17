@@ -8,6 +8,7 @@ pub use model::bundled_font;
 pub use model::icons;
 pub use model::layout_profile;
 pub use model::localization;
+pub use model::text_surface;
 pub use model::time;
 pub use view::components;
 pub use view::gpui_compat;

@@ -11,6 +11,7 @@ mod search_input;
 mod selectable_text;
 mod separator;
 mod surface;
+mod text_surface;
 
 pub use empty_state::{panel_empty_state, panel_empty_state_element};
 pub use floating::{floating_panel, floating_tree};
@@ -33,3 +34,7 @@ pub use selectable_text::{SelectableText, SelectableTextEvent};
 pub use separator::separator;
 pub use sf_protocol::extension_ui::ScrollAxis;
 pub use surface::{SurfaceVariant, panel_content, panel_header, panel_surface, surface};
+pub use text_surface::{
+    LINE_HEIGHT, LineLayout, SyntaxSpan, TextSurface, TextSurfaceSource, byte_for_char,
+    caret_bounds, index_for_position, line_start_char,
+};

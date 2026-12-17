@@ -52,8 +52,8 @@ impl Render for Editor {
             .on_mouse_down(MouseButton::Left, cx.listener(Self::editor_mouse_down))
             .on_mouse_move(cx.listener(Self::editor_mouse_move))
             .on_mouse_up(MouseButton::Left, cx.listener(Self::editor_mouse_up))
-            .child(EditorElement {
-                editor: cx.entity(),
+            .child(TextSurface {
+                source: cx.entity(),
             });
         div()
             .size_full()

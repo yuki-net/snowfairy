@@ -19,11 +19,7 @@ const MAX_BYTES: usize = 8 * 1024 * 1024;
 const MAX_LINES: usize = 50_000;
 const MAX_LINE_BYTES: usize = 16 * 1024;
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Span {
-    pub(crate) range: Range<usize>,
-    pub(crate) scopes: Vec<Scope>,
-}
+pub(crate) use sf_ui_kit::components::SyntaxSpan as Span;
 
 pub(crate) type Lines = Vec<Arc<Vec<Span>>>;
 
