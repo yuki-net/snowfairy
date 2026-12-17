@@ -1,5 +1,6 @@
 use super::*;
 use gpui::Context;
+use sf_app_shell::runtime::client_adapter::ClientWorkerSubmit;
 
 impl DesktopRoot {
     ///

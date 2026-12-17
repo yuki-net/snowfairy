@@ -1,3 +1,4 @@
+use sf_app_shell::runtime::client_adapter::ClientWorkerSubmit;
 impl SettingsFeature {
     pub(super) fn web_request(&mut self, operation: WebOperation, cx: &mut Context<Self>) {
         let Some(root) = self.root.clone() else {

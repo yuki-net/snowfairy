@@ -7,6 +7,6 @@ pub mod client_adapter;
 pub mod settings_coordinator;
 pub mod settings_sources;
 
-pub use crate::state::runtime::client_worker;
+pub use sf_app_core::state::runtime::client_worker;
 #[cfg(not(target_family = "wasm"))]
-pub use crate::state::runtime::extension_loading;
+pub use sf_app_core::state::runtime::extension_loading;

@@ -1,7 +1,7 @@
 pub mod chrome;
 pub(crate) mod dock_geometry;
 pub mod file_display;
-pub mod ids;
+pub use sf_app_core::ids;
 pub(crate) mod layout;
 pub(crate) mod panel;
 pub(crate) mod panel_layout;

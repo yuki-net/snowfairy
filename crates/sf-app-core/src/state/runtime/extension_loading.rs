@@ -1,7 +1,7 @@
 //! Desktop の各ウィンドウが所有する拡張宣言の取得状態。
 use std::sync::{Arc, mpsc};
 
-use sf_app_core::state::ExtensionContributionSession;
+use crate::state::ExtensionContributionSession;
 use sf_protocol::ids::WorkspaceId;
 
 pub type Loader =
@@ -50,7 +50,7 @@ impl Drop for ExtensionLoading {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use sf_app_core::state::SettingsSession;
+    use crate::state::SettingsSession;
     use sf_protocol::settings::{
         SettingsDocument, SettingsError, SettingsRepository, SettingsScope,
     };

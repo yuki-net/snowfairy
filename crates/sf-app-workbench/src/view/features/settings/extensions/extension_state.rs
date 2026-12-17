@@ -1,4 +1,5 @@
 use crate::view::features::settings::*;
+use sf_app_shell::runtime::client_adapter::ClientWorkerSubmit;
 
 impl SettingsFeature {
     #[cfg(not(target_family = "wasm"))]

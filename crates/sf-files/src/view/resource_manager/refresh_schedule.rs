@@ -1,3 +1,4 @@
+use sf_app_shell::runtime::client_adapter::ClientWorkerSubmit;
 impl ResourceManagerFeature {
     pub fn new(worker: ClientWorker<ProcessWorker>, workspace: Option<WorkspaceId>) -> Self {
         Self {

@@ -287,7 +287,6 @@ impl ShellState {
     }
 }
 
-pub(crate) mod runtime;
 mod shell;
 
 pub(crate) mod chrome;

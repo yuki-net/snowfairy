@@ -1,4 +1,5 @@
 use super::*;
+use sf_app_shell::runtime::client_adapter::ClientWorkerSubmit;
 
 impl TerminalFeature {
     pub(crate) fn discover(&mut self, cx: &mut gpui::Context<Self>) {

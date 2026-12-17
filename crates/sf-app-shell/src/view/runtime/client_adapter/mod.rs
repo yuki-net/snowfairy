@@ -1,38 +1,24 @@
-//! Client worker が UI へ渡す snapshot と、GPUI の Context への橋渡し。
+//! GPUI の Context への橋渡し。worker と snapshot の本体は `sf-app-core`。
 
 use gpui::Context;
-use sf_protocol::document::DocumentCache;
-use sf_protocol::ids::{ConversationId, DocumentId, WorkspaceId};
-use sf_protocol::workspace::FileEntry;
-use std::path::PathBuf;
 
-use sf_app_core::state::{ConversationRecord, ConversationViewState, DocumentTab};
+pub use sf_app_core::state::runtime::client_worker::{
+    ClientWorker, EditChain, EditEpoch, ResponseGate,
+};
+pub use sf_app_core::state::runtime::snapshot::ClientSnapshot;
 
-#[derive(Clone)]
-pub struct ClientSnapshot {
-    pub sequence: u64,
-    pub synchronization_error: Option<String>,
-    pub document_owners: std::collections::HashMap<DocumentId, u64>,
-    pub tabs: Vec<DocumentTab>,
-    pub documents: Vec<DocumentCache>,
-    pub active: Option<DocumentId>,
-    pub workspace: Option<WorkspaceId>,
-    pub root: Option<PathBuf>,
-    pub workspace_name: String,
-    pub files: Vec<FileEntry>,
-    pub conversations: Vec<ConversationRecord>,
-    pub projects: Vec<sf_app_core::state::Project>,
-    pub project_error: Option<String>,
-    pub conversation: ConversationId,
-    pub view: ConversationViewState,
-    pub edit_epoch: EditEpoch,
-    pub workspace_view: sf_app_core::state::WorkspaceViewState,
+/// worker の結果を待つ処理を GPUI の Entity へつなぐ。
+pub trait ClientWorkerSubmit<State> {
+    fn submit<Entity: 'static, Output: Send + 'static>(
+        &self,
+        cx: &mut Context<Entity>,
+        operation: impl FnOnce(&mut State) -> Result<Output, String> + Send + 'static,
+        complete: impl FnOnce(&mut Entity, Result<Output, String>, &mut Context<Entity>) + 'static,
+    ) -> Result<(), String>;
 }
 
-pub use crate::state::runtime::client_worker::{ClientWorker, EditChain, EditEpoch, ResponseGate};
-
-impl<State: Send + 'static> ClientWorker<State> {
-    pub fn submit<Entity: 'static, Output: Send + 'static>(
+impl<State: Send + 'static> ClientWorkerSubmit<State> for ClientWorker<State> {
+    fn submit<Entity: 'static, Output: Send + 'static>(
         &self,
         cx: &mut Context<Entity>,
         operation: impl FnOnce(&mut State) -> Result<Output, String> + Send + 'static,
