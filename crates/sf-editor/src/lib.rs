@@ -1,20 +1,11 @@
-//! Editor feature: document session state and the GPUI editor view.
+//! Editor feature: document session state. 画面の Entity は `sf-app-workbench`。
 //!
-//! `model` は描画に依存しない純粋な型、`state` は文書 Session と会話の保存、
-//! `view` は GPUI の表示を持つ。
-
-#[cfg(target_family = "wasm")]
-extern crate gpui_preview as gpui;
+//! `model` は描画に依存しない純粋な型、`state` は文書 Session と会話の保存。
 
 pub mod model;
 pub mod state;
-pub mod view;
 
-pub(crate) use sf_app_shell::actions;
-pub(crate) use sf_app_shell::ids as id;
-#[cfg(test)]
-pub(crate) use sf_ui_kit::time;
-pub(crate) use sf_ui_kit::{components, gpui_compat, timer};
+pub(crate) use sf_app_core::ids as id;
 
 pub use state::{ConversationSession, EditorSession};
 
@@ -23,8 +14,9 @@ pub mod client_adapter {
     #[cfg(any(test, feature = "testing"))]
     pub use crate::state::client_adapter::fixture;
     pub use crate::state::client_adapter::{DocumentClient, DocumentCloseReport, PersistedView};
-    pub use sf_app_shell::runtime::client_adapter::{
-        ClientSnapshot, ClientWorker, EditChain, EditEpoch, ResponseGate,
+    pub use sf_app_core::state::runtime::{
+        client_worker::{ClientWorker, EditChain, EditEpoch, ResponseGate},
+        snapshot::ClientSnapshot,
     };
 }
-pub use view::{Editor, EditorEvent, descriptor, rust_descriptor};
+pub use model::{descriptor, rust_descriptor};

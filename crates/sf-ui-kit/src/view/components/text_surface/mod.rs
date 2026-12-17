@@ -19,13 +19,6 @@ mod position;
 
 pub use position::{caret_bounds, index_for_position, line_start_char};
 
-/// 構文色の 1 区間。`range` は行内の UTF-8 byte 範囲。
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct SyntaxSpan {
-    pub range: Range<usize>,
-    pub scopes: Vec<Scope>,
-}
-
 /// 1 行の描画結果。マウス位置の変換と IME の位置計算に使う。
 #[derive(Clone)]
 pub struct LineLayout {
@@ -42,7 +35,12 @@ pub trait TextSurfaceSource: EntityInputHandler + Sized + 'static {
     fn cursor_offset(&self) -> usize;
     fn content_width(&self) -> f32;
     fn search_matches(&self) -> &[Range<usize>];
-    fn syntax_spans(&self, line_index: usize) -> Option<&[SyntaxSpan]>;
+    /// `line_index` 行の構文色の区間（行内の UTF-8 byte 範囲とスコープ）を順に渡す。
+    fn for_each_syntax_span(
+        &self,
+        line_index: usize,
+        visit: &mut dyn FnMut(&Range<usize>, &[Scope]),
+    );
     fn scroll(&self) -> &ScrollState;
     fn surface_focus(&self) -> &FocusHandle;
     /// 描画した範囲と行の配置を受け取る。マウス位置の変換に使う。
@@ -153,19 +151,17 @@ impl<S: TextSurfaceSource> Element for TextSurface<S> {
                 strikethrough: None,
             };
             let mut runs = Vec::new();
-            if let Some(spans) = editor.syntax_spans(line_index) {
-                for span in spans {
-                    let start = span.range.start.min(text.len());
-                    let end = span.range.end.min(text.len());
-                    if start < end {
-                        runs.push(TextRun {
-                            len: end - start,
-                            color: syntax_theme.color(&span.scopes),
-                            ..run.clone()
-                        });
-                    }
+            editor.for_each_syntax_span(line_index, &mut |range, scopes| {
+                let start = range.start.min(text.len());
+                let end = range.end.min(text.len());
+                if start < end {
+                    runs.push(TextRun {
+                        len: end - start,
+                        color: syntax_theme.color(scopes),
+                        ..run.clone()
+                    });
                 }
-            }
+            });
             if runs.is_empty() {
                 runs.push(run);
             }

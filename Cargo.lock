@@ -7519,6 +7519,7 @@ dependencies = [
  "sf-terminal",
  "sf-ui-kit",
  "subsecond",
+ "syntect",
  "tracing",
  "tracing-subscriber",
  "wasm-bindgen",
@@ -7555,13 +7556,9 @@ dependencies = [
 name = "sf-editor"
 version = "0.1.0"
 dependencies = [
- "gpui",
- "gpui-pre",
  "serde_json",
  "sf-app-core",
- "sf-app-shell",
  "sf-protocol",
- "sf-ui-kit",
  "syntect",
 ]
 

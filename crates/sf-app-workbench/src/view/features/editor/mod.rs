@@ -4,40 +4,22 @@ use gpui::{
     div, prelude::*, px,
 };
 
-use crate::{
-    actions::*,
-    client_adapter::{ClientSnapshot, ClientWorker, DocumentClient},
-    components::{ScrollAxis, ScrollState, scroll_viewport},
-    id,
-    timer::Timer,
-};
+use sf_app_shell::actions::*;
+use sf_editor::client_adapter::{ClientSnapshot, ClientWorker, DocumentClient};
 use sf_protocol::document::{Document, DocumentConnection, DocumentError};
 use sf_protocol::ids::DocumentId;
+use sf_ui_kit::components::{ScrollAxis, ScrollState, scroll_viewport};
 use sf_ui_kit::theme;
+use sf_ui_kit::timer::Timer;
 use std::{collections::HashMap, ops::Range, time::Duration};
 mod actions;
 mod ime;
 mod interactions;
-use crate::model::syntax;
+use sf_editor::model::syntax;
 use sf_ui_kit::components::{
-    LineLayout, SyntaxSpan, TextSurface, TextSurfaceSource, caret_bounds, index_for_position,
+    LineLayout, TextSurface, TextSurfaceSource, caret_bounds, index_for_position,
 };
 use sf_ui_kit::text_surface::{EditorInputKind, InputEdit, LineWidths};
-
-pub fn descriptor() -> sf_protocol::extension_ui::FeatureDescriptor {
-    // コマンド宣言はコアの宣言表が持つ。ここでは Editor feature の有効化だけを表す。
-    sf_protocol::extension_ui::FeatureDescriptor::core(id::FEATURE_EDITOR)
-}
-
-pub fn rust_descriptor() -> sf_protocol::extension_ui::FeatureDescriptor {
-    sf_protocol::extension_ui::FeatureDescriptor::bundled(
-        id::FEATURE_RUST,
-        [sf_protocol::extension_ui::ActivationCondition::OnLanguage(
-            "rust".into(),
-        )],
-    )
-    .requires("workspace.process")
-}
 
 pub enum EditorEvent {
     Snapshot(Box<ClientSnapshot>),
@@ -62,7 +44,7 @@ pub struct Editor {
     recovery: bool,
     recovering: bool,
     enabled: bool,
-    edit_epoch: Option<crate::client_adapter::EditEpoch>,
+    edit_epoch: Option<sf_editor::client_adapter::EditEpoch>,
     in_flight: usize,
     group_sync_pending: bool,
     /// 入力中で反映できなかった共有の active 文書。次の snapshot 受理で反映する。
@@ -108,11 +90,21 @@ impl TextSurfaceSource for Editor {
         &self.search_matches
     }
 
-    fn syntax_spans(&self, line_index: usize) -> Option<&[SyntaxSpan]> {
-        self.syntax_lines
+    fn for_each_syntax_span(
+        &self,
+        line_index: usize,
+        visit: &mut dyn FnMut(&Range<usize>, &[syntect::parsing::Scope]),
+    ) {
+        let Some(spans) = self
+            .syntax_lines
             .as_ref()
             .and_then(|lines| lines.get(line_index))
-            .map(|spans| spans.as_slice())
+        else {
+            return;
+        };
+        for span in spans.iter() {
+            visit(&span.range, &span.scopes);
+        }
     }
 
     fn scroll(&self) -> &ScrollState {

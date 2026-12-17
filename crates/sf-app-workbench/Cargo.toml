@@ -12,6 +12,7 @@ kind = "app-workbench"
 hot-reload = ["dep:async-channel", "dep:dioxus-devtools", "dep:subsecond", "gpui/hot-reload"]
 
 [dependencies]
+syntect = { version = "5.3", default-features = false, features = ["default-syntaxes", "regex-fancy"] }
 sf-protocol = { path = "../sf-protocol" }
 zeroize.workspace = true
 sf-app-core = { path = "../sf-app-core" }

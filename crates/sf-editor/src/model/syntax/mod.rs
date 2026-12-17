@@ -19,13 +19,17 @@ const MAX_BYTES: usize = 8 * 1024 * 1024;
 const MAX_LINES: usize = 50_000;
 const MAX_LINE_BYTES: usize = 16 * 1024;
 
-pub(crate) use sf_ui_kit::components::SyntaxSpan as Span;
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Span {
+    pub range: Range<usize>,
+    pub scopes: Vec<Scope>,
+}
 
-pub(crate) type Lines = Vec<Arc<Vec<Span>>>;
+pub type Lines = Vec<Arc<Vec<Span>>>;
 
 /// 解析待ちの表示色を編集後のUTF-8範囲へ移す。解析状態そのものは変更しない。
 /// 挿入文字は隣接スコープを仮に引き継ぎ、変更外の行は同じArcを保持する。
-pub(crate) fn rebase(
+pub fn rebase(
     lines: &mut Lines,
     before: &Document,
     after: &Document,
@@ -142,10 +146,10 @@ struct ParsedLine {
 }
 
 #[derive(Default)]
-pub(crate) struct SyntaxCache {
+pub struct SyntaxCache {
     syntax: Option<String>,
     lines: Vec<ParsedLine>,
-    pub(crate) parsed: usize,
+    pub parsed: usize,
 }
 
 fn detect(path: Option<&Path>, first: &str) -> &'static SyntaxReference {
@@ -164,13 +168,13 @@ fn detect(path: Option<&Path>, first: &str) -> &'static SyntaxReference {
 }
 
 impl SyntaxCache {
-    pub(crate) fn clear(&mut self) {
+    pub fn clear(&mut self) {
         *self = Self::default();
     }
 
     /// 変更行から再開し、同じ接尾部とparser/scope状態に収束したら残りを再利用する。
     /// 中断時は完成済みの行だけ残し、解析失敗時は単色へ戻す。
-    pub(crate) fn update(
+    pub fn update(
         &mut self,
         document: &Document,
         generation: u64,
