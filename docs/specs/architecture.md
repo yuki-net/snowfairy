@@ -153,7 +153,7 @@
 
 ## 依存の検査
 
-crate の種別は各 crate の `Cargo.toml` の `[package.metadata.snowfairy] kind` で宣言する。種別ごとに依存してよい範囲は sf-lints の `crates/sf-lint-spec`（`Kind::allowed_dependencies`）、標準モジュールを強制する種別の crate 内のモジュールの向きは `boundary_module_direction` が正本。ルールと直し方は sf-lints の `crates/sf-lint-cli/docs/rules/` を参照する。
+crate の種別は各 crate の `Cargo.toml` の `[package.metadata.snowfairy] kind` で宣言する。種別ごとに依存してよい範囲は `yuki-net/sf-lints/crates/sf-lint-spec`（`Kind::allowed_dependencies`）、標準モジュールを強制する種別の crate 内のモジュールの向きは `boundary_module_direction` が正本。ルールと直し方は `yuki-net/sf-lints/crates/sf-lint-cli/docs/rules/` を参照する。
 
 依存の例外ファイルは持たない。違反は依存方向そのものを直し、「移行中」として例外を追加しない。
 

@@ -14,7 +14,7 @@ CI で走る検証は、ローカルでも同じものが同じコマンドで�
 - ファイル名・route key・`name` に OS は書かない。走らせる OS は `Route.runs_on` が持ち、GitHub の job 名はそこから組み立てる。`runs_on` に無い OS では job 自体が生まれず、**skip で緑にならない**。
 - `runs_on` に無い OS の step が要るときは `platforms/<route>_<os>.py` に `STEPS` を置くだけ（route ファイルは編集しない）。`python -m tools.ci.run --list` の `platform` 列で読み込みを確認できる。
 - runner を絞るときは `python -m tools.ci.plan --only-os linux`。route 定義も ci.yml も変えずに済む。
-- `format`・`lint`・`dylint` は path 規則ではなく、Rust を含む route が選ばれたら自動で足す（`plan.py`）。領域ごとに重複させない。`dylint` は本体 workspace 全体を解析するので、ルールを触っていない PR でも本体コードの違反を拾う。toolchain（sf-lints の `crates/sf-dylint/rust-toolchain.toml` と同じ nightly）と `cargo-dylint` の版はその route が持つ。
+- `format`・`lint`・`dylint` は path 規則ではなく、Rust を含む route が選ばれたら自動で足す（`plan.py`）。領域ごとに重複させない。`dylint` は本体 workspace 全体を解析するので、ルールを触っていない PR でも本体コードの違反を拾う。toolchain（`yuki-net/sf-lints/crates/sf-dylint/rust-toolchain.toml` と同じ nightly）と `cargo-dylint` の版はその route が持つ。
 
 ## どの範囲を見るか（plan / watch のモード）
 
