@@ -1,5 +1,5 @@
 use super::*;
-use crate::components::{FileIcon, Icon, IconName, selectable_row};
+use sf_ui_kit::components::{FileIcon, Icon, IconName, selectable_row};
 use sf_ui_kit::tokens;
 
 impl FilesFeature {
@@ -34,8 +34,11 @@ impl FilesFeature {
             let is_selected_file =
                 is_file && active_path.map(|p| p == path.as_path()).unwrap_or(false);
             let is_expanded = !is_file && self.expanded_directories.contains(&entry.relative_path);
-            let file_info =
-                crate::view::files::display_info(&entry.path, entry.kind, &self.languages);
+            let file_info = crate::view::features::file_tree::display_info(
+                &entry.path,
+                entry.kind,
+                &self.languages,
+            );
             let label = entry
                 .relative_path
                 .file_name()

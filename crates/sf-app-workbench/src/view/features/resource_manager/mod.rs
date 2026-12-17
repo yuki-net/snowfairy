@@ -1,7 +1,5 @@
-use crate::{client_adapter::ClientWorker, id};
-use sf_protocol::extension_ui::{
-    ActivationCondition, FeatureDescriptor, UiActionEvent, UiContribution, UiSlot, ViewId,
-};
+use sf_app_shell::runtime::client_adapter::ClientWorker;
+use sf_protocol::extension_ui::UiActionEvent;
 use sf_protocol::process::{ProcessKind, ProcessRootId, ProcessSnapshot};
 
 mod panel_ui;
@@ -131,24 +129,6 @@ impl ResourceManagerFeature {
             _ => {}
         }
     }
-}
-
-pub fn descriptor() -> FeatureDescriptor {
-    FeatureDescriptor::bundled(
-        id::FEATURE_RESOURCES,
-        [ActivationCondition::OnView(ViewId::new(id::VIEW_RESOURCES))],
-    )
-    .contributes(
-        UiContribution::view(
-            id::VIEW_RESOURCES,
-            UiSlot::BottomDock,
-            "view.resources",
-            "problems",
-            40,
-        )
-        .with_panel_ui(panel_ui::PANEL_ID),
-    )
-    .requires("workspace.process.read")
 }
 
 pub(crate) fn kind_label(kind: ProcessKind) -> &'static str {

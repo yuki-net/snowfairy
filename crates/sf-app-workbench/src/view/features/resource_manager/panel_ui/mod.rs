@@ -13,7 +13,7 @@ use sf_protocol::extension_ui::{
 
 use super::{ProcessPanelState, kind_label};
 
-pub(super) const PANEL_ID: &str = "snowfairy.core.resources.panel";
+pub(super) const PANEL_ID: &str = sf_files::RESOURCES_PANEL_ID;
 pub(super) const REFRESH: &str = "snowfairy.core.resources.refresh";
 pub(super) const TERMINATE_REQUEST: &str = "snowfairy.core.resources.terminate.request";
 pub(super) const TERMINATE_CONFIRM: &str = "snowfairy.core.resources.terminate.confirm";

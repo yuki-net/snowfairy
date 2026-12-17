@@ -4,9 +4,9 @@ use std::sync::Arc;
 use gpui::AppContext;
 
 use super::*;
-use crate::client_adapter::ClientWorker;
-use crate::view::resource_manager::{ProcessWorker, ResourceManagerFeature};
-use crate::state::ProcessSession;
+use sf_app_shell::runtime::client_adapter::ClientWorker;
+use crate::view::features::resource_manager::{ProcessWorker, ResourceManagerFeature};
+use sf_files::state::ProcessSession;
 use sf_protocol::ids::WorkspaceId;
 use sf_protocol::extension_ui::{
     CORE_OWNER, UiAction, UiActionEvent, UiBinding, UiItem, UiItemKey, UiNode, UiNodeId,
@@ -88,7 +88,7 @@ fn panel_content_is_a_valid_declaration_tree() {
 
 #[test]
 fn descriptor_references_the_declaration_tree() {
-    let descriptor = crate::view::resource_manager::descriptor();
+    let descriptor = sf_files::resource_descriptor();
     let panel = descriptor.contributions[0]
         .panel_ui
         .as_ref()
