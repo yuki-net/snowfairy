@@ -1,6 +1,6 @@
 use gpui::{Pixels, Point, point};
 
-use sf_protocol::terminal::{TerminalRow, TerminalScreen};
+use sf_protocol::terminal::TerminalScreen;
 
 use crate::view::features::terminal::TerminalFeature;
 use crate::view::features::terminal::TerminalMetrics;
@@ -55,15 +55,7 @@ impl TerminalSelection {
     }
 }
 
-/// 表示行の通し番号から行を引く。スクロールバックを先に数える。
-pub(super) fn display_row(screen: &TerminalScreen, index: usize) -> Option<&TerminalRow> {
-    let scrollback = screen.scrollback.len();
-    if index < scrollback {
-        screen.scrollback.get(index)
-    } else {
-        screen.rows.get(index - scrollback)
-    }
-}
+pub(super) use sf_ui_kit::components::cell_grid_row as display_row;
 
 /// ウィンドウ座標をセル位置へ変換する。`origin` は表示行 0 の 0 列目の左上。
 pub(super) fn cell_at(
@@ -202,7 +194,7 @@ impl TerminalFeature {
 mod tests {
     use super::*;
 
-    use sf_protocol::terminal::TerminalSize;
+    use sf_protocol::terminal::{TerminalRow, TerminalSize};
 
     fn metrics() -> TerminalMetrics {
         TerminalMetrics {

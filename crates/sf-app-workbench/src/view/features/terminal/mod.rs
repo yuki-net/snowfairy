@@ -8,8 +8,8 @@ use sf_protocol::settings::{SettingKey, SettingValue, SettingsSourceProvider};
 use std::cell::RefCell;
 use std::rc::Rc;
 
-mod canvas;
 mod feature;
+mod grid_source;
 mod input;
 mod lifecycle;
 mod selection;

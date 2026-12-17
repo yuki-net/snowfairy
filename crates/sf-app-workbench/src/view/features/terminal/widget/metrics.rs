@@ -3,30 +3,8 @@ use sf_protocol::terminal::{TerminalCursor, TerminalId};
 
 use super::*;
 
-/// ターミナルの描画に使う寸法。フォント計測から求める。
-#[derive(Clone)]
-pub(crate) struct TerminalMetrics {
-    pub cell_width: Pixels,
-    pub row_height: Pixels,
-    pub font_family: gpui::SharedString,
-    pub font_size: Pixels,
-}
-
-impl TerminalMetrics {
-    /// 表示だけを拡大・縮小した寸法。PTY のサイズ計算には使わない。
-    pub(super) fn scaled(&self, factor: f32) -> Self {
-        if !factor.is_finite() || (factor - 1.0).abs() < f32::EPSILON {
-            return self.clone();
-        }
-        let scale = |value: Pixels| px(value.to_f64() as f32 * factor);
-        Self {
-            cell_width: scale(self.cell_width),
-            row_height: scale(self.row_height),
-            font_family: self.font_family.clone(),
-            font_size: scale(self.font_size),
-        }
-    }
-}
+/// ターミナルの描画に使う寸法。セル格子の寸法と同じ。
+pub(crate) use sf_ui_kit::components::CellGridMetrics as TerminalMetrics;
 
 impl TerminalFeature {
     /// フォント計測からセル幅・行高を求める。失敗時は既定値にフォールバックする。

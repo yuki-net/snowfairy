@@ -1,3 +1,4 @@
+mod cell_grid;
 mod empty_state;
 mod floating;
 mod icon;
@@ -13,6 +14,10 @@ mod separator;
 mod surface;
 mod text_surface;
 
+pub use cell_grid::{
+    CellGrid, CellGridColors, CellGridFrame, CellGridLineCache, CellGridMetrics, CellGridSource,
+    display_row as cell_grid_row,
+};
 pub use empty_state::{panel_empty_state, panel_empty_state_element};
 pub use floating::{floating_panel, floating_tree};
 pub use icon::{FileIcon, FileIconId, Icon, IconAssets, IconName};
