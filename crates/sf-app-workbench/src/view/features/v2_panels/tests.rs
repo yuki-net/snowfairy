@@ -1,7 +1,7 @@
 use std::sync::{Arc, Mutex};
 
 use gpui::{AppContext as _, TestAppContext};
-use sf_app_core::client_state::PanelsSession;
+use sf_app_core::state::PanelsSession;
 use sf_protocol::extension_ui::{
     DialogOutcome, DialogResult, DialogValues, HostPanel, PanelUi, PanelsActionOutcome,
     PanelsConnection, PanelsFuture, UiAction, UiActionEvent, UiBinding, UiButton, UiNode, UiNodeId,

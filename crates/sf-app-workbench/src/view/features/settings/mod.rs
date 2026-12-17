@@ -18,7 +18,7 @@ use super::settings_coordinator::SettingsCoordinator;
 use crate::view::client_adapter::ClientWorker;
 use crate::view::components::ScrollState;
 use gpui::{Context, Render, Window, div, px};
-use sf_app_core::client_state::{ResolvedSettings, WebAccessControl};
+use sf_app_core::state::{ResolvedSettings, WebAccessControl};
 use sf_protocol::settings::{SettingKey, SettingValue, SettingsScope};
 use sf_ui_kit::localization::Localizer;
 use sf_ui_kit::theme;
@@ -80,14 +80,14 @@ pub(crate) struct SettingsFeature {
     web: Option<WebState>,
     /// 接続中の Workspace ID。Web の初回接続で入力する値として表示する。
     workspace_id: Option<String>,
-    extension: Option<sf_app_core::client_state::ExtensionContributionSession>,
-    extension_worker: Option<ClientWorker<sf_app_core::client_state::ExtensionContributionSession>>,
+    extension: Option<sf_app_core::state::ExtensionContributionSession>,
+    extension_worker: Option<ClientWorker<sf_app_core::state::ExtensionContributionSession>>,
     extension_generation: u64,
     extension_edit: Option<ExtensionTextEdit>,
     #[cfg(not(target_family = "wasm"))]
     extension_manager: Option<ClientWorker<crate::view::app::ExtensionManager>>,
     extension_management_busy: bool,
-    capability_info: Option<sf_app_core::client_state::HostExtensionCapabilitiesResponse>,
+    capability_info: Option<sf_app_core::state::HostExtensionCapabilitiesResponse>,
     capability_generation: u64,
     capability_busy: bool,
     #[cfg(not(target_family = "wasm"))]

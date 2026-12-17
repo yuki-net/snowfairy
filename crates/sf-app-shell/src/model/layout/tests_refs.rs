@@ -48,7 +48,7 @@ fn resource_tab_persists_the_host_id_and_restores_the_same_resource() {
             .flat_map(|panel| &panel.tabs)
             .any(|reference| matches!(
                 reference,
-                sf_app_core::client_state::TabRef::Resource { id, .. } if id == "host-terminal"
+                sf_app_core::state::TabRef::Resource { id, .. } if id == "host-terminal"
             ))
     );
     let tabs = layout
@@ -75,14 +75,11 @@ fn unstarted_terminal_tab_is_not_persisted_as_a_host_session() {
         .unwrap();
     let saved = serialize_tab(&unstarted);
     // Resource 未確定のタブは View 参照として保存し、存在しない PTY を指さない。
-    assert!(matches!(
-        saved,
-        sf_app_core::client_state::TabRef::View { .. }
-    ));
+    assert!(matches!(saved, sf_app_core::state::TabRef::View { .. }));
     let started = unstarted.with_resource(Some("terminal-a".to_owned()));
     assert!(matches!(
         serialize_tab(&started),
-        sf_app_core::client_state::TabRef::Resource { .. }
+        sf_app_core::state::TabRef::Resource { .. }
     ));
 }
 
@@ -99,12 +96,12 @@ fn legacy_terminal_pin_moves_to_the_restored_resource_tab() {
     let saved = zone.capture();
     // 旧形式の保存値: View を指定しない terminal 参照。
     let mut legacy = saved.clone();
-    legacy.panels[0].pinned_tabs = vec![sf_app_core::client_state::TabRef::Resource {
+    legacy.panels[0].pinned_tabs = vec![sf_app_core::state::TabRef::Resource {
         view: None,
         id: "host-terminal".into(),
     }];
-    let mut parse = |raw: &sf_app_core::client_state::TabRef| match raw {
-        sf_app_core::client_state::TabRef::Resource { id, .. } if id == "host-terminal" => {
+    let mut parse = |raw: &sf_app_core::state::TabRef| match raw {
+        sf_app_core::state::TabRef::Resource { id, .. } if id == "host-terminal" => {
             Some(tab.clone())
         }
         _ => None,
@@ -147,7 +144,7 @@ fn restore_rejects_panel_tree_mismatch() {
     zone.panels[0].id = "panel-999".into();
     assert!(
             DockLayout::restore(&saved, |raw| {
-                matches!(raw, sf_app_core::client_state::TabRef::View { id, .. } if id.contains(crate::model::ids::VIEW_FILES))
+                matches!(raw, sf_app_core::state::TabRef::View { id, .. } if id.contains(crate::model::ids::VIEW_FILES))
                     .then(|| PanelTab::tool(crate::model::ids::VIEW_FILES))
             })
             .is_none()
@@ -175,7 +172,7 @@ fn restore_rejects_duplicate_tabs_across_zones() {
         DockLayout::restore(&saved, |raw| {
             if matches!(
                 raw,
-                sf_app_core::client_state::TabRef::View { id, .. } if id.contains("shared:same")
+                sf_app_core::state::TabRef::View { id, .. } if id.contains("shared:same")
             ) {
                 Some(tab.clone())
             } else {

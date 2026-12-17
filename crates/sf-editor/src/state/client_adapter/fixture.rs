@@ -5,9 +5,9 @@ use super::*;
 use sf_protocol::document::DocumentCache;
 use sf_protocol::ids::{ConversationId, DocumentId, WorkspaceId};
 use sf_protocol::workspace::FileEntry;
-use sf_app_core::client_state::ConversationRecord;
+use sf_app_core::state::ConversationRecord;
 use std::path::PathBuf;
-use sf_app_core::client_state::{
+use sf_app_core::state::{
     ConversationRepository, WorkspaceDialog, WorkspaceRepository, WorkspaceStateRepository,
     WorkspaceViewState,
 };
@@ -172,13 +172,13 @@ impl WorkspaceStateRepository for Fixture {
     }
 }
 impl ConversationRepository for Fixture {
-    fn load(&self) -> Result<sf_app_core::client_state::ConversationState, WorkspaceError> {
+    fn load(&self) -> Result<sf_app_core::state::ConversationState, WorkspaceError> {
         Ok(Default::default())
     }
     fn save(
         &self,
-        _: &sf_app_core::client_state::ConversationState,
-        _: &[sf_app_core::client_state::Project],
+        _: &sf_app_core::state::ConversationState,
+        _: &[sf_app_core::state::Project],
         _: &[ConversationRecord],
         _: &ConversationId,
     ) -> Result<(), WorkspaceError> {
@@ -196,7 +196,7 @@ impl ConversationRepository for Fixture {
             .push(workspace.cloned());
     }
 }
-impl sf_app_core::client_state::WorktreeEnvironments for Fixture {
+impl sf_app_core::state::WorktreeEnvironments for Fixture {
     fn open_worktree(
         &self,
         _: &WorkspaceId,
@@ -216,7 +216,7 @@ impl sf_app_core::client_state::WorktreeEnvironments for Fixture {
 
 pub fn plan(
     client: &DocumentClient,
-) -> Vec<(DocumentId, sf_app_core::client_state::DocumentCloseDisposition, Revision)> {
+) -> Vec<(DocumentId, sf_app_core::state::DocumentCloseDisposition, Revision)> {
     client
         .editor
         .document_caches()
@@ -224,7 +224,7 @@ pub fn plan(
         .map(|cache| {
             (
                 cache.id,
-                sf_app_core::client_state::DocumentCloseDisposition::PreserveChanges,
+                sf_app_core::state::DocumentCloseDisposition::PreserveChanges,
                 cache.document.revision(),
             )
         })

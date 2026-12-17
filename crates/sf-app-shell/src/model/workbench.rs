@@ -1,4 +1,4 @@
-use sf_app_core::client_state::{
+use sf_app_core::state::{
     ConversationViewState, ViewBindingState, ViewScopeState, WorkbenchViewState,
 };
 use std::collections::BTreeMap;

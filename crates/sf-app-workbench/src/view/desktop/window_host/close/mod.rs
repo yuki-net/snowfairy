@@ -1,6 +1,6 @@
 use super::*;
 use crate::view::client_adapter::{ClientWorker, DocumentClient, PersistedView};
-use sf_app_core::client_state::{DocumentAction, DocumentCloseDisposition};
+use sf_app_core::state::{DocumentAction, DocumentCloseDisposition};
 
 type ClosedGroup = (
     Entity<WindowGroup>,

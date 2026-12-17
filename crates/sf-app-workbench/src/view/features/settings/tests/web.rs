@@ -10,10 +10,7 @@ impl WebAccessControl for CountingWeb {
     fn invite(&self, _: &std::path::Path, _: &str) -> Result<zeroize::Zeroizing<String>, String> {
         Ok(zeroize::Zeroizing::new(String::new()))
     }
-    fn devices(
-        &self,
-        _: &std::path::Path,
-    ) -> Result<Vec<sf_app_core::client_state::HostDevice>, String> {
+    fn devices(&self, _: &std::path::Path) -> Result<Vec<sf_app_core::state::HostDevice>, String> {
         self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         Ok(Vec::new())
     }
@@ -29,7 +26,7 @@ fn selecting_a_page_with_the_refresh_action_reloads_web_devices(cx: &mut gpui::T
     let feature = cx.update(|cx| {
         theme::init(&ThemeId::new("snowfairy.dark"), None, cx);
         SettingsCoordinator::init(
-            sf_app_core::client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap(),
+            sf_app_core::state::SettingsSession::load(Arc::new(MemorySettings)).unwrap(),
             cx,
         );
         let control: Arc<dyn WebAccessControl> = control.clone();
@@ -68,7 +65,7 @@ fn search_driven_page_change_runs_the_open_action_once(cx: &mut gpui::TestAppCon
     let feature = cx.update(|cx| {
         theme::init(&ThemeId::new("snowfairy.dark"), None, cx);
         SettingsCoordinator::init(
-            sf_app_core::client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap(),
+            sf_app_core::state::SettingsSession::load(Arc::new(MemorySettings)).unwrap(),
             cx,
         );
         let control: Arc<dyn WebAccessControl> = control.clone();
@@ -118,7 +115,7 @@ fn web_invitation_uses_the_selected_address(cx: &mut gpui::TestAppContext) {
     let feature = cx.update(|cx| {
         theme::init(&ThemeId::new("snowfairy.dark"), None, cx);
         SettingsCoordinator::init(
-            sf_app_core::client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap(),
+            sf_app_core::state::SettingsSession::load(Arc::new(MemorySettings)).unwrap(),
             cx,
         );
         let control: Arc<dyn WebAccessControl> = control.clone();
@@ -183,7 +180,7 @@ fn web_management_page_can_be_opened_from_settings_navigation(cx: &mut gpui::Tes
     cx.update(|cx| {
         theme::init(&ThemeId::new("snowfairy.dark"), None, cx);
         SettingsCoordinator::init(
-            sf_app_core::client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap(),
+            sf_app_core::state::SettingsSession::load(Arc::new(MemorySettings)).unwrap(),
             cx,
         );
     });

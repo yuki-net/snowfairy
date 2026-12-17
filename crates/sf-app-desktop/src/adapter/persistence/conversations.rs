@@ -2,7 +2,7 @@ use std::{fs, path::PathBuf};
 
 use ::sf_protocol::workspace::WorkspaceError;
 use serde::{Deserialize, Serialize};
-use sf_app_core::client_state::{
+use sf_app_core::state::{
     ConversationRecord, ConversationRepository, ConversationState, Project, ZoneLayoutViewState,
 };
 use sf_protocol::ids::ConversationId;
@@ -46,7 +46,7 @@ fn discard_invalid_layout(view: &mut serde_json::Map<String, serde_json::Value>)
     if let Some(layout) = view.get("layout")
         && !layout.is_null()
         && !serde_json::from_value::<ZoneLayoutViewState>(layout.clone())
-            .is_ok_and(|layout| layout.version == sf_app_core::client_state::ZONE_LAYOUT_VERSION)
+            .is_ok_and(|layout| layout.version == sf_app_core::state::ZONE_LAYOUT_VERSION)
     {
         view.remove("layout");
     }

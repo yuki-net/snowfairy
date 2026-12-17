@@ -1,13 +1,13 @@
 use super::*;
 use crate::view::features::id;
 use crate::view::workbench::{ViewInstanceKey, ViewScope, WorkbenchState};
-use sf_app_core::client_state::ConversationViewState;
+use sf_app_core::state::ConversationViewState;
 use sf_protocol::ids::ConversationId;
 
 #[test]
 fn workbench_publication_ignores_client_private_workspace_details() {
     let private = ConversationViewState {
-        workspace: Some(sf_app_core::client_state::SharedWorkspaceView {
+        workspace: Some(sf_app_core::state::SharedWorkspaceView {
             workspace_id: sf_protocol::ids::WorkspaceId::new("workspace-1"),
             open_documents: Vec::new(),
             active_path: None,
@@ -32,18 +32,18 @@ fn workbench_publication_ignores_client_private_workspace_details() {
 
 #[test]
 fn workbench_publication_excludes_client_active_tabs() {
-    let tab = sf_app_core::client_state::TabRef::Document {
+    let tab = sf_app_core::state::TabRef::Document {
         id: sf_protocol::ids::DocumentId::new("doc"),
     };
     let view = ConversationViewState {
-        layout: Some(sf_app_core::client_state::ZoneLayoutViewState {
-            version: sf_app_core::client_state::ZONE_LAYOUT_VERSION,
-            zones: vec![sf_app_core::client_state::ZoneViewState {
+        layout: Some(sf_app_core::state::ZoneLayoutViewState {
+            version: sf_app_core::state::ZONE_LAYOUT_VERSION,
+            zones: vec![sf_app_core::state::ZoneViewState {
                 position: "main".into(),
                 open: true,
                 extent_ratio: 1.0,
                 layout: None,
-                panels: vec![sf_app_core::client_state::ZonePanelViewState {
+                panels: vec![sf_app_core::state::ZonePanelViewState {
                     id: "panel".into(),
                     tabs: vec![tab.clone()],
                     pinned_tabs: Vec::new(),
@@ -66,14 +66,14 @@ fn workbench_publication_excludes_client_active_tabs() {
 
 #[test]
 fn missing_terminal_resource_owner_never_falls_back_to_current_conversation_record() {
-    use sf_app_core::client_state::ConversationRecord;
+    use sf_app_core::state::ConversationRecord;
     use sf_protocol::terminal::RestoredTerminal;
     let a = ConversationId::new("conversation-a");
     let b = ConversationId::new("conversation-b");
     let record = |conversation: ConversationId, resource: &str| ConversationRecord {
         title: conversation.as_str().into(),
         id: conversation,
-        workspace: sf_app_core::client_state::WorkspaceViewState::default(),
+        workspace: sf_app_core::state::WorkspaceViewState::default(),
         view: Default::default(),
         terminals: vec![RestoredTerminal {
             id: Some(sf_protocol::terminal::TerminalId::new(resource)),
@@ -186,7 +186,7 @@ fn remote_pending_suppresses_the_immediate_workbench_echo() {
     use super::workbench::should_suppress_workbench_publish;
     // 共有が無い場合は抑止しない。
     assert!(!should_suppress_workbench_publish(None, 0));
-    let watch = sf_app_core::client_state::WorkbenchWatch::new();
+    let watch = sf_app_core::state::WorkbenchWatch::new();
     // まだ何も受信していない間は抑止しない。
     assert!(!should_suppress_workbench_publish(Some(&watch), 0));
     // リモートの最新値を受信し、まだ適用していない間は抑止する。

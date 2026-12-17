@@ -3,11 +3,11 @@
 //! 軸A（通常更新）は install の可否を尋ねず、「次回起動で適用される」ことだけを知らせる。
 //! 軸B（`breaking: true`）は data 世代が変わるため、失う範囲を示して同意を取る。
 //!
-//! 状態は [`sf_app_core::client_state::UpdateWatch`] を購読して受け取り、操作は
-//! [`sf_app_core::client_state::UpdateController`] だけを呼ぶ。通信・file 操作はアプリ側が持つ。
+//! 状態は [`sf_app_core::state::UpdateWatch`] を購読して受け取り、操作は
+//! [`sf_app_core::state::UpdateController`] だけを呼ぶ。通信・file 操作はアプリ側が持つ。
 
 use gpui::{Context, FocusHandle, Focusable, Render, Window, div, prelude::*, px};
-use sf_app_core::client_state::{UpdateController, UpdateStatus, UpdateWatch};
+use sf_app_core::state::{UpdateController, UpdateStatus, UpdateWatch};
 
 use crate::view::app::UpdaterHandle;
 use sf_ui_kit::localization::Localizer;

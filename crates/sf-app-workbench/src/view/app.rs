@@ -1,7 +1,7 @@
 #[cfg(not(target_family = "wasm"))]
 use gpui::Application;
 use gpui::{App, AppContext};
-use sf_app_core::client_state::SettingsSession;
+use sf_app_core::state::SettingsSession;
 use sf_editor::state::{ConversationSession, EditorSession};
 use sf_files::ProcessSession;
 use sf_terminal::state::TerminalSession;
@@ -33,8 +33,8 @@ pub type ExtensionCapabilityManager = std::sync::Arc<
     dyn Fn(
             sf_protocol::ids::WorkspaceId,
             String,
-            Option<sf_app_core::client_state::HostExtensionSetCapabilityRequest>,
-        ) -> Result<sf_app_core::client_state::HostExtensionCapabilitiesResponse, String>
+            Option<sf_app_core::state::HostExtensionSetCapabilityRequest>,
+        ) -> Result<sf_app_core::state::HostExtensionCapabilitiesResponse, String>
         + Send
         + Sync,
 >;
@@ -48,8 +48,8 @@ pub(crate) type InviteConnector =
 /// ページ URL や通常のコピーを接続先として扱わないよう、接頭辞だけを見る。
 pub(crate) fn invite_link_in(text: Option<String>) -> Option<String> {
     let text = text?.trim().to_owned();
-    if text.starts_with(sf_app_core::client_state::INVITE_SCHEME)
-        || text.starts_with(sf_app_core::client_state::INVITE_FRAGMENT_PREFIX)
+    if text.starts_with(sf_app_core::state::INVITE_SCHEME)
+        || text.starts_with(sf_app_core::state::INVITE_FRAGMENT_PREFIX)
     {
         Some(text)
     } else {
@@ -96,17 +96,16 @@ pub struct DesktopServices {
     pub(crate) conversation: ConversationSession,
     pub(crate) settings: SettingsSession,
     pub(crate) process: ProcessSession,
-    pub(crate) panels: sf_app_core::client_state::PanelsSession,
+    pub(crate) panels: sf_app_core::state::PanelsSession,
     /// Desktop からの Web 招待発行と端末管理。リモート接続では `None`。
-    pub(crate) web_access_control:
-        Option<std::sync::Arc<dyn sf_app_core::client_state::WebAccessControl>>,
-    pub(crate) workbench_watch: Option<sf_app_core::client_state::WorkbenchWatch>,
+    pub(crate) web_access_control: Option<std::sync::Arc<dyn sf_app_core::state::WebAccessControl>>,
+    pub(crate) workbench_watch: Option<sf_app_core::state::WorkbenchWatch>,
     /// アプリ側の更新処理。install layout を検出できない実行では持たない。
     pub(crate) updater: Option<UpdaterHandle>,
     /// Workspace の view state 共有。Web は接続側の watch をそのまま渡す。
     pub(crate) session_view: Option<SessionViewHandle>,
     /// 直近の公開宣言とウィンドウ配置。保存先を持たない実行では `None`。
-    pub(crate) declaration_cache: Option<sf_app_core::client_state::DeclarationCache>,
+    pub(crate) declaration_cache: Option<sf_app_core::state::DeclarationCache>,
     #[cfg(not(target_family = "wasm"))]
     pub(crate) extension_loader: Option<crate::view::extension_loading::Loader>,
     #[cfg(not(target_family = "wasm"))]
@@ -118,8 +117,8 @@ pub struct DesktopServices {
 /// 更新処理の共有 handle。UI は Controller だけを呼び、状態は Watch を購読する。
 #[derive(Clone)]
 pub struct UpdaterHandle {
-    pub(crate) controller: std::sync::Arc<dyn sf_app_core::client_state::UpdateController>,
-    pub(crate) watch: sf_app_core::client_state::UpdateWatch,
+    pub(crate) controller: std::sync::Arc<dyn sf_app_core::state::UpdateController>,
+    pub(crate) watch: sf_app_core::state::UpdateWatch,
     pub(crate) interval: std::time::Duration,
     /// 設定変更の通知。方針が変わったときだけ再確認する。
     pub(crate) settings_changed: Option<std::sync::Arc<dyn Fn() + Send + Sync>>,
@@ -127,8 +126,8 @@ pub struct UpdaterHandle {
 
 impl UpdaterHandle {
     pub fn new(
-        controller: std::sync::Arc<dyn sf_app_core::client_state::UpdateController>,
-        watch: sf_app_core::client_state::UpdateWatch,
+        controller: std::sync::Arc<dyn sf_app_core::state::UpdateController>,
+        watch: sf_app_core::state::UpdateWatch,
         interval: std::time::Duration,
     ) -> Self {
         Self {
@@ -155,7 +154,7 @@ include!("desktop_services.rs");
 
 impl DesktopServices {
     /// 接続先の v2 拡張の宣言パネルを有効にする。
-    pub fn with_panels_session(mut self, panels: sf_app_core::client_state::PanelsSession) -> Self {
+    pub fn with_panels_session(mut self, panels: sf_app_core::state::PanelsSession) -> Self {
         self.panels = panels;
         self
     }

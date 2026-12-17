@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-use sf_app_core::client_state::{SettingsSession, UpdateController, UpdateStatus, UpdateWatch};
+use sf_app_core::state::{SettingsSession, UpdateController, UpdateStatus, UpdateWatch};
 use sf_app_launcher::{StageOptions, Verifier};
 use sf_protocol::settings::{UpdateMode, UpdateSource};
 

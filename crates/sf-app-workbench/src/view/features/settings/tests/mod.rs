@@ -1,7 +1,7 @@
 use super::*;
 use crate::view::features::settings_coordinator::SettingsCoordinator;
 use gpui::px;
-use sf_app_core::client_state::{HostDevice, WebAccessControl};
+use sf_app_core::state::{HostDevice, WebAccessControl};
 use sf_protocol::extension_ui::ThemeId;
 use sf_protocol::settings::{
     SettingValue, SettingsDocument, SettingsError, SettingsRepository, SettingsScope, SyntaxTheme,

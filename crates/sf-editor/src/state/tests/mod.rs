@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use sf_app_core::client_state::*;
+use sf_app_core::state::*;
 use sf_protocol::document::{
     DocumentConnection, DocumentError, DocumentErrorKind, DocumentRepository,
 };

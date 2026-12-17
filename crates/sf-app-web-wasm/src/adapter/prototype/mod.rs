@@ -7,7 +7,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use sf_app_core::client_state::{
+use sf_app_core::state::{
     ConversationRecord, ConversationRepository, ConversationState, WorkspaceDialog,
     WorkspaceStateRepository, WorkspaceViewState,
 };
@@ -213,7 +213,7 @@ impl ConversationRepository for PrototypeBackend {
     fn save(
         &self,
         _: &ConversationState,
-        projects: &[sf_app_core::client_state::Project],
+        projects: &[sf_app_core::state::Project],
         records: &[ConversationRecord],
         active: &ConversationId,
     ) -> Result<(), WorkspaceError> {

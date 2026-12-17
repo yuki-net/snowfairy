@@ -34,7 +34,7 @@ fn user_settings_repository_round_trips_values() {
 
 #[test]
 fn legacy_settings_file_is_read_and_rewritten_in_the_new_format() {
-    use sf_app_core::client_state::SettingsSession;
+    use sf_app_core::state::SettingsSession;
     use sf_protocol::settings::SyntaxTheme;
     let directory = tempfile::tempdir().unwrap();
     fs::write(

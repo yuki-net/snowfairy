@@ -2,7 +2,7 @@ use sf_protocol::ids::TaskId;
 use sf_protocol::workspace::WorkspaceError;
 
 use crate::state::EditorSession;
-use sf_app_core::client_state::{
+use sf_app_core::state::{
     ConversationRecord, ParkedSource, SourceRole, WorkspaceViewState, WorktreeEnvironments,
     WorktreeSelection,
 };

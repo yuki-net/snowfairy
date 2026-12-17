@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use std::time::Duration;
 
 use gpui::{Context, Entity, EventEmitter, Subscription, Task};
-use sf_app_core::client_state::PanelsSession;
+use sf_app_core::state::PanelsSession;
 use sf_protocol::extension_ui::{HostPanel, PanelsError, PanelsFuture, UiActionEvent, UiNodeId};
 use sf_protocol::ids::{TaskId, WorkspaceId};
 use sf_ui_kit::components::{PanelDialog, PanelInputKey, ScrollState, SearchInput};

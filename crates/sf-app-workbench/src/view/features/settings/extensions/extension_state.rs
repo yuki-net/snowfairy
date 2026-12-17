@@ -61,7 +61,7 @@ impl SettingsFeature {
         if self.extension_management_busy {
             return;
         }
-        if !sf_app_core::client_state::web_host::can_manage_extensions() {
+        if !sf_app_core::state::web_host::can_manage_extensions() {
             self.message = self.t("settings.extensions.read-only");
             cx.notify();
             return;
@@ -69,8 +69,7 @@ impl SettingsFeature {
         self.extension_management_busy = true;
         let generation = self.extension_generation;
         cx.spawn(async move |this, cx| {
-            let result =
-                sf_app_core::client_state::web_host::set_extension_enabled(id, enabled).await;
+            let result = sf_app_core::state::web_host::set_extension_enabled(id, enabled).await;
             let _ = this.update(cx, |this, cx| {
                 if this.extension_generation != generation {
                     return;
@@ -89,7 +88,7 @@ impl SettingsFeature {
     /// 接続単位の宣言を設定画面に反映する。古い接続の通知は無視する。
     pub(crate) fn set_extension_contributions(
         &mut self,
-        session: Option<sf_app_core::client_state::ExtensionContributionSession>,
+        session: Option<sf_app_core::state::ExtensionContributionSession>,
         cx: &mut Context<Self>,
     ) {
         self.extension_generation = self.extension_generation.wrapping_add(1);

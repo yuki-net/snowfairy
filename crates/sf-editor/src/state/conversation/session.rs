@@ -7,7 +7,7 @@ use sf_protocol::terminal::TerminalSnapshot;
 use sf_protocol::workspace::WorkspaceError;
 
 use crate::state::EditorSession;
-use sf_app_core::client_state::{
+use sf_app_core::state::{
     ConversationRecord, ConversationRepository, ConversationState, ConversationViewState, Project,
     SourceRole, WorkspaceViewState, new_conversation_id,
 };

@@ -86,7 +86,7 @@ impl Shell {
     pub fn set_extension_view_title(
         &mut self,
         view: ViewId,
-        snapshot: sf_app_core::client_state::ExtensionContributionSnapshot,
+        snapshot: sf_app_core::state::ExtensionContributionSnapshot,
         owner: String,
         title: sf_protocol::localization::MessageId,
         cx: &mut Context<Self>,

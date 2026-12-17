@@ -4,7 +4,7 @@ use super::*;
 fn extension_locale_is_selectable_and_falls_back_when_disconnected(cx: &mut gpui::TestAppContext) {
     let (feature, session) = cx.update(|cx| {
             theme::init(&ThemeId::new("snowfairy.dark"), None, cx);
-            let settings = sf_app_core::client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
+            let settings = sf_app_core::state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
             let session = settings.extension_contributions();
             let generation = session.begin_reload();
             session.apply(generation, serde_json::from_value(serde_json::json!({"extensions":[], "contributions":[{
@@ -55,7 +55,7 @@ fn extension_locale_is_selectable_and_falls_back_when_disconnected(cx: &mut gpui
 fn failed_management_keeps_current_and_next_state(cx: &mut gpui::TestAppContext) {
     let (feature, session) = cx.update(|cx| {
             theme::init(&ThemeId::new("snowfairy.dark"), None, cx);
-            let settings = sf_app_core::client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
+            let settings = sf_app_core::state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
             let session = settings.extension_contributions();
             let generation = session.begin_reload();
             session.apply(generation, serde_json::from_value(serde_json::json!({"extensions":[{
@@ -100,8 +100,7 @@ fn capability_failure_and_workspace_change_do_not_show_stale_approval(
 ) {
     let (feature, session) = cx.update(|cx| {
         theme::init(&ThemeId::new("snowfairy.dark"), None, cx);
-        let settings =
-            sf_app_core::client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
+        let settings = sf_app_core::state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
         let session = settings.extension_contributions();
         let generation = session.begin_reload();
         session
@@ -121,18 +120,16 @@ fn capability_failure_and_workspace_change_do_not_show_stale_approval(
                 if action.is_some() {
                     return Err("forbidden".into());
                 }
-                Ok(
-                    sf_app_core::client_state::HostExtensionCapabilitiesResponse {
-                        id,
-                        manifest_digest: "a".repeat(64),
-                        capabilities: vec![sf_app_core::client_state::HostExtensionCapability {
-                            id: "process.pty".into(),
-                            version: "1.0.0".into(),
-                            approved: false,
-                            supported: true,
-                        }],
-                    },
-                )
+                Ok(sf_app_core::state::HostExtensionCapabilitiesResponse {
+                    id,
+                    manifest_digest: "a".repeat(64),
+                    capabilities: vec![sf_app_core::state::HostExtensionCapability {
+                        id: "process.pty".into(),
+                        version: "1.0.0".into(),
+                        approved: false,
+                        supported: true,
+                    }],
+                })
             })));
             feature.set_workspace(None, Some("workspace-1".into()), cx);
             feature.manage_capabilities("dev.example.pty".into(), None, cx);
@@ -152,15 +149,13 @@ fn capability_failure_and_workspace_change_do_not_show_stale_approval(
         assert!(!feature.capability_info.as_ref().unwrap().capabilities[0].approved);
         feature.manage_capabilities(
             "dev.example.pty".into(),
-            Some(
-                sf_app_core::client_state::HostExtensionSetCapabilityRequest {
-                    id: "dev.example.pty".into(),
-                    manifest_digest: "a".repeat(64),
-                    capability: "process.pty".into(),
-                    version: "1.0.0".into(),
-                    approved: true,
-                },
-            ),
+            Some(sf_app_core::state::HostExtensionSetCapabilityRequest {
+                id: "dev.example.pty".into(),
+                manifest_digest: "a".repeat(64),
+                capability: "process.pty".into(),
+                version: "1.0.0".into(),
+                approved: true,
+            }),
             cx,
         );
     });
@@ -178,7 +173,7 @@ fn capability_failure_and_workspace_change_do_not_show_stale_approval(
 fn bundled_extensions_are_listed_with_a_badge_instead_of_the_toggle(cx: &mut gpui::TestAppContext) {
     let (feature, session) = cx.update(|cx| {
         theme::init(&ThemeId::new("snowfairy.dark"), None, cx);
-        let settings = sf_app_core::client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
+        let settings = sf_app_core::state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
         let session = settings.extension_contributions();
         let generation = session.begin_reload();
         session.apply(generation, serde_json::from_value(serde_json::json!({"extensions":[

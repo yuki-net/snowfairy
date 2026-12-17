@@ -12,7 +12,7 @@
 //! 同時接続テストを E2E 相当の検証とする。Web 側の非同期キュー・UI ガードは
 //! `sf-app-shell` と `sf-app-workbench` の単体テストでカバーする。
 
-use sf_app_core::client_state::{
+use sf_app_core::state::{
     ConversationViewState, SharedWorkspaceView, WorkbenchSync, WorkbenchSyncResult,
 };
 use sf_protocol::ids::{DocumentId, WorkspaceId};
@@ -30,7 +30,7 @@ fn tabs_view(tabs: &[&str]) -> ConversationViewState {
         .collect::<Vec<_>>();
     ConversationViewState {
         layout: Some(ZoneLayoutViewState {
-            version: sf_app_core::client_state::ZONE_LAYOUT_VERSION,
+            version: sf_app_core::state::ZONE_LAYOUT_VERSION,
             zones: vec![ZoneViewState {
                 position: "main".to_owned(),
                 open: true,
@@ -219,20 +219,20 @@ fn autosave_conflicts_do_not_rewind_the_other_clients_layout() {
 }
 
 #[derive(Default)]
-struct ViewStore(std::sync::Mutex<Option<sf_app_core::client_state::WorkspaceViewState>>);
+struct ViewStore(std::sync::Mutex<Option<sf_app_core::state::WorkspaceViewState>>);
 
-impl sf_app_core::client_state::WorkspaceStateRepository for ViewStore {
+impl sf_app_core::state::WorkspaceStateRepository for ViewStore {
     fn load(
         &self,
     ) -> Result<
-        Option<sf_app_core::client_state::WorkspaceViewState>,
+        Option<sf_app_core::state::WorkspaceViewState>,
         sf_protocol::workspace::WorkspaceError,
     > {
         Ok(self.0.lock().unwrap().clone())
     }
     fn save(
         &self,
-        snapshot: &sf_app_core::client_state::WorkspaceViewState,
+        snapshot: &sf_app_core::state::WorkspaceViewState,
     ) -> Result<(), sf_protocol::workspace::WorkspaceError> {
         *self.0.lock().unwrap() = Some(snapshot.clone());
         Ok(())
@@ -241,7 +241,7 @@ impl sf_app_core::client_state::WorkspaceStateRepository for ViewStore {
 
 struct NoDialog;
 
-impl sf_app_core::client_state::WorkspaceDialog for NoDialog {
+impl sf_app_core::state::WorkspaceDialog for NoDialog {
     fn choose_workspace_path(&self) -> Option<std::path::PathBuf> {
         None
     }

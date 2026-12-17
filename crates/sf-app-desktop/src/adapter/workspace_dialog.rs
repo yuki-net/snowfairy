@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use sf_app_core::client_state::WorkspaceDialog;
+use sf_app_core::state::WorkspaceDialog;
 
 #[derive(Default)]
 pub(crate) struct NativeWorkspaceDialog;

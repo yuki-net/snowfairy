@@ -12,7 +12,7 @@ impl DesktopServices {
             conversation,
             settings,
             process: ProcessSession::unavailable(),
-            panels: sf_app_core::client_state::PanelsSession::unavailable(),
+            panels: sf_app_core::state::PanelsSession::unavailable(),
             web_access_control: None,
             workbench_watch: None,
             updater: None,
@@ -28,13 +28,13 @@ impl DesktopServices {
     }
     pub fn with_web_access_control(
         mut self,
-        web: std::sync::Arc<dyn sf_app_core::client_state::WebAccessControl>,
+        web: std::sync::Arc<dyn sf_app_core::state::WebAccessControl>,
     ) -> Self {
         self.web_access_control = Some(web);
         self
     }
     /// 宣言とウィンドウ配置のローカルキャッシュを有効にする。
-    pub fn with_declaration_cache(mut self, cache: sf_app_core::client_state::DeclarationCache) -> Self {
+    pub fn with_declaration_cache(mut self, cache: sf_app_core::state::DeclarationCache) -> Self {
         self.declaration_cache = Some(cache);
         self
     }
@@ -57,7 +57,7 @@ impl DesktopServices {
         self.connect_host = Some(std::sync::Arc::new(connector));
         self
     }
-    pub fn with_workbench_watch(mut self, watch: sf_app_core::client_state::WorkbenchWatch) -> Self {
+    pub fn with_workbench_watch(mut self, watch: sf_app_core::state::WorkbenchWatch) -> Self {
         self.workbench_watch = Some(watch);
         self
     }
@@ -73,7 +73,7 @@ impl DesktopServices {
         loader: impl Fn(
             sf_protocol::ids::WorkspaceId,
             u64,
-            sf_app_core::client_state::ExtensionContributionSession,
+            sf_app_core::state::ExtensionContributionSession,
             std::sync::mpsc::Receiver<()>,
         ) + Send
         + Sync
@@ -99,8 +99,8 @@ impl DesktopServices {
         manager: impl Fn(
             sf_protocol::ids::WorkspaceId,
             String,
-            Option<sf_app_core::client_state::HostExtensionSetCapabilityRequest>,
-        ) -> Result<sf_app_core::client_state::HostExtensionCapabilitiesResponse, String>
+            Option<sf_app_core::state::HostExtensionSetCapabilityRequest>,
+        ) -> Result<sf_app_core::state::HostExtensionCapabilitiesResponse, String>
         + Send
         + Sync
         + 'static,
@@ -120,7 +120,7 @@ impl DesktopServices {
         self.updater = Some(updater);
         self
     }
-    pub fn workbench_watch(&self) -> Option<&sf_app_core::client_state::WorkbenchWatch> {
+    pub fn workbench_watch(&self) -> Option<&sf_app_core::state::WorkbenchWatch> {
         self.workbench_watch.as_ref()
     }
 }
@@ -158,16 +158,16 @@ pub(crate) struct WindowFactory {
     connect_invite: Option<InviteConnector>,
     connection: Option<ConnectionIdentity>,
     repository: std::sync::Arc<dyn sf_protocol::workspace::WorkspaceRepository>,
-    dialog: std::sync::Arc<dyn sf_app_core::client_state::WorkspaceDialog>,
-    state: std::sync::Arc<dyn sf_app_core::client_state::WorkspaceStateRepository>,
+    dialog: std::sync::Arc<dyn sf_app_core::state::WorkspaceDialog>,
+    state: std::sync::Arc<dyn sf_app_core::state::WorkspaceStateRepository>,
     documents: std::sync::Arc<dyn sf_protocol::document::DocumentConnection>,
     terminal: std::sync::Arc<dyn sf_protocol::terminal::TerminalBackend>,
-    conversation: std::sync::Arc<dyn sf_app_core::client_state::ConversationRepository>,
+    conversation: std::sync::Arc<dyn sf_app_core::state::ConversationRepository>,
     settings: SettingsSession,
     process: ProcessSession,
-    panels: sf_app_core::client_state::PanelsSession,
+    panels: sf_app_core::state::PanelsSession,
     updater: Option<UpdaterHandle>,
-    web_access_control: Option<std::sync::Arc<dyn sf_app_core::client_state::WebAccessControl>>,
+    web_access_control: Option<std::sync::Arc<dyn sf_app_core::state::WebAccessControl>>,
     session_view: Option<SessionViewHandle>,
     #[cfg(not(target_family = "wasm"))]
     extension_loader: Option<crate::view::extension_loading::Loader>,
@@ -259,7 +259,7 @@ pub fn open_desktop_window(
         .as_ref()
         .and_then(|connection| connection.workspace_id.clone())
         .or_else(|| editor.workspace_id().map(|id| id.as_str().to_owned()));
-    let title = sf_app_core::client_state::window_title(Some(&workspace_name), workspace_id.as_deref());
+    let title = sf_app_core::state::window_title(Some(&workspace_name), workspace_id.as_deref());
     let result = cx.open_window(
         crate::view::desktop::window_options_with_title(cx, title),
         move |window, cx| cx.new(|cx| DesktopRoot::new(editor, services, initial, window, cx)),

@@ -4,7 +4,7 @@ use std::sync::{
 };
 
 use ::sf_protocol::workspace::WorkspaceError;
-use sf_app_core::client_state::{
+use sf_app_core::state::{
     ConversationRecord, ConversationRepository, ConversationState, ConversationViewState, Project,
     WorkbenchSync, WorkbenchSyncResult, WorkbenchWatch, WorkspaceViewState,
 };

@@ -9,7 +9,7 @@ fn the_extensions_page_renders_a_badge_and_no_toggle_for_bundled_entries(
 ) {
     let session = cx.update(|cx| {
         theme::init(&ThemeId::new("snowfairy.dark"), None, cx);
-        let settings = sf_app_core::client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
+        let settings = sf_app_core::state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
         let session = settings.extension_contributions();
         let generation = session.begin_reload();
         session
@@ -64,7 +64,7 @@ fn the_extensions_page_renders_a_badge_and_no_toggle_for_bundled_entries(
 fn contributed_settings_are_searchable_and_saved(cx: &mut gpui::TestAppContext) {
     let (feature, session) = cx.update(|cx| {
             theme::init(&ThemeId::new("snowfairy.dark"), None, cx);
-            let settings = sf_app_core::client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
+            let settings = sf_app_core::state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
             let session = settings.extension_contributions();
             let generation = session.begin_reload();
             session.apply(generation, serde_json::from_value(serde_json::json!({"extensions":[], "contributions":[{
@@ -122,8 +122,7 @@ fn contributed_settings_are_searchable_and_saved(cx: &mut gpui::TestAppContext) 
 fn search_filters_settings_and_restores_them_when_cleared(cx: &mut gpui::TestAppContext) {
     let feature = cx.update(|cx| {
         theme::init(&ThemeId::new("snowfairy.dark"), None, cx);
-        let settings =
-            sf_app_core::client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
+        let settings = sf_app_core::state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
         SettingsCoordinator::init(settings, cx);
         cx.new(SettingsFeature::new)
     });
@@ -171,7 +170,7 @@ fn search_filters_settings_and_restores_them_when_cleared(cx: &mut gpui::TestApp
 fn a_boolean_extension_setting_is_a_checkbox(cx: &mut gpui::TestAppContext) {
     let session = cx.update(|cx| {
         theme::init(&ThemeId::new("snowfairy.dark"), None, cx);
-        let settings = sf_app_core::client_state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
+        let settings = sf_app_core::state::SettingsSession::load(Arc::new(MemorySettings)).unwrap();
         let session = settings.extension_contributions();
         let generation = session.begin_reload();
         session

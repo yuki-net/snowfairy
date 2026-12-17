@@ -1,6 +1,6 @@
 use std::{path::Path, sync::Mutex};
 
-use sf_app_core::client_state::{
+use sf_app_core::state::{
     ConversationRecord, ConversationViewState, WorkbenchWatch, WorkspaceViewState,
 };
 use sf_protocol::ids::{ConversationId, DocumentId, WorkspaceId};
@@ -163,7 +163,7 @@ pub(super) fn conversation_record(root: &Path) -> ConversationRecord {
         terminals: Vec::new(),
         sub_root: None,
         active_worktree: None,
-        source_role: sf_app_core::client_state::SourceRole::Primary,
+        source_role: sf_app_core::state::SourceRole::Primary,
         other_workspace: None,
         other_terminals: Vec::new(),
         parked_sources: Vec::new(),
