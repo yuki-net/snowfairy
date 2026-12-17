@@ -9,7 +9,7 @@ use sf_terminal::state::TerminalSession;
 use crate::view::root::DesktopRoot;
 
 /// Workspace の view state 共有のハンドル。Desktop は購読 session、Web は watch。
-pub use sf_app_shell::runtime::session_view::SessionViewHandle;
+pub use sf_app_core::state::SessionViewHandle;
 
 pub(crate) use sf_app_shell::actions::*;
 pub(crate) use sf_app_shell::commands::InvokeCommand;

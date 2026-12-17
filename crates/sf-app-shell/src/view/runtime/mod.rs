@@ -1,12 +1,12 @@
-//! Client 側の処理 runtime。
+//! Client 側の処理 runtime の GPUI への橋渡し。
 //!
-//! Feature の表示と独立して、Client の状態を worker で直列化し、Host の共有 view と
-//! 設定を購読する。`sf-app-workbench` の UI はこの module を再エクスポートして従来のパスを保つ。
+//! worker の本体（GPUI 非依存）は `state::runtime`。ここは GPUI の Context へつなぐ部分と、
+//! 設定の購読を持つ。`sf-app-workbench` の UI は従来のパスのままこの module を使う。
 
 pub mod client_adapter;
-pub mod client_worker;
-#[cfg(not(target_family = "wasm"))]
-pub mod extension_loading;
-pub mod session_view;
 pub mod settings_coordinator;
 pub mod settings_sources;
+
+pub use crate::state::runtime::client_worker;
+#[cfg(not(target_family = "wasm"))]
+pub use crate::state::runtime::extension_loading;

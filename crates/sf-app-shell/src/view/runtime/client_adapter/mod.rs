@@ -29,7 +29,7 @@ pub struct ClientSnapshot {
     pub workspace_view: sf_app_core::state::WorkspaceViewState,
 }
 
-pub use crate::view::runtime::client_worker::{ClientWorker, EditChain, EditEpoch, ResponseGate};
+pub use crate::state::runtime::client_worker::{ClientWorker, EditChain, EditEpoch, ResponseGate};
 
 impl<State: Send + 'static> ClientWorker<State> {
     pub fn submit<Entity: 'static, Output: Send + 'static>(
