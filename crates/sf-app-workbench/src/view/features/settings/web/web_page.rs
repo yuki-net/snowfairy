@@ -1,4 +1,5 @@
 use super::*;
+use crate::view::components::{ButtonTone, TextStyle, text, text_button};
 
 use sf_app_shell::runtime::client_adapter::ClientWorkerSubmit;
 impl SettingsFeature {
@@ -96,22 +97,11 @@ impl SettingsFeature {
         enabled: bool,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
-        div()
-            .id(id)
+        text_button(id, self.t(label), ButtonTone::Subtle, enabled, cx)
             .debug_selector(|| id.into())
-            .px_3()
-            .py_2()
-            .rounded(px(6.0))
-            .bg(theme::colors(cx).background_tertiary)
-            .text_color(if enabled {
-                theme::colors(cx).text_primary
-            } else {
-                theme::colors(cx).text_tertiary
-            })
-            .child(self.t(label))
             .when(enabled, |button| {
-                // focusable によりフォーカス中の Enter/Space が on_click を呼ぶ、E
-                button.focusable().cursor_pointer().on_click(
+                // focusable によりフォーカス中の Enter/Space が on_click を呼ぶ。
+                button.focusable().on_click(
                     cx.listener(move |this, _, _, cx| this.web_request(operation.clone(), cx)),
                 )
             })
@@ -135,40 +125,22 @@ impl SettingsFeature {
             .flex()
             .flex_col()
             .gap_1()
+            .child(text(TextStyle::Muted, self.t("settings.web.address"), cx))
             .child(
-                div()
-                    .text_size(px(12.0))
-                    .text_color(theme::colors(cx).text_tertiary)
-                    .child(self.t("settings.web.address")),
-            )
-            .child(
-                div()
-                    .id("web-address")
+                text_button("web-address", selected, ButtonTone::Outlined, enabled, cx)
                     .debug_selector(|| "web-address".into())
                     .w_full()
-                    .px_3()
-                    .py_2()
-                    .rounded(px(4.0))
-                    .border_1()
-                    .border_color(theme::colors(cx).border_default)
-                    .bg(theme::colors(cx).background_secondary)
                     .flex()
                     .items_center()
                     .justify_between()
-                    .text_size(px(12.0))
-                    .text_color(theme::colors(cx).text_primary)
-                    .child(selected)
                     .child(Icon::new(IconName::ChevronDown))
                     .when(enabled, |row| {
-                        row.focusable()
-                            .cursor_pointer()
-                            .hover(|style| style.bg(theme::colors(cx).button_background_hover))
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                if let Some(web) = &mut this.web {
-                                    web.open_addresses = !web.open_addresses;
-                                }
-                                cx.notify();
-                            }))
+                        row.focusable().on_click(cx.listener(move |this, _, _, cx| {
+                            if let Some(web) = &mut this.web {
+                                web.open_addresses = !web.open_addresses;
+                            }
+                            cx.notify();
+                        }))
                     }),
             )
             .when(open, |column| {
@@ -176,41 +148,37 @@ impl SettingsFeature {
                     let chosen = current.as_deref() == Some(address.as_str());
                     let label = address.clone();
                     let pressed = address.clone();
-                    div()
-                        .id(("web-address-option", index))
-                        .debug_selector(move || format!("web-address-option-{index}"))
-                        .px_3()
-                        .py_2()
-                        .rounded(px(4.0))
-                        .bg(if chosen {
-                            theme::colors(cx).button_background_selected
+                    text_button(
+                        ("web-address-option", index),
+                        label,
+                        if chosen {
+                            ButtonTone::Selected
                         } else {
-                            theme::colors(cx).background_secondary
-                        })
-                        .hover(|style| style.bg(theme::colors(cx).button_background_hover))
-                        .cursor_pointer()
-                        .focusable()
-                        .text_size(px(12.0))
-                        .text_color(theme::colors(cx).text_primary)
-                        .child(label)
-                        .on_key_down(cx.listener(move |this, event: &gpui::KeyDownEvent, _, cx| {
-                            if !matches!(event.keystroke.key.as_str(), "enter" | "space") {
-                                return;
-                            }
-                            cx.stop_propagation();
-                            if let Some(web) = &mut this.web {
-                                web.selected = Some(pressed.clone());
-                                web.open_addresses = false;
-                            }
-                            cx.notify();
-                        }))
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            if let Some(web) = &mut this.web {
-                                web.selected = Some(address.clone());
-                                web.open_addresses = false;
-                            }
-                            cx.notify();
-                        }))
+                            ButtonTone::Filled
+                        },
+                        true,
+                        cx,
+                    )
+                    .debug_selector(move || format!("web-address-option-{index}"))
+                    .focusable()
+                    .on_key_down(cx.listener(move |this, event: &gpui::KeyDownEvent, _, cx| {
+                        if !matches!(event.keystroke.key.as_str(), "enter" | "space") {
+                            return;
+                        }
+                        cx.stop_propagation();
+                        if let Some(web) = &mut this.web {
+                            web.selected = Some(pressed.clone());
+                            web.open_addresses = false;
+                        }
+                        cx.notify();
+                    }))
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        if let Some(web) = &mut this.web {
+                            web.selected = Some(address.clone());
+                            web.open_addresses = false;
+                        }
+                        cx.notify();
+                    }))
                 }))
             })
     }
@@ -228,18 +196,12 @@ impl SettingsFeature {
             .flex()
             .flex_col()
             .gap_4()
-            .child(
-                div()
-                    .text_size(px(16.0))
-                    .font_weight(gpui::FontWeight::BOLD)
-                    .child(self.t("settings.web.title")),
-            )
-            .child(
-                div()
-                    .text_size(px(12.0))
-                    .text_color(theme::colors(cx).text_tertiary)
-                    .child(self.t("settings.web.description")),
-            )
+            .child(text(TextStyle::PageTitle, self.t("settings.web.title"), cx))
+            .child(text(
+                TextStyle::Muted,
+                self.t("settings.web.description"),
+                cx,
+            ))
             .child(self.render_web_address_picker(web, available, cx))
             .child(
                 div()
@@ -271,13 +233,12 @@ impl SettingsFeature {
                 },
                 cx,
             ))
-            .child(div().text_size(px(12.0)).child(web.message.clone()))
-            .child(
-                div()
-                    .text_size(px(14.0))
-                    .font_weight(gpui::FontWeight::SEMIBOLD)
-                    .child(self.t("settings.web.devices")),
-            );
+            .child(text(TextStyle::Label, web.message.clone(), cx))
+            .child(text(
+                TextStyle::Subheading,
+                self.t("settings.web.devices"),
+                cx,
+            ));
         for (index, device) in web.devices.iter().enumerate() {
             let id = device.id.clone();
             let label = format!("{}  ·  {}  ·  {}", device.name, device.kind, device.status);
@@ -288,32 +249,26 @@ impl SettingsFeature {
                     .items_center()
                     .justify_between()
                     .gap_3()
-                    .child(div().text_size(px(12.0)).child(label))
+                    .child(text(TextStyle::Label, label, cx))
                     .child(if device.is_current {
-                        div()
-                            .text_size(px(11.0))
-                            .child(self.t("settings.web.this-device"))
+                        text(TextStyle::Small, self.t("settings.web.this-device"), cx)
                             .into_any_element()
                     } else {
-                        div()
-                            .id(("web-revoke", index))
-                            .px_3()
-                            .py_2()
-                            .rounded(px(6.0))
-                            .text_color(if can_revoke {
-                                theme::colors(cx).text_primary
-                            } else {
-                                theme::colors(cx).text_tertiary
-                            })
-                            .child(self.t("settings.web.revoke"))
-                            .when(can_revoke, |button| {
-                                button.focusable().cursor_pointer().on_click(cx.listener(
-                                    move |this, _, _, cx| {
-                                        this.web_request(WebOperation::Revoke(id.clone()), cx)
-                                    },
-                                ))
-                            })
-                            .into_any_element()
+                        text_button(
+                            ("web-revoke", index),
+                            self.t("settings.web.revoke"),
+                            ButtonTone::Quiet,
+                            can_revoke,
+                            cx,
+                        )
+                        .when(can_revoke, |button| {
+                            button
+                                .focusable()
+                                .on_click(cx.listener(move |this, _, _, cx| {
+                                    this.web_request(WebOperation::Revoke(id.clone()), cx)
+                                }))
+                        })
+                        .into_any_element()
                     }),
             );
         }

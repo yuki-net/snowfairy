@@ -40,7 +40,7 @@ impl SettingsFeature {
             } else {
                 IconName::ChevronDown
             })
-            .size(px(12.0)),
+            .size(tokens::size::ICON_SM),
         )
         .on_click(cx.listener(move |this, _, _, cx| this.toggle_choice(key, cx)))
         .on_key_down(cx.listener(move |this, event: &gpui::KeyDownEvent, _, cx| {
@@ -145,7 +145,14 @@ impl SettingsFeature {
             .debug_selector(|| "settings-choice-panel".into())
             .w(self.choice_width.get())
             .p_1()
-            .child(div().w_full().flex().flex_col().gap(px(2.0)).children(rows))
+            .child(
+                div()
+                    .w_full()
+                    .flex()
+                    .flex_col()
+                    .gap(tokens::spacing::XXS)
+                    .children(rows),
+            )
     }
 
     /// 候補のパネルを開閉する。

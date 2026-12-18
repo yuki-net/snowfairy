@@ -1,5 +1,7 @@
 use super::*;
-use crate::view::components::{Icon, IconName, ScrollAxis, scroll_items_viewport, scroll_viewport};
+use crate::view::components::{
+    Icon, IconName, ScrollAxis, TextStyle, scroll_items_viewport, scroll_viewport, text,
+};
 use gpui::{Context, div, px};
 use sf_ui_kit::{theme, tokens};
 
@@ -39,12 +41,11 @@ impl SettingsFeature {
             items.push(item);
         }
         if items.is_empty() {
-            items.push(
-                div()
-                    .text_size(px(13.0))
-                    .text_color(theme::colors(cx).text_tertiary)
-                    .child(self.t("settings.search.empty")),
-            );
+            items.push(text(
+                TextStyle::BodyMuted,
+                self.t("settings.search.empty"),
+                cx,
+            ));
         } else if self.query.trim().is_empty() {
             items.push(div().pt_6().child(self.render_workspace_info(cx)));
         }
@@ -74,7 +75,7 @@ impl SettingsFeature {
                 div()
                     .id("settings-nav-toggle")
                     .debug_selector(|| "settings-nav-toggle".into())
-                    .size(px(28.0))
+                    .size(tokens::size::HEADER_BUTTON)
                     .flex_shrink_0()
                     .flex()
                     .items_center()
@@ -83,7 +84,7 @@ impl SettingsFeature {
                     .cursor_pointer()
                     .text_color(theme::colors(cx).text_secondary)
                     .hover(|style| style.bg(theme::colors(cx).button_background_hover))
-                    .child(Icon::new(IconName::PanelLeft).size(px(16.0)))
+                    .child(Icon::new(IconName::PanelLeft).size(tokens::size::ICON_MD))
                     .on_click(cx.listener(|this, _, _, cx| {
                         this.nav_open = !this.nav_open;
                         cx.notify();
@@ -187,11 +188,7 @@ impl SettingsFeature {
 
     /// ナビツリーを宣言順に描く。表示できる葉を持たない見出しは行ごと省く。
     fn render_category_heading(&self, label: &str, cx: &mut Context<Self>) -> gpui::Div {
-        div()
-            .text_size(px(20.0))
-            .font_weight(gpui::FontWeight::BOLD)
-            .text_color(theme::colors(cx).text_primary)
-            .child(self.t(label))
+        text(TextStyle::Title, self.t(label), cx)
     }
 
     /// カテゴリのカードに載る1セクション。カードは先頭と末尾だけ角を丸める。
@@ -218,8 +215,8 @@ impl SettingsFeature {
             .px_4()
             .py_3()
             .bg(theme::colors(cx).background_tertiary)
-            .when(first, |section| section.rounded_t(px(8.0)))
-            .when(last, |section| section.rounded_b(px(8.0)))
+            .when(first, |section| section.rounded_t(tokens::radius::PANEL))
+            .when(last, |section| section.rounded_b(tokens::radius::PANEL))
             .child(self.render_page(page, cx))
     }
 
@@ -243,14 +240,10 @@ impl SettingsFeature {
         let Some(page) = page else {
             return container.child(self.t("settings.empty"));
         };
-        let heading = div()
+        let heading = text(TextStyle::Heading, self.t(page.label), cx)
             .flex()
             .items_center()
-            .gap_1()
-            .text_size(px(15.0))
-            .font_weight(gpui::FontWeight::SEMIBOLD)
-            .text_color(theme::colors(cx).text_primary)
-            .child(self.t(page.label));
+            .gap_1();
         container = container.child(heading);
         let show_page = self.page_heading_matches_search(page);
         let fields = catalog
