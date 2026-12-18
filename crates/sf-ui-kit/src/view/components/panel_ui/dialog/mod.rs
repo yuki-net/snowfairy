@@ -16,7 +16,7 @@ use sf_protocol::extension_ui::{
 };
 
 use super::{PanelInputKey, PanelUiInputs, panel_ui_with_inputs};
-use crate::view::components::{SearchInput, SurfaceVariant, floating_panel};
+use crate::view::components::{SearchInput, SurfaceVariant, floating_panel, modal_backdrop};
 use crate::view::theme;
 
 pub struct PanelDialog {
@@ -179,15 +179,7 @@ impl Render for PanelDialog {
         let backdrop = cx.entity();
         let overlay_id = format!("{}.overlay", self.request.node_id());
         let card_id = gpui::ElementId::Name(format!("{}.card", self.request.node_id()).into());
-        div()
-            .absolute()
-            .top_0()
-            .left_0()
-            .size_full()
-            .flex()
-            .items_center()
-            .justify_center()
-            .bg(gpui::rgba(0x00000066))
+        modal_backdrop()
             .occlude()
             .on_mouse_down(MouseButton::Left, move |_, _, cx| {
                 backdrop.update(cx, |dialog, cx| dialog.cancel(cx));

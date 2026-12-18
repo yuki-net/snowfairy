@@ -23,6 +23,8 @@ pub enum TextStyle {
     Label,
     /// 補足の説明。
     Muted,
+    /// 強めた短い本文。
+    Strong,
     /// 状態などの小さな補足。
     Caption,
     /// 小さな本文。
@@ -56,6 +58,11 @@ pub fn text(style: TextStyle, content: impl IntoElement, cx: &App) -> Div {
         TextStyle::BodyMuted => (font::FONT_BODY, None, colors.text_tertiary),
         TextStyle::Label => (font::FONT_SM, None, colors.text_primary),
         TextStyle::Muted => (font::FONT_SM, None, colors.text_tertiary),
+        TextStyle::Strong => (
+            font::FONT_SM,
+            Some(FontWeight::SEMIBOLD),
+            colors.text_primary,
+        ),
         TextStyle::Caption => (font::FONT_CAPTION, None, colors.text_tertiary),
         TextStyle::Small => (font::FONT_CAPTION, None, colors.text_primary),
         TextStyle::Link => (font::FONT_SM, None, colors.text_accent),

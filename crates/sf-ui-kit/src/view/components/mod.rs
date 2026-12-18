@@ -6,6 +6,7 @@ pub mod form;
 mod icon;
 mod icon_button;
 mod menu;
+mod overlay;
 mod panel_ui;
 mod popup;
 mod row;
@@ -28,6 +29,7 @@ pub use icon_button::{
     ButtonSize, action_button, action_button_with_id, button, header_button, icon_button,
 };
 pub use menu::{Menu, MenuEntry, MenuItemSpec, TreeItem};
+pub use overlay::{dialog_card, modal_backdrop, toast};
 pub use panel_ui::{
     PanelDialog, PanelInputKey, PanelUiInputs, panel_items, panel_menu_entries, panel_text_value,
     panel_ui, panel_ui_with_inputs,

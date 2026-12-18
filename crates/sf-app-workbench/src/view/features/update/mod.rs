@@ -6,12 +6,12 @@
 //! 状態は [`sf_app_core::state::UpdateWatch`] を購読して受け取り、操作は
 //! [`sf_app_core::state::UpdateController`] だけを呼ぶ。通信・file 操作はアプリ側が持つ。
 
-use gpui::{Context, FocusHandle, Focusable, Render, Window, div, prelude::*, px};
+use gpui::{Context, FocusHandle, Focusable, Render, Window, div, prelude::*};
 use sf_app_core::state::{UpdateController, UpdateStatus, UpdateWatch};
 
 use crate::view::app::UpdaterHandle;
 use sf_ui_kit::localization::Localizer;
-use sf_ui_kit::{theme, tokens};
+use sf_ui_kit::theme;
 
 /// 更新の表示状態。Root が 1 つだけ持つ。
 pub(crate) struct UpdateFeature {
