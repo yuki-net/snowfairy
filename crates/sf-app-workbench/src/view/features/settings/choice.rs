@@ -23,73 +23,53 @@ impl SettingsFeature {
         let open = self.open_choice == Some(key);
         let keyboard_options = options.clone();
         let keyboard_current = current.cloned();
-        let border = if open {
-            colors.text_accent
-        } else {
-            colors.border_default
-        };
-        let trigger = div()
-            .id(gpui::SharedString::from(format!(
-                "settings-choice-{}",
-                key.as_str()
-            )))
-            .debug_selector({
-                let key = key.as_str();
-                move || format!("settings-choice-{key}")
+        let trigger = sf_ui_kit::components::form::control_frame(
+            format!("settings-choice-{}", key.as_str()),
+            open,
+            cx,
+        )
+        .hover(move |style| style.bg(colors.button_background_hover))
+        .cursor_pointer()
+        .focusable()
+        .justify_between()
+        .gap_2()
+        .child(div().min_w(px(0.0)).truncate().child(selected))
+        .child(
+            Icon::new(if open {
+                IconName::ChevronUp
+            } else {
+                IconName::ChevronDown
             })
-            .w_full()
-            .h(px(Self::CONTROL_HEIGHT))
-            .px_3()
-            .rounded(tokens::radius::CONTROL)
-            .border_1()
-            .border_color(border)
-            .bg(colors.floating_background)
-            .hover(move |style| style.bg(colors.button_background_hover))
-            .cursor_pointer()
-            .focusable()
-            .flex()
-            .items_center()
-            .justify_between()
-            .gap_2()
-            .text_size(tokens::typography::FONT_SM)
-            .text_color(colors.text_primary)
-            .child(div().min_w(px(0.0)).truncate().child(selected))
-            .child(
-                Icon::new(if open {
-                    IconName::ChevronUp
-                } else {
-                    IconName::ChevronDown
-                })
-                .size(px(12.0)),
-            )
-            .on_click(cx.listener(move |this, _, _, cx| this.toggle_choice(key, cx)))
-            .on_key_down(cx.listener(move |this, event: &gpui::KeyDownEvent, _, cx| {
-                match event.keystroke.key.as_str() {
-                    "enter" | "space" => {
-                        cx.stop_propagation();
-                        this.toggle_choice(key, cx);
-                    }
-                    "escape" if this.open_choice == Some(key) => {
-                        cx.stop_propagation();
-                        this.open_choice = None;
-                        cx.notify();
-                    }
-                    "up" | "down" if !keyboard_options.is_empty() => {
-                        cx.stop_propagation();
-                        let index = keyboard_options
-                            .iter()
-                            .position(|(value, _)| Some(value) == keyboard_current.as_ref())
-                            .unwrap_or(0);
-                        let next = if event.keystroke.key == "down" {
-                            (index + 1).min(keyboard_options.len() - 1)
-                        } else {
-                            index.saturating_sub(1)
-                        };
-                        this.choose(key, keyboard_options[next].0.clone(), cx);
-                    }
-                    _ => {}
+            .size(px(12.0)),
+        )
+        .on_click(cx.listener(move |this, _, _, cx| this.toggle_choice(key, cx)))
+        .on_key_down(cx.listener(move |this, event: &gpui::KeyDownEvent, _, cx| {
+            match event.keystroke.key.as_str() {
+                "enter" | "space" => {
+                    cx.stop_propagation();
+                    this.toggle_choice(key, cx);
                 }
-            }));
+                "escape" if this.open_choice == Some(key) => {
+                    cx.stop_propagation();
+                    this.open_choice = None;
+                    cx.notify();
+                }
+                "up" | "down" if !keyboard_options.is_empty() => {
+                    cx.stop_propagation();
+                    let index = keyboard_options
+                        .iter()
+                        .position(|(value, _)| Some(value) == keyboard_current.as_ref())
+                        .unwrap_or(0);
+                    let next = if event.keystroke.key == "down" {
+                        (index + 1).min(keyboard_options.len() - 1)
+                    } else {
+                        index.saturating_sub(1)
+                    };
+                    this.choose(key, keyboard_options[next].0.clone(), cx);
+                }
+                _ => {}
+            }
+        }));
         // 枠の幅を測り、候補パネルの幅を枠に合わせる。
         let anchor = div()
             .w_full()

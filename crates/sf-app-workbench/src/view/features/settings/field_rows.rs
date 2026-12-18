@@ -1,7 +1,4 @@
 impl SettingsFeature {
-    /// 候補枠と入力欄の高さ。見出しと上下中央で揃える。
-    pub(super) const CONTROL_HEIGHT: f32 = 32.0;
-
     /// 候補を持たない値を編集する。確定するまで保存しない。
     pub(super) fn begin_text_edit(
         &mut self,
@@ -119,25 +116,13 @@ impl SettingsFeature {
                 .render_value_field(key, current.as_ref(), cx)
                 .into_any_element(),
         };
-        let mut label = div()
-            .w(px(150.0))
-            .flex_shrink_0()
-            .flex()
-            .items_center()
-            .gap_1()
-            .text_size(tokens::typography::FONT_SM)
-            .text_color(theme::colors(cx).text_primary)
-            .child(self.t(definition.label));
-        if let Some(description) = definition.description {
-            label = label.child(self.render_description_hint(key.as_str(), description, cx));
-        }
-        div()
-            .w_full()
-            .flex()
-            .items_center()
-            .gap_4()
-            .child(label)
-            .child(div().flex_1().min_w(px(0.0)).child(control))
+        let hint = definition
+            .description
+            .map(|description| {
+                self.render_description_hint(key.as_str(), description, cx)
+                    .into_any_element()
+            });
+        form::field_row(form::field_label(self.t(definition.label), hint, cx), control)
     }
 
     /// チェックボックスは、枠の左に置かず見出しと横並びにする。
@@ -148,62 +133,21 @@ impl SettingsFeature {
         current: Option<&SettingValue>,
         cx: &mut Context<Self>,
     ) -> gpui::Div {
-        let colors = theme::colors(cx);
         let checked = matches!(current, Some(SettingValue::Flag(true)));
-        let mut label = div()
-            .flex()
-            .items_center()
-            .gap_1()
-            .text_size(tokens::typography::FONT_SM)
-            .text_color(colors.text_primary)
-            .child(self.t(definition.label));
-        if let Some(description) = definition.description {
-            label = label.child(self.render_description_hint(key.as_str(), description, cx));
-        }
+        let hint = definition
+            .description
+            .map(|description| {
+                self.render_description_hint(key.as_str(), description, cx)
+                    .into_any_element()
+            });
         let id = format!("settings-toggle-{}", key.as_str());
         let on_click = cx.listener(move |this, _, _, cx| {
             this.choose(key, SettingValue::flag(!checked), cx);
         });
-        div()
-            .w_full()
-            .flex()
-            .items_center()
-            .gap_2()
-            .child(self.render_checkbox(id, checked, on_click, cx))
-            .child(label)
-    }
-
-    /// 真偽値のチェックボックス。押すと切り替える。
-    pub(super) fn render_checkbox(
-        &self,
-        id: String,
-        checked: bool,
-        on_click: impl Fn(&gpui::ClickEvent, &mut gpui::Window, &mut gpui::App) + 'static,
-        cx: &mut Context<Self>,
-    ) -> gpui::Stateful<gpui::Div> {
-        let colors = theme::colors(cx);
-        let box_color = if checked {
-            colors.text_accent
-        } else {
-            colors.border_default
-        };
-        div()
-            .id(gpui::SharedString::from(id.clone()))
-            .debug_selector(move || id)
-            .size(px(16.0))
-            .flex_shrink_0()
-            .rounded(px(4.0))
-            .border_1()
-            .border_color(box_color)
-            .when(checked, |box_| box_.bg(colors.text_accent))
-            .flex()
-            .items_center()
-            .justify_center()
-            .cursor_pointer()
-            .when(checked, |box_| {
-                box_.child(Icon::new(IconName::Check).size(px(11.0)))
-            })
-            .on_click(on_click)
+        form::toggle_row(
+            form::checkbox(id, checked, on_click, cx),
+            form::field_label(self.t(definition.label), hint, cx),
+        )
     }
 
     /// 値を直接入力する欄。編集中だけ枠をテーマ色にする。
@@ -213,7 +157,6 @@ impl SettingsFeature {
         current: Option<&SettingValue>,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
-        let colors = theme::colors(cx);
         let editing = self.editing.as_ref().filter(|edit| edit.key == key);
         let shown = match current {
             Some(SettingValue::Text(text)) if !text.is_empty() => text.clone(),
@@ -221,32 +164,11 @@ impl SettingsFeature {
             Some(SettingValue::Flag(flag)) => flag.to_string(),
             _ => self.t("settings.value.unset"),
         };
-        let border = if editing.is_some() {
-            colors.text_accent
-        } else {
-            colors.border_default
-        };
-        let mut field = div()
-            .id(gpui::SharedString::from(format!(
-                "settings-value-{}",
-                key.as_str()
-            )))
-            .h(px(Self::CONTROL_HEIGHT))
-            .debug_selector({
-                let key = key.as_str();
-                move || format!("settings-value-{key}")
-            })
-            .w_full()
-            .min_w(px(0.0))
-            .px_3()
-            .rounded(tokens::radius::CONTROL)
-            .border_1()
-            .border_color(border)
-            .bg(colors.floating_background)
-            .text_size(tokens::typography::FONT_SM)
-            .text_color(colors.text_primary)
-            .flex()
-            .items_center();
+        let mut field = form::control_frame(
+            format!("settings-value-{}", key.as_str()),
+            editing.is_some(),
+            cx,
+        );
         match editing {
             Some(edit) => {
                 field = field.child(edit.input.clone()).on_key_down(cx.listener(
@@ -281,27 +203,13 @@ impl SettingsFeature {
         id: &'static str,
         description: &'static str,
         cx: &mut Context<Self>,
-    ) -> impl IntoElement {
-        let colors = theme::colors(cx);
+    ) -> sf_ui_kit::components::Popup {
         let open = self.open_hint == Some(id);
-        let trigger = div()
-            .id(gpui::SharedString::from(format!("settings-hint-{id}")))
-            .debug_selector(move || format!("settings-hint-{id}"))
-            .size(px(14.0))
-            .flex_shrink_0()
-            .flex()
-            .items_center()
-            .justify_center()
-            .rounded_full()
-            .cursor_pointer()
-            .text_color(if open {
-                colors.text_primary
-            } else {
-                colors.text_tertiary
-            })
-            .hover(move |style| style.text_color(colors.text_primary))
-            .child(Icon::new(IconName::Info).size(px(12.0)))
-            .on_click(cx.listener(move |this, _, _, cx| {
+        form::info_hint(
+            format!("settings-hint-{id}"),
+            open,
+            self.t(description),
+            cx.listener(move |this, _, _, cx| {
                 this.open_choice = None;
                 this.open_hint = if this.open_hint == Some(id) {
                     None
@@ -309,24 +217,15 @@ impl SettingsFeature {
                     Some(id)
                 };
                 cx.notify();
-            }));
-        Popup::new(trigger, PopupPlacement::BelowStart, PopupScope::default())
-            .on_dismiss(cx.listener(move |this, _: &(), _, cx| {
+            }),
+            cx.listener(move |this, _: &(), _, cx| {
                 if this.open_hint == Some(id) {
                     this.open_hint = None;
                     cx.notify();
                 }
-            }))
-            .when(open, |popup| {
-                popup.content(
-                    surface(SurfaceVariant::Popover, cx)
-                        .max_w(px(260.0))
-                        .p_3()
-                        .text_size(tokens::typography::FONT_SM)
-                        .text_color(colors.text_secondary)
-                        .child(self.t(description)),
-                )
-            })
+            }),
+            cx,
+        )
     }
 
 }
