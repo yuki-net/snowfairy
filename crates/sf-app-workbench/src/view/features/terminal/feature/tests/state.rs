@@ -205,7 +205,7 @@ fn terminal_appearance_uses_body_settings(cx: &mut gpui::TestAppContext) {
                 None,
                 ConversationId::new("task"),
                 std::rc::Rc::new(std::cell::RefCell::new(
-                    crate::view::TerminalProfileCatalog::default(),
+                    crate::view::features::terminal::TerminalProfileCatalog::default(),
                 )),
                 cx,
             )

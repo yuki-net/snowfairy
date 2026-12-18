@@ -1,7 +1,8 @@
 use super::*;
+use sf_protocol::terminal::TerminalColor;
 
-fn metrics() -> TerminalMetrics {
-    TerminalMetrics {
+fn metrics() -> CellGridMetrics {
+    CellGridMetrics {
         cell_width: px(8.0),
         row_height: px(16.0),
         font_family: "test-mono".into(),
@@ -9,10 +10,11 @@ fn metrics() -> TerminalMetrics {
     }
 }
 
-fn colors() -> TerminalColors {
-    TerminalColors {
+fn colors() -> CellGridColors {
+    CellGridColors {
         foreground: rgba(200, 200, 200),
         background: rgba(10, 10, 10),
+        selection: rgba(40, 40, 80),
     }
 }
 
@@ -40,10 +42,9 @@ fn glyph_advance_mismatch_falls_back_to_cell_layout(cx: &mut gpui::TestAppContex
         let mut metrics = metrics();
         let runs = line_key(&row, &metrics, colors()).runs();
         let run = runs[0].to_text_run(&metrics);
-        let shaped =
-            window
-                .text_system()
-                .shape_line("aa".into(), metrics.font_size, &[run], None);
+        let shaped = window
+            .text_system()
+            .shape_line("aa".into(), metrics.font_size, &[run], None);
         metrics.cell_width = shaped.x_for_index(1);
 
         let aligned = build_layout(window, &metrics, &line_key(&row, &metrics, colors()));

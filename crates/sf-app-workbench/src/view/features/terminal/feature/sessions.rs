@@ -5,11 +5,11 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 
-use crate::state::{RestoredTerminal, TerminalSession};
 use sf_protocol::ids::ConversationId;
 use sf_protocol::terminal::TerminalError;
 #[cfg(test)]
 use sf_protocol::terminal::TerminalStatus;
+use sf_terminal::state::{RestoredTerminal, TerminalSession};
 
 /// 変更通知 1 回分の投影結果。
 ///

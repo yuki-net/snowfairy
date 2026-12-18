@@ -97,7 +97,9 @@ impl TerminalFeature {
 
     /// 優先権のないウィンドウで、全体フィットから一段拡大する。
     pub(crate) fn zoom_in(&mut self, cx: &mut gpui::Context<Self>) {
-        if self.foreign_priority().is_none() || self.zoom >= crate::view::MAX_ZOOM_STEP {
+        if self.foreign_priority().is_none()
+            || self.zoom >= crate::view::features::terminal::MAX_ZOOM_STEP
+        {
             return;
         }
         self.zoom = self.zoom.saturating_add(1);
@@ -246,7 +248,7 @@ impl TerminalFeature {
         };
         let text = match self.selection {
             Some(selection) if !selection.is_empty() => {
-                crate::view::selection::selection_text(screen, &selection)
+                crate::view::features::terminal::selection::selection_text(screen, &selection)
             }
             _ => screen.plain_text(),
         };

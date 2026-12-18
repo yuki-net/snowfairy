@@ -116,8 +116,8 @@ fn default_terminal_profile_options_come_from_the_published_catalog(cx: &mut gpu
         SettingsCoordinator::init(settings, cx);
         crate::view::features::settings_sources::SettingsSources::init(cx);
         // Terminal は Host の profile 一覧を設定の供給元として公開する。
-        let catalog = sf_terminal::view::register_settings_source(cx);
-        sf_terminal::view::publish_test_profile_catalog(
+        let catalog = crate::view::features::terminal::register_settings_source(cx);
+        crate::view::features::terminal::publish_test_profile_catalog(
             &sf_protocol::terminal::TerminalProfiles::new(
                 vec![
                     sf_protocol::terminal::TerminalProfile::new(

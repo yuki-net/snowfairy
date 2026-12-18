@@ -9,12 +9,12 @@ use gpui::{
 };
 use sf_protocol::terminal::TerminalRow;
 
-use super::TerminalFeature;
-use super::selection::display_row;
-use super::widget::TerminalMetrics;
-
 mod colors;
+mod source;
+#[cfg(test)]
+mod tests;
 use self::colors::*;
+pub use self::source::{CellGridFrame, CellGridMetrics, CellGridSource, display_row};
 
 /// キャッシュする shaped line の総数。超えたら丸ごと捨てて作り直す。
 const MAX_CACHED_SHAPED_LINES: usize = 8_192;
@@ -25,20 +25,20 @@ const CELL_ALIGNMENT_TOLERANCE: f32 = 0.01;
 
 /// 端末のセル描画に使う既定色。テーマ変更はキーに含まれるので自動で再 shape される。
 #[derive(Clone, Copy)]
-pub(super) struct TerminalColors {
-    pub(super) foreground: gpui::Rgba,
-    pub(super) background: gpui::Rgba,
-    pub(super) selection: gpui::Rgba,
+pub struct CellGridColors {
+    pub foreground: gpui::Rgba,
+    pub background: gpui::Rgba,
+    pub selection: gpui::Rgba,
 }
 
 /// 表示範囲の行を直接 paint する Element。
 ///
-/// 行は `TerminalFeature` から借用したまま扱い、セルごとの Element を組み立てない。
-pub(super) struct TerminalElement {
-    pub(super) feature: Entity<TerminalFeature>,
-    pub(super) metrics: TerminalMetrics,
-    pub(super) range: Range<usize>,
-    pub(super) colors: TerminalColors,
+/// 行は `source` から借用したまま扱い、セルごとの Element を組み立てない。
+pub struct CellGrid<S: CellGridSource> {
+    pub source: Entity<S>,
+    pub metrics: CellGridMetrics,
+    pub range: Range<usize>,
+    pub colors: CellGridColors,
 }
 
 struct TerminalLine {
@@ -67,11 +67,11 @@ impl TerminalLineLayout {
     }
 }
 
-pub(crate) struct TerminalPrepaint {
+pub struct TerminalPrepaint {
     lines: Vec<TerminalLine>,
 }
 
-impl gpui::IntoElement for TerminalElement {
+impl<S: CellGridSource> gpui::IntoElement for CellGrid<S> {
     type Element = Self;
 
     fn into_element(self) -> Self::Element {
@@ -79,7 +79,7 @@ impl gpui::IntoElement for TerminalElement {
     }
 }
 
-impl Element for TerminalElement {
+impl<S: CellGridSource> Element for CellGrid<S> {
     type RequestLayoutState = ();
     type PrepaintState = TerminalPrepaint;
 
@@ -123,49 +123,36 @@ impl Element for TerminalElement {
 
         // render 中の clone を避けるため、表示行は entity から直接読む。
         // shaped line のキャッシュだけを書き換える。
-        self.feature.update(cx, |feature, _| {
-            let active = feature.active_id();
-            let screen = active.as_ref().and_then(|id| {
-                feature
-                    .terminals
-                    .iter()
-                    .find(|terminal| &terminal.id == id)
-                    .map(|terminal| &terminal.screen)
-            });
-            let Some(screen) = screen else {
-                return;
-            };
-            let selection = feature.selection;
-            let cache = &mut feature.line_cache;
-            for (offset, absolute) in range.clone().enumerate() {
-                let Some(row) = display_row(screen, absolute) else {
-                    continue;
-                };
-                let key = line_key(row, &metrics, colors);
-                let layout = cache.layout(window, &metrics, key);
-                let origin = point(
-                    left,
-                    top + px(offset as f32 * metrics.row_height.to_f64() as f32),
-                );
-                let mut backgrounds = background_quads(row, origin, &metrics, colors);
-                let columns = row.cells.len() as u16;
-                if let Some((start, end)) =
-                    selection.and_then(|selection| selection.columns_in_row(absolute, columns))
-                {
-                    backgrounds.push(background_quad(
+        self.source.update(cx, |source, _| {
+            source.with_grid_frame(&mut |frame| {
+                for (offset, absolute) in range.clone().enumerate() {
+                    let Some(row) = display_row(frame.screen, absolute) else {
+                        continue;
+                    };
+                    let key = line_key(row, &metrics, colors);
+                    let layout = frame.cache.layout(window, &metrics, key);
+                    let origin = point(
+                        left,
+                        top + px(offset as f32 * metrics.row_height.to_f64() as f32),
+                    );
+                    let mut backgrounds = background_quads(row, origin, &metrics, colors);
+                    let columns = row.cells.len() as u16;
+                    if let Some((start, end)) = (frame.selected_columns)(absolute, columns) {
+                        backgrounds.push(background_quad(
+                            origin,
+                            u32::from(start),
+                            u32::from(end - start) + 1,
+                            &metrics,
+                            colors.selection,
+                        ));
+                    }
+                    lines.push(TerminalLine {
+                        layout,
                         origin,
-                        u32::from(start),
-                        u32::from(end - start) + 1,
-                        &metrics,
-                        colors.selection,
-                    ));
+                        backgrounds,
+                    });
                 }
-                lines.push(TerminalLine {
-                    layout,
-                    origin,
-                    backgrounds,
-                });
-            }
+            });
         });
 
         TerminalPrepaint { lines }
@@ -189,7 +176,7 @@ impl Element for TerminalElement {
             }
             match &*line.layout {
                 TerminalLineLayout::Whole(shaped) => {
-                    sf_ui_kit::gpui_compat::paint_line(shaped, line.origin, row_height, window, cx);
+                    crate::gpui_compat::paint_line(shaped, line.origin, row_height, window, cx);
                 }
                 TerminalLineLayout::Cells(cells) => {
                     for cell in cells {
@@ -197,7 +184,7 @@ impl Element for TerminalElement {
                             line.origin.x + px(cell.column as f32 * cell_width),
                             line.origin.y,
                         );
-                        sf_ui_kit::gpui_compat::paint_line(
+                        crate::gpui_compat::paint_line(
                             &cell.shaped,
                             origin,
                             row_height,
@@ -213,14 +200,14 @@ impl Element for TerminalElement {
 
 /// 行内容のキャッシュ。セル境界と glyph 位置が揃う行だけ 1 本の shaped line にする。
 #[derive(Default)]
-pub(super) struct TerminalLineCache {
+pub struct CellGridLineCache {
     layouts: HashMap<TerminalLineKey, Rc<TerminalLineLayout>>,
     shaped_lines: usize,
 }
 
-impl TerminalLineCache {
+impl CellGridLineCache {
     /// フォント設定の変更など、キーに含めていない条件が変わったときに捨てる。
-    pub(super) fn clear(&mut self) {
+    pub fn clear(&mut self) {
         self.layouts.clear();
         self.shaped_lines = 0;
     }
@@ -228,7 +215,7 @@ impl TerminalLineCache {
     fn layout(
         &mut self,
         window: &Window,
-        metrics: &TerminalMetrics,
+        metrics: &CellGridMetrics,
         key: TerminalLineKey,
     ) -> Rc<TerminalLineLayout> {
         if let Some(layout) = self.layouts.get(&key) {

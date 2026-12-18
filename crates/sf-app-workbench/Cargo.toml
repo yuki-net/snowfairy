@@ -23,6 +23,7 @@ sf-terminal = { path = "../sf-terminal" }
 sf-ui-kit = { path = "../sf-ui-kit" }
 serde.workspace = true
 serde_json.workspace = true
+futures-util.workspace = true
 async-channel = { version = "2", optional = true }
 dioxus-devtools = { version = "=0.7.10", optional = true }
 subsecond = { version = "=0.7.10", optional = true }

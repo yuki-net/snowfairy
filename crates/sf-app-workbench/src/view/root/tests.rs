@@ -119,7 +119,7 @@ fn missing_terminal_resource_owner_never_falls_back_to_current_conversation_reco
 fn terminal_resources_round_trip_and_report_corruption() {
     use super::workbench::terminal_summaries;
     use sf_protocol::extension_ui::PersistedResource;
-    let kind = sf_terminal::view::PERSISTED_RESOURCE_KIND;
+    let kind = crate::view::features::terminal::PERSISTED_RESOURCE_KIND;
     let saved = sf_protocol::terminal::RestoredTerminal {
         id: Some(sf_protocol::terminal::TerminalId::new("terminal-a")),
         cwd: "workspace".into(),

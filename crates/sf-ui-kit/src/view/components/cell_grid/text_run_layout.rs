@@ -6,7 +6,7 @@ impl TerminalRun {
             && self.underline == other.underline
     }
 
-    fn to_text_run(self, metrics: &TerminalMetrics) -> TextRun {
+    fn to_text_run(self, metrics: &CellGridMetrics) -> TextRun {
         let mut font = gpui::font(metrics.font_family.clone());
         if self.bold {
             font.weight = gpui::FontWeight::BOLD;
@@ -35,7 +35,7 @@ impl TerminalRun {
 /// セル幅の位置へ描き、背景 quad やカーソルとずれないようにする。
 fn build_layout(
     window: &Window,
-    metrics: &TerminalMetrics,
+    metrics: &CellGridMetrics,
     key: &TerminalLineKey,
 ) -> TerminalLineLayout {
     let runs = key
@@ -97,8 +97,8 @@ fn boundaries_aligned(shaped: &ShapedLine, cells: &[TerminalCellKey], cell_width
 /// 行の表示内容をキーにする。空白セルも含めて従来と同じ文字列・スタイルを作る。
 fn line_key(
     row: &TerminalRow,
-    metrics: &TerminalMetrics,
-    colors: TerminalColors,
+    metrics: &CellGridMetrics,
+    colors: CellGridColors,
 ) -> TerminalLineKey {
     let mut text = String::new();
     let mut cells = Vec::with_capacity(row.cells.len());
@@ -135,8 +135,8 @@ fn line_key(
 fn background_quads(
     row: &TerminalRow,
     origin: Point<Pixels>,
-    metrics: &TerminalMetrics,
-    colors: TerminalColors,
+    metrics: &CellGridMetrics,
+    colors: CellGridColors,
 ) -> Vec<PaintQuad> {
     let mut quads = Vec::new();
     let mut column = 0u32;
@@ -167,7 +167,7 @@ fn background_quad(
     origin: Point<Pixels>,
     start: u32,
     width: u32,
-    metrics: &TerminalMetrics,
+    metrics: &CellGridMetrics,
     color: gpui::Rgba,
 ) -> PaintQuad {
     let cell_width = metrics.cell_width.to_f64() as f32;

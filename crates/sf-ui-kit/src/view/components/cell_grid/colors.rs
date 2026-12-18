@@ -1,8 +1,8 @@
 use sf_protocol::terminal::{TerminalCell, TerminalColor};
 
-use super::TerminalColors;
+use super::CellGridColors;
 
-pub(super) fn foreground(cell: &TerminalCell, colors: TerminalColors) -> gpui::Rgba {
+pub(super) fn foreground(cell: &TerminalCell, colors: CellGridColors) -> gpui::Rgba {
     let (mut foreground, _) = cell_colors(cell, colors);
     if cell.dim {
         foreground = dim_color(foreground);
@@ -10,14 +10,14 @@ pub(super) fn foreground(cell: &TerminalCell, colors: TerminalColors) -> gpui::R
     foreground
 }
 
-pub(super) fn background(cell: &TerminalCell, colors: TerminalColors) -> Option<gpui::Rgba> {
+pub(super) fn background(cell: &TerminalCell, colors: CellGridColors) -> Option<gpui::Rgba> {
     cell_colors(cell, colors).1
 }
 
 /// 反転を含めた前景・背景を返す。背景 None は透明（パネルの背景を見せる）。
 pub(super) fn cell_colors(
     cell: &TerminalCell,
-    colors: TerminalColors,
+    colors: CellGridColors,
 ) -> (gpui::Rgba, Option<gpui::Rgba>) {
     let mut foreground = match &cell.foreground {
         TerminalColor::Default => colors.foreground,

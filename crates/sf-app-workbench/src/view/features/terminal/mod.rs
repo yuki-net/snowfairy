@@ -8,8 +8,8 @@ use sf_protocol::settings::{SettingKey, SettingValue, SettingsSourceProvider};
 use std::cell::RefCell;
 use std::rc::Rc;
 
-mod canvas;
 mod feature;
+mod grid_source;
 mod input;
 mod lifecycle;
 mod selection;
@@ -18,15 +18,15 @@ mod widget;
 #[cfg(test)]
 mod dialog_tests;
 
-pub use crate::model::TerminalProfileCatalog;
 pub use feature::{TerminalFeature, TerminalFeatureEvent};
 pub use lifecycle::{TerminalContext, TerminalLifecycle, TerminalTabSource, terminal_lifecycle};
+pub use sf_terminal::model::TerminalProfileCatalog;
 pub(crate) use widget::MAX_ZOOM_STEP;
 use widget::TerminalMetrics;
 
 /// レイアウトへ保存する Terminal Session サマリーの種別。
 ///
-/// 復元する側はこの種別の payload だけを `crate::state::RestoredTerminal` として読み戻す。
+/// 復元する側はこの種別の payload だけを `sf_terminal::state::RestoredTerminal` として読み戻す。
 pub const PERSISTED_RESOURCE_KIND: &str = "terminal";
 
 /// Terminal パネルの描画に使う content type。
@@ -122,8 +122,8 @@ pub fn register_settings_source(cx: &mut gpui::App) -> Rc<RefCell<TerminalProfil
 }
 
 /// テスト用: profile 一覧を供給元へ公開する。
-#[cfg(any(test, feature = "testing"))]
-pub fn publish_test_profile_catalog(
+#[cfg(test)]
+pub(crate) fn publish_test_profile_catalog(
     profiles: &sf_protocol::terminal::TerminalProfiles,
     catalog: &Rc<RefCell<TerminalProfileCatalog>>,
     cx: &mut gpui::App,

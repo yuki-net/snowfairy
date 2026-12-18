@@ -4,15 +4,15 @@ use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use crate::state::TerminalSession;
 use gpui::{Focusable, Modifiers, MouseButton, TestAppContext, px};
 use sf_protocol::ids::ConversationId;
 use sf_protocol::terminal::{
     TerminalBackend, TerminalError, TerminalEvent, TerminalId, TerminalInput, TerminalSize,
     TerminalSnapshot, TerminalStatus,
 };
+use sf_terminal::state::TerminalSession;
 
-use crate::view::TerminalFeature;
+use crate::view::features::terminal::TerminalFeature;
 
 #[derive(Default)]
 struct StubBackend {

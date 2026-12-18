@@ -16,10 +16,10 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 
-use crate::state::{RestoredTerminal, TerminalSession};
 use sf_app_core::state::ResolvedSettings;
 use sf_protocol::ids::ConversationId;
 use sf_protocol::terminal::{TerminalError, TerminalInput};
+use sf_terminal::state::{RestoredTerminal, TerminalSession};
 
 use appearance::{
     terminal_caret, terminal_font_family, terminal_font_size, terminal_line_height_percent,
@@ -111,7 +111,7 @@ pub struct TerminalFeature {
     pub(super) pending_size: Option<(u16, u16)>,
     pub(super) last_size: Option<(sf_protocol::terminal::TerminalId, (u16, u16))>,
     /// 行の内容から shaped line を引き当てるキャッシュ。フォント変更時に捨てる。
-    pub(super) line_cache: super::canvas::TerminalLineCache,
+    pub(super) line_cache: sf_ui_kit::components::CellGridLineCache,
     /// 出力の notify を frame 単位に集約するための印。render の冒頭で戻す。
     pub(super) pending_output_render: bool,
     /// Terminal出力の表示状態。

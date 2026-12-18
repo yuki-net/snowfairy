@@ -6,4 +6,4 @@ Host と一緒に配る同梱 package（バンドル拡張）の宣言を置く�
 取り外しができない点だけです（[拡張・Git・Terminal・パネル UI の境界](../../../docs/specs/extension-boundary.md)）。
 
 現在この領域に置かれた同梱 package はありません。Terminal は本体機能であり、表示宣言も
-`crates/sf-terminal/src/view` が持つためです（#720）。
+`crates/sf-app-workbench/src/view/features/terminal` が持つためです（#720）。

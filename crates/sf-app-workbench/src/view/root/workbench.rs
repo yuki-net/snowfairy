@@ -14,7 +14,7 @@ use sf_protocol::extension_ui::ViewId;
 pub(super) fn terminal_summaries(
     resources: Vec<sf_protocol::extension_ui::PersistedResource>,
 ) -> Result<Vec<sf_protocol::terminal::RestoredTerminal>, String> {
-    let kind = sf_terminal::view::PERSISTED_RESOURCE_KIND;
+    let kind = crate::view::features::terminal::PERSISTED_RESOURCE_KIND;
     let mut summaries = Vec::new();
     for resource in resources {
         if resource.kind != kind {

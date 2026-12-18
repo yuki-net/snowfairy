@@ -1,6 +1,6 @@
 use super::TerminalFeature;
-use super::canvas::{TerminalColors, TerminalElement};
 use gpui::{Context, Render, Window, canvas, div, point, prelude::*, px};
+use sf_ui_kit::components::{CellGrid, CellGridColors};
 use sf_ui_kit::{
     components::{ScrollAxis, scroll_viewport},
     theme,
@@ -97,11 +97,11 @@ impl Render for TerminalFeature {
         let caret_shape = self.caret_shape;
         let entity = cx.entity();
         let colors = theme::colors(cx);
-        let terminal_element = TerminalElement {
-            feature: entity.clone(),
+        let terminal_element = CellGrid {
+            source: entity.clone(),
             metrics: metrics.clone(),
             range: visible_range.clone(),
-            colors: TerminalColors {
+            colors: CellGridColors {
                 foreground: colors.text_primary,
                 background: colors.background_primary,
                 selection: colors.editor_selection,

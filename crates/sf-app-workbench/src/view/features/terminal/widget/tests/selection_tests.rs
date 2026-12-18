@@ -37,11 +37,11 @@ fn left_drag_selects_cells_and_copies_the_selected_text(cx: &mut TestAppContext)
         let selection = feature.selection.expect("ドラッグで選択される");
         assert_eq!(
             selection.anchor,
-            crate::view::selection::TerminalCellPos { row: 0, column: 2 }
+            crate::view::features::terminal::selection::TerminalCellPos { row: 0, column: 2 }
         );
         assert_eq!(
             selection.head,
-            crate::view::selection::TerminalCellPos { row: 1, column: 3 }
+            crate::view::features::terminal::selection::TerminalCellPos { row: 1, column: 3 }
         );
     });
 
@@ -72,10 +72,18 @@ fn left_click_without_drag_clears_the_selection(cx: &mut TestAppContext) {
 
     // 入力すると確定済みの文字列を編集し続けられるよう選択を解除する。
     feature.update(visual, |feature, cx| {
-        feature.selection = Some(crate::view::selection::TerminalSelection {
-            anchor: crate::view::selection::TerminalCellPos { row: 0, column: 0 },
-            head: crate::view::selection::TerminalCellPos { row: 0, column: 2 },
-        });
+        feature.selection = Some(
+            crate::view::features::terminal::selection::TerminalSelection {
+                anchor: crate::view::features::terminal::selection::TerminalCellPos {
+                    row: 0,
+                    column: 0,
+                },
+                head: crate::view::features::terminal::selection::TerminalCellPos {
+                    row: 0,
+                    column: 2,
+                },
+            },
+        );
         feature.send_text("x".into(), cx);
     });
     feature.read_with(visual, |feature, _| {

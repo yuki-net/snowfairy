@@ -149,17 +149,18 @@ impl DesktopRoot {
         });
         let terminal_backend = services.terminal.backend();
         // Terminal を設定の供給元として登録する。
-        let terminal_settings = sf_terminal::view::register_settings_source(cx);
+        let terminal_settings = crate::view::features::terminal::register_settings_source(cx);
         let terminal_context = std::rc::Rc::new(std::cell::RefCell::new(TerminalContext {
             root: terminal_root.clone(),
             conversation: terminal_context,
         }));
-        let terminal =
-            sf_terminal::view::terminal_lifecycle(sf_terminal::view::TerminalTabSource {
+        let terminal = crate::view::features::terminal::terminal_lifecycle(
+            crate::view::features::terminal::TerminalTabSource {
                 backend: terminal_backend,
                 context: terminal_context,
                 settings: terminal_settings,
-            });
+            },
+        );
         shell.update(cx, |shell, cx| {
             shell.header_panels = Some(panels_header.into());
             shell.set_locale(initial_locale.clone(), cx);
@@ -168,7 +169,11 @@ impl DesktopRoot {
                     update.set_locale(initial_locale.clone(), cx)
                 });
             }
-            shell.register_content_renderer(sf_terminal::view::CONTENT_TYPE, terminal.clone(), cx);
+            shell.register_content_renderer(
+                crate::view::features::terminal::CONTENT_TYPE,
+                terminal.clone(),
+                cx,
+            );
             shell.configure_view_lifecycles(terminal.clone(), ViewId::new(id::VIEW_TERMINAL), cx);
             shell.open_view_in_zone(ZonePosition::Left, id::VIEW_PROJECT_TASKS.into(), cx);
             if initial.show_terminal {

@@ -6,7 +6,7 @@ impl ViewLifecycle for TerminalLifecycle {
         let backend = self.source.backend.clone();
         let feature = cx.new(|cx| {
             TerminalFeature::new(
-                crate::state::TerminalSession::new(backend),
+                sf_terminal::state::TerminalSession::new(backend),
                 context.root.clone(),
                 context.conversation.clone(),
                 settings,
@@ -79,7 +79,7 @@ impl ViewLifecycle for TerminalLifecycle {
             .flat_map(|tab| tab.read(cx).persistence_summaries())
             .filter_map(|summary| {
                 match sf_protocol::extension_ui::PersistedResource::new(
-                    crate::view::PERSISTED_RESOURCE_KIND,
+                    crate::view::features::terminal::PERSISTED_RESOURCE_KIND,
                     &summary,
                 ) {
                     Ok(resource) => Some(resource),
@@ -87,7 +87,7 @@ impl ViewLifecycle for TerminalLifecycle {
                         // 保存できない Terminal を黙って落とすと、次回起動でタブが消える。
                         tracing::warn!(
                             error = %error,
-                            kind = crate::view::PERSISTED_RESOURCE_KIND,
+                            kind = crate::view::features::terminal::PERSISTED_RESOURCE_KIND,
                             "Terminal の保存データを作成できません"
                         );
                         None
