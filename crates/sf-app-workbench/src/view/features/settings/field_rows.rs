@@ -13,11 +13,7 @@ impl SettingsFeature {
         let current = sf_protocol::settings::catalog()
             .definition(key)
             .and_then(|definition| self.effective_value(definition, cx))
-            .map(|value| match value {
-                SettingValue::Text(text) => text,
-                SettingValue::Integer(number) => number.to_string(),
-                SettingValue::Flag(flag) => flag.to_string(),
-            })
+            .map(|value| value_text(&value))
             .unwrap_or_default();
         let placeholder = self.t("settings.value.placeholder");
         let input = cx.new(|cx| crate::view::components::SearchInput::plain(&placeholder, cx));

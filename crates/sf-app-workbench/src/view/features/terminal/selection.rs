@@ -3,7 +3,7 @@ use gpui::{Pixels, Point, point};
 use sf_protocol::terminal::TerminalScreen;
 
 use crate::view::features::terminal::TerminalFeature;
-use crate::view::features::terminal::TerminalMetrics;
+use sf_ui_kit::components::CellGridMetrics;
 
 /// 等幅グリッドのセル位置。行はスクロールバックを含む表示行の通し番号。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -55,13 +55,11 @@ impl TerminalSelection {
     }
 }
 
-pub(super) use sf_ui_kit::components::cell_grid_row as display_row;
-
 /// ウィンドウ座標をセル位置へ変換する。`origin` は表示行 0 の 0 列目の左上。
 pub(super) fn cell_at(
     position: Point<Pixels>,
     origin: Point<Pixels>,
-    metrics: &TerminalMetrics,
+    metrics: &CellGridMetrics,
     columns: u16,
     rows: usize,
 ) -> TerminalCellPos {
@@ -83,7 +81,7 @@ pub(super) fn selection_text(screen: &TerminalScreen, selection: &TerminalSelect
     let mut text = String::new();
     let mut previous: Option<(usize, bool)> = None;
     for index in start.row..=end.row {
-        let Some(row) = display_row(screen, index) else {
+        let Some(row) = sf_ui_kit::components::cell_grid_row(screen, index) else {
             continue;
         };
         let columns = row.cells.len() as u16;
@@ -196,8 +194,8 @@ mod tests {
 
     use sf_protocol::terminal::{TerminalRow, TerminalSize};
 
-    fn metrics() -> TerminalMetrics {
-        TerminalMetrics {
+    fn metrics() -> CellGridMetrics {
+        CellGridMetrics {
             cell_width: gpui::px(10.0),
             row_height: gpui::px(20.0),
             font_family: "Test".into(),
@@ -334,7 +332,7 @@ mod tests {
             head: pos(0, 4),
         };
         assert_eq!(
-            display_row(&screen, 0).map(TerminalRow::plain_text),
+            sf_ui_kit::components::cell_grid_row(&screen, 0).map(TerminalRow::plain_text),
             Some("older     ".into())
         );
         assert_eq!(selection_text(&screen, &selection), "older");

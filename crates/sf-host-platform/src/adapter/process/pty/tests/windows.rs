@@ -1,6 +1,5 @@
 use super::*;
 
-#[cfg(windows)]
 #[test]
 fn killing_pty_terminates_the_spawned_process_tree() {
     use windows_sys::Win32::Foundation::{CloseHandle, WAIT_OBJECT_0, WAIT_TIMEOUT};
@@ -37,7 +36,6 @@ fn killing_pty_terminates_the_spawned_process_tree() {
     );
 }
 
-#[cfg(windows)]
 #[test]
 fn crashed_host_fixture() {
     let Some(directory) = std::env::var_os("SNOWFAIRY_PTY_TEST_DIRECTORY") else {
@@ -64,7 +62,6 @@ fn crashed_host_fixture() {
     std::thread::sleep(std::time::Duration::from_secs(120));
 }
 
-#[cfg(windows)]
 #[test]
 fn host_crash_terminates_pty_process_tree() {
     use std::os::windows::process::CommandExt;

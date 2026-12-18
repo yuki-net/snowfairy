@@ -9,6 +9,7 @@ use sf_protocol::terminal::{
     TerminalSnapshot, TerminalStatus,
 };
 use sf_terminal::state::TerminalSession;
+use sf_ui_kit::components::CellGridMetrics;
 
 use crate::view::features::terminal::TerminalFeature;
 use crate::view::features::terminal::widget::*;
@@ -131,7 +132,7 @@ pub(super) fn open_terminal<'a>(
 pub(super) fn metrics(
     feature: &gpui::Entity<TerminalFeature>,
     visual: &mut gpui::VisualTestContext,
-) -> TerminalMetrics {
+) -> CellGridMetrics {
     feature
         .read_with(visual, |feature, _| feature.last_metrics.clone())
         .expect("描画で寸法が決まっている")
@@ -140,7 +141,7 @@ pub(super) fn metrics(
 /// セル中心のウィンドウ座標。`origin` はグリッドの左上。
 pub(super) fn cell_center(
     origin: gpui::Point<gpui::Pixels>,
-    metrics: &TerminalMetrics,
+    metrics: &CellGridMetrics,
     row: u16,
     column: u16,
 ) -> gpui::Point<gpui::Pixels> {

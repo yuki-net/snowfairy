@@ -211,8 +211,8 @@ class TestPathRouting(unittest.TestCase):
         for path in (
             "crates/sf-app-workbench/src/view/mod.rs",
             "crates/sf-app-core/src/state/mod.rs",
-            "crates/sf-editor/src/view/mod.rs",
-            "crates/sf-terminal/src/view/mod.rs",
+            "crates/sf-editor/src/state/mod.rs",
+            "crates/sf-terminal/src/state/mod.rs",
             "crates/sf-app-core/src/lib.rs",
             "crates/sf-protocol/src/lib.rs",
             "crates/sf-protocol/src/document/mod.rs",

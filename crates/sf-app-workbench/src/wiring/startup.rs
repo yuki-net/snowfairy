@@ -1,5 +1,6 @@
 //! Desktop の起動時に一度だけ行う初期化（診断ログと App Global）。
 
+#[cfg(not(target_family = "wasm"))]
 use gpui::App;
 
 /// 診断ログの tracing subscriber を初期化する。Debug は Console 用 store へも流し、

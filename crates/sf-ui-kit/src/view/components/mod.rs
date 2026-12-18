@@ -17,7 +17,7 @@ mod text_surface;
 
 pub use cell_grid::{
     CellGrid, CellGridColors, CellGridFrame, CellGridLineCache, CellGridMetrics, CellGridSource,
-    display_row as cell_grid_row,
+    cell_grid_row,
 };
 pub use empty_state::{panel_empty_state, panel_empty_state_element};
 pub use floating::{floating_panel, floating_tree};

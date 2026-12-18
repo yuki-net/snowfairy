@@ -281,7 +281,6 @@ mod menu;
 mod metrics;
 
 pub(crate) use self::metrics::MAX_ZOOM_STEP;
-pub(super) use self::metrics::TerminalMetrics;
 use self::metrics::*;
 
 #[cfg(test)]

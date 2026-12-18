@@ -167,7 +167,7 @@ pub struct LegacyGlobalSettings {
 }
 
 fn default_theme() -> String {
-    "snowfairy.dark".to_owned()
+    crate::settings::DEFAULT_THEME.to_owned()
 }
 
 impl Default for LegacyGlobalSettings {

@@ -27,7 +27,7 @@ pub struct WorkbenchSync {
 ///
 /// 競合後もライブ同期を止めないため、未確定値があってもリモートの最新値は
 /// watch へ公開する。公開しても複製の未確定値と競合状態は保持する。
-#[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
+#[cfg(any(target_arch = "wasm32", test))]
 pub(crate) fn apply_remote_snapshot(
     replica: &mut WorkbenchReplica,
     watch: &WorkbenchWatch,

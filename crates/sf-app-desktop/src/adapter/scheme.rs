@@ -101,13 +101,13 @@ fn run(program: &str, arguments: &[&str]) -> Result<(), String> {
 }
 
 /// Windows の `shell\open\command` に書く値。
-#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+#[cfg(any(target_os = "windows", test))]
 fn windows_command(exe: &Path) -> String {
     format!("\"{}\" --open-invite \"%1\"", exe.display())
 }
 
 /// Linux の `.desktop` に書く内容。
-#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+#[cfg(any(target_os = "linux", test))]
 fn linux_entry(exe: &Path) -> String {
     format!(
         "[Desktop Entry]\n\
@@ -122,13 +122,13 @@ fn linux_entry(exe: &Path) -> String {
 }
 
 /// macOS の `CFBundleURLTypes` に書く JSON。
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+#[cfg(any(target_os = "macos", test))]
 fn macos_url_types() -> &'static str {
     r#"[{"CFBundleURLName":"snowfairy","CFBundleURLSchemes":["snowfairy"]}]"#
 }
 
 /// 実行パスから `.app` の根を求める。
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+#[cfg(target_os = "macos")]
 fn bundle_root(exe: &Path) -> Option<std::path::PathBuf> {
     let mut current = exe;
     while let Some(parent) = current.parent() {

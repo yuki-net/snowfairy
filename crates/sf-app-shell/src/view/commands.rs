@@ -24,7 +24,6 @@ pub enum UiCommand {
     ConnectHost,
     SwitchWorkspace(String),
     CloseWindow,
-    #[cfg_attr(target_family = "wasm", allow(dead_code))]
     MoveTab(crate::DraggedPanelTab, crate::PanelId),
     ReleaseTab(crate::DraggedPanelTab, crate::ScreenPoint),
     Undo,

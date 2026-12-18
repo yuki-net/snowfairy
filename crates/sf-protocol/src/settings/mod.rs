@@ -37,3 +37,6 @@ pub use value::{Label, SettingOption, SettingValue, ValueKind};
 
 /// 既存の利用側が使う既定ロケール。定義データの既定値と一致させる。
 pub const DEFAULT_LOCALE: &str = "en-US";
+
+/// 既定のテーマ id。
+pub const DEFAULT_THEME: &str = "snowfairy.dark";

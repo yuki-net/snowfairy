@@ -45,7 +45,7 @@ pub trait CellGridSource: 'static {
 }
 
 /// scrollback を含む通し番号で表示行を返す。
-pub fn display_row(screen: &TerminalScreen, index: usize) -> Option<&TerminalRow> {
+pub fn cell_grid_row(screen: &TerminalScreen, index: usize) -> Option<&TerminalRow> {
     let scrollback = screen.scrollback.len();
     if index < scrollback {
         screen.scrollback.get(index)
