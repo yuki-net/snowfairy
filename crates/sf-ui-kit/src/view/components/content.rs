@@ -31,6 +31,12 @@ pub enum TextStyle {
     Small,
     /// 押せる文字。
     Link,
+    /// 一覧の上の短い案内。
+    Hint,
+    /// キー操作の表記。
+    Shortcut,
+    /// 一覧の行の識別子など、最も小さな補足。
+    Tiny,
 }
 
 /// 役割に合わせた文字。
@@ -66,6 +72,9 @@ pub fn text(style: TextStyle, content: impl IntoElement, cx: &App) -> Div {
         TextStyle::Caption => (font::FONT_CAPTION, None, colors.text_tertiary),
         TextStyle::Small => (font::FONT_CAPTION, None, colors.text_primary),
         TextStyle::Link => (font::FONT_SM, None, colors.text_accent),
+        TextStyle::Hint => (font::FONT_XS, None, colors.text_tertiary),
+        TextStyle::Shortcut => (font::FONT_XS, None, colors.text_secondary),
+        TextStyle::Tiny => (font::FONT_XXS, None, colors.text_tertiary),
     };
     div()
         .text_size(size)
@@ -155,5 +164,28 @@ pub fn badge(id: impl Into<ElementId>, label: impl IntoElement, cx: &App) -> Sta
         .bg(colors.background_secondary)
         .text_size(tokens::typography::FONT_CAPTION)
         .text_color(colors.text_tertiary)
+        .child(label)
+}
+
+/// 横に並べて 1 つを選ぶタブ。選ばれていないものだけ hover で背景を変える。
+pub fn tab_chip(
+    id: impl Into<ElementId>,
+    label: impl IntoElement,
+    active: bool,
+    cx: &App,
+) -> Stateful<Div> {
+    let colors = theme::colors(cx);
+    div()
+        .id(id)
+        .px_3()
+        .py_1()
+        .rounded(tokens::radius::BUTTON)
+        .cursor_pointer()
+        .text_size(tokens::typography::FONT_BODY)
+        .text_color(colors.text_primary)
+        .when(active, |tab| tab.bg(colors.button_background_selected))
+        .when(!active, |tab| {
+            tab.hover(move |style| style.bg(colors.button_background_hover))
+        })
         .child(label)
 }

@@ -28,6 +28,7 @@ pub mod radius {
     pub const FULL: Pixels = px(9999.0);
 
     // 用途別セマンティックエイリアス
+    pub const BUTTON: Pixels = px(5.0);
     pub const CONTROL: Pixels = px(6.0);
     pub const PANEL: Pixels = px(8.0);
     pub const MENU: Pixels = px(7.0);
@@ -62,6 +63,7 @@ pub mod size {
 pub mod typography {
     use super::*;
 
+    pub const FONT_XXS: Pixels = px(9.0);
     pub const FONT_XS: Pixels = px(10.0);
     pub const FONT_CAPTION: Pixels = px(11.0);
     pub const FONT_SM: Pixels = px(12.0);
