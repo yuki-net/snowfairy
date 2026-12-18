@@ -5,15 +5,15 @@
 //! `SearchInput` の Entity として持つ。確認と入力は共通ダイアログで受ける。
 
 mod actions;
-mod header;
 mod feature;
+mod header;
 mod view;
 
 #[cfg(test)]
 mod tests;
 
-pub(crate) use header::PanelsHeader;
 pub(crate) use feature::{V2PanelsEvent, V2PanelsFeature};
+pub(crate) use header::PanelsHeader;
 
 use sf_protocol::extension_ui::{ActivationCondition, FeatureDescriptor, UiContribution, UiSlot};
 
