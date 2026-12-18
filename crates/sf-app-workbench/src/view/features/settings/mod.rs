@@ -323,4 +323,4 @@ fn value_text(value: &SettingValue) -> String {
     }
 }
 
-include!("render_impl.rs");
+mod render_impl;

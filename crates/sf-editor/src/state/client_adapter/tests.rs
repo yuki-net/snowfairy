@@ -1,7 +1,7 @@
 use super::fixture::{Fixture, plan};
-use std::path::PathBuf;
-use sf_protocol::ids::{ConversationId, WorkspaceId};
 use sf_app_core::state::runtime::client_worker::ClientWorker;
+use sf_protocol::ids::{ConversationId, WorkspaceId};
+use std::path::PathBuf;
 use std::{sync::mpsc, time::Duration};
 
 #[test]

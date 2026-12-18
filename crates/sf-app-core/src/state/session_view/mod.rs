@@ -29,6 +29,4 @@ pub use watch::SessionViewWatch;
 mod replica_tests;
 
 #[cfg(test)]
-mod tests {
-    include!("../session_view_tests.rs");
-}
+mod tests;

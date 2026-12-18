@@ -129,4 +129,6 @@ pub(super) fn display_snapshot(root: &Path, snapshot: TerminalSnapshot) -> Termi
     TerminalSnapshot { cwd, ..snapshot }
 }
 
-include!("channel_discovery.rs");
+mod channel_discovery;
+#[cfg(test)]
+mod tests;

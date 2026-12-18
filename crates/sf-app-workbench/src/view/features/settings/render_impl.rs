@@ -1,3 +1,5 @@
+use super::*;
+
 impl Render for SettingsFeature {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let handle = self.content_scroll.handle();

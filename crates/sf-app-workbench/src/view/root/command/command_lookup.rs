@@ -1,3 +1,5 @@
+use super::*;
+
 impl DesktopRoot {
     /// Dispatches root commands, ignoring them while closing.
     /// Workspace switches are rejected with a status message while detached windows exist.
@@ -111,5 +113,3 @@ impl DesktopRoot {
         self.dispatch(command, window, cx);
     }
 }
-
-include!("command_dispatch.rs");

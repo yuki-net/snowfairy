@@ -1,3 +1,5 @@
+use super::*;
+
 impl WorkbenchConnection for Store {
     fn get(&self, _: &WorkspaceId) -> Result<VersionedViewState, String> {
         Ok(self.state.lock().unwrap().clone())

@@ -1,3 +1,11 @@
+use std::time::Duration;
+
+use gpui::Context;
+use sf_protocol::ids::WorkspaceId;
+use sf_protocol::process::{ProcessOrigin, ProcessRootId};
+
+use super::*;
+
 use sf_app_shell::runtime::client_adapter::ClientWorkerSubmit;
 impl ResourceManagerFeature {
     pub fn new(worker: ClientWorker<ProcessWorker>, workspace: Option<WorkspaceId>) -> Self {
@@ -41,7 +49,7 @@ impl ResourceManagerFeature {
         }
     }
 
-    fn schedule(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn schedule(&mut self, cx: &mut Context<Self>) {
         if self.scheduled || !self.visible {
             return;
         }
@@ -137,6 +145,7 @@ impl ResourceManagerFeature {
 mod tests {
     use super::*;
     use gpui::AppContext;
+    use sf_files::state::ProcessSession;
     use sf_protocol::process::{
         ProcessConnection, ProcessError, ProcessErrorKind, ProcessKind, ProcessOwner, ProcessRoot,
         ProcessSnapshot, ProcessState,

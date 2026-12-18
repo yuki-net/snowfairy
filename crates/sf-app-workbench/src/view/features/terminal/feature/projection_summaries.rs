@@ -1,8 +1,10 @@
+use super::*;
+
 use sf_app_shell::runtime::client_adapter::ClientWorkerSubmit;
 impl TerminalFeature {
     /// より新しい版だけを画面へ適用する。古い action / 取り込みの結果で上書きしない。
     /// 端末一覧と優先権を同じ版で投影する。古い版なら両方とも捨てる。
-    fn apply_projection(
+    pub(super) fn apply_projection(
         &mut self,
         version: u64,
         terminals: Vec<sf_protocol::terminal::TerminalSnapshot>,
@@ -109,27 +111,31 @@ impl TerminalFeature {
         session: TerminalSession,
         root: Option<PathBuf>,
         conversation: ConversationId,
-        settings_catalog: std::rc::Rc<std::cell::RefCell<super::TerminalProfileCatalog>>,
+        settings_catalog: std::rc::Rc<
+            std::cell::RefCell<crate::view::features::terminal::TerminalProfileCatalog>,
+        >,
         cx: &mut gpui::Context<Self>,
     ) -> Self {
         let terminals = session.terminals().to_vec();
-        let coordinator = sf_app_shell::runtime::settings_coordinator::SettingsCoordinator::try_shared(cx);
+        let coordinator =
+            sf_app_shell::runtime::settings_coordinator::SettingsCoordinator::try_shared(cx);
         let values = coordinator
             .as_ref()
             .map(|coordinator| coordinator.read(cx).values.clone());
         let font_family: gpui::SharedString = values
             .as_ref()
             .and_then(terminal_font_family)
-            .unwrap_or_else(|| super::default_font_family().to_owned())
+            .unwrap_or_else(|| crate::view::features::terminal::default_font_family().to_owned())
             .into();
         let font_size = values
             .as_ref()
             .and_then(terminal_font_size)
-            .unwrap_or_else(super::default_font_size) as f32;
+            .unwrap_or_else(crate::view::features::terminal::default_font_size)
+            as f32;
         let line_height_percent = values
             .as_ref()
             .and_then(terminal_line_height_percent)
-            .unwrap_or_else(super::default_line_height_percent);
+            .unwrap_or_else(crate::view::features::terminal::default_line_height_percent);
         let caret_shape = values.as_ref().and_then(terminal_caret).unwrap_or_default();
         let default_profile = values
             .as_ref()
@@ -223,19 +229,23 @@ impl TerminalFeature {
             root,
             conversation,
             std::rc::Rc::new(std::cell::RefCell::new(
-                super::TerminalProfileCatalog::default(),
+                crate::view::features::terminal::TerminalProfileCatalog::default(),
             )),
             cx,
         )
     }
 
     /// Host が許可する profile を worker 経由で取得する。UI thread を止めない。
-    fn load_profiles(&mut self, cx: &mut gpui::Context<Self>) {
+    pub(super) fn load_profiles(&mut self, cx: &mut gpui::Context<Self>) {
         self.profiles_loaded = false;
         let Some(root) = self.root.clone() else {
             self.profiles = sf_protocol::terminal::TerminalProfiles::default();
             self.profiles_retry = false;
-            super::publish_profile_catalog(&self.profiles, &self.profiles_catalog, cx);
+            crate::view::features::terminal::publish_profile_catalog(
+                &self.profiles,
+                &self.profiles_catalog,
+                cx,
+            );
             self.profiles_loaded = true;
             return;
         };
@@ -259,7 +269,11 @@ impl TerminalFeature {
                         feature.profiles_loaded = false;
                     }
                 }
-                super::publish_profile_catalog(&feature.profiles, &feature.profiles_catalog, cx);
+                crate::view::features::terminal::publish_profile_catalog(
+                    &feature.profiles,
+                    &feature.profiles_catalog,
+                    cx,
+                );
                 // profile が揃ってから既定 profile を解決する。
                 feature.ensure_auto_start(cx);
                 cx.notify();
@@ -267,7 +281,9 @@ impl TerminalFeature {
         );
     }
 
-    pub(super) fn active_id(&self) -> Option<sf_protocol::terminal::TerminalId> {
+    pub(in crate::view::features::terminal) fn active_id(
+        &self,
+    ) -> Option<sf_protocol::terminal::TerminalId> {
         if let Some(id) = &self.bound_resource {
             return self
                 .terminals
@@ -282,7 +298,9 @@ impl TerminalFeature {
             .or_else(|| self.terminals.last().map(|terminal| terminal.id.clone()))
     }
 
-    pub(super) fn active_screen(&self) -> Option<&sf_protocol::terminal::TerminalScreen> {
+    pub(in crate::view::features::terminal) fn active_screen(
+        &self,
+    ) -> Option<&sf_protocol::terminal::TerminalScreen> {
         let active = self.active_id()?;
         self.terminals
             .iter()
@@ -291,7 +309,7 @@ impl TerminalFeature {
     }
 
     /// ローカライズされた文言を解決する。
-    pub(super) fn t(&self, key: &str) -> String {
+    pub(in crate::view::features::terminal) fn t(&self, key: &str) -> String {
         self.locale
             .resolve(&sf_ui_kit::localization::MessageId::new(key))
     }
@@ -300,14 +318,14 @@ impl TerminalFeature {
     ///
     /// 入力は優先権と無関係に全ウィンドウから行える。優先権が無い間は PTY の
     /// 画面サイズを変えず、受け取った画面を全体フィットで表示する。
-    pub(super) fn foreign_priority(&self) -> Option<String> {
+    pub(in crate::view::features::terminal) fn foreign_priority(&self) -> Option<String> {
         let id = self.active_id()?;
         let owner = self.owners.get(id.as_str()).cloned().flatten()?;
         (self.caller_id.as_deref() != Some(owner.as_str())).then_some(owner)
     }
 
     /// 平常時は何も出さない。Host 切断やプロセス終了のときだけ案内を出す。
-    pub(super) fn notice(&self) -> Option<String> {
+    pub(in crate::view::features::terminal) fn notice(&self) -> Option<String> {
         let id = self.active_id()?;
         let terminal = self.terminals.iter().find(|terminal| terminal.id == id)?;
         if !self.message.is_empty() {

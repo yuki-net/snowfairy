@@ -1,3 +1,5 @@
+use super::*;
+
 impl WebTerminalChannel {
     pub fn new(config: WebChannelConfig) -> Self {
         Self {
@@ -181,7 +183,7 @@ impl WebTerminalChannel {
         self.send(id, WebCommand::Close)
     }
 
-    fn send(&self, id: &TerminalId, command: WebCommand) -> Result<(), String> {
+    pub(super) fn send(&self, id: &TerminalId, command: WebCommand) -> Result<(), String> {
         let mut state = self.state.borrow_mut();
         let entry = state
             .entries
@@ -256,7 +258,7 @@ impl WebTerminalChannel {
         Some(receiver)
     }
 
-    fn actor(
+    pub(super) fn actor(
         &self,
         id: TerminalId,
         cwd: Option<WorkspaceRelativePath>,
@@ -265,6 +267,3 @@ impl WebTerminalChannel {
         Actor::new(&self.state, id, cwd, host_id)
     }
 }
-
-#[cfg(test)]
-mod tests;

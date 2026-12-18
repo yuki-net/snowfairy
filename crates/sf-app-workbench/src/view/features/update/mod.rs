@@ -195,4 +195,4 @@ impl UpdateFeature {
     }
 }
 
-include!("update_render.rs");
+mod update_render;

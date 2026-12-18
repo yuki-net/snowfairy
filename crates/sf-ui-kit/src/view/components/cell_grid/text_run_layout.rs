@@ -1,12 +1,14 @@
+use super::*;
+
 impl TerminalRun {
-    fn same_style(&self, other: &Self) -> bool {
+    pub(super) fn same_style(&self, other: &Self) -> bool {
         self.color == other.color
             && self.bold == other.bold
             && self.italic == other.italic
             && self.underline == other.underline
     }
 
-    fn to_text_run(self, metrics: &CellGridMetrics) -> TextRun {
+    pub(super) fn to_text_run(self, metrics: &CellGridMetrics) -> TextRun {
         let mut font = gpui::font(metrics.font_family.clone());
         if self.bold {
             font.weight = gpui::FontWeight::BOLD;
@@ -33,7 +35,7 @@ impl TerminalRun {
 /// 行全体を shape し、セル境界と一致するなら 1 本の line で描く。
 /// 一致しない行（ワイド文字やフォールバック glyph など）はセル単位に分けて
 /// セル幅の位置へ描き、背景 quad やカーソルとずれないようにする。
-fn build_layout(
+pub(super) fn build_layout(
     window: &Window,
     metrics: &CellGridMetrics,
     key: &TerminalLineKey,
@@ -76,7 +78,11 @@ fn build_layout(
 }
 
 /// 各行のセル開始位置・終端が、glyph の advance と一致するか確認する。
-fn boundaries_aligned(shaped: &ShapedLine, cells: &[TerminalCellKey], cell_width: Pixels) -> bool {
+pub(super) fn boundaries_aligned(
+    shaped: &ShapedLine,
+    cells: &[TerminalCellKey],
+    cell_width: Pixels,
+) -> bool {
     let cell_width = f32::from(cell_width);
     let mut byte = 0usize;
     let mut column = 0u32;
@@ -95,7 +101,7 @@ fn boundaries_aligned(shaped: &ShapedLine, cells: &[TerminalCellKey], cell_width
 }
 
 /// 行の表示内容をキーにする。空白セルも含めて従来と同じ文字列・スタイルを作る。
-fn line_key(
+pub(super) fn line_key(
     row: &TerminalRow,
     metrics: &CellGridMetrics,
     colors: CellGridColors,
@@ -132,7 +138,7 @@ fn line_key(
 }
 
 /// セルの背景を、同じ色が続く範囲ごとの quad にする。
-fn background_quads(
+pub(super) fn background_quads(
     row: &TerminalRow,
     origin: Point<Pixels>,
     metrics: &CellGridMetrics,
@@ -163,7 +169,7 @@ fn background_quads(
     quads
 }
 
-fn background_quad(
+pub(super) fn background_quad(
     origin: Point<Pixels>,
     start: u32,
     width: u32,

@@ -1,3 +1,5 @@
+use super::*;
+
 #[test]
 fn rejected_optimistic_input_can_be_recovered_without_overwriting_the_shared_document() {
     let repository = Arc::new(MemoryRepository::default());
