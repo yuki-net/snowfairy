@@ -1,13 +1,14 @@
 //! v2 パネルの描画。宣言を共通描画器へ渡し、複数あればタブで切り替える。
 
-use gpui::{AnyElement, Context, Render, Window, div, prelude::*, px};
+use gpui::{AnyElement, Context, Render, Window, div, prelude::*};
 use sf_protocol::extension_ui::{
     MAX_PANEL_UI_ROWS, UiAction, UiActionEvent, UiBinding, UiItem, UiItemKey, UiNode, UiNodeId,
     UiNodeKind, UiState,
 };
 use sf_ui_kit::components::{
-    PanelInputKey, PanelUiInputs, ScrollAxis, SearchInput, SearchInputEvent, action_button_with_id,
-    panel_items, panel_text_value, panel_ui_with_inputs, scroll_viewport,
+    PanelInputKey, PanelUiInputs, ScrollAxis, SearchInput, SearchInputEvent, TextStyle,
+    action_button_with_id, panel_items, panel_text_value, panel_ui_with_inputs, scroll_viewport,
+    text,
 };
 
 use super::V2PanelsFeature;
@@ -198,7 +199,7 @@ impl Render for V2PanelsFeature {
             column = column.child(bar);
         }
         if let Some(error) = self.error.clone() {
-            column = column.child(div().text_size(px(11.0)).child(error));
+            column = column.child(text(TextStyle::Small, error, cx));
         }
         column = column.children(selected.and_then(|key| self.render_panel(&key, cx)));
         scroll_viewport("v2-panels", ScrollAxis::Vertical, &self.scroll, column, cx)
