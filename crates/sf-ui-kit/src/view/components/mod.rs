@@ -1,6 +1,7 @@
 mod cell_grid;
 mod empty_state;
 mod floating;
+pub mod form;
 mod icon;
 mod icon_button;
 mod menu;

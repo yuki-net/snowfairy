@@ -31,8 +31,13 @@ impl SettingsFeature {
                             cx,
                         )
                     });
-                    self.render_checkbox(format!("extension-toggle-{key}"), checked, on_click, cx)
-                        .into_any_element()
+                    sf_ui_kit::components::form::checkbox(
+                        format!("extension-toggle-{key}"),
+                        checked,
+                        on_click,
+                        cx,
+                    )
+                    .into_any_element()
                 } else if let Some(options) = definition.allowed_values.clone() {
                     div()
                         .flex()
