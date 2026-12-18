@@ -224,28 +224,16 @@ impl DesktopRoot {
             .values()
             .map(|member| member.handle)
             .collect::<Vec<_>>();
-        for handle in cx.windows() {
+        for (handle, entity) in crate::view::root::OpenRoots::others(own, cx) {
             if own_windows.contains(&handle) {
                 continue;
             }
-            let result = handle.update(cx, |view, _, cx| {
-                let entity = view.downcast::<DesktopRoot>().ok()?;
-                if entity.entity_id() == own {
-                    return None;
-                }
-                Some(entity.read(cx).close_request(ROOT_HOST, None, cx))
-            });
-            match result {
-                Ok(Some(Ok(request))) => requests.push(request),
-                Ok(Some(Err(error))) => {
+            match entity.read(cx).close_request(ROOT_HOST, None, cx) {
+                Ok(request) => requests.push(request),
+                Err(error) => {
                     self.set_status(error, cx);
                     return;
                 }
-                Err(error) => {
-                    self.set_status(error.to_string(), cx);
-                    return;
-                }
-                Ok(None) => {}
             }
         }
         self.start_close(requests, window, cx);

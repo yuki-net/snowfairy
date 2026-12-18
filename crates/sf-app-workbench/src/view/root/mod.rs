@@ -37,6 +37,8 @@ mod tests;
 mod workbench;
 
 mod desktop_root;
+mod open_roots;
+pub(crate) use open_roots::OpenRoots;
 mod subscriptions;
 static NEXT_THEME_SOURCE: AtomicU64 = AtomicU64::new(1);
 

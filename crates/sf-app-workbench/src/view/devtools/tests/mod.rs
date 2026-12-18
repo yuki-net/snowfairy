@@ -88,16 +88,11 @@ impl Render for DropFixture {
 }
 
 fn inspector(target: WindowHandle<Target>, cx: &mut TestAppContext) -> Entity<Inspector> {
-    let viewer = cx.read(|cx| {
+    cx.read(|cx| {
         cx.global::<InspectorController>()
-            .inspector_handle(target.window_id())
-    });
-    viewer
-        .unwrap()
-        .downcast::<Inspector>()
-        .unwrap()
-        .root(cx)
-        .unwrap()
+            .inspection_entity(target.window_id())
+    })
+    .unwrap()
 }
 
 struct CachedTarget(Entity<Target>);

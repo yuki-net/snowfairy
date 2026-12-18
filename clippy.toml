@@ -1,0 +1,7 @@
+# 型を消した GPUI の値（AnyView・AnyEntity・AnyWindowHandle）を実行時に具体型へ戻さない。
+# 型付きの Entity<T> / WindowHandle<T> / WeakEntity<T> を持って辿る。
+disallowed-methods = [
+    { path = "gpui::AnyView::downcast", reason = "型付きの Entity<T> を持って辿る（例: OpenRoots、TerminalLifecycle の instances）" },
+    { path = "gpui::AnyEntity::downcast", reason = "型付きの Entity<T> / WeakEntity<T> を持って辿る" },
+    { path = "gpui::AnyWindowHandle::downcast", reason = "型付きの WindowHandle<T> を持つか、spawn_in の WeakEntity を使う" },
+]

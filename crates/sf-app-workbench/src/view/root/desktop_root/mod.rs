@@ -10,6 +10,7 @@ impl DesktopRoot {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
+        OpenRoots::register(window.window_handle(), cx.entity().downgrade(), cx);
         let factory = crate::view::app::WindowFactory::new(&session, &services);
         let connection = services.connection.clone();
         let declaration_cache = services.declaration_cache.clone();

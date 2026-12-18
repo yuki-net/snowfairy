@@ -244,8 +244,8 @@ mod tests {
             let mut registry = sf_app_shell::extension_ui::FeatureRegistry::default();
             registry.register_view_lifecycle("example.extension.view".into(), lifecycle.clone());
             let instance = ViewInstanceId::new("terminal:one");
-            let view = lifecycle.borrow_mut().create(&instance, cx).unwrap();
-            let entity = view.downcast::<TerminalFeature>().expect("TerminalFeature");
+            lifecycle.borrow_mut().create(&instance, cx).unwrap();
+            let entity = lifecycle.borrow().instances[&instance].clone();
             entity.update(cx, |feature, cx| feature.request_new_tab(cx));
             (registry, instance)
         });
