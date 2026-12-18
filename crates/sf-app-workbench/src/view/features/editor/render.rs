@@ -1,4 +1,10 @@
 use super::*;
+use sf_ui_kit::components::info_bar;
+
+impl Editor {
+    /// 本文の上下の余白。
+    const CONTENT_PADDING_Y: f32 = 10.0;
+}
 
 impl Focusable for Editor {
     fn focus_handle(&self, _: &App) -> FocusHandle {
@@ -11,15 +17,7 @@ impl Render for Editor {
         let read_only = self.is_read_only();
         let lease = self.owner.clone().map(|owner| {
             let is_owner = self.is_owner;
-            div()
-                .flex()
-                .items_center()
-                .gap_2()
-                .px_3()
-                .py_1()
-                .bg(theme::colors(cx).background_tertiary)
-                .text_size(px(11.0))
-                .text_color(theme::colors(cx).text_secondary)
+            info_bar(cx)
                 .child(if is_owner {
                     format!("編集中: {owner}（このSession）")
                 } else {
@@ -43,7 +41,7 @@ impl Render for Editor {
             .min_w_full()
             .min_h_full()
             .w(px(self.content_width()))
-            .py(px(10.0))
+            .py(px(Self::CONTENT_PADDING_Y))
             .cursor(if read_only {
                 CursorStyle::Arrow
             } else {
@@ -61,9 +59,7 @@ impl Render for Editor {
             .flex_col()
             .when(self.recovery, |view| {
                 view.child(
-                    div()
-                        .flex()
-                        .gap_1()
+                    info_bar(cx)
                         .child(self.status.clone())
                         .child(
                             sf_ui_kit::components::action_button("Copy draft", false, cx).on_click(

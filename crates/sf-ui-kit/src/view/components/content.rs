@@ -189,3 +189,17 @@ pub fn tab_chip(
         })
         .child(label)
 }
+
+/// 本文の上に置く 1 行の案内。状態の文と操作ボタンを横に並べる。
+pub fn info_bar(cx: &App) -> Div {
+    let colors = theme::colors(cx);
+    div()
+        .flex()
+        .items_center()
+        .gap_2()
+        .px_3()
+        .py_1()
+        .bg(colors.background_tertiary)
+        .text_size(tokens::typography::FONT_CAPTION)
+        .text_color(colors.text_secondary)
+}
