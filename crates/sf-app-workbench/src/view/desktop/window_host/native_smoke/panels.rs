@@ -19,8 +19,12 @@ pub(super) async fn verify_panel_layout_resize(
                     .layout
                     .first_panel_in_zone(ZonePosition::Left)
                     .unwrap();
-                let first = crate::view::shell::PanelTab::tool(crate::view::features::id::VIEW_PROJECT_TASKS);
-                let second = crate::view::shell::PanelTab::tool(crate::view::features::id::VIEW_COMMAND_SEARCH);
+                let first = crate::view::shell::PanelTab::tool(
+                    crate::view::features::id::VIEW_PROJECT_TASKS,
+                );
+                let second = crate::view::shell::PanelTab::tool(
+                    crate::view::features::id::VIEW_COMMAND_SEARCH,
+                );
                 let source = shell
                     .shell
                     .layout

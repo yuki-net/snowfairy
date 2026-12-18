@@ -289,4 +289,5 @@ struct TerminalRun {
     underline: bool,
 }
 
-include!("text_run_layout.rs");
+mod text_run_layout;
+use text_run_layout::*;

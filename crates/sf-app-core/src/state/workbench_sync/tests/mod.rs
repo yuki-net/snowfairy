@@ -302,4 +302,4 @@ struct Store {
     fail: Mutex<bool>,
 }
 
-include!("failed_send_tests.rs");
+mod failed_send_tests;

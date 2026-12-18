@@ -1,3 +1,5 @@
+use super::*;
+
 impl DocumentClient {
     /// Workspace の選択ダイアログを開く。UI 側は `WorkspaceDialog` を直接呼ばない。
     pub fn choose_workspace_path(&self) -> Option<std::path::PathBuf> {
@@ -46,8 +48,3 @@ impl DocumentClient {
             .map_err(|error| error.to_string())
     }
 }
-
-#[cfg(any(test, feature = "testing"))]
-pub mod fixture;
-#[cfg(test)]
-mod tests;

@@ -1,3 +1,5 @@
+use super::*;
+
 pub(crate) fn run_native_smoke(
     root: &mut DesktopRoot,
     window: &mut Window,
@@ -312,18 +314,3 @@ pub(crate) fn run_native_smoke(
     })
     .detach();
 }
-
-mod conversation;
-mod panels;
-mod persistence;
-mod smoke_drag;
-mod support;
-
-use conversation::{
-    verify_conversation_switch_routes, verify_conversation_switch_with_detached_window,
-};
-use panels::verify_panel_layout_resize;
-use persistence::verify_close_and_persistence;
-#[cfg(target_os = "windows")]
-use smoke_drag::{simulate_tab_drag, verify_drag_routes, verify_panel_drag_resize};
-use support::wait_for;

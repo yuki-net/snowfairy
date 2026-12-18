@@ -299,4 +299,8 @@ pub struct PersistedView {
     pub input: Option<String>,
 }
 
-include!("workspace_persistence.rs");
+#[cfg(any(test, feature = "testing"))]
+pub mod fixture;
+#[cfg(test)]
+mod tests;
+mod workspace_persistence;

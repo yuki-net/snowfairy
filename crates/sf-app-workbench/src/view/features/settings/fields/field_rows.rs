@@ -1,0 +1,227 @@
+use super::*;
+
+impl SettingsFeature {
+    /// 候補を持たない値を編集する。確定するまで保存しない。
+    pub(in crate::view::features::settings) fn begin_text_edit(
+        &mut self,
+        key: SettingKey,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.editing.as_ref().is_some_and(|edit| edit.key == key) {
+            return;
+        }
+        // 未保存でも画面に出ている実効値をそのまま編集の出発点にする。
+        let current = sf_protocol::settings::catalog()
+            .definition(key)
+            .and_then(|definition| self.effective_value(definition, cx))
+            .map(|value| value_text(&value))
+            .unwrap_or_default();
+        let placeholder = self.t("settings.value.placeholder");
+        let input = cx.new(|cx| crate::view::components::SearchInput::plain(&placeholder, cx));
+        input.update(cx, |input, cx| input.set_text(current.clone(), cx));
+        crate::view::gpui_compat::focus(window, &input.read(cx).focus_handle(cx), cx);
+        let subscription = cx.subscribe(&input, |this, _, event, cx| {
+            let crate::view::components::SearchInputEvent::Changed(text) = event else {
+                return;
+            };
+            if let Some(edit) = this.editing.as_mut() {
+                edit.draft = text.clone();
+            }
+            cx.notify();
+        });
+        self.editing = Some(TextEdit {
+            key,
+            input,
+            draft: current,
+            _subscription: subscription,
+        });
+        cx.notify();
+    }
+
+    pub(in crate::view::features::settings) fn commit_text_edit(&mut self, cx: &mut Context<Self>) {
+        let Some(edit) = self.editing.take() else {
+            return;
+        };
+        let kind = sf_protocol::settings::catalog()
+            .definition(edit.key)
+            .map(|definition| definition.value_kind);
+        let draft = edit.draft.trim().to_owned();
+        match kind {
+            // 数値として読めない入力は捨て、保存済みの値を残す。
+            Some(ValueKind::Integer) => {
+                if let Ok(number) = draft.parse::<i64>() {
+                    self.choose(edit.key, SettingValue::integer(number), cx);
+                }
+            }
+            _ if draft.is_empty() => {
+                self.coordinator
+                    .update(cx, |coordinator, cx| coordinator.clear(edit.key, cx));
+            }
+            _ => self.choose(edit.key, SettingValue::text(draft), cx),
+        }
+        cx.notify();
+    }
+
+    pub(in crate::view::features::settings) fn cancel_text_edit(&mut self, cx: &mut Context<Self>) {
+        if self.editing.take().is_some() {
+            cx.notify();
+        }
+    }
+
+    /// 保存する値は定義データの候補から来るため、UI 側で型を組み立てない。
+    ///
+    /// 配布元が実際に変わったときだけ、以前の場所を同じ操作で消す。場所の意味は取得元
+    /// ごとに変わるため、別の取得元へ古い path/URL を流用しない。同じ取得元の再選択では
+    /// 保存済みの場所を残す。
+    pub(crate) fn choose(&mut self, key: SettingKey, value: SettingValue, cx: &mut Context<Self>) {
+        let source_changed = key == sf_protocol::settings::UPDATE_SOURCE
+            && self.values.text(sf_protocol::settings::UPDATE_SOURCE) != value.as_text();
+        let changes = if source_changed {
+            Change::update(vec![
+                (key, Some(value)),
+                (sf_protocol::settings::UPDATE_SOURCE_LOCATION, None),
+            ])
+        } else {
+            Change::set(key, value)
+        };
+        self.coordinator
+            .update(cx, |coordinator, cx| coordinator.change(changes, cx));
+    }
+
+    /// 1項目は定義データだけで決まる。値の保存キーも定義から取る。
+    ///
+    /// コントロールは定義の [`SettingControl`] が決める。候補の数では変えない。
+    /// 説明は常時出さず、見出しの印を押したときだけ浮かせる。
+    pub(in crate::view::features::settings) fn render_field(
+        &self,
+        definition: &SettingDefinition,
+        cx: &mut Context<Self>,
+    ) -> gpui::Div {
+        let key = definition.key;
+        let current = self.effective_value(definition, cx);
+        let control = match &definition.control {
+            // チェックボックスは見出しと横並びにするため、行ごと別に組む。
+            SettingControl::Toggle => {
+                return self.render_toggle_row(definition, key, current.as_ref(), cx);
+            }
+            SettingControl::Choice(_) => {
+                let options = self.options(definition, cx);
+                self.render_choice(key, options, current.as_ref(), cx)
+                    .into_any_element()
+            }
+            SettingControl::Input => self
+                .render_value_field(key, current.as_ref(), cx)
+                .into_any_element(),
+        };
+        let hint = definition.description.map(|description| {
+            self.render_description_hint(key.as_str(), description, cx)
+                .into_any_element()
+        });
+        form::field_row(
+            form::field_label(self.t(definition.label), hint, cx),
+            control,
+        )
+    }
+
+    /// チェックボックスは、枠の左に置かず見出しと横並びにする。
+    pub(super) fn render_toggle_row(
+        &self,
+        definition: &SettingDefinition,
+        key: SettingKey,
+        current: Option<&SettingValue>,
+        cx: &mut Context<Self>,
+    ) -> gpui::Div {
+        let checked = matches!(current, Some(SettingValue::Flag(true)));
+        let hint = definition.description.map(|description| {
+            self.render_description_hint(key.as_str(), description, cx)
+                .into_any_element()
+        });
+        let id = format!("settings-toggle-{}", key.as_str());
+        let on_click = cx.listener(move |this, _, _, cx| {
+            this.choose(key, SettingValue::flag(!checked), cx);
+        });
+        form::toggle_row(
+            form::checkbox(id, checked, on_click, cx),
+            form::field_label(self.t(definition.label), hint, cx),
+        )
+    }
+
+    /// 値を直接入力する欄。編集中だけ枠をテーマ色にする。
+    pub(super) fn render_value_field(
+        &self,
+        key: SettingKey,
+        current: Option<&SettingValue>,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
+        let editing = self.editing.as_ref().filter(|edit| edit.key == key);
+        let shown = match current {
+            Some(SettingValue::Text(text)) if !text.is_empty() => text.clone(),
+            Some(SettingValue::Integer(number)) => number.to_string(),
+            Some(SettingValue::Flag(flag)) => flag.to_string(),
+            _ => self.t("settings.value.unset"),
+        };
+        let mut field = form::control_frame(
+            format!("settings-value-{}", key.as_str()),
+            editing.is_some(),
+            cx,
+        );
+        match editing {
+            Some(edit) => {
+                field = field.child(edit.input.clone()).on_key_down(cx.listener(
+                    |this, event: &gpui::KeyDownEvent, _, cx| match event.keystroke.key.as_str() {
+                        "enter" => {
+                            cx.stop_propagation();
+                            this.commit_text_edit(cx);
+                        }
+                        "escape" => {
+                            cx.stop_propagation();
+                            this.cancel_text_edit(cx);
+                        }
+                        _ => {}
+                    },
+                ));
+            }
+            None => {
+                field = field
+                    .cursor_pointer()
+                    .child(div().min_w(px(0.0)).truncate().child(shown))
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.begin_text_edit(key, window, cx)
+                    }));
+            }
+        }
+        field
+    }
+
+    /// 説明の印。押したときだけ説明を浮かべ、常時は出さない。
+    pub(in crate::view::features::settings) fn render_description_hint(
+        &self,
+        id: &'static str,
+        description: &'static str,
+        cx: &mut Context<Self>,
+    ) -> sf_ui_kit::components::Popup {
+        let open = self.open_hint == Some(id);
+        form::info_hint(
+            format!("settings-hint-{id}"),
+            open,
+            self.t(description),
+            cx.listener(move |this, _, _, cx| {
+                this.open_choice = None;
+                this.open_hint = if this.open_hint == Some(id) {
+                    None
+                } else {
+                    Some(id)
+                };
+                cx.notify();
+            }),
+            cx.listener(move |this, _: &(), _, cx| {
+                if this.open_hint == Some(id) {
+                    this.open_hint = None;
+                    cx.notify();
+                }
+            }),
+            cx,
+        )
+    }
+}

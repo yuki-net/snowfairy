@@ -35,7 +35,9 @@ pub(super) async fn verify_conversation_switch_with_detached_window(
     for conversation in [&b, &a] {
         root.update(cx, |root, cx| {
             root.handle_conversation_event(
-                crate::view::features::conversation::ConversationEvent::Switch(conversation.clone()),
+                crate::view::features::conversation::ConversationEvent::Switch(
+                    conversation.clone(),
+                ),
                 cx,
             );
         })
@@ -89,8 +91,12 @@ pub(super) async fn verify_conversation_switch_routes(
                     .layout
                     .first_panel_in_zone(ZonePosition::Left)
                     .unwrap();
-                let first = crate::view::shell::PanelTab::tool(crate::view::features::id::VIEW_PROJECT_TASKS);
-                let second = crate::view::shell::PanelTab::tool(crate::view::features::id::VIEW_COMMAND_SEARCH);
+                let first = crate::view::shell::PanelTab::tool(
+                    crate::view::features::id::VIEW_PROJECT_TASKS,
+                );
+                let second = crate::view::shell::PanelTab::tool(
+                    crate::view::features::id::VIEW_COMMAND_SEARCH,
+                );
                 let source = shell
                     .shell
                     .layout

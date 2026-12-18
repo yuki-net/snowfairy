@@ -1,3 +1,5 @@
+use super::*;
+
 impl Render for UpdateFeature {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let colors = theme::colors(cx);
@@ -22,86 +24,89 @@ impl Render for UpdateFeature {
                     this.consent_key(event, cx);
                 }))
                 .child(
-                    crate::view::components::surface(crate::view::components::SurfaceVariant::Popover, cx)
-                        .w(px(520.0))
-                        .max_w(gpui::relative(0.9))
-                        .p(px(20.0))
-                        .flex()
-                        .flex_col()
-                        .gap_3()
-                        .child(
-                            div()
-                                .text_size(px(16.0))
-                                .font_weight(gpui::FontWeight::BOLD)
-                                .text_color(colors.text_primary)
-                                .child(self.t("update.consent.title")),
-                        )
-                        .child(
-                            div()
-                                .text_size(px(13.0))
-                                .text_color(colors.text_primary)
-                                .child(
-                                    self.t("update.consent.message")
-                                        .replace("{version}", &version),
-                                ),
-                        )
-                        .child(
-                            div()
-                                .text_size(px(12.0))
-                                .text_color(colors.text_tertiary)
-                                .child(
-                                    self.t("update.consent.scope")
-                                        .replace("{generation}", &generation.to_string()),
-                                ),
-                        )
-                        .child(
-                            div()
-                                .text_size(px(12.0))
-                                .text_color(colors.text_tertiary)
-                                .child(self.t("update.consent.credentials")),
-                        )
-                        .child(
-                            div()
-                                .text_size(px(11.0))
-                                .text_color(colors.text_tertiary)
-                                .child(notes_url),
-                        )
-                        .child(
-                            div()
-                                .flex()
-                                .justify_end()
-                                .gap_2()
-                                .child(
-                                    div()
-                                        .id("update-consent-decline")
-                                        .px_3()
-                                        .py_2()
-                                        .rounded(px(6.0))
-                                        .border_1()
-                                        .border_color(colors.border_default)
-                                        .text_size(px(12.0))
-                                        .text_color(colors.text_primary)
-                                        .child(self.t("update.consent.decline"))
-                                        .on_click(cx.listener(|this, _, _, cx| {
-                                            this.dismiss(cx);
-                                        })),
-                                )
-                                .child(
-                                    div()
-                                        .id("update-consent-accept")
-                                        .px_3()
-                                        .py_2()
-                                        .rounded(px(6.0))
-                                        .bg(colors.button_background_selected)
-                                        .text_size(px(12.0))
-                                        .text_color(colors.text_accent)
-                                        .child(self.t("update.consent.accept"))
-                                        .on_click(cx.listener(|this, _, _, cx| {
-                                            this.controller.consent_breaking();
-                                            cx.notify();
-                                        })),
-                                ),
-                        ),
+                    crate::view::components::surface(
+                        crate::view::components::SurfaceVariant::Popover,
+                        cx,
+                    )
+                    .w(px(520.0))
+                    .max_w(gpui::relative(0.9))
+                    .p(px(20.0))
+                    .flex()
+                    .flex_col()
+                    .gap_3()
+                    .child(
+                        div()
+                            .text_size(px(16.0))
+                            .font_weight(gpui::FontWeight::BOLD)
+                            .text_color(colors.text_primary)
+                            .child(self.t("update.consent.title")),
+                    )
+                    .child(
+                        div()
+                            .text_size(px(13.0))
+                            .text_color(colors.text_primary)
+                            .child(
+                                self.t("update.consent.message")
+                                    .replace("{version}", &version),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .text_size(px(12.0))
+                            .text_color(colors.text_tertiary)
+                            .child(
+                                self.t("update.consent.scope")
+                                    .replace("{generation}", &generation.to_string()),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .text_size(px(12.0))
+                            .text_color(colors.text_tertiary)
+                            .child(self.t("update.consent.credentials")),
+                    )
+                    .child(
+                        div()
+                            .text_size(px(11.0))
+                            .text_color(colors.text_tertiary)
+                            .child(notes_url),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .justify_end()
+                            .gap_2()
+                            .child(
+                                div()
+                                    .id("update-consent-decline")
+                                    .px_3()
+                                    .py_2()
+                                    .rounded(px(6.0))
+                                    .border_1()
+                                    .border_color(colors.border_default)
+                                    .text_size(px(12.0))
+                                    .text_color(colors.text_primary)
+                                    .child(self.t("update.consent.decline"))
+                                    .on_click(cx.listener(|this, _, _, cx| {
+                                        this.dismiss(cx);
+                                    })),
+                            )
+                            .child(
+                                div()
+                                    .id("update-consent-accept")
+                                    .px_3()
+                                    .py_2()
+                                    .rounded(px(6.0))
+                                    .bg(colors.button_background_selected)
+                                    .text_size(px(12.0))
+                                    .text_color(colors.text_accent)
+                                    .child(self.t("update.consent.accept"))
+                                    .on_click(cx.listener(|this, _, _, cx| {
+                                        this.controller.consent_breaking();
+                                        cx.notify();
+                                    })),
+                            ),
+                    ),
                 )
                 .into_any_element();
         }

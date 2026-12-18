@@ -131,4 +131,4 @@ pub struct TerminalFeature {
 
 impl gpui::EventEmitter<TerminalFeatureEvent> for TerminalFeature {}
 
-include!("projection_summaries.rs");
+mod projection_summaries;
