@@ -23,20 +23,13 @@ impl DesktopRoot {
             .collect::<Vec<_>>();
         // 別Rootが共有正本を表示している場合も、保存・破棄後の状態を渡す。
         let own = cx.entity_id();
-        for handle in cx.windows() {
-            let _ = handle.update(cx, |view, _, cx| {
-                if let Ok(entity) = view.downcast::<DesktopRoot>() {
-                    if entity.entity_id() == own {
-                        return;
-                    }
-                    let root = entity.read(cx);
-                    if !root.group.read(cx).closing
-                        && !recovery.iter().any(|(group, _, _)| group == &root.group)
-                    {
-                        recovery.push((root.group.clone(), root.worker.clone(), false));
-                    }
-                }
-            });
+        for (_, entity) in crate::view::root::OpenRoots::others(own, cx) {
+            let root = entity.read(cx);
+            if !root.group.read(cx).closing
+                && !recovery.iter().any(|(group, _, _)| group == &root.group)
+            {
+                recovery.push((root.group.clone(), root.worker.clone(), false));
+            }
         }
         cx.spawn(async move |this, cx| {
             let result: Result<Vec<ClosedGroup>, String> = async {

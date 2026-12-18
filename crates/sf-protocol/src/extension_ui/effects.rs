@@ -10,6 +10,12 @@ pub const ENVIRONMENT_RESOLVE_METHOD: &str = "sf.environment.resolve";
 /// 作業環境を破棄する任意メソッド。params は `id` と `workspaceRoot`。
 pub const ENVIRONMENT_DISCARD_METHOD: &str = "sf.environment.discard";
 
+/// `sf.environment.resolve` の result。
+#[derive(Clone, Debug, PartialEq, Eq, serde::Deserialize)]
+pub struct ResolvedEnvironment {
+    pub path: std::path::PathBuf,
+}
+
 /// 操作の result が `effects` に載せる依頼。
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]

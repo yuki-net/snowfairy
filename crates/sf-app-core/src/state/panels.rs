@@ -8,8 +8,8 @@ use std::sync::Arc;
 
 use sf_protocol::extension_ui::{
     ENVIRONMENT_DISCARD_METHOD, ENVIRONMENT_RESOLVE_METHOD, HostPanel, PanelsActionOutcome,
-    PanelsConnection, PanelsError, PanelsErrorKind, PanelsFuture, UiAction, UiActionEvent,
-    UiItemKey, UiNodeId,
+    PanelsConnection, PanelsError, PanelsErrorKind, PanelsFuture, ResolvedEnvironment, UiAction,
+    UiActionEvent, UiItemKey, UiNodeId,
 };
 use sf_protocol::ids::{TaskId, WorkspaceId};
 
@@ -53,13 +53,13 @@ impl PanelsSession {
         TaskId::new(format!("{extension_id}/{id}"))
     }
 
-    /// 作業環境の提供元を順に試す。提供元を持たない ID は接続中の拡張に問い合わせる。
-    fn environment(
+    /// 作業環境の提供元を順に試し、result を `T` として読む。提供元を持たない ID は接続中の拡張に問い合わせる。
+    fn environment<T: serde::de::DeserializeOwned>(
         &self,
         workspace: &WorkspaceId,
         environment: &TaskId,
         method: &str,
-    ) -> Result<serde_json::Value, String> {
+    ) -> Result<T, String> {
         let (owners, id) = match environment.as_str().split_once('/') {
             Some((extension_id, id)) => (vec![extension_id.to_owned()], id),
             None => {
@@ -81,7 +81,10 @@ impl PanelsSession {
                 value: None,
             };
             match wait(self.act(Some(workspace), &owner, &event, true)) {
-                Ok(PanelsActionOutcome::Called(value)) => return Ok(value),
+                Ok(PanelsActionOutcome::Called(value)) => {
+                    return serde_json::from_value(value)
+                        .map_err(|error| format!("作業環境の応答が不正です: {error}"));
+                }
                 Ok(PanelsActionOutcome::NeedsConfirmation) => {
                     failure = "作業環境の操作が受け付けられませんでした".to_owned();
                 }
@@ -94,16 +97,12 @@ impl PanelsSession {
 
 impl WorktreeEnvironments for PanelsSession {
     fn open_worktree(&self, workspace: &WorkspaceId, worktree: &TaskId) -> Result<PathBuf, String> {
-        let value = self.environment(workspace, worktree, ENVIRONMENT_RESOLVE_METHOD)?;
-        value
-            .get("path")
-            .and_then(serde_json::Value::as_str)
-            .map(PathBuf::from)
-            .ok_or_else(|| "作業環境の場所が返されませんでした".to_owned())
+        self.environment::<ResolvedEnvironment>(workspace, worktree, ENVIRONMENT_RESOLVE_METHOD)
+            .map(|resolved| resolved.path)
     }
 
     fn discard_worktree(&self, workspace: &WorkspaceId, worktree: &TaskId) -> Result<(), String> {
-        self.environment(workspace, worktree, ENVIRONMENT_DISCARD_METHOD)
+        self.environment::<serde::de::IgnoredAny>(workspace, worktree, ENVIRONMENT_DISCARD_METHOD)
             .map(drop)
     }
 }

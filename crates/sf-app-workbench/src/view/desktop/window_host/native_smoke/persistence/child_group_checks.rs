@@ -14,15 +14,9 @@ pub(super) async fn verify_child_groups(
             let own_id = cx.entity_id();
             let own_group = root.group.entity_id();
             let mut peer = None;
-            for handle in cx.windows() {
-                let found = handle
-                    .update(cx, |view, window, cx| {
-                        let Ok(entity) = view.downcast::<DesktopRoot>() else {
-                            return None;
-                        };
-                        if entity.entity_id() == own_id {
-                            return None;
-                        }
+            for (handle, entity) in crate::view::root::OpenRoots::others(own_id, cx) {
+                handle
+                    .update(cx, |_, window, cx| {
                         entity.update(cx, |other, cx| {
                             assert_ne!(other.group.entity_id(), own_group);
                             let before = other.group.read(cx).layout.tabs.len();
@@ -42,12 +36,9 @@ pub(super) async fn verify_child_groups(
                             );
                             assert_eq!(other.group.read(cx).layout.tabs.len(), before);
                         });
-                        Some(entity)
                     })
                     .unwrap();
-                if found.is_some() {
-                    peer = found;
-                }
+                peer = Some(entity);
             }
             (
                 root.group.read(cx).members[&0].handle,
@@ -178,37 +169,28 @@ pub(super) async fn verify_child_groups(
     let shared_peer = peer
         .update(cx, |_, cx| {
             let own = cx.entity_id();
-            cx.windows()
+            let (_, entity) = crate::view::root::OpenRoots::others(own, cx)
                 .into_iter()
-                .find_map(|window| {
-                    window
-                        .update(cx, |view, _, cx| {
-                            let entity = view.downcast::<DesktopRoot>().ok()?;
-                            if entity.entity_id() == own {
-                                return None;
-                            }
-                            let path = shared_path.clone();
-                            let conversation = shared_conversation.clone();
-                            entity.update(cx, |other, cx| {
-                                other.editor.update(cx, |editor, cx| {
-                                    editor.submit(
-                                        false,
-                                        move |client| {
-                                            client
-                                                .conversation
-                                                .switch(&conversation, &mut client.editor)
-                                                .map_err(|e| e.to_string())?;
-                                            client.editor.open_path(path).map_err(|e| e.to_string())
-                                        },
-                                        cx,
-                                    );
-                                })
-                            });
-                            Some(entity)
-                        })
-                        .unwrap()
+                .next()
+                .expect("shared root");
+            let path = shared_path.clone();
+            let conversation = shared_conversation.clone();
+            entity.update(cx, |other, cx| {
+                other.editor.update(cx, |editor, cx| {
+                    editor.submit(
+                        false,
+                        move |client| {
+                            client
+                                .conversation
+                                .switch(&conversation, &mut client.editor)
+                                .map_err(|e| e.to_string())?;
+                            client.editor.open_path(path).map_err(|e| e.to_string())
+                        },
+                        cx,
+                    );
                 })
-                .unwrap()
+            });
+            entity
         })
         .unwrap();
     wait_for(&shared_peer.downgrade(), cx, Some(3)).await;

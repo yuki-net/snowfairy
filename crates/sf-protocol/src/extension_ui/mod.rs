@@ -29,7 +29,8 @@ pub use contribution::{
     ViewPlacementCapabilities, ViewVisibility, ZonePosition,
 };
 pub use effects::{
-    ENVIRONMENT_DISCARD_METHOD, ENVIRONMENT_RESOLVE_METHOD, UiEffect, parse_effects,
+    ENVIRONMENT_DISCARD_METHOD, ENVIRONMENT_RESOLVE_METHOD, ResolvedEnvironment, UiEffect,
+    parse_effects,
 };
 pub use feature::{FeatureDescriptor, FeatureKind};
 pub use ids::{

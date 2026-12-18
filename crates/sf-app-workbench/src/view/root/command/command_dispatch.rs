@@ -117,16 +117,13 @@ impl DesktopRoot {
             UiCommand::SwitchWorkspace(workspace) => {
                 #[cfg(target_family = "wasm")]
                 {
-                    let Some(handle) = window.window_handle().downcast::<Self>() else {
-                        return;
-                    };
                     self.set_status("Workspaceを切り替えています…".into(), cx);
-                    cx.spawn_in(window, async move |_, cx| {
+                    cx.spawn_in(window, async move |this, cx| {
                         match sf_app_core::state::web_host::switch_workspace(&workspace).await {
                             Ok(()) => {
                                 // ブラウザーのWindowは閉じると再生成できないため、
                                 // 同じWindowのRootを新しいWorkspaceのSessionで組み直す。
-                                let outcome = handle.update(cx, |root, window, cx| {
+                                let outcome = this.update_in(cx, |root, window, cx| {
                                     let (session, services) = crate::view::web_bridge::host_sessions()?;
                                     *root = DesktopRoot::new(
                                         session,
@@ -154,7 +151,7 @@ impl DesktopRoot {
                                             .await
                                         {
                                             Ok(()) => {
-                                                let _ = handle.update(cx, |root, _, cx| {
+                                                let _ = this.update_in(cx, |root, _, cx| {
                                                     root.set_status(
                                                         format!(
                                                             "Workspaceを開けません: {error}（元のWorkspaceへ戻しました）"
@@ -179,7 +176,7 @@ impl DesktopRoot {
                                 }
                             }
                             Err(error) => {
-                                let _ = handle.update(cx, |root, _, cx| {
+                                let _ = this.update_in(cx, |root, _, cx| {
                                     root.set_status(
                                         format!("Workspaceを切り替えられません: {error}"),
                                         cx,
