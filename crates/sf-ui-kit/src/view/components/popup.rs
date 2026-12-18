@@ -39,8 +39,6 @@ impl PopupScope {
 #[derive(Clone, Copy)]
 pub enum PopupPlacement {
     BelowStart,
-    #[allow(dead_code)] // 呼び出し側で右端揃えを選べる配置として保持する。
-    BelowEnd,
     Right,
 }
 
@@ -102,19 +100,12 @@ impl RenderOnce for Popup {
                     div().absolute().left_0().top_full(),
                     point(px(0.), crate::view::tokens::spacing::XS),
                 ),
-                PopupPlacement::BelowEnd => (
-                    div().absolute().right_0().top_full(),
-                    point(px(0.), crate::view::tokens::spacing::XS),
-                ),
                 PopupPlacement::Right => {
                     (div().absolute().left_full().top_0(), point(px(4.), px(-4.)))
                 }
             };
             let anchor = anchored()
-                .anchor(crate::view::gpui_compat::popup_anchor(matches!(
-                    self.placement,
-                    PopupPlacement::BelowEnd
-                )))
+                .anchor(crate::view::gpui_compat::POPUP_ANCHOR_TOP_LEFT)
                 .offset(offset)
                 .snap_to_window_with_margin(px(8.));
             // GPUIはdeferredの入れ子を許さない。カスケード全体を親で一度だけ遅延描画する。

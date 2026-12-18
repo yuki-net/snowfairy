@@ -2,7 +2,6 @@ use gpui::{App, IntoElement, Pixels, RenderOnce, Styled, Transformation, Window,
 
 use super::{IconName, assets};
 
-#[allow(dead_code)] // 既存画面の置換は行わず、段階的に利用する。
 #[derive(IntoElement)]
 pub struct Icon {
     name: IconName,
@@ -11,7 +10,6 @@ pub struct Icon {
 }
 
 impl Icon {
-    #[allow(dead_code)] // 既存画面の置換は行わず、段階的に利用する。
     pub const fn new(name: IconName) -> Self {
         Self {
             name,

@@ -106,7 +106,7 @@ pub struct TerminalFeature {
     profiles_loaded: bool,
     /// 非同期 backend が一時的に一覧を返せなかった場合、次の変更通知で再取得する。
     profiles_retry: bool,
-    pub(super) last_metrics: Option<super::widget::TerminalMetrics>,
+    pub(super) last_metrics: Option<sf_ui_kit::components::CellGridMetrics>,
     /// 直近の描画で求めた表示領域の列数・行数。初回起動をこのサイズで行う。
     pub(super) pending_size: Option<(u16, u16)>,
     pub(super) last_size: Option<(sf_protocol::terminal::TerminalId, (u16, u16))>,

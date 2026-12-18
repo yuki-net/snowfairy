@@ -14,7 +14,7 @@ mod source;
 #[cfg(test)]
 mod tests;
 use self::colors::*;
-pub use self::source::{CellGridFrame, CellGridMetrics, CellGridSource, display_row};
+pub use self::source::{CellGridFrame, CellGridMetrics, CellGridSource, cell_grid_row};
 
 /// キャッシュする shaped line の総数。超えたら丸ごと捨てて作り直す。
 const MAX_CACHED_SHAPED_LINES: usize = 8_192;
@@ -126,7 +126,7 @@ impl<S: CellGridSource> Element for CellGrid<S> {
         self.source.update(cx, |source, _| {
             source.with_grid_frame(&mut |frame| {
                 for (offset, absolute) in range.clone().enumerate() {
-                    let Some(row) = display_row(frame.screen, absolute) else {
+                    let Some(row) = cell_grid_row(frame.screen, absolute) else {
                         continue;
                     };
                     let key = line_key(row, &metrics, colors);

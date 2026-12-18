@@ -8,7 +8,6 @@ macro_rules! define_icons {
         ///
         /// 拡張機能やテーマから提供される動的なアイコンは `crate::model::icons` が扱う。
         #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-        #[allow(dead_code)] // 既存画面の置換は行わず、段階的に利用する。
         pub enum IconName {
             $( $name, )+
         }

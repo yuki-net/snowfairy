@@ -5,6 +5,7 @@ use sf_protocol::process::pty::{
 use super::*;
 use std::sync::{Arc, Mutex, mpsc};
 
+#[cfg(windows)]
 mod windows;
 
 #[test]

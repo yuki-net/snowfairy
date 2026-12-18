@@ -11,15 +11,17 @@
 
 mod cursor;
 mod replica;
+#[cfg(not(target_family = "wasm"))]
 mod session;
+#[cfg(not(target_family = "wasm"))]
 mod sync;
 mod watch;
 
 pub use cursor::SessionViewCursor;
 pub use replica::SessionViewReplica;
-#[allow(unused_imports)] // wasm32 の本体では native 専用 session を crate 外へ公開しない
+#[cfg(not(target_family = "wasm"))]
 pub use session::SessionViewSession;
-#[allow(unused_imports)]
+#[cfg(not(target_family = "wasm"))]
 pub use sync::SessionViewSync;
 pub use watch::SessionViewWatch;
 

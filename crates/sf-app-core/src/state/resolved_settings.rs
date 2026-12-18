@@ -116,7 +116,8 @@ impl ResolvedSettings {
     }
 
     pub fn theme(&self) -> &str {
-        self.text(UI_THEME).unwrap_or("snowfairy.dark")
+        self.text(UI_THEME)
+            .unwrap_or(sf_protocol::settings::DEFAULT_THEME)
     }
 
     pub fn locale(&self) -> LocaleId {

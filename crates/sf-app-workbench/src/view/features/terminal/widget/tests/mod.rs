@@ -1,6 +1,7 @@
 use super::*;
 use gpui::ScrollHandle;
 use sf_protocol::terminal::{TerminalCursor, TerminalId};
+use sf_ui_kit::components::CellGridMetrics;
 
 #[test]
 fn visible_row_range_clamps_old_offsets_and_keeps_overscan() {
@@ -178,7 +179,7 @@ mod support;
 /// 全体フィットは画面全体が収まり、拡大すると横幅までに留まる。
 #[test]
 fn fit_scale_fits_the_whole_screen_and_stops_at_the_width() {
-    let metrics = TerminalMetrics {
+    let metrics = CellGridMetrics {
         cell_width: px(10.0),
         row_height: px(20.0),
         font_family: "Test".into(),

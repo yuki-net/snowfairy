@@ -16,7 +16,9 @@ mod bar;
 mod viewport;
 
 use bar::{scroll_for_pointer, thumb_metrics};
-pub use viewport::{scroll_items_viewport, scroll_surface, scroll_viewport};
+#[cfg(all(debug_assertions, not(target_family = "wasm")))]
+pub use viewport::scroll_surface;
+pub use viewport::{scroll_items_viewport, scroll_viewport};
 
 const SCROLLBAR_VISIBLE_DURATION: Duration = Duration::from_millis(2_500);
 const THUMB_MIN_LENGTH: Pixels = px(24.0);

@@ -22,7 +22,6 @@ pub use feature::{TerminalFeature, TerminalFeatureEvent};
 pub use lifecycle::{TerminalContext, TerminalLifecycle, TerminalTabSource, terminal_lifecycle};
 pub use sf_terminal::model::TerminalProfileCatalog;
 pub(crate) use widget::MAX_ZOOM_STEP;
-use widget::TerminalMetrics;
 
 /// レイアウトへ保存する Terminal Session サマリーの種別。
 ///

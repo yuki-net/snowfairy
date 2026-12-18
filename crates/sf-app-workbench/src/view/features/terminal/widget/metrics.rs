@@ -3,12 +3,11 @@ use sf_protocol::terminal::{TerminalCursor, TerminalId};
 
 use super::*;
 
-/// ターミナルの描画に使う寸法。セル格子の寸法と同じ。
-pub(crate) use sf_ui_kit::components::CellGridMetrics as TerminalMetrics;
+use sf_ui_kit::components::CellGridMetrics;
 
 impl TerminalFeature {
     /// フォント計測からセル幅・行高を求める。失敗時は既定値にフォールバックする。
-    pub(super) fn metrics(&self, window: &Window) -> TerminalMetrics {
+    pub(super) fn metrics(&self, window: &Window) -> CellGridMetrics {
         let font_family = self.font_family.clone();
         let font_size = px(self.font_size);
         let font_id = window
@@ -19,7 +18,7 @@ impl TerminalFeature {
             .advance(font_id, font_size, CELL_SAMPLE)
             .map(|size| size.width)
             .unwrap_or(px(self.font_size * 0.6));
-        TerminalMetrics {
+        CellGridMetrics {
             cell_width,
             row_height: px(self.font_size * f32::from(self.line_height_percent) / 100.0),
             font_family,
@@ -28,7 +27,7 @@ impl TerminalFeature {
     }
 
     /// 直近の描画で使った寸法。マウス位置をセルへ変換するときに使う。
-    pub(crate) fn display_metrics(&self) -> Option<TerminalMetrics> {
+    pub(crate) fn display_metrics(&self) -> Option<CellGridMetrics> {
         let base = self.last_metrics.clone()?;
         let screen = self.active_screen()?;
         let scale = if self.foreign_priority().is_none() {
@@ -93,7 +92,7 @@ impl TerminalFeature {
 /// `zoom` は 0 が「全体をフィット」、`MAX_ZOOM_STEP` が「横幅いっぱい」。
 /// 横幅を超えると横スクロールが必要になるため、拡大は横幅までに留める。
 pub(super) fn fit_scale(
-    metrics: &TerminalMetrics,
+    metrics: &CellGridMetrics,
     viewport: gpui::Size<Pixels>,
     screen: &sf_protocol::terminal::TerminalScreen,
     zoom: u8,

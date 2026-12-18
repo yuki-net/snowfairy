@@ -41,10 +41,4 @@ type PopupAnchor = gpui::Corner;
 #[cfg(target_family = "wasm")]
 type PopupAnchor = gpui::Anchor;
 
-pub fn popup_anchor(end: bool) -> PopupAnchor {
-    if end {
-        PopupAnchor::TopRight
-    } else {
-        PopupAnchor::TopLeft
-    }
-}
+pub const POPUP_ANCHOR_TOP_LEFT: PopupAnchor = PopupAnchor::TopLeft;

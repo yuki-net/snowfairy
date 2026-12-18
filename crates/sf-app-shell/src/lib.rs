@@ -90,7 +90,6 @@ pub fn toggle_devtools(window: &mut gpui::Window, cx: &mut gpui::App) -> Result<
 
 /// 画面全体の物理座標。異なる DPI の Window 間で論理座標を混ぜない。
 #[derive(Clone, Copy, Debug)]
-#[cfg_attr(target_family = "wasm", allow(dead_code))]
 pub struct ScreenPoint {
     pub x: i32,
     pub y: i32,

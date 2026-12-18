@@ -23,7 +23,7 @@ pub(super) fn settings() -> Vec<SettingDefinition> {
             control: SettingControl::Choice(OptionSource::Themes),
             value_kind: ValueKind::Text,
             scopes: USER_HOST_PROJECT_SHARED,
-            default: Some(SettingValue::text("snowfairy.dark")),
+            default: Some(SettingValue::text(crate::settings::DEFAULT_THEME)),
         },
         SettingDefinition {
             key: UI_SYNTAX_THEME,

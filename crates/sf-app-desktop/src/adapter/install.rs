@@ -98,7 +98,7 @@ impl InstallLayout {
     }
 
     /// 世代の切り替えを確定する。起動中の version と世代の対応も残す。
-    #[allow(dead_code)] // 同意後の再起動で launcher が参照する値をテストから確かめる。
+    #[cfg(test)]
     pub(crate) fn apply_generation(&self, generation: u32) -> Result<(), sf_app_launcher::Error> {
         sf_app_launcher::write_generation(&self.root, generation)?;
         if let Some(version) = self.version.as_deref() {
