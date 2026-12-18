@@ -8,7 +8,7 @@ use sf_ui_kit::components::{
 use sf_ui_kit::theme;
 
 use super::V2PanelsFeature;
-use super::state::PanelKey;
+use super::feature::PanelKey;
 
 const PANEL_WIDTH: f32 = 340.0;
 const PANEL_HEIGHT: f32 = 420.0;

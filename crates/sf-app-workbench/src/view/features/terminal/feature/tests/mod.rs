@@ -10,5 +10,5 @@ mod lifecycle;
 mod menu;
 mod projection;
 mod render;
-mod state;
+mod session_state;
 mod workspace;

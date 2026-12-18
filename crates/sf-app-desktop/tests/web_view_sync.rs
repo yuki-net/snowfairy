@@ -279,5 +279,4 @@ impl sf_app_core::state::WorkspaceDialog for NoDialog {
     }
 }
 
-#[path = "web_view_sync_part/mod.rs"]
 mod web_view_sync_part;

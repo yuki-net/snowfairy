@@ -11,7 +11,7 @@ use sf_ui_kit::components::{
 };
 
 use super::V2PanelsFeature;
-use super::state::PanelKey;
+use super::feature::PanelKey;
 
 impl V2PanelsFeature {
     /// 入力欄の Entity を用意する。パネル更新をまたいで入力中の文字を保つ。
