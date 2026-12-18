@@ -1,3 +1,5 @@
+use super::*;
+
 impl EntityInputHandler for Editor {
     fn text_for_range(
         &mut self,
@@ -44,7 +46,7 @@ impl EntityInputHandler for Editor {
         _window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.apply_input(range_utf16, new_text, input::EditorInputKind::Commit, cx);
+        self.apply_input(range_utf16, new_text, EditorInputKind::Commit, cx);
     }
 
     fn replace_and_mark_text_in_range(
@@ -58,7 +60,7 @@ impl EntityInputHandler for Editor {
         self.apply_input(
             range_utf16,
             new_text,
-            input::EditorInputKind::Mark(new_selected_range_utf16),
+            EditorInputKind::Mark(new_selected_range_utf16),
             cx,
         );
     }
@@ -71,18 +73,7 @@ impl EntityInputHandler for Editor {
         _cx: &mut Context<Self>,
     ) -> Option<Bounds<Pixels>> {
         let range = self.range_from_utf16(&range_utf16);
-        let position = self.session.char_to_position(range.start).ok()?;
-        let layout = self
-            .last_line_layouts
-            .iter()
-            .find(|layout| layout.line_index == position.line as usize)?;
-        let local_char = range.start.saturating_sub(layout.start_char);
-        let byte = byte_for_char(&layout.line.text, local_char);
-        let x = layout.line.x_for_index(byte);
-        Some(Bounds::new(
-            point(layout.origin.x + x, layout.origin.y),
-            size(px(2.0), px(24.0)),
-        ))
+        caret_bounds(&self.session, &self.last_line_layouts, range.start)
     }
 
     fn character_index_for_point(
@@ -100,13 +91,13 @@ impl Editor {
         &mut self,
         explicit: Option<Range<usize>>,
         text: &str,
-        kind: input::EditorInputKind,
+        kind: EditorInputKind,
         cx: &mut Context<Self>,
     ) {
         if !self.enabled || self.document_id.is_none() || self.is_read_only() {
             return;
         }
-        let result = input::InputEdit::new(
+        let result = InputEdit::new(
             &self.session,
             &self.selected_range,
             self.marked_range.as_ref(),

@@ -27,13 +27,13 @@ impl Render for Editor {
                 })
                 .when(is_owner, |bar| {
                     bar.child(
-                        crate::components::action_button("編集権を解放", false, cx)
+                        sf_ui_kit::components::action_button("編集権を解放", false, cx)
                             .on_click(cx.listener(|this, _, _, cx| this.release_lease(cx))),
                     )
                 })
                 .when(!is_owner, |bar| {
                     bar.child(
-                        crate::components::action_button("編集権を取得", true, cx)
+                        sf_ui_kit::components::action_button("編集権を取得", true, cx)
                             .on_click(cx.listener(|this, _, _, cx| this.claim_lease(cx))),
                     )
                 })
@@ -52,8 +52,8 @@ impl Render for Editor {
             .on_mouse_down(MouseButton::Left, cx.listener(Self::editor_mouse_down))
             .on_mouse_move(cx.listener(Self::editor_mouse_move))
             .on_mouse_up(MouseButton::Left, cx.listener(Self::editor_mouse_up))
-            .child(EditorElement {
-                editor: cx.entity(),
+            .child(TextSurface {
+                source: cx.entity(),
             });
         div()
             .size_full()
@@ -66,7 +66,7 @@ impl Render for Editor {
                         .gap_1()
                         .child(self.status.clone())
                         .child(
-                            crate::components::action_button("Copy draft", false, cx).on_click(
+                            sf_ui_kit::components::action_button("Copy draft", false, cx).on_click(
                                 cx.listener(|this, _, _, cx| {
                                     cx.write_to_clipboard(gpui::ClipboardItem::new_string(
                                         this.session.content_for_save(),
@@ -75,8 +75,12 @@ impl Render for Editor {
                             ),
                         )
                         .child(
-                            crate::components::action_button("Recover as new document", true, cx)
-                                .on_click(cx.listener(|this, _, _, cx| this.recover_draft(cx))),
+                            sf_ui_kit::components::action_button(
+                                "Recover as new document",
+                                true,
+                                cx,
+                            )
+                            .on_click(cx.listener(|this, _, _, cx| this.recover_draft(cx))),
                         ),
                 )
             })

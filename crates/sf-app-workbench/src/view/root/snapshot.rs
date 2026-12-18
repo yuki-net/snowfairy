@@ -3,6 +3,7 @@ use crate::view::client_adapter::ClientSnapshot;
 use crate::view::shell::main::ShellPresentation;
 use crate::view::workbench::ViewInstanceKey;
 use gpui::Context;
+use sf_app_shell::runtime::client_adapter::ClientWorkerSubmit;
 use sf_terminal::view::TerminalContext;
 
 impl DesktopRoot {

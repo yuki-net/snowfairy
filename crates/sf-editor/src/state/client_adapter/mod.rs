@@ -1,12 +1,12 @@
 //! Editor Session を UI から駆動する Client worker。
 
 use crate::state::{ConversationSession, EditorSession};
+use sf_app_core::state::runtime::{client_worker::EditChain, snapshot::ClientSnapshot};
 use sf_app_core::state::{ConversationViewState, SessionViewHandle};
-use sf_app_shell::runtime::client_adapter::{ClientSnapshot, EditChain};
 use sf_protocol::ids::{DocumentId, WorkspaceId};
 
 #[cfg(not(target_family = "wasm"))]
-use sf_app_shell::runtime::extension_loading::ExtensionLoading;
+use sf_app_core::state::runtime::extension_loading::ExtensionLoading;
 
 pub struct DocumentClient {
     pub editor: EditorSession,

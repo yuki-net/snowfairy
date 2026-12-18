@@ -18,10 +18,10 @@ pub(crate) use desktop_root::wait_client;
 pub(crate) use group::{HostMember, WindowGroup};
 use host::WindowHost;
 
+use crate::view::features::editor::{Editor, EditorEvent};
 use gpui::{
     AppContext, Context, Entity, Focusable, Render, Subscription, WeakEntity, Window, prelude::*,
 };
-use sf_editor::view::{Editor, EditorEvent};
 use sf_protocol::ids::DocumentId;
 
 use crate::view::{

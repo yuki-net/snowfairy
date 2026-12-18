@@ -1,5 +1,6 @@
 use crate::view::features::settings::*;
 use gpui::Focusable;
+use sf_app_shell::runtime::client_adapter::ClientWorkerSubmit;
 
 impl SettingsFeature {
     pub(in crate::view::features::settings) fn extension_rows(&self) -> Vec<ExtensionRow> {

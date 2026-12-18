@@ -1,3 +1,6 @@
+use crate::view::features::editor::{Editor, EditorEvent};
+use crate::view::features::file_tree::FilesFeature;
+use crate::view::features::resource_manager::{ProcessWorker, ResourceManagerFeature};
 use crate::view::{
     app::{ConnectionIdentity, DesktopServices, InitialView},
     client_adapter::{ClientWorker, DocumentClient},
@@ -18,9 +21,6 @@ use gpui::{
     AnyView, AppContext, Context, Entity, Focusable, Render, Subscription, Window, div, prelude::*,
 };
 use sf_editor::state::EditorSession;
-use sf_editor::view::{Editor, EditorEvent};
-use sf_files::view::files::FilesFeature;
-use sf_files::view::resource_manager::{ProcessWorker, ResourceManagerFeature};
 use sf_protocol::extension_ui::{ViewId, ZonePosition};
 use sf_terminal::view::{TerminalContext, TerminalLifecycle};
 use std::collections::HashMap;

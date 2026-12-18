@@ -1,11 +1,11 @@
 use std::time::Duration;
 
-use crate::state::ProcessSession;
 use gpui::Context;
+use sf_files::state::ProcessSession;
 use sf_protocol::ids::WorkspaceId;
 use sf_protocol::process::{ProcessOrigin, ProcessRootId, ProcessSnapshot};
 
-use crate::client_adapter::ClientWorker;
+use sf_app_shell::runtime::client_adapter::ClientWorker;
 
 use super::{ProcessPanelState, ResourceManagerFeature};
 

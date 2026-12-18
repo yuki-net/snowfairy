@@ -1,23 +1,9 @@
-use crate::id;
-use sf_protocol::extension_ui::{ActivationCondition, FeatureDescriptor, UiContribution, UiSlot};
-
 mod view;
 
 pub(crate) use sf_app_shell::file_display::display_info;
 
-pub fn descriptor() -> FeatureDescriptor {
-    FeatureDescriptor::bundled(id::FEATURE_FILES, [ActivationCondition::OnWorkspaceOpen])
-        .contributes(UiContribution::view(
-            id::VIEW_FILES,
-            UiSlot::ToolDock,
-            "view.files",
-            "files",
-            10,
-        ))
-        .requires("workspace.files.read")
-}
-use crate::{client_adapter::ClientSnapshot, commands::UiCommand};
 use gpui::{Context, Render, Window, div, prelude::*, px};
+use sf_app_shell::{commands::UiCommand, runtime::client_adapter::ClientSnapshot};
 use sf_protocol::workspace::{FileEntry, FileEntryKind};
 use sf_ui_kit::theme;
 use std::{collections::HashSet, path::PathBuf};

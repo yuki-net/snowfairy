@@ -13,20 +13,11 @@ testing = []
 
 [dependencies]
 sf-protocol = { path = "../sf-protocol" }
-sf-ui-kit = { path = "../sf-ui-kit" }
 sf-app-core = { path = "../sf-app-core" }
-sf-app-shell = { path = "../sf-app-shell" }
 syntect = { version = "5.3", default-features = false, features = ["default-syntaxes", "regex-fancy"] }
 
 [dev-dependencies]
-gpui = { workspace = true, features = ["test-support"] }
 serde_json.workspace = true
-
-[target.'cfg(not(target_family = "wasm"))'.dependencies]
-gpui.workspace = true
-
-[target.'cfg(target_family = "wasm")'.dependencies]
-gpui_preview = { package = "gpui-pre", version = "=0.3.9", default-features = false }
 
 [lints]
 workspace = true

@@ -1,43 +1,25 @@
 use gpui::{
-    App, Bounds, Context, CursorStyle, Element, ElementId, ElementInputHandler, Entity,
-    EntityInputHandler, FocusHandle, Focusable, GlobalElementId, LayoutId, MouseButton,
-    MouseDownEvent, MouseMoveEvent, MouseUpEvent, PaintQuad, Pixels, Point, Render, ShapedLine,
-    SharedString, Style, TextRun, UTF16Selection, Window, div, fill, point, prelude::*, px, size,
+    App, Bounds, Context, CursorStyle, EntityInputHandler, FocusHandle, Focusable, MouseButton,
+    MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, Render, UTF16Selection, Window,
+    div, prelude::*, px,
 };
 
-use crate::{
-    actions::*,
-    client_adapter::{ClientSnapshot, ClientWorker, DocumentClient},
-    components::{ScrollAxis, ScrollState, scroll_viewport},
-    id,
-    timer::Timer,
-};
+use sf_app_shell::actions::*;
+use sf_editor::client_adapter::{ClientSnapshot, ClientWorker, DocumentClient};
 use sf_protocol::document::{Document, DocumentConnection, DocumentError};
 use sf_protocol::ids::DocumentId;
+use sf_ui_kit::components::{ScrollAxis, ScrollState, scroll_viewport};
 use sf_ui_kit::theme;
+use sf_ui_kit::timer::Timer;
 use std::{collections::HashMap, ops::Range, time::Duration};
 mod actions;
-mod canvas;
-mod input;
+mod ime;
 mod interactions;
-mod widths;
-use crate::model::syntax;
-use canvas::{EditorElement, EditorLineLayout};
-
-pub fn descriptor() -> sf_protocol::extension_ui::FeatureDescriptor {
-    // コマンド宣言はコアの宣言表が持つ。ここでは Editor feature の有効化だけを表す。
-    sf_protocol::extension_ui::FeatureDescriptor::core(id::FEATURE_EDITOR)
-}
-
-pub fn rust_descriptor() -> sf_protocol::extension_ui::FeatureDescriptor {
-    sf_protocol::extension_ui::FeatureDescriptor::bundled(
-        id::FEATURE_RUST,
-        [sf_protocol::extension_ui::ActivationCondition::OnLanguage(
-            "rust".into(),
-        )],
-    )
-    .requires("workspace.process")
-}
+use sf_editor::model::syntax;
+use sf_ui_kit::components::{
+    LineLayout, TextSurface, TextSurfaceSource, caret_bounds, index_for_position,
+};
+use sf_ui_kit::text_surface::{EditorInputKind, InputEdit, LineWidths};
 
 pub enum EditorEvent {
     Snapshot(Box<ClientSnapshot>),
@@ -50,7 +32,7 @@ pub struct Editor {
     syntax_generation: std::sync::Arc<std::sync::atomic::AtomicU64>,
     syntax_busy: bool,
     syntax_lines: Option<syntax::Lines>,
-    line_widths: widths::LineWidths,
+    line_widths: LineWidths,
     session: Document,
     document_id: Option<DocumentId>,
     worker: ClientWorker<DocumentClient>,
@@ -62,7 +44,7 @@ pub struct Editor {
     recovery: bool,
     recovering: bool,
     enabled: bool,
-    edit_epoch: Option<crate::client_adapter::EditEpoch>,
+    edit_epoch: Option<sf_editor::client_adapter::EditEpoch>,
     in_flight: usize,
     group_sync_pending: bool,
     /// 入力中で反映できなかった共有の active 文書。次の snapshot 受理で反映する。
@@ -78,7 +60,7 @@ pub struct Editor {
     focus_handle: FocusHandle,
     is_selecting: bool,
     last_editor_bounds: Option<Bounds<Pixels>>,
-    last_line_layouts: Vec<EditorLineLayout>,
+    last_line_layouts: Vec<LineLayout>,
     editor_scroll: ScrollState,
     search_matches: Vec<Range<usize>>,
     views: HashMap<DocumentId, (Range<usize>, bool)>,
@@ -86,6 +68,58 @@ pub struct Editor {
 }
 
 impl gpui::EventEmitter<EditorEvent> for Editor {}
+
+impl TextSurfaceSource for Editor {
+    fn document(&self) -> &Document {
+        &self.session
+    }
+
+    fn selected_range(&self) -> &Range<usize> {
+        &self.selected_range
+    }
+
+    fn cursor_offset(&self) -> usize {
+        Editor::cursor_offset(self)
+    }
+
+    fn content_width(&self) -> f32 {
+        Editor::content_width(self)
+    }
+
+    fn search_matches(&self) -> &[Range<usize>] {
+        &self.search_matches
+    }
+
+    fn for_each_syntax_span(
+        &self,
+        line_index: usize,
+        visit: &mut dyn FnMut(&Range<usize>, &[syntect::parsing::Scope]),
+    ) {
+        let Some(spans) = self
+            .syntax_lines
+            .as_ref()
+            .and_then(|lines| lines.get(line_index))
+        else {
+            return;
+        };
+        for span in spans.iter() {
+            visit(&span.range, &span.scopes);
+        }
+    }
+
+    fn scroll(&self) -> &ScrollState {
+        &self.editor_scroll
+    }
+
+    fn surface_focus(&self) -> &FocusHandle {
+        &self.focus_handle
+    }
+
+    fn record_layout(&mut self, bounds: Bounds<Pixels>, lines: Vec<LineLayout>) {
+        self.last_editor_bounds = Some(bounds);
+        self.last_line_layouts = lines;
+    }
+}
 
 /// 入力中に保留した共有の active。
 ///

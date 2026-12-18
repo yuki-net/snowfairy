@@ -4,8 +4,8 @@ use super::{DeferredSharedActive, Editor};
 struct Observer {
     _subscription: gpui::Subscription,
 }
-use crate::client_adapter::{ClientSnapshot, ClientWorker};
 use gpui::prelude::*;
+use sf_editor::client_adapter::{ClientSnapshot, ClientWorker};
 use sf_protocol::ids::DocumentId;
 
 fn tab(id: &str) -> sf_app_core::state::DocumentTab {
@@ -84,7 +84,7 @@ fn no_deferred_shared_active_keeps_the_snapshot_active() {
 fn fixture(cx: &mut gpui::TestAppContext) -> (gpui::Entity<Editor>, ClientSnapshot) {
     use sf_protocol::document::DocumentConnection;
 
-    let port = crate::client_adapter::fixture::Fixture::default();
+    let port = sf_editor::client_adapter::fixture::Fixture::default();
     let mut client = port.client();
     let opened = client.reconcile_snapshot();
     let ids = opened

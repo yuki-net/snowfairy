@@ -3,3 +3,4 @@
 pub mod client_worker;
 #[cfg(not(target_family = "wasm"))]
 pub mod extension_loading;
+pub mod snapshot;

@@ -4,7 +4,10 @@ use gpui::{App, AppContext, Context, Entity, Global};
 use sf_app_core::state::{ResolvedSettings, SettingsSession, SettingsWatch};
 use sf_protocol::settings::{SettingKey, SettingValue, SettingsError, SettingsScope};
 
-use crate::view::runtime::{client_adapter::ClientWorker, settings_sources::SettingsSources};
+use crate::view::runtime::{
+    client_adapter::{ClientWorker, ClientWorkerSubmit},
+    settings_sources::SettingsSources,
+};
 use sf_protocol::extension_ui::ThemeId;
 use sf_ui_kit::theme;
 

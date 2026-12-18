@@ -15,6 +15,7 @@ mod extension_contributions;
 mod extension_management;
 mod notifications;
 mod panels;
+pub mod runtime;
 mod settings_resolve;
 mod settings_store;
 mod update;

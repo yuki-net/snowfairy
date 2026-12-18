@@ -153,12 +153,12 @@ fn subscribe_idle(
 
 /// worker の応答が返り、`Idle` が出るまで進める。
 fn run_until_idle(cx: &mut gpui::TestAppContext, idles: &std::rc::Rc<std::cell::Cell<usize>>) {
-    let deadline = crate::time::Instant::now() + std::time::Duration::from_secs(5);
+    let deadline = sf_ui_kit::time::Instant::now() + std::time::Duration::from_secs(5);
     while idles.get() == 0 {
         cx.executor()
             .advance_clock(std::time::Duration::from_millis(20));
         cx.run_until_parked();
-        assert!(crate::time::Instant::now() < deadline, "Idle が来ない");
+        assert!(sf_ui_kit::time::Instant::now() < deadline, "Idle が来ない");
         std::thread::yield_now();
     }
 }

@@ -234,7 +234,7 @@ fn embedded_html_and_fallback() {
 #[test]
 #[ignore = "手動性能測定"]
 fn measure_editor_syntax() {
-    use crate::time::Instant;
+    use std::time::Instant;
     let start = Instant::now();
     LazyLock::force(&SYNTAXES);
     println!(

@@ -28,14 +28,6 @@ impl Editor {
             .flatten()
     }
 
-    pub fn line_start_char(&self, line: usize) -> Result<usize, DocumentError> {
-        self.session
-            .position_to_char(sf_protocol::document::Position {
-                line: line as u32,
-                utf16_column: 0,
-            })
-    }
-
     pub fn cursor_line_column(&self) -> (usize, usize) {
         self.session
             .char_to_position(self.cursor_offset())

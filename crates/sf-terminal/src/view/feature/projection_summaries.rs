@@ -1,3 +1,4 @@
+use sf_app_shell::runtime::client_adapter::ClientWorkerSubmit;
 impl TerminalFeature {
     /// より新しい版だけを画面へ適用する。古い action / 取り込みの結果で上書きしない。
     /// 端末一覧と優先権を同じ版で投影する。古い版なら両方とも捨てる。

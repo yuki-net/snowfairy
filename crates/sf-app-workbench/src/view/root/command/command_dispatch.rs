@@ -1,3 +1,4 @@
+use sf_app_shell::runtime::client_adapter::ClientWorkerSubmit;
 impl DesktopRoot {
     fn dispatch(&mut self, command: UiCommand, window: &mut Window, cx: &mut Context<Self>) {
         match command {

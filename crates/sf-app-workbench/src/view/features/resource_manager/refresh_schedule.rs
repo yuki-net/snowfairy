@@ -1,3 +1,4 @@
+use sf_app_shell::runtime::client_adapter::ClientWorkerSubmit;
 impl ResourceManagerFeature {
     pub fn new(worker: ClientWorker<ProcessWorker>, workspace: Option<WorkspaceId>) -> Self {
         Self {
@@ -46,7 +47,7 @@ impl ResourceManagerFeature {
         }
         self.scheduled = true;
         cx.spawn(async move |this, cx| {
-            crate::timer::Timer::after(Duration::from_secs(2)).await;
+            sf_ui_kit::timer::Timer::after(Duration::from_secs(2)).await;
             let _ = this.update(cx, |feature, cx| {
                 feature.scheduled = false;
                 if feature.visible {

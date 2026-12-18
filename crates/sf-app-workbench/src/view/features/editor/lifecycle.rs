@@ -29,7 +29,7 @@ impl Editor {
             syntax_generation: Default::default(),
             syntax_busy: false,
             syntax_lines: None,
-            line_widths: widths::LineWidths::new(&Document::new()),
+            line_widths: LineWidths::new(&Document::new()),
             session: Document::new(),
             document_id: None,
             worker,

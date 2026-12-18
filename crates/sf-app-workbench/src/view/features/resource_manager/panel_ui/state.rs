@@ -8,7 +8,7 @@ use sf_protocol::extension_ui::{
 use sf_protocol::process::{ProcessOrigin, ProcessRoot, ProcessSnapshot, ProcessState};
 
 use super::{ProcessPanelState, id, kind_label, panel_tree};
-use crate::view::resource_manager::format_memory;
+use crate::view::features::resource_manager::format_memory;
 
 /// 現在のスナップショットと操作状態を、宣言ツリーが参照するキーへ写す。
 ///

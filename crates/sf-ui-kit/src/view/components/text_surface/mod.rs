@@ -1,25 +1,66 @@
-use super::*;
+//! テキスト編集面の canvas。文書の行を shape し、選択・検索一致・カーソルを描く。
+//!
+//! 状態は持たず、`TextSurfaceSource` を実装する Entity から読む。IME と Host 同期は
+//! 利用側（feature）が持つ。
 
-pub struct EditorElement {
-    pub editor: Entity<Editor>,
-}
+use gpui::{
+    App, Bounds, Element, ElementId, ElementInputHandler, Entity, EntityInputHandler, FocusHandle,
+    GlobalElementId, IntoElement, LayoutId, PaintQuad, Pixels, Point, ShapedLine, SharedString,
+    Style, TextRun, Window, fill, point, px, size,
+};
+use sf_protocol::document::Document;
+use std::ops::Range;
+use syntect::parsing::Scope;
 
+use crate::view::components::ScrollState;
+use crate::view::theme;
+
+mod position;
+
+pub use position::{caret_bounds, index_for_position, line_start_char};
+
+/// 1 行の描画結果。マウス位置の変換と IME の位置計算に使う。
 #[derive(Clone)]
-pub struct EditorLineLayout {
+pub struct LineLayout {
     pub line_index: usize,
     pub start_char: usize,
     pub line: ShapedLine,
     pub origin: Point<Pixels>,
 }
 
-pub struct EditorPrepaint {
-    lines: Vec<EditorLineLayout>,
+/// `TextSurface` が読む編集面の状態。
+pub trait TextSurfaceSource: EntityInputHandler + Sized + 'static {
+    fn document(&self) -> &Document;
+    fn selected_range(&self) -> &Range<usize>;
+    fn cursor_offset(&self) -> usize;
+    fn content_width(&self) -> f32;
+    fn search_matches(&self) -> &[Range<usize>];
+    /// `line_index` 行の構文色の区間（行内の UTF-8 byte 範囲とスコープ）を順に渡す。
+    fn for_each_syntax_span(
+        &self,
+        line_index: usize,
+        visit: &mut dyn FnMut(&Range<usize>, &[Scope]),
+    );
+    fn scroll(&self) -> &ScrollState;
+    fn surface_focus(&self) -> &FocusHandle;
+    /// 描画した範囲と行の配置を受け取る。マウス位置の変換に使う。
+    fn record_layout(&mut self, bounds: Bounds<Pixels>, lines: Vec<LineLayout>);
+}
+
+pub const LINE_HEIGHT: f32 = 24.0;
+
+pub struct TextSurface<S: TextSurfaceSource> {
+    pub source: Entity<S>,
+}
+
+pub struct Prepaint {
+    lines: Vec<LineLayout>,
     search_highlights: Vec<PaintQuad>,
     selection: Vec<PaintQuad>,
     cursor: Option<PaintQuad>,
 }
 
-impl IntoElement for EditorElement {
+impl<S: TextSurfaceSource> IntoElement for TextSurface<S> {
     type Element = Self;
 
     fn into_element(self) -> Self::Element {
@@ -27,9 +68,9 @@ impl IntoElement for EditorElement {
     }
 }
 
-impl Element for EditorElement {
+impl<S: TextSurfaceSource> Element for TextSurface<S> {
     type RequestLayoutState = ();
-    type PrepaintState = EditorPrepaint;
+    type PrepaintState = Prepaint;
 
     fn id(&self) -> Option<ElementId> {
         None
@@ -46,8 +87,8 @@ impl Element for EditorElement {
         window: &mut Window,
         cx: &mut App,
     ) -> (LayoutId, Self::RequestLayoutState) {
-        let editor = self.editor.read(cx);
-        let line_count = editor.session.len_lines().max(1);
+        let editor = self.source.read(cx);
+        let line_count = editor.document().len_lines().max(1);
         let mut style = Style::default();
         style.size.width = px(editor.content_width()).into();
         style.size.height = px(24.0 * line_count as f32).into();
@@ -63,17 +104,17 @@ impl Element for EditorElement {
         window: &mut Window,
         cx: &mut App,
     ) -> Self::PrepaintState {
-        let editor = self.editor.read(cx);
+        let editor = self.source.read(cx);
         let text_style = window.text_style();
         let syntax_theme = theme::syntax::active(cx);
         let mut lines = Vec::new();
         let mut selection = Vec::new();
         let mut search_highlights = Vec::new();
         let line_height = px(24.0);
-        let line_count = editor.session.len_lines().max(1);
-        let viewport_height = editor.editor_scroll.handle().bounds().size.height;
+        let line_count = editor.document().len_lines().max(1);
+        let viewport_height = editor.scroll().handle().bounds().size.height;
         let (first_line, last_line) = if viewport_height > px(0.0) {
-            let scroll_top = (-editor.editor_scroll.handle().offset().y).max(px(0.0));
+            let scroll_top = (-editor.scroll().handle().offset().y).max(px(0.0));
             let first = (f32::from(scroll_top) / 24.0).floor().max(0.0) as usize;
             let last = (f32::from(scroll_top + viewport_height) / 24.0)
                 .ceil()
@@ -85,10 +126,10 @@ impl Element for EditorElement {
         } else {
             (0, line_count)
         };
-        let mut offset = editor.line_start_char(first_line).unwrap_or(0);
+        let mut offset = line_start_char(editor.document(), first_line);
         let cursor = editor.cursor_offset();
         let cursor_line = editor
-            .session
+            .document()
             .char_to_position(cursor)
             .map(|position| position.line as usize)
             .unwrap_or(0)
@@ -97,7 +138,7 @@ impl Element for EditorElement {
         let search_match_color = theme::colors(cx).editor_search_match;
 
         for line_index in first_line..last_line {
-            let raw = editor.session.line(line_index).unwrap_or_default();
+            let raw = editor.document().line(line_index).unwrap_or_default();
             let full_char_len = raw.chars().count();
             let text = raw.trim_end_matches(['\r', '\n']).to_owned();
             let visible_chars = text.chars().count();
@@ -110,23 +151,17 @@ impl Element for EditorElement {
                 strikethrough: None,
             };
             let mut runs = Vec::new();
-            if let Some(spans) = editor
-                .syntax_lines
-                .as_ref()
-                .and_then(|lines| lines.get(line_index))
-            {
-                for span in spans.iter() {
-                    let start = span.range.start.min(text.len());
-                    let end = span.range.end.min(text.len());
-                    if start < end {
-                        runs.push(TextRun {
-                            len: end - start,
-                            color: syntax_theme.color(&span.scopes),
-                            ..run.clone()
-                        });
-                    }
+            editor.for_each_syntax_span(line_index, &mut |range, scopes| {
+                let start = range.start.min(text.len());
+                let end = range.end.min(text.len());
+                if start < end {
+                    runs.push(TextRun {
+                        len: end - start,
+                        color: syntax_theme.color(scopes),
+                        ..run.clone()
+                    });
                 }
-            }
+            });
             if runs.is_empty() {
                 runs.push(run);
             }
@@ -143,10 +178,10 @@ impl Element for EditorElement {
                 origin,
                 offset,
                 visible_chars,
-                &editor.selected_range,
+                editor.selected_range(),
                 selection_color,
             );
-            for range in &editor.search_matches {
+            for range in editor.search_matches() {
                 push_range_quad(
                     &mut search_highlights,
                     &shaped,
@@ -157,7 +192,7 @@ impl Element for EditorElement {
                     search_match_color,
                 );
             }
-            lines.push(EditorLineLayout {
+            lines.push(LineLayout {
                 line_index,
                 start_char: offset,
                 line: shaped,
@@ -182,7 +217,7 @@ impl Element for EditorElement {
                     theme::colors(cx).editor_caret,
                 )
             });
-        EditorPrepaint {
+        Prepaint {
             lines,
             search_highlights,
             selection,
@@ -200,10 +235,10 @@ impl Element for EditorElement {
         window: &mut Window,
         cx: &mut App,
     ) {
-        let focus_handle = self.editor.read(cx).focus_handle.clone();
+        let focus_handle = self.source.read(cx).surface_focus().clone();
         window.handle_input(
             &focus_handle,
-            ElementInputHandler::new(bounds, self.editor.clone()),
+            ElementInputHandler::new(bounds, self.source.clone()),
             cx,
         );
         for highlight in prepaint.search_highlights.drain(..) {
@@ -213,7 +248,7 @@ impl Element for EditorElement {
             window.paint_quad(selection);
         }
         for layout in &prepaint.lines {
-            crate::gpui_compat::paint_line(&layout.line, layout.origin, px(24.0), window, cx);
+            crate::view::gpui_compat::paint_line(&layout.line, layout.origin, px(24.0), window, cx);
         }
         if focus_handle.is_focused(window)
             && let Some(cursor) = prepaint.cursor.clone()
@@ -221,14 +256,12 @@ impl Element for EditorElement {
             window.paint_quad(cursor);
         }
         let layouts = prepaint.lines.clone();
-        self.editor.update(cx, |editor, _| {
-            editor.last_editor_bounds = Some(bounds);
-            editor.last_line_layouts = layouts;
-        });
+        self.source
+            .update(cx, |editor, _| editor.record_layout(bounds, layouts));
     }
 }
 
-fn byte_for_char(text: &str, char_index: usize) -> usize {
+pub fn byte_for_char(text: &str, char_index: usize) -> usize {
     text.char_indices()
         .nth(char_index)
         .map(|(byte, _)| byte)
@@ -261,5 +294,3 @@ fn push_range_quad(
         color,
     ));
 }
-
-include!("input_handler.rs");

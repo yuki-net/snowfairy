@@ -6,5 +6,6 @@ pub mod state;
 
 #[cfg(target_arch = "wasm32")]
 pub use model::browser_endpoint;
+pub use model::ids;
 pub use model::web_capabilities;
 pub use service::{panels, targets, workbench};

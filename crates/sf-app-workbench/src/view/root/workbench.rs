@@ -4,6 +4,7 @@ use crate::view::commands::UiCommand;
 use crate::view::features::id;
 use crate::view::workbench::{ViewInstanceKey, ViewScope};
 use gpui::{Context, Window};
+use sf_app_shell::runtime::client_adapter::ClientWorkerSubmit;
 use sf_protocol::extension_ui::ViewId;
 
 /// 保存された Resource のうち Terminal 種別のものだけをサマリーへ戻す。
