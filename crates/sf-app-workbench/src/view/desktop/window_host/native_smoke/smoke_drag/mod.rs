@@ -302,4 +302,7 @@ pub(super) fn show_drop_target(
         .unwrap()
 }
 
+#[cfg(target_os = "windows")]
 mod drag_route_checks;
+#[cfg(target_os = "windows")]
+pub(super) use drag_route_checks::verify_drag_routes;
