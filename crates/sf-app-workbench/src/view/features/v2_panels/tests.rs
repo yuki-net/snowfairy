@@ -9,7 +9,7 @@ use sf_protocol::extension_ui::{
 };
 use sf_protocol::ids::WorkspaceId;
 
-use super::state::PanelKey;
+use super::feature::PanelKey;
 use super::*;
 
 const EXTENSION: &str = "dev.example.git";

@@ -5,7 +5,6 @@
 //! kind の後に 4 byte big-endian 長 + UTF-8 JSON で、kind が CONTINUATION の間は 1 つの
 //! WebSocket メッセージが frame の一部になる。Client から Host へは分割しない。
 
-#[path = "common/mod.rs"]
 mod common;
 
 use std::{net::SocketAddr, time::Duration};

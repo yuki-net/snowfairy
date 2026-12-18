@@ -53,12 +53,10 @@ mod web_cache;
 #[cfg(target_arch = "wasm32")]
 pub mod web_host;
 #[cfg(any(target_arch = "wasm32", test))]
-#[path = "web_host/state.rs"]
 mod web_replica;
 #[cfg(any(target_arch = "wasm32", test))]
 mod web_switch;
 #[cfg(any(target_arch = "wasm32", test))]
-#[path = "web_host/tree.rs"]
 mod web_tree;
 
 mod settings_session;

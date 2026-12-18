@@ -4,8 +4,7 @@
 
 mod common;
 
-#[path = "remote_extensions_events/mod.rs"]
-mod events;
+mod remote_extensions_events;
 
 use common::{Scope, env, forbidden, grant, handle, owner_capabilities, runtime};
 use sf_host::BackendHost;

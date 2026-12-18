@@ -1,5 +1,4 @@
-#[path = "documents_save_as/mod.rs"]
-mod save_as;
+mod documents_save_as;
 
 use sf_host::BackendHost;
 use sf_protocol::document::{DocumentErrorKind, ExternalChange};

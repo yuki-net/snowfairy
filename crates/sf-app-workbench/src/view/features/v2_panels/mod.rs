@@ -6,14 +6,14 @@
 
 mod actions;
 mod header;
-mod state;
+mod feature;
 mod view;
 
 #[cfg(test)]
 mod tests;
 
 pub(crate) use header::PanelsHeader;
-pub(crate) use state::{V2PanelsEvent, V2PanelsFeature};
+pub(crate) use feature::{V2PanelsEvent, V2PanelsFeature};
 
 use sf_protocol::extension_ui::{ActivationCondition, FeatureDescriptor, UiContribution, UiSlot};
 

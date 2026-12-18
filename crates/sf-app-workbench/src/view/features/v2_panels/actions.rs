@@ -8,7 +8,7 @@ use sf_protocol::extension_ui::{
 };
 use sf_ui_kit::components::PanelDialog;
 
-use super::state::{PanelKey, PendingAction, V2PanelsEvent, V2PanelsFeature, run};
+use super::feature::{PanelKey, PendingAction, V2PanelsEvent, V2PanelsFeature, run};
 use super::view::NodeChildren;
 
 /// 入力を促すダイアログの入力欄キー。

@@ -168,7 +168,7 @@ impl Drop for Editor {
 mod editing;
 mod lifecycle;
 mod render;
-mod state;
+mod document;
 mod sync;
 #[cfg(test)]
 mod tests;
