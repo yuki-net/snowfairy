@@ -1,4 +1,5 @@
-#[cfg(target_os = "windows")]
+use super::*;
+
 pub(in crate::view::desktop::window_host::native_smoke) async fn verify_drag_routes(
     root: &WeakEntity<DesktopRoot>,
     handle: gpui::AnyWindowHandle,
