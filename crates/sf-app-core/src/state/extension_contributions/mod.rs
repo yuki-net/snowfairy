@@ -248,4 +248,7 @@ fn locale_pack(
         .map_err(|error| SettingsError::new(format!("翻訳データが不正です: {error:?}")))
 }
 
-include!("snapshot_build.rs");
+mod snapshot_build;
+use snapshot_build::*;
+#[cfg(test)]
+mod tests;

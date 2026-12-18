@@ -25,7 +25,7 @@ pub(crate) fn diff_chars(previous: &str, next: &str) -> (u64, u64, String) {
 mod tests {
     use sf_protocol::workbench::{ConversationViewState, SharedDocumentView, SharedWorkspaceView};
 
-    use super::*;
+    use crate::state::web_replica::*;
 
     fn replica() -> Replica {
         let entries = ["README.md", "src/main.rs"]

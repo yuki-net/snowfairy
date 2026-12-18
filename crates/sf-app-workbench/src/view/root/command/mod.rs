@@ -5,4 +5,5 @@ use gpui::{Context, Window};
 
 mod requests;
 
-include!("command_lookup.rs");
+mod command_dispatch;
+mod command_lookup;

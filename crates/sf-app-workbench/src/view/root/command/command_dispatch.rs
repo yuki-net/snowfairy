@@ -1,6 +1,13 @@
+use super::*;
+
 use sf_app_shell::runtime::client_adapter::ClientWorkerSubmit;
 impl DesktopRoot {
-    fn dispatch(&mut self, command: UiCommand, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn dispatch(
+        &mut self,
+        command: UiCommand,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         match command {
             UiCommand::Save if self.editor.read(cx).document_id().is_none() => {}
             command @ (UiCommand::MoveTab(_, _)
@@ -83,25 +90,25 @@ impl DesktopRoot {
                     self.set_status(error, cx);
                 }
             }
-            UiCommand::Undo => self
-                .editor
-                .update(cx, |editor, cx| editor.undo(&crate::view::app::Undo, window, cx)),
-            UiCommand::Redo => self
-                .editor
-                .update(cx, |editor, cx| editor.redo(&crate::view::app::Redo, window, cx)),
-            UiCommand::Find => self
-                .editor
-                .update(cx, |editor, cx| editor.find(&crate::view::app::Find, window, cx)),
+            UiCommand::Undo => self.editor.update(cx, |editor, cx| {
+                editor.undo(&crate::view::app::Undo, window, cx)
+            }),
+            UiCommand::Redo => self.editor.update(cx, |editor, cx| {
+                editor.redo(&crate::view::app::Redo, window, cx)
+            }),
+            UiCommand::Find => self.editor.update(cx, |editor, cx| {
+                editor.find(&crate::view::app::Find, window, cx)
+            }),
             UiCommand::FindNext => self.editor.update(cx, |editor, cx| {
                 editor.find_next(&crate::view::app::FindNext, window, cx)
             }),
             UiCommand::Quit => self.close_application(window, cx),
-            UiCommand::Copy => self
-                .editor
-                .update(cx, |editor, cx| editor.copy(&crate::view::app::Copy, window, cx)),
-            UiCommand::Cut => self
-                .editor
-                .update(cx, |editor, cx| editor.cut(&crate::view::app::Cut, window, cx)),
+            UiCommand::Copy => self.editor.update(cx, |editor, cx| {
+                editor.copy(&crate::view::app::Copy, window, cx)
+            }),
+            UiCommand::Cut => self.editor.update(cx, |editor, cx| {
+                editor.cut(&crate::view::app::Cut, window, cx)
+            }),
             UiCommand::Paste => self.editor.update(cx, |editor, cx| {
                 editor.paste(&crate::view::app::Paste, window, cx)
             }),

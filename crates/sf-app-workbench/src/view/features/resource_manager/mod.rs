@@ -3,6 +3,7 @@ use sf_protocol::extension_ui::UiActionEvent;
 use sf_protocol::process::{ProcessKind, ProcessRootId, ProcessSnapshot};
 
 mod panel_ui;
+mod refresh_schedule;
 mod state;
 mod view;
 

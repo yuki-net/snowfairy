@@ -186,4 +186,6 @@ fn first_file(replica: &Replica) -> Option<(PathBuf, WorkspaceRelativePath)> {
     Some((entry.path.clone(), relative))
 }
 
-include!("replica_planning.rs");
+mod replica_planning;
+#[cfg(target_arch = "wasm32")]
+pub(crate) use replica_planning::diff_chars;

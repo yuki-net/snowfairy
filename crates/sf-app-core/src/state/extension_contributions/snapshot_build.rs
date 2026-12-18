@@ -1,4 +1,6 @@
-fn build_snapshot(
+use super::*;
+
+pub(super) fn build_snapshot(
     extensions: Vec<HostExtension>,
     contributions: Vec<HostExtensionContributions>,
 ) -> Result<ExtensionContributionSnapshot, SettingsError> {
@@ -176,7 +178,7 @@ fn build_snapshot(
     })))
 }
 
-fn valid_extension_id(id: &str) -> bool {
+pub(super) fn valid_extension_id(id: &str) -> bool {
     let stem = id.split('.').next().unwrap_or_default();
     let device_number = |prefix: &str| {
         stem.strip_prefix(prefix)
@@ -194,6 +196,3 @@ fn valid_extension_id(id: &str) -> bool {
         && !device_number("com")
         && !device_number("lpt")
 }
-
-#[cfg(test)]
-mod tests;

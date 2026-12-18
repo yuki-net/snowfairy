@@ -1,4 +1,6 @@
-fn child_item() -> UiNode {
+use super::*;
+
+pub(super) fn child_item() -> UiNode {
     row(
         "root-child",
         12.0,
@@ -40,7 +42,7 @@ fn child_item() -> UiNode {
     )
 }
 
-pub(super) fn panel_tree() -> &'static PanelUi {
+pub(in crate::view::features::resource_manager) fn panel_tree() -> &'static PanelUi {
     static TREE: OnceLock<PanelUi> = OnceLock::new();
     TREE.get_or_init(|| {
         let tree = panel_tree_inner();
@@ -50,8 +52,4 @@ pub(super) fn panel_tree() -> &'static PanelUi {
     })
 }
 
-mod state;
-
-pub(super) use state::panel_state;
-#[cfg(test)]
-mod tests;
+pub(in crate::view::features::resource_manager) use state::panel_state;

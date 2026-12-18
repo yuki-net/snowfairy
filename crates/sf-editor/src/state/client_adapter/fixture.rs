@@ -2,19 +2,19 @@
 //! window_host / editor のテストが共有する。
 
 use super::*;
-use sf_protocol::document::DocumentCache;
-use sf_protocol::ids::{ConversationId, DocumentId, WorkspaceId};
-use sf_protocol::workspace::FileEntry;
 use sf_app_core::state::ConversationRecord;
-use std::path::PathBuf;
 use sf_app_core::state::{
     ConversationRepository, WorkspaceDialog, WorkspaceRepository, WorkspaceStateRepository,
     WorkspaceViewState,
 };
+use sf_protocol::document::DocumentCache;
 use sf_protocol::document::{
     Document, DocumentConnection, DocumentError, ExternalChange, Revision,
 };
+use sf_protocol::ids::{ConversationId, DocumentId, WorkspaceId};
+use sf_protocol::workspace::FileEntry;
 use sf_protocol::workspace::WorkspaceError;
+use std::path::PathBuf;
 use std::{
     collections::{HashMap, HashSet},
     path::Path,
@@ -216,7 +216,11 @@ impl sf_app_core::state::WorktreeEnvironments for Fixture {
 
 pub fn plan(
     client: &DocumentClient,
-) -> Vec<(DocumentId, sf_app_core::state::DocumentCloseDisposition, Revision)> {
+) -> Vec<(
+    DocumentId,
+    sf_app_core::state::DocumentCloseDisposition,
+    Revision,
+)> {
     client
         .editor
         .document_caches()

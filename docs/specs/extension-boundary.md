@@ -88,7 +88,7 @@ extension_ui/
 
 分離に伴う規則は 3 つ。
 
-- `chrome/layout.rs` は拡張 package から読まない。永続化の所有者は `crates/sf-app-core/src/state/declaration_cache.rs` と `crates/sf-app-desktop/src/adapter/persistence` のままとし、`package/*` の型に `ChromeLayout` を含めない。
+- `chrome/layout.rs` は拡張 package から読まない。永続化の所有者は `crates/sf-app-core/src/state/declaration_cache/mod.rs` と `crates/sf-app-desktop/src/adapter/persistence` のままとし、`package/*` の型に `ChromeLayout` を含めない。
 - `package/*` は serde の入力型だけを置く。内部機能専用の語彙をここへ足さない。`StaticChrome` は内部機能の `builtin_chrome()` も作るため、内部用と拡張用に型を割らない（R8）。
 - `panel/` は `chrome` の語彙を参照してよいが、`chrome` は `panel` を参照しない。唯一の例外は `UiContribution.panel_ui: Option<PanelUiId>` で、パネル内ツリーを指す単一の入口として維持する。
 
