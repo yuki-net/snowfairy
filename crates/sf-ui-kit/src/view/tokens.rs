@@ -9,6 +9,7 @@ pub mod spacing {
     pub const SM: Pixels = px(8.0);
     pub const MD: Pixels = px(12.0);
     pub const LG: Pixels = px(16.0);
+    pub const XL: Pixels = px(20.0);
     pub const GAP: Pixels = px(8.0);
 
     // 用途別セマンティックエイリアス
