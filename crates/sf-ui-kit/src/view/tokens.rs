@@ -4,6 +4,7 @@ pub mod spacing {
     use super::*;
 
     pub const NONE: Pixels = px(0.0);
+    pub const XXS: Pixels = px(2.0);
     pub const XS: Pixels = px(4.0);
     pub const SM: Pixels = px(8.0);
     pub const MD: Pixels = px(12.0);
@@ -44,6 +45,8 @@ pub mod size {
     pub const BUTTON_XS: Pixels = px(22.0);
     pub const BUTTON_SM: Pixels = px(25.0);
     pub const BUTTON_MD: Pixels = px(28.0);
+    pub const ICON_SM: Pixels = px(12.0);
+    pub const ICON_MD: Pixels = px(16.0);
     pub const SCROLLBAR: Pixels = px(8.0);
     pub const PANEL_SCROLLBAR: Pixels = px(10.0);
     pub const WINDOW_CONTROL_WIDTH: Pixels = px(46.0);
@@ -59,9 +62,13 @@ pub mod typography {
     use super::*;
 
     pub const FONT_XS: Pixels = px(10.0);
+    pub const FONT_CAPTION: Pixels = px(11.0);
     pub const FONT_SM: Pixels = px(12.0);
+    pub const FONT_BODY: Pixels = px(13.0);
     pub const FONT_MD: Pixels = px(14.0);
+    pub const FONT_HEADING: Pixels = px(15.0);
     pub const FONT_LG: Pixels = px(16.0);
     pub const FONT_XL: Pixels = px(18.0);
+    pub const FONT_TITLE: Pixels = px(20.0);
     pub const FONT_2XL: Pixels = px(24.0);
 }

@@ -1,4 +1,5 @@
 use super::*;
+use crate::view::components::separator;
 
 impl SettingsFeature {
     /// ナビの幅。行の枠と文字が収まる最小限に抑え、右ペインへ幅を回す。
@@ -11,6 +12,12 @@ impl SettingsFeature {
     pub(super) const NAV_INDENT: f32 = 20.0;
     /// 検索欄と本文の最大幅。広い窓で行が間延びしないようにする。
     pub(in crate::view::features::settings) const CONTENT_MAX_WIDTH: f32 = 880.0;
+    /// ナビの 1 行の高さ。
+    pub(super) const NAV_ROW_HEIGHT: f32 = 27.0;
+    /// ナビの行の左余白（字下げを除く）。
+    pub(super) const NAV_ROW_INSET: f32 = 6.0;
+    /// ワークスペース情報のカードの幅。
+    pub(in crate::view::features::settings) const INFO_WIDTH: f32 = 600.0;
 
     pub(in crate::view::features::settings) fn select_page(
         &mut self,
@@ -140,11 +147,8 @@ impl SettingsFeature {
             };
             if node.separator_before && !rows.is_empty() {
                 rows.push(
-                    div()
+                    separator(cx)
                         .mx_2()
-                        .my_1()
-                        .h(px(1.0))
-                        .flex_shrink_0()
                         .bg(theme::colors(cx).border_default)
                         .into_any_element(),
                 );
@@ -254,15 +258,15 @@ impl SettingsFeature {
         let colors = theme::colors(cx);
         // 選択中はタブやファイルと同じ青系で示す。枠は常に置いて、選んでも幅を変えない。
         selectable_row(gpui::ElementId::Name(id.into()), selected, cx)
-            .h(px(27.0))
+            .h(px(Self::NAV_ROW_HEIGHT))
             .flex_shrink_0()
-            .pl(px(6.0 + depth * Self::NAV_INDENT))
+            .pl(px(Self::NAV_ROW_INSET + depth * Self::NAV_INDENT))
             .pr(tokens::spacing::XS)
             .border_1()
             .border_color(if selected {
-                colors.button_border_focused
+                colors.button_border_focused.into()
             } else {
-                gpui::rgba(0x00000000)
+                gpui::transparent_black()
             })
             .when(selected, |row| row.bg(colors.button_background_focused))
             .flex()
@@ -303,7 +307,7 @@ impl SettingsFeature {
                     .child(if expanded {
                         Self::rotated_icon(
                             IconName::ChevronRight,
-                            px(12.0),
+                            tokens::size::ICON_SM,
                             &chevron_open,
                             0.0,
                             90.0,
@@ -311,7 +315,7 @@ impl SettingsFeature {
                     } else {
                         Self::rotated_icon(
                             IconName::ChevronRight,
-                            px(12.0),
+                            tokens::size::ICON_SM,
                             &chevron_close,
                             90.0,
                             0.0,
@@ -332,7 +336,7 @@ impl SettingsFeature {
                     .items_center()
                     .justify_center()
                     .when_some(IconName::for_settings(icon), |slot, icon| {
-                        slot.child(Icon::new(icon).size(px(16.0)))
+                        slot.child(Icon::new(icon).size(tokens::size::ICON_MD))
                     }),
             )
             .child(div().whitespace_nowrap().child(label))

@@ -16,7 +16,7 @@ mod web;
 
 use super::settings_coordinator::SettingsCoordinator;
 use crate::view::client_adapter::ClientWorker;
-use crate::view::components::ScrollState;
+use crate::view::components::{ScrollState, TextStyle, outlined_card, text};
 use gpui::{Context, Render, Window, div, px};
 use sf_app_core::state::{ResolvedSettings, WebAccessControl};
 use sf_protocol::settings::{SettingKey, SettingValue, SettingsScope};
@@ -277,35 +277,17 @@ impl SettingsFeature {
             .as_deref()
             .map(|path| path.display().to_string())
             .unwrap_or_else(|| self.t("settings.no-workspace"));
-        div()
-            .w(px(600.0))
+        outlined_card(cx)
+            .w(px(Self::INFO_WIDTH))
             .max_w_full()
-            .p_4()
-            .rounded(px(8.0))
-            .border_1()
-            .border_color(theme::colors(cx).border_default)
-            .bg(theme::colors(cx).background_tertiary)
-            .flex()
-            .flex_col()
             .gap_2()
-            .child(
-                div()
-                    .text_size(px(12.0))
-                    .text_color(theme::colors(cx).text_tertiary)
-                    .child(self.t("settings.workspace-info")),
-            )
-            .child(
-                div()
-                    .text_size(px(12.0))
-                    .text_color(theme::colors(cx).text_primary)
-                    .child(workspace_info),
-            )
-            .child(
-                div()
-                    .text_size(px(12.0))
-                    .text_color(theme::colors(cx).text_tertiary)
-                    .child("Version: 0.1.0"),
-            )
+            .child(text(
+                TextStyle::Muted,
+                self.t("settings.workspace-info"),
+                cx,
+            ))
+            .child(text(TextStyle::Label, workspace_info, cx))
+            .child(text(TextStyle::Muted, "Version: 0.1.0", cx))
     }
 }
 

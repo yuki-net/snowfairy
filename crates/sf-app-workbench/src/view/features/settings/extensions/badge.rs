@@ -1,3 +1,4 @@
+use crate::view::components::{ButtonTone, TextStyle, badge, text, text_button};
 use crate::view::features::settings::*;
 
 impl SettingsFeature {
@@ -19,20 +20,25 @@ impl SettingsFeature {
         cx: &mut Context<Self>,
     ) -> gpui::AnyElement {
         let selector = format!("extension-bundled-{id}");
-        div()
-            .id(gpui::SharedString::from(selector.clone()))
-            .debug_selector(move || selector.clone())
-            .px_3()
-            .py_2()
-            .rounded(px(4.0))
-            .bg(theme::colors(cx).background_secondary)
-            .text_size(px(11.0))
-            .text_color(theme::colors(cx).text_tertiary)
-            .child(self.t("settings.extensions.bundled"))
-            .into_any_element()
+        badge(
+            gpui::SharedString::from(selector.clone()),
+            self.t("settings.extensions.bundled"),
+            cx,
+        )
+        .debug_selector(move || selector.clone())
+        .into_any_element()
     }
 
     #[cfg(not(target_family = "wasm"))]
+    fn can_manage_extensions(&self) -> bool {
+        self.extension_manager.is_some()
+    }
+
+    #[cfg(target_family = "wasm")]
+    fn can_manage_extensions(&self) -> bool {
+        sf_app_core::state::web_host::can_manage_extensions()
+    }
+
     pub(super) fn render_extension_action(
         &self,
         id: String,
@@ -40,73 +46,33 @@ impl SettingsFeature {
         allowed: bool,
         cx: &mut Context<Self>,
     ) -> gpui::AnyElement {
-        if self.extension_manager.is_none() || !allowed {
-            return div()
-                .text_size(px(11.0))
-                .text_color(theme::colors(cx).text_tertiary)
-                .child(self.t("settings.extensions.read-only"))
-                .into_any_element();
+        if !self.can_manage_extensions() || !allowed {
+            return text(
+                TextStyle::Caption,
+                self.t("settings.extensions.read-only"),
+                cx,
+            )
+            .into_any_element();
         }
         let selector = format!("extension-toggle-{id}");
-        div()
-            .id(gpui::SharedString::from(selector.clone()))
-            .debug_selector(move || selector.clone())
-            .px_3()
-            .py_2()
-            .rounded(px(4.0))
-            .bg(theme::colors(cx).background_secondary)
-            .text_size(px(12.0))
-            .text_color(theme::colors(cx).text_primary)
-            .child(self.t(if enabled {
-                "settings.extensions.disable"
-            } else {
-                "settings.extensions.enable"
+        let label = self.t(if enabled {
+            "settings.extensions.disable"
+        } else {
+            "settings.extensions.enable"
+        });
+        text_button(
+            gpui::SharedString::from(selector.clone()),
+            label,
+            ButtonTone::Filled,
+            true,
+            cx,
+        )
+        .debug_selector(move || selector.clone())
+        .when(!self.extension_management_busy, |button| {
+            button.on_click(cx.listener(move |this, _, _, cx| {
+                this.set_extension_enabled(id.clone(), !enabled, cx)
             }))
-            .when(!self.extension_management_busy, |button| {
-                button.on_click(cx.listener(move |this, _, _, cx| {
-                    this.set_extension_enabled(id.clone(), !enabled, cx)
-                }))
-            })
-            .into_any_element()
-    }
-
-    #[cfg(target_family = "wasm")]
-    pub(super) fn render_extension_action(
-        &self,
-        _id: String,
-        _enabled: bool,
-        _allowed: bool,
-        cx: &mut Context<Self>,
-    ) -> gpui::AnyElement {
-        if !sf_app_core::state::web_host::can_manage_extensions() || !_allowed {
-            return div()
-                .text_size(px(11.0))
-                .text_color(theme::colors(cx).text_tertiary)
-                .child(self.t("settings.extensions.read-only"))
-                .into_any_element();
-        }
-        let id = _id;
-        let enabled = _enabled;
-        let selector = format!("extension-toggle-{id}");
-        div()
-            .id(gpui::SharedString::from(selector.clone()))
-            .debug_selector(move || selector.clone())
-            .px_3()
-            .py_2()
-            .rounded(px(4.0))
-            .bg(theme::colors(cx).background_secondary)
-            .text_size(px(12.0))
-            .text_color(theme::colors(cx).text_primary)
-            .child(self.t(if enabled {
-                "settings.extensions.disable"
-            } else {
-                "settings.extensions.enable"
-            }))
-            .when(!self.extension_management_busy, |button| {
-                button.on_click(cx.listener(move |this, _, _, cx| {
-                    this.set_extension_enabled(id.clone(), !enabled, cx)
-                }))
-            })
-            .into_any_element()
+        })
+        .into_any_element()
     }
 }
