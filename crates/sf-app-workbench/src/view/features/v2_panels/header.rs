@@ -5,7 +5,7 @@ use sf_ui_kit::components::{
     Icon, IconName, Popup, PopupPlacement, PopupScope, ScrollAxis, SurfaceVariant, floating_panel,
     header_button, scroll_viewport,
 };
-use sf_ui_kit::theme;
+use sf_ui_kit::{theme, tokens};
 
 use super::V2PanelsFeature;
 use super::state::PanelKey;
@@ -55,7 +55,7 @@ impl Render for PanelsHeader {
                     .items_center()
                     .gap_1()
                     .child(title)
-                    .child(Icon::new(IconName::ChevronDown).size(px(12.))),
+                    .child(Icon::new(IconName::ChevronDown).size(tokens::size::ICON_SM)),
                 cx,
             )
             .debug_selector(|| "extension-header-trigger".into())
