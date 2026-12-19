@@ -9,7 +9,6 @@ use sf_editor::client_adapter::{ClientSnapshot, ClientWorker, DocumentClient};
 use sf_protocol::document::{Document, DocumentConnection, DocumentError};
 use sf_protocol::ids::DocumentId;
 use sf_ui_kit::components::{ScrollAxis, ScrollState, scroll_viewport};
-use sf_ui_kit::theme;
 use sf_ui_kit::timer::Timer;
 use std::{collections::HashMap, ops::Range, time::Duration};
 mod actions;
