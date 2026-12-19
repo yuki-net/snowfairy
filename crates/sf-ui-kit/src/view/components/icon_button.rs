@@ -1,4 +1,4 @@
-use gpui::{ElementId, Stateful, prelude::*, px};
+use gpui::{ElementId, Stateful, prelude::*};
 
 use super::{Icon, SurfaceVariant, surface};
 use crate::{view::components::IconName, view::theme, view::tokens};
@@ -73,7 +73,7 @@ pub fn action_button_with_id(
     let label = label.into();
     button(id, label, ButtonSize::Sm, cx)
         .px_2()
-        .rounded(px(5.0))
+        .rounded(tokens::radius::BUTTON)
         .border_1()
         .border_color(if primary {
             theme::colors(cx).button_border_focused
@@ -85,7 +85,7 @@ pub fn action_button_with_id(
         } else {
             theme::colors(cx).background_tertiary
         })
-        .text_size(px(10.0))
+        .text_size(tokens::typography::FONT_XS)
         .text_color(if primary {
             theme::colors(cx).text_primary
         } else {

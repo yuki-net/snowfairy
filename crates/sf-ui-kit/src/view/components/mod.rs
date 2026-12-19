@@ -21,7 +21,7 @@ pub use cell_grid::{
     CellGrid, CellGridColors, CellGridFrame, CellGridLineCache, CellGridMetrics, CellGridSource,
     cell_grid_row,
 };
-pub use content::{ButtonTone, TextStyle, badge, card, outlined_card, text, text_button};
+pub use content::{ButtonTone, TextStyle, badge, card, outlined_card, tab_chip, text, text_button};
 pub use empty_state::{panel_empty_state, panel_empty_state_element};
 pub use floating::{floating_panel, floating_tree};
 pub use icon::{FileIcon, FileIconId, Icon, IconAssets, IconName};

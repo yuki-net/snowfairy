@@ -1,5 +1,7 @@
 use super::text_element::SearchTextElement;
 use super::*;
+use crate::view::components::form::search_box;
+use crate::view::components::{TextStyle, tab_chip, text};
 
 impl Render for QuickSearch {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -36,27 +38,12 @@ impl Render for QuickSearch {
                 view.child(div().px_2().pt_2().flex().items_center().gap_1().children(
                     SearchCategory::ALL.into_iter().map(|category| {
                         let active = self.category == category;
-                        div()
-                            .id(category.label())
-                            .px_3()
-                            .py_1()
-                            .rounded(px(5.))
-                            .cursor_pointer()
-                            .text_size(px(13.))
-                            .text_color(theme::colors(cx).text_primary)
-                            .when(active, |tab| {
-                                tab.bg(theme::colors(cx).button_background_selected)
-                            })
-                            .when(!active, |tab| {
-                                tab.hover(|style| {
-                                    style.bg(theme::colors(cx).button_background_hover)
-                                })
-                            })
-                            .on_click(cx.listener(move |this, _, window, cx| {
+                        tab_chip(category.label(), self.t(category.label()), active, cx).on_click(
+                            cx.listener(move |this, _, window, cx| {
                                 this.select_category(category, cx);
                                 crate::view::gpui_compat::focus(window, &this.focus_handle, cx);
-                            }))
-                            .child(self.t(category.label()))
+                            }),
+                        )
                     }),
                 ))
             })
@@ -64,26 +51,15 @@ impl Render for QuickSearch {
                 view.child(div().p_2().child(title))
             })
             .child(
-                div()
+                search_box(cx)
                     .m_2()
                     .mb_1()
-                    .h(px(36.0))
-                    .px_2()
-                    .rounded(px(6.0))
-                    .border_1()
-                    .border_color(theme::colors(cx).border_default)
-                    .bg(theme::colors(cx).background_tertiary)
-                    .flex()
-                    .items_center()
-                    .gap_2()
                     .cursor(CursorStyle::IBeam)
-                    .text_size(px(13.0))
-                    .text_color(theme::colors(cx).text_primary)
                     .on_mouse_down(MouseButton::Left, cx.listener(Self::mouse_down))
                     .child(
-                        div()
-                            .text_color(theme::colors(cx).text_secondary)
-                            .child(Icon::new(IconName::Search).size(px(16.))),
+                        div().text_color(theme::colors(cx).text_secondary).child(
+                            Icon::new(IconName::Search).size(sf_ui_kit::tokens::size::ICON_MD),
+                        ),
                     )
                     .child(
                         div()
@@ -93,12 +69,9 @@ impl Render for QuickSearch {
                     ),
             )
             .child(
-                div()
-                    .px_2()
-                    .pb_1()
-                    .text_size(px(10.0))
-                    .text_color(theme::colors(cx).text_tertiary)
-                    .child(if self.path_title.is_some() {
+                text(
+                    TextStyle::Hint,
+                    if self.path_title.is_some() {
                         "Workspaceからの相対path · Enterで確定 · Escで戻る".to_owned()
                     } else if self.universal {
                         self.t(if self.category.available() {
@@ -108,7 +81,11 @@ impl Render for QuickSearch {
                         })
                     } else {
                         format!("{} commands · ↑↓ select · Enter run", rows.len())
-                    }),
+                    },
+                    cx,
+                )
+                .px_2()
+                .pb_1(),
             )
             .child(
                 scroll_viewport(
@@ -127,15 +104,16 @@ impl Render for QuickSearch {
                                 && (!self.universal || self.category.available()),
                             |results| {
                                 results.child(
-                                    div()
-                                        .p_3()
-                                        .text_size(px(12.0))
-                                        .text_color(theme::colors(cx).text_tertiary)
-                                        .child(if self.universal {
+                                    text(
+                                        TextStyle::Muted,
+                                        if self.universal {
                                             self.t("quick-search.no-results")
                                         } else {
                                             "No matching commands".to_owned()
-                                        }),
+                                        },
+                                        cx,
+                                    )
+                                    .p_3(),
                                 )
                             },
                         )
@@ -163,26 +141,11 @@ impl Render for QuickSearch {
                                         .flex()
                                         .flex_col()
                                         .gap_1()
-                                        .child(
-                                            div()
-                                                .text_size(px(12.0))
-                                                .text_color(theme::colors(cx).text_primary)
-                                                .child(item.title),
-                                        )
-                                        .child(
-                                            div()
-                                                .text_size(px(9.0))
-                                                .text_color(theme::colors(cx).text_tertiary)
-                                                .child(command_label),
-                                        ),
+                                        .child(text(TextStyle::Label, item.title, cx))
+                                        .child(text(TextStyle::Tiny, command_label, cx)),
                                 )
                                 .when(!item.shortcut.is_empty(), |row| {
-                                    row.child(
-                                        div()
-                                            .text_size(px(10.0))
-                                            .text_color(theme::colors(cx).text_secondary)
-                                            .child(item.shortcut),
-                                    )
+                                    row.child(text(TextStyle::Shortcut, item.shortcut, cx))
                                 })
                         })),
                     cx,

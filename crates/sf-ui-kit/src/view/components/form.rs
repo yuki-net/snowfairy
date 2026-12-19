@@ -7,6 +7,8 @@ use crate::{view::theme, view::tokens};
 
 /// 入力枠と候補枠の高さ。見出しと上下中央で揃える。
 pub const CONTROL_HEIGHT: f32 = 32.0;
+/// 検索欄の高さ。
+const SEARCH_BOX_HEIGHT: f32 = 36.0;
 /// 見出しの幅。
 const LABEL_WIDTH: f32 = 150.0;
 
@@ -142,4 +144,21 @@ pub fn info_hint(
                     .child(text),
             )
         })
+}
+
+/// 一覧の上に置く検索欄の外枠。中に虫眼鏡と入力を並べる。
+pub fn search_box(cx: &App) -> Div {
+    let colors = theme::colors(cx);
+    div()
+        .h(px(SEARCH_BOX_HEIGHT))
+        .px_2()
+        .rounded(tokens::radius::CONTROL)
+        .border_1()
+        .border_color(colors.border_default)
+        .bg(colors.background_tertiary)
+        .flex()
+        .items_center()
+        .gap_2()
+        .text_size(tokens::typography::FONT_BODY)
+        .text_color(colors.text_primary)
 }
