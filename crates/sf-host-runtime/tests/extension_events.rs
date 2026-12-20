@@ -6,8 +6,7 @@ use std::{
     time::Duration,
 };
 
-#[path = "extension_events_watch/mod.rs"]
-mod watch;
+mod extension_events_watch;
 
 use sf_host_runtime::{
     BackendEventReceiver, BackendService, BackendSession, BackendState, WorkspaceEntry,

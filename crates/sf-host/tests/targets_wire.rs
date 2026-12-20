@@ -6,8 +6,7 @@
 
 mod common;
 
-#[path = "targets_wire_capabilities/mod.rs"]
-mod capabilities;
+mod targets_wire_capabilities;
 
 use std::time::Duration;
 

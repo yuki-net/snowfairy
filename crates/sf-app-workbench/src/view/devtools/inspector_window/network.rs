@@ -1,4 +1,4 @@
-use super::state::format_elapsed;
+use super::state_tab::format_elapsed;
 use super::*;
 
 pub(super) fn render_network_tab(cx: &mut Context<Inspector>) -> Div {

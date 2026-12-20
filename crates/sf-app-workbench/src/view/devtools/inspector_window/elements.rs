@@ -1,4 +1,4 @@
-use super::state::format_time_of_day;
+use super::state_tab::format_time_of_day;
 use super::*;
 
 pub(super) fn render_elements_tab(

@@ -15,7 +15,6 @@ mod certificate;
 mod console;
 mod options;
 #[cfg(test)]
-#[path = "main_tests.rs"]
 mod tests;
 
 use advertise::resolve_advertise;

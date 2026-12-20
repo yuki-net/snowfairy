@@ -1,4 +1,4 @@
-use super::state::select_state_directory;
+use super::state_directory::select_state_directory;
 use super::*;
 
 #[test]

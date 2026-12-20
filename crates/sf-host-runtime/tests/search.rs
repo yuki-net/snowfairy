@@ -1,5 +1,4 @@
-#[path = "search_cancel/mod.rs"]
-mod cancel;
+mod search_cancel;
 
 use std::{
     path::{Path, PathBuf},
