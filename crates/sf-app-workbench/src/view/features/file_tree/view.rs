@@ -90,6 +90,8 @@ impl FilesFeature {
                 content.child(row.on_click(cx.listener(move |this, _, _, cx| {
                     if !this.expanded_directories.remove(&directory_path) {
                         this.expanded_directories.insert(directory_path.clone());
+                        // 展開時だけ子の取得を要求する。取得済みなら Editor 側で何もしない。
+                        cx.emit(UiCommand::ToggleDirectory(directory_path.clone()));
                     }
                     cx.notify();
                 })))

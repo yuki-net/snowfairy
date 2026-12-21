@@ -1,7 +1,10 @@
 //! Web transport が保持するローカル複製と、wire DTO から UI モデルへの変換。
 #![cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
 
-use std::{collections::HashMap, path::PathBuf};
+use std::{
+    collections::{HashMap, HashSet},
+    path::PathBuf,
+};
 
 use std::path::Path;
 
@@ -20,6 +23,8 @@ pub const ROOT: &str = "/Snowfairy Host";
 pub(crate) struct Replica {
     pub(crate) workspace: WorkspaceId,
     pub(crate) entries: Vec<FileEntry>,
+    /// Host へ子の取得を要求した directory。空の directory の再要求を防ぐ。
+    pub(crate) loaded_directories: HashSet<PathBuf>,
     pub(crate) documents: HashMap<DocumentId, DocumentState>,
     pub(crate) by_path: HashMap<PathBuf, DocumentId>,
     pub(crate) workbench: WorkbenchReplica,
@@ -38,6 +43,7 @@ impl Replica {
         Self {
             workspace,
             entries,
+            loaded_directories: HashSet::new(),
             documents: HashMap::new(),
             by_path: HashMap::new(),
             workbench: WorkbenchReplica::default(),

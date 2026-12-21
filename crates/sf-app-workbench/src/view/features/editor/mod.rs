@@ -68,6 +68,17 @@ pub struct Editor {
 
 impl gpui::EventEmitter<EditorEvent> for Editor {}
 
+/// Host の変更通知で走らせる同期操作。Web では複製のツリーも file_tree へ取り込む。
+/// ツリーが変わらない接続先では `sync_file_tree` が何もしない。
+fn sync_operation() -> impl FnOnce(&mut DocumentClient) -> Result<(), String> + Send + 'static {
+    |client| {
+        client
+            .editor
+            .sync_file_tree()
+            .map_err(|error| error.to_string())
+    }
+}
+
 impl TextSurfaceSource for Editor {
     fn document(&self) -> &Document {
         &self.session

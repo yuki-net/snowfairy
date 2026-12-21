@@ -154,6 +154,13 @@ impl WorkspaceRepository for Fixture {
     fn list_tree(&self, _: &Path) -> Result<Vec<FileEntry>, WorkspaceError> {
         Ok(vec![])
     }
+    fn list_child_entries(
+        &self,
+        _: &Path,
+        _: Option<&Path>,
+    ) -> Result<Vec<FileEntry>, WorkspaceError> {
+        Ok(vec![])
+    }
 }
 impl WorkspaceDialog for Fixture {
     fn choose_workspace_path(&self) -> Option<PathBuf> {

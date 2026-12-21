@@ -1,4 +1,5 @@
 use std::{
+    cmp::Ordering,
     error::Error,
     fmt,
     path::{Path, PathBuf},
@@ -81,12 +82,55 @@ pub enum FileEntryKind {
     File,
 }
 
+/// ファイルツリーの 1 階層の並び順。Desktop・Host・Web が同じ順序を出すため、比較はここに集約する。
+/// ディレクトリを先頭にし、同種の中では名前を大文字小文字を無視して並べる。
+pub fn compare_tree_entries(
+    left_directory: bool,
+    left_name: &str,
+    right_directory: bool,
+    right_name: &str,
+) -> Ordering {
+    right_directory
+        .cmp(&left_directory)
+        .then_with(|| compare_file_names(left_name, right_name))
+}
+
+/// 大文字小文字を無視して名前を比較し、差がなければ元の名前順で決めて順序を一意にする。
+pub fn compare_file_names(left: &str, right: &str) -> Ordering {
+    left.to_lowercase()
+        .cmp(&right.to_lowercase())
+        .then_with(|| left.cmp(right))
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FileEntry {
     pub path: PathBuf,
     pub relative_path: PathBuf,
     pub kind: FileEntryKind,
     pub depth: usize,
+}
+
+/// `directory` の直下を `children` で置き換え、pre-order を保ったままマージする。
+/// 置き換えるのは `directory` に一致する要素より深い後続（既存の子孫）だけで、
+/// 前後の兄弟は動かさない。`directory` が無ければ何もしない。
+pub fn merge_tree_children(
+    entries: &mut Vec<FileEntry>,
+    directory: &Path,
+    children: Vec<FileEntry>,
+) {
+    let Some(pos) = entries
+        .iter()
+        .position(|entry| entry.relative_path == directory)
+    else {
+        return;
+    };
+    let depth = entries[pos].depth;
+    let end = entries[pos + 1..]
+        .iter()
+        .position(|entry| entry.depth <= depth)
+        .map(|offset| pos + 1 + offset)
+        .unwrap_or(entries.len());
+    entries.splice(pos + 1..end, children);
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -210,7 +254,27 @@ impl Error for WorkspaceError {}
 
 pub trait WorkspaceRepository: Send + Sync {
     fn create_directory(&self, root: &Path, name: &str) -> Result<(), WorkspaceError>;
+
+    /// 1 階層の子だけを返す。`directory` は root からの相対パスで、None なら root 直下を返す。
+    /// 返す順序は compare_tree_entries が正本。depth は directory の成分数（None なら 0）。
+    /// 展開したディレクトリだけ取得するために使い、全件取得の list_tree と併用する。
+    fn list_child_entries(
+        &self,
+        root: &Path,
+        directory: Option<&Path>,
+    ) -> Result<Vec<FileEntry>, WorkspaceError>;
+
     fn list_tree(&self, root: &Path) -> Result<Vec<FileEntry>, WorkspaceError>;
+
+    /// 保持するツリーが `current` から変わっている場合だけ、最新のツリーを返す。
+    /// ツリーが変わらない接続先は `None` を返し、再取得の I/O を発生させない。
+    fn changed_tree(
+        &self,
+        _root: &Path,
+        _current: &[FileEntry],
+    ) -> Result<Option<Vec<FileEntry>>, WorkspaceError> {
+        Ok(None)
+    }
 
     /// Host が保持する Workspace の identity を返す。
     ///
@@ -223,53 +287,4 @@ pub trait WorkspaceRepository: Send + Sync {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn workspace_location_does_not_change_its_identity() {
-        let workspace = Workspace {
-            id: WorkspaceId::new("workspace-1"),
-            project_id: ProjectId::new("project-1"),
-            root: PathBuf::from("repo"),
-            location: WorkspaceLocation::Worktree {
-                branch: "task/one".to_owned(),
-            },
-            capabilities: WorkspaceCapabilities::local_files(),
-            lifecycle: WorkspaceLifecycle::Open,
-        };
-        assert_eq!(workspace.id.as_str(), "workspace-1");
-        assert!(matches!(
-            workspace.location,
-            WorkspaceLocation::Worktree { .. }
-        ));
-    }
-
-    #[test]
-    fn search_errors_keep_their_classification() {
-        assert_eq!(
-            SearchError::disconnected("offline").kind(),
-            SearchErrorKind::Disconnected
-        );
-        assert_eq!(
-            SearchError::permission_denied("denied").kind(),
-            SearchErrorKind::PermissionDenied
-        );
-        assert_eq!(
-            SearchError::cancelled("cancelled").kind(),
-            SearchErrorKind::Cancelled
-        );
-        assert_eq!(SearchError::new("failed").kind(), SearchErrorKind::Failed);
-        assert_eq!(SearchError::new("failed").to_string(), "failed");
-    }
-
-    #[test]
-    fn identity_display_name_uses_the_root_name_when_the_name_is_empty() {
-        let identity = WorkspaceIdentity {
-            id: WorkspaceId::new("workspace-1"),
-            name: " ".to_owned(),
-            root_name: "checkout".to_owned(),
-        };
-        assert_eq!(identity.display_name(), "checkout");
-    }
-}
+mod tests;

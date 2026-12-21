@@ -9,6 +9,17 @@ fn failed_workspace_restore_retains_saved_root_without_authorizing_operations() 
         fn create_directory(&self, _: &Path, _: &str) -> Result<(), WorkspaceError> {
             panic!("Unavailable Workspace must not receive filesystem operations")
         }
+        fn list_child_entries(
+            &self,
+            _: &Path,
+            _: Option<&Path>,
+        ) -> Result<Vec<FileEntry>, WorkspaceError> {
+            if self.fail.load(std::sync::atomic::Ordering::SeqCst) {
+                Err(WorkspaceError::new("tree temporarily unavailable"))
+            } else {
+                Ok(Vec::new())
+            }
+        }
         fn list_tree(&self, _: &Path) -> Result<Vec<FileEntry>, WorkspaceError> {
             if self.fail.load(std::sync::atomic::Ordering::SeqCst) {
                 Err(WorkspaceError::new("tree temporarily unavailable"))

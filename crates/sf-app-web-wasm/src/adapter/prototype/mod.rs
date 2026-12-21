@@ -131,6 +131,25 @@ impl WorkspaceRepository for PrototypeBackend {
         Ok(())
     }
 
+    fn list_child_entries(
+        &self,
+        root: &Path,
+        directory: Option<&Path>,
+    ) -> Result<Vec<FileEntry>, WorkspaceError> {
+        let prefix = directory.unwrap_or_else(|| Path::new(""));
+        Ok(self
+            .list_tree(root)?
+            .into_iter()
+            .filter(|entry| {
+                entry
+                    .relative_path
+                    .parent()
+                    .unwrap_or_else(|| Path::new(""))
+                    == prefix
+            })
+            .collect())
+    }
+
     fn list_tree(&self, root: &Path) -> Result<Vec<FileEntry>, WorkspaceError> {
         if root != workspace_root().as_path() {
             return Err(WorkspaceError::new("サンプルWorkspaceを開いてください"));

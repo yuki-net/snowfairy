@@ -92,6 +92,16 @@ impl<T: WorkspaceRepository> WorkspaceRepository for LoopbackBackend<T> {
         }
         self.inner.create_directory(root, name)
     }
+    fn list_child_entries(
+        &self,
+        root: &Path,
+        directory: Option<&Path>,
+    ) -> Result<Vec<FileEntry>, WorkspaceError> {
+        if !self.gate.is_connected() {
+            return Err(WorkspaceError::new("loopback workspace is disconnected"));
+        }
+        self.inner.list_child_entries(root, directory)
+    }
     fn list_tree(&self, root: &Path) -> Result<Vec<FileEntry>, WorkspaceError> {
         if !self.gate.is_connected() {
             return Err(WorkspaceError::new("loopback workspace is disconnected"));

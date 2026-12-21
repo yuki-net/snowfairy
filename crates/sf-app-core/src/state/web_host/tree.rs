@@ -1,4 +1,4 @@
-//! Host の FileTree 応答を Desktop と同じ順序で平坦化する純粋ロジック。
+//! Host の FileTree 応答を UI の FileEntry へ変換する純粋ロジック。
 #![cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
 
 use std::future::Future;
@@ -9,9 +9,6 @@ use sf_protocol::workspace::{FileEntry, FileEntryKind};
 
 use crate::state::web_replica::ROOT;
 
-/// ファイルツリー取得の上限。超過した分は捨て、`TreeFetch::truncated` で知らせる。
-pub(crate) const MAX_TREE_ENTRIES: usize = 5000;
-
 /// directory 直下の一覧を取得する境界。実接続は Web transport、test は fake tree が実装する。
 pub(crate) trait TreeLister {
     fn list(
@@ -20,52 +17,34 @@ pub(crate) trait TreeLister {
     ) -> impl Future<Output = Result<Vec<FileTreeEntry>, String>>;
 }
 
-/// 平坦化の結果。`truncated` は上限による打ち切りの有無。
-pub(crate) struct TreeFetch {
-    pub(crate) entries: Vec<FileEntry>,
-    pub(crate) truncated: bool,
-}
-
-impl TreeFetch {
-    pub(crate) fn new() -> Self {
-        Self {
-            entries: Vec::new(),
-            truncated: false,
-        }
-    }
-}
-
-/// Host のファイルツリーを depth-first pre-order で平坦化する。
-///
-/// 各階層の並びは Host が返した順序（directory first、その中で名前順）をそのまま使い、
-/// Web 側では並べ替えない。Symlink は Desktop と同じく File として扱い、中は取得しない。
-pub(crate) async fn collect_tree<L: TreeLister>(
+/// directory 直下の 1 階層だけを取得して FileEntry へ変換する。子孫は再帰しない。
+/// 並びは Host が返した順序（compare_tree_entries）のまま使い、Web 側では並べ替えない。
+pub(crate) async fn collect_children<L: TreeLister>(
     lister: &L,
     directory: Option<WorkspaceRelativePath>,
-    tree: &mut TreeFetch,
-) -> Result<(), String> {
-    for entry in lister.list(directory).await? {
-        if tree.entries.len() >= MAX_TREE_ENTRIES {
-            tree.truncated = true;
-            return Ok(());
-        }
-        let relative = PathBuf::from(entry.path.as_str());
-        let is_directory = entry.kind == FileTreeKind::Directory;
-        tree.entries.push(FileEntry {
-            path: Path::new(ROOT).join(&relative),
-            depth: relative.components().count().saturating_sub(1),
-            relative_path: relative,
-            kind: if is_directory {
-                FileEntryKind::Directory
-            } else {
-                FileEntryKind::File
-            },
-        });
-        if is_directory {
-            Box::pin(collect_tree(lister, Some(entry.path), tree)).await?;
-        }
+) -> Result<Vec<FileEntry>, String> {
+    Ok(lister
+        .list(directory)
+        .await?
+        .iter()
+        .map(file_entry)
+        .collect())
+}
+
+/// wire の 1 件を UI の FileEntry へ変換する。Symlink は Desktop と同じく File として扱う。
+pub(crate) fn file_entry(entry: &FileTreeEntry) -> FileEntry {
+    let relative = PathBuf::from(entry.path.as_str());
+    let is_directory = entry.kind == FileTreeKind::Directory;
+    FileEntry {
+        path: Path::new(ROOT).join(&relative),
+        depth: relative.components().count().saturating_sub(1),
+        relative_path: relative,
+        kind: if is_directory {
+            FileEntryKind::Directory
+        } else {
+            FileEntryKind::File
+        },
     }
-    Ok(())
 }
 
 #[cfg(test)]
@@ -78,7 +57,7 @@ mod tests {
     use sf_protocol::wire::{FileTreeEntry, FileTreeKind, WorkspaceRelativePath};
     use sf_protocol::workspace::FileEntryKind;
 
-    use super::{MAX_TREE_ENTRIES, TreeFetch, TreeLister, collect_tree};
+    use super::{TreeLister, collect_children, file_entry};
     use crate::state::web_replica::ROOT;
 
     /// fake tree は pending を返さないため 1 度の poll で完了する。
@@ -127,23 +106,21 @@ mod tests {
         }
     }
 
-    fn relative_paths(fetch: &TreeFetch) -> Vec<String> {
-        fetch
-            .entries
+    fn relative_paths(entries: &[sf_protocol::workspace::FileEntry]) -> Vec<String> {
+        entries
             .iter()
             .map(|entry| entry.relative_path.to_string_lossy().into_owned())
             .collect()
     }
 
     #[test]
-    fn flattens_in_depth_first_pre_order_preserving_host_order() {
+    fn collect_children_fetches_only_the_requested_level() {
         let tree = FakeTree::new(&[
             (
                 "",
                 vec![
                     entry("A", FileTreeKind::Directory),
                     entry("b", FileTreeKind::File),
-                    entry("C", FileTreeKind::Directory),
                 ],
             ),
             (
@@ -154,59 +131,42 @@ mod tests {
                 ],
             ),
             ("A/A1", vec![entry("A/A1/a3", FileTreeKind::File)]),
-            ("C", vec![entry("C/c1", FileTreeKind::File)]),
         ]);
-        let mut fetch = TreeFetch::new();
-        block_on(collect_tree(&tree, None, &mut fetch)).unwrap();
+        // root 直下だけを取得し、子孫は再帰しない。
+        let root = block_on(collect_children(&tree, None)).unwrap();
+        assert_eq!(relative_paths(&root), ["A", "b"]);
         assert_eq!(
-            relative_paths(&fetch),
-            ["A", "A/A1", "A/A1/a3", "A/a2", "b", "C", "C/c1"]
+            root.iter().map(|entry| entry.depth).collect::<Vec<_>>(),
+            [0, 0]
         );
-        let kinds: Vec<FileEntryKind> = fetch.entries.iter().map(|entry| entry.kind).collect();
+        assert_eq!(tree.requested.borrow().as_slice(), [""]);
+        // 要求した directory の直下だけを取得する。
+        let children = block_on(collect_children(
+            &tree,
+            Some(WorkspaceRelativePath::parse("A").unwrap()),
+        ))
+        .unwrap();
+        assert_eq!(relative_paths(&children), ["A/A1", "A/a2"]);
         assert_eq!(
-            kinds,
-            [
-                FileEntryKind::Directory,
-                FileEntryKind::Directory,
-                FileEntryKind::File,
-                FileEntryKind::File,
-                FileEntryKind::File,
-                FileEntryKind::Directory,
-                FileEntryKind::File,
-            ]
+            children.iter().map(|entry| entry.depth).collect::<Vec<_>>(),
+            [1, 1]
         );
-        let depths: Vec<usize> = fetch.entries.iter().map(|entry| entry.depth).collect();
-        assert_eq!(depths, [0, 1, 2, 1, 0, 0, 1]);
+        assert_eq!(tree.requested.borrow().as_slice(), ["", "A"]);
         // Web の仮想 root の付与は従来通り。
-        assert!(
-            fetch
-                .entries
-                .iter()
-                .all(|entry| entry.path.starts_with(ROOT))
-        );
-        assert!(!fetch.truncated);
-        // 取得は directory だけ。順序も pre-order に一致する。
-        assert_eq!(tree.requested.borrow().as_slice(), ["", "A", "A/A1", "C"]);
+        assert!(children.iter().all(|entry| entry.path.starts_with(ROOT)));
     }
 
     #[test]
-    fn symlink_is_listed_as_file_and_not_entered() {
-        let tree = FakeTree::new(&[
-            (
-                "",
-                vec![
-                    entry("link", FileTreeKind::Symlink),
-                    entry("dir", FileTreeKind::Directory),
-                ],
-            ),
-            ("dir", vec![entry("dir/inner", FileTreeKind::File)]),
-            // symlink 先の一覧があっても取得しない。
-            ("link", vec![entry("link/target", FileTreeKind::File)]),
-        ]);
-        let mut fetch = TreeFetch::new();
-        block_on(collect_tree(&tree, None, &mut fetch)).unwrap();
-        assert_eq!(relative_paths(&fetch), ["link", "dir", "dir/inner"]);
-        let kinds: Vec<FileEntryKind> = fetch.entries.iter().map(|entry| entry.kind).collect();
+    fn file_entry_preserves_host_order_and_treats_symlink_as_file() {
+        // Host が返した順序を並べ替えずにそのまま使う。
+        let entries = [
+            entry("b", FileTreeKind::File),
+            entry("A", FileTreeKind::Directory),
+            entry("link", FileTreeKind::Symlink),
+        ];
+        let converted: Vec<_> = entries.iter().map(file_entry).collect();
+        assert_eq!(relative_paths(&converted), ["b", "A", "link"]);
+        let kinds: Vec<FileEntryKind> = converted.iter().map(|entry| entry.kind).collect();
         assert_eq!(
             kinds,
             [
@@ -215,27 +175,8 @@ mod tests {
                 FileEntryKind::File,
             ]
         );
-        assert_eq!(tree.requested.borrow().as_slice(), ["", "dir"]);
-    }
-
-    #[test]
-    fn truncation_is_flagged_at_the_max_tree_entries_boundary() {
-        let files = |count: usize| {
-            (0..count)
-                .map(|index| entry(&format!("f{index}"), FileTreeKind::File))
-                .collect::<Vec<_>>()
-        };
-        // 上限ちょうどは打ち切りにならない。
-        let tree = FakeTree::new(&[("", files(MAX_TREE_ENTRIES))]);
-        let mut fetch = TreeFetch::new();
-        block_on(collect_tree(&tree, None, &mut fetch)).unwrap();
-        assert_eq!(fetch.entries.len(), MAX_TREE_ENTRIES);
-        assert!(!fetch.truncated);
-        // 1件超過すると上限分だけを返し、打ち切りを示す。
-        let tree = FakeTree::new(&[("", files(MAX_TREE_ENTRIES + 1))]);
-        let mut fetch = TreeFetch::new();
-        block_on(collect_tree(&tree, None, &mut fetch)).unwrap();
-        assert_eq!(fetch.entries.len(), MAX_TREE_ENTRIES);
-        assert!(fetch.truncated);
+        // depth は relative_path の成分数から決まる。
+        let nested = file_entry(&entry("A/A1/a3", FileTreeKind::File));
+        assert_eq!(nested.depth, 2);
     }
 }

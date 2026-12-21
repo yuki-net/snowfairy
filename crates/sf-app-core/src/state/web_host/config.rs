@@ -206,6 +206,7 @@ pub async fn connect(config: HostConfig) -> Result<Option<String>, String> {
         connection.clone(),
         receiver,
         replica.clone(),
+        document_changes.clone(),
         session_view_changes.clone(),
     ));
     if let Some(events) = events {

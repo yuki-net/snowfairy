@@ -11,7 +11,7 @@ use futures_channel::oneshot;
 use sf_protocol::ids::DocumentId;
 use sf_protocol::wire::{
     RequestBody, ResponseBody, WorkspaceCloseRequest, WorkspaceConnectRequest,
-    WorkspaceId as ApiWorkspaceId,
+    WorkspaceId as ApiWorkspaceId, WorkspaceRelativePath,
 };
 use sf_protocol::workbench::ConversationViewState;
 
@@ -21,6 +21,10 @@ use sf_protocol::workbench::ConversationViewState;
 pub(crate) enum Command {
     Open {
         local: DocumentId,
+    },
+    /// 展開したディレクトリの直下を Host から取り込む。読み取りであり Host を書き換えない。
+    LoadChildren {
+        directory: WorkspaceRelativePath,
     },
     Sync {
         local: DocumentId,
@@ -252,6 +256,17 @@ mod tests {
     #[test]
     fn open_is_still_a_read() {
         assert!(!Command::Open { local: document() }.is_mutation());
+    }
+
+    #[test]
+    fn load_children_is_a_read() {
+        // ディレクトリの一覧取得は Host を書き換えないため、切替中も止めない。
+        assert!(
+            !Command::LoadChildren {
+                directory: WorkspaceRelativePath::parse("src").unwrap(),
+            }
+            .is_mutation()
+        );
     }
 
     #[test]

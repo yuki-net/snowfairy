@@ -21,10 +21,19 @@ pub(crate) async fn pump(
     connection: Rc<BrowserConnection>,
     mut commands: mpsc::UnboundedReceiver<Command>,
     replica: Rc<RefCell<Replica>>,
+    document_changes: Rc<RefCell<Vec<mpsc::UnboundedSender<()>>>>,
     session_view_changes: Rc<RefCell<Vec<mpsc::UnboundedSender<()>>>>,
 ) {
     while let Some(command) = commands.next().await {
-        if let Err(error) = handle(&connection, &replica, &session_view_changes, command).await {
+        if let Err(error) = handle(
+            &connection,
+            &replica,
+            &document_changes,
+            &session_view_changes,
+            command,
+        )
+        .await
+        {
             web_sys::console::warn_1(&format!("Host同期: {error}").into());
         }
     }

@@ -131,7 +131,7 @@ impl Editor {
             self.sync_pending = true;
             return;
         }
-        if !self.submit_with_recovery(true, false, |_| Ok(()), cx) {
+        if !self.submit_with_recovery(true, false, super::sync_operation(), cx) {
             self.sync_pending = true;
         }
     }

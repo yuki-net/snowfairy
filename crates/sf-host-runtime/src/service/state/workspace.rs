@@ -2,6 +2,8 @@
 
 use std::sync::atomic::AtomicBool;
 
+use sf_protocol::workspace::compare_tree_entries;
+
 use super::*;
 
 /// 検索語の上限。wire の message 上限より小さくし、path 走査へ渡す前に弾く。
@@ -111,7 +113,14 @@ impl BackendState {
                 })
             })
             .collect::<Result<Vec<_>, BackendStateError>>()?;
-        entries.sort_by_key(|entry| entry.name.to_lowercase());
+        entries.sort_by(|left, right| {
+            compare_tree_entries(
+                matches!(left.kind, FileTreeKind::Directory),
+                &left.name,
+                matches!(right.kind, FileTreeKind::Directory),
+                &right.name,
+            )
+        });
         Ok((
             ResponseBody::FileTree(FileTreeResponse {
                 workspace_id: session.workspace_id.clone(),
