@@ -21,11 +21,6 @@ impl WorkspaceRepository for WebBackend {
         Err(WorkspaceError::new("Webからはフォルダーを作成できません"))
     }
 
-    fn list_tree(&self, _: &Path) -> Result<Vec<FileEntry>, WorkspaceError> {
-        self.with(|state| state.replica.borrow().entries.clone())
-            .map_err(WorkspaceError::new)
-    }
-
     fn list_child_entries(
         &self,
         _: &Path,

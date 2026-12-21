@@ -64,7 +64,8 @@ impl ConversationSession {
             .document_connection
             .workspace(root)
             .map_err(|error| WorkspaceError::new(error.to_string()))?;
-        editor.repository.list_tree(root)?;
+        // 開けることの確認だけなので、root の 1 階層だけを取得する。
+        editor.repository.list_child_entries(root, None)?;
         Ok(id)
     }
 }

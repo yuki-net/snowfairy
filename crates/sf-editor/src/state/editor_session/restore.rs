@@ -50,6 +50,7 @@ impl EditorSession {
         self.workspace_root = None;
         self.workspace_id = None;
         self.file_tree.clear();
+        self.expanded_directories.clear();
         self.workspace_name = "No Workspace".to_owned();
         if let Some(root) = snapshot.root {
             let workspace = self
@@ -58,8 +59,10 @@ impl EditorSession {
                 .map_err(|error| WorkspaceError::new(error.to_string()))
                 .and_then(|id| {
                     let identity = self.repository.identity(&root);
+                    // 復元時も root の 1 階層だけを取得する。展開状態の永続化は
+                    // 別途判断するため、展開は空の状態から始まる。
                     self.repository
-                        .list_tree(&root)
+                        .list_child_entries(&root, None)
                         .map(|tree| (id, tree, identity))
                 });
             match workspace {

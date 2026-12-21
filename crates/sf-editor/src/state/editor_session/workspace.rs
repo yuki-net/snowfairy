@@ -2,8 +2,11 @@ use super::*;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use sf_app_core::state::runtime::snapshot::FileRow;
 use sf_protocol::document::{DocumentCache, DocumentConnection, DocumentError};
-use sf_protocol::workspace::{WorkspaceError, merge_tree_children};
+use sf_protocol::workspace::{
+    FileEntryKind, WorkspaceError, merge_root_children, merge_tree_children,
+};
 
 impl EditorSession {
     pub fn choose_workspace(&mut self) -> Result<DocumentAction, WorkspaceError> {
@@ -27,7 +30,8 @@ impl EditorSession {
             .document_connection
             .workspace(&root)
             .map_err(|error| WorkspaceError::new(error.to_string()))?;
-        let tree = self.repository.list_tree(&root)?;
+        // 初期取得は root の 1 階層だけ。子は展開時に取得する。
+        let tree = self.repository.list_child_entries(&root, None)?;
         let identity = self.repository.identity(&root);
         self.detach_documents();
         if self.workspace_root.as_deref() != Some(root.as_path()) {
@@ -41,6 +45,7 @@ impl EditorSession {
         self.workspace_restore_root = None;
         self.workspace_id = Some(workspace_id);
         self.file_tree = tree;
+        self.expanded_directories.clear();
         self.documents.clear();
         self.active = None;
         self.persist()?;
@@ -54,6 +59,7 @@ impl EditorSession {
         self.workspace_id = None;
         self.workspace_name = "No Workspace".to_owned();
         self.file_tree.clear();
+        self.expanded_directories.clear();
         self.documents.clear();
         self.active = None;
         self.persist()?;
@@ -119,23 +125,51 @@ impl EditorSession {
         let timestamp = unix_time_ms();
         self.repository
             .create_directory(root, &format!("new-folder-{timestamp}"))?;
-        self.refresh_file_tree()
+        self.refresh_loaded_directories()
     }
 
-    pub fn refresh_file_tree(&mut self) -> Result<(), WorkspaceError> {
+    /// root と、子を持っている（読み込み済みの）directory だけを取り直す。
+    /// 取得に失敗した directory は旧い子孫を残す。削除された子は、親の
+    /// 取り直しで file_tree から刈られる。
+    pub fn refresh_loaded_directories(&mut self) -> Result<(), WorkspaceError> {
         let Some(root) = self.workspace_root.as_deref() else {
             return Ok(());
         };
-        self.file_tree = self.repository.list_tree(root)?;
+        // 子を持つ directory を pre-order（浅い順）に集める。
+        let mut loaded = Vec::new();
+        for (index, entry) in self.file_tree.iter().enumerate() {
+            if entry.kind != FileEntryKind::Directory {
+                continue;
+            }
+            let has_children = self
+                .file_tree
+                .get(index + 1..)
+                .is_some_and(|rest| rest.first().is_some_and(|next| next.depth > entry.depth));
+            if has_children {
+                loaded.push(entry.relative_path.clone());
+            }
+        }
+        let root_children = self.repository.list_child_entries(root, None)?;
+        merge_root_children(&mut self.file_tree, root_children);
+        for directory in loaded {
+            // root の置き換えで消えた directory はマージが何もしない。
+            if let Ok(children) = self.repository.list_child_entries(root, Some(&directory)) {
+                merge_tree_children(&mut self.file_tree, &directory, children);
+            }
+        }
         Ok(())
     }
 
-    /// 展開されたディレクトリの直下を、未取得なら取得して file_tree へマージする。
-    /// `dir` は Workspace root からの相対パス。子が既に file_tree にあれば何もしない。
+    /// ディレクトリの展開／折りたたみを切り替える。展開時は、子が未取得なら
+    /// 取得して file_tree へマージする。`dir` は Workspace root からの相対パス。
     pub fn toggle_directory(&mut self, dir: &Path) -> Result<(), WorkspaceError> {
+        if self.expanded_directories.remove(dir) {
+            return Ok(());
+        }
         let Some(root) = self.workspace_root.as_deref() else {
             return Ok(());
         };
+        self.expanded_directories.insert(dir.to_owned());
         let loaded = self.file_tree.iter().any(|entry| {
             entry
                 .relative_path
@@ -149,6 +183,36 @@ impl EditorSession {
         let children = self.repository.list_child_entries(root, Some(dir))?;
         merge_tree_children(&mut self.file_tree, dir, children);
         Ok(())
+    }
+
+    /// snapshot へ渡す表示行。展開状態はこのセッションが所有し、View は
+    /// 受け取った行を描画するだけにする。
+    pub fn visible_file_rows(&self) -> Vec<FileRow> {
+        self.file_tree
+            .iter()
+            .filter(|entry| self.entry_visible(entry))
+            .map(|entry| FileRow {
+                entry: entry.clone(),
+                expanded: self.expanded_directories.contains(&entry.relative_path),
+            })
+            .collect()
+    }
+
+    fn entry_visible(&self, entry: &FileEntry) -> bool {
+        if entry.depth == 0 {
+            return true;
+        }
+        let mut relative = entry.relative_path.clone();
+        for _ in 0..entry.depth {
+            let Some(parent) = relative.parent() else {
+                return false;
+            };
+            if !self.expanded_directories.contains(parent) {
+                return false;
+            }
+            relative = parent.to_owned();
+        }
+        true
     }
 
     /// 接続先が保持するツリーが変わっていれば file_tree へ取り込む。

@@ -188,3 +188,39 @@ fn merge_does_nothing_when_the_directory_is_missing() {
     );
     assert_eq!(entries, before);
 }
+
+#[test]
+fn merge_root_keeps_surviving_subtrees_and_prunes_vanished_nodes() {
+    let mut entries = vec![
+        entry("src", FileEntryKind::Directory, 0),
+        entry("src/main.rs", FileEntryKind::File, 1),
+        entry("docs", FileEntryKind::Directory, 0),
+        entry("docs/guide.md", FileEntryKind::File, 1),
+        entry("note.md", FileEntryKind::File, 0),
+    ];
+    // docs は無くなり、assets が新しく現れ、順序も Host の返す順に従う。
+    merge_root_children(
+        &mut entries,
+        vec![
+            entry("assets", FileEntryKind::Directory, 0),
+            entry("src", FileEntryKind::Directory, 0),
+            entry("note.md", FileEntryKind::File, 0),
+        ],
+    );
+    assert_eq!(
+        relatives(&entries),
+        ["assets", "src", "src/main.rs", "note.md"]
+    );
+}
+
+#[test]
+fn merge_root_drops_descendants_when_the_node_kind_changes() {
+    let mut entries = vec![
+        entry("src", FileEntryKind::Directory, 0),
+        entry("src/main.rs", FileEntryKind::File, 1),
+    ];
+    // ディレクトリだった src がファイルに変わった場合、子孫を引き継がない。
+    merge_root_children(&mut entries, vec![entry("src", FileEntryKind::File, 0)]);
+    assert_eq!(relatives(&entries), ["src"]);
+    assert_eq!(entries[0].kind, FileEntryKind::File);
+}

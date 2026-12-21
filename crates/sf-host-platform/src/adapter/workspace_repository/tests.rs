@@ -107,15 +107,31 @@ fn file_tree_uses_real_paths_and_includes_internal_directories() {
     fs::write(directory.path().join("src").join("main.rs"), "fn main() {}").unwrap();
     fs::write(directory.path().join("target").join("hidden"), "x").unwrap();
 
-    let tree = LocalWorkspaceRepository::default()
-        .list_tree(directory.path())
+    let repository = LocalWorkspaceRepository::default();
+    let root = repository
+        .list_child_entries(directory.path(), None)
+        .unwrap();
+    // root には src と target のディレクトリが並ぶ（除外しない）。
+    assert_eq!(
+        root.iter()
+            .map(|entry| entry.relative_path.as_path())
+            .collect::<Vec<_>>(),
+        vec![Path::new("src"), Path::new("target")]
+    );
+    // 展開した directory の子も除外しない。
+    let target = repository
+        .list_child_entries(directory.path(), Some(Path::new("target")))
         .unwrap();
     assert!(
-        tree.iter()
-            .any(|entry| entry.relative_path == Path::new("src/main.rs"))
-    );
-    assert!(
-        tree.iter()
+        target
+            .iter()
             .any(|entry| entry.relative_path == Path::new("target/hidden"))
+    );
+    let src = repository
+        .list_child_entries(directory.path(), Some(Path::new("src")))
+        .unwrap();
+    assert!(
+        src.iter()
+            .any(|entry| entry.relative_path == Path::new("src/main.rs"))
     );
 }

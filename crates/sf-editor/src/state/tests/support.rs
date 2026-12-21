@@ -68,19 +68,6 @@ impl WorkspaceRepository for MemoryRepository {
     ) -> Result<Vec<FileEntry>, WorkspaceError> {
         let prefix = directory.unwrap_or_else(|| Path::new(""));
         Ok(self
-            .list_tree(root)?
-            .into_iter()
-            .filter(|entry| {
-                entry
-                    .relative_path
-                    .parent()
-                    .unwrap_or_else(|| Path::new(""))
-                    == prefix
-            })
-            .collect())
-    }
-    fn list_tree(&self, root: &Path) -> Result<Vec<FileEntry>, WorkspaceError> {
-        Ok(self
             .0
             .lock()
             .unwrap()
@@ -89,7 +76,14 @@ impl WorkspaceRepository for MemoryRepository {
                 path: path.clone(),
                 relative_path: path.strip_prefix(root).unwrap_or(path).to_owned(),
                 kind: FileEntryKind::File,
-                depth: 0,
+                depth: prefix.components().count(),
+            })
+            .filter(|entry| {
+                entry
+                    .relative_path
+                    .parent()
+                    .unwrap_or_else(|| Path::new(""))
+                    == prefix
             })
             .collect())
     }
@@ -244,10 +238,6 @@ impl WorkspaceRepository for IdentityRepository {
         _: &Path,
         _: Option<&Path>,
     ) -> Result<Vec<FileEntry>, WorkspaceError> {
-        Ok(Vec::new())
-    }
-
-    fn list_tree(&self, _: &Path) -> Result<Vec<FileEntry>, WorkspaceError> {
         Ok(Vec::new())
     }
 

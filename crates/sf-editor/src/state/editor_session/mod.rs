@@ -88,6 +88,9 @@ pub struct EditorSession {
     workspace_id: Option<WorkspaceId>,
     workspace_name: String,
     file_tree: Vec<FileEntry>,
+    /// 展開中の directory（Workspace root からの相対パス）。ツリーの状態の所有は
+    /// View ではなくこのセッションが持ち、snapshot は表示行だけを配る。
+    expanded_directories: std::collections::HashSet<PathBuf>,
     pub(crate) document_connection: Arc<dyn DocumentConnection>,
     pub(crate) repository: Arc<dyn WorkspaceRepository>,
     file_dialog: Arc<dyn WorkspaceDialog>,

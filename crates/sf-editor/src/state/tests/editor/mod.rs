@@ -307,3 +307,4 @@ fn workspace_and_dirty_documents_restore() {
 }
 
 mod conversation_snapshot_tests;
+mod file_tree_tests;

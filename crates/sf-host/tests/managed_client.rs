@@ -110,7 +110,10 @@ fn desktop_ports_reuse_one_independent_host_and_preserve_unsaved_documents_acros
     let workspace = documents
         .workspace(root.path())
         .expect("managed Host must bootstrap");
-    let tree = client.workspaces().list_tree(root.path()).unwrap();
+    let tree = client
+        .workspaces()
+        .list_child_entries(root.path(), None)
+        .unwrap();
     assert!(tree.iter().any(|file| file.path.ends_with("note.ts")));
     let opened = documents.open(&root.path().join("note.ts")).unwrap();
     let edited = documents
@@ -162,10 +165,16 @@ fn desktop_ports_reuse_one_independent_host_and_preserve_unsaved_documents_acros
     // 接続pickerでLocal profileを選んだ別画面も、仮想rootから同じ資源へ接続する。
     let (remote, virtual_root, _) =
         sf_host::open_host_file(&state.path().join("local-v1.host"), state.path()).unwrap();
-    remote.workspaces().list_tree(&virtual_root).unwrap();
+    remote
+        .workspaces()
+        .list_child_entries(&virtual_root, None)
+        .unwrap();
     for _ in 0..16 {
         remote.documents().workspace(&virtual_root).unwrap();
-        remote.workspaces().list_tree(&virtual_root).unwrap();
+        remote
+            .workspaces()
+            .list_child_entries(&virtual_root, None)
+            .unwrap();
     }
     let remote_document = remote
         .documents()

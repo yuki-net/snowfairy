@@ -1,5 +1,4 @@
 use crate::BackendClient;
-use crate::adapter::client::Client;
 use ::sf_protocol::workspace::{
     FileEntry, FileEntryKind, WorkspaceError, WorkspaceIdentity, WorkspaceRepository,
 };
@@ -15,43 +14,6 @@ pub(super) struct HostWorkspaces {
 impl HostWorkspaces {
     pub fn new(host: BackendClient) -> Self {
         Self { host }
-    }
-
-    fn collect(
-        client: &Client,
-        root: &Path,
-        directory: Option<WorkspaceRelativePath>,
-        depth: usize,
-        output: &mut Vec<FileEntry>,
-    ) -> Result<(), WorkspaceError> {
-        let response = client
-            .request(RequestBody::FileTree(FileTreeRequest {
-                workspace_id: client.workspace_id().clone(),
-                path: directory,
-            }))
-            .map_err(problem)?;
-        let ResponseBody::FileTree(response) = response else {
-            return Err(problem("Workspace tree request rejected"));
-        };
-        // 並び順と表示対象は Host が返す順を正本にする（sf_protocol::workspace::compare_tree_entries）。
-        // Desktop 側で並べ替えると Web と順序がずれるため、ここでは並べ替えない。
-        for entry in response.entries {
-            let is_directory = matches!(entry.kind, FileTreeKind::Directory);
-            output.push(FileEntry {
-                path: root.join(entry.path.as_str()),
-                relative_path: entry.path.as_str().into(),
-                kind: if is_directory {
-                    FileEntryKind::Directory
-                } else {
-                    FileEntryKind::File
-                },
-                depth,
-            });
-            if is_directory {
-                Self::collect(client, root, Some(entry.path), depth + 1, output)?;
-            }
-        }
-        Ok(())
     }
 }
 impl WorkspaceRepository for HostWorkspaces {
@@ -110,14 +72,6 @@ impl WorkspaceRepository for HostWorkspaces {
             ResponseBody::Error(error) => Err(problem(error.code.as_str())),
             _ => Err(problem("Unexpected directory response")),
         }
-    }
-
-    fn list_tree(&self, root: &Path) -> Result<Vec<FileEntry>, WorkspaceError> {
-        let root = self.host.normalize_path(root).map_err(problem)?;
-        let client = self.host.connect(&root).map_err(problem)?;
-        let mut entries = Vec::new();
-        Self::collect(&client, &root, None, 0, &mut entries)?;
-        Ok(entries)
     }
 
     fn identity(&self, root: &Path) -> Result<Option<WorkspaceIdentity>, WorkspaceError> {

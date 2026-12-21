@@ -91,6 +91,13 @@ pub(crate) async fn event_pump(
                     state.owner = owner_of(&document);
                 }
             }
+            // ファイルの変更は、読み込み済みの directory だけを取り直す。
+            EventBody::FilesChanged { workspace_id } => {
+                let current = replica.borrow().workspace.clone();
+                if current.as_str() == workspace_id.as_str() {
+                    super::reload_loaded_tree(&connection, &replica, &document_changes).await;
+                }
+            }
             // 保存された内容へ追従するため、開いている文書だけ正本を取り直す。
             // 未保存の入力を抱えた文書は、解決を急がず外部変更として知らせる。
             EventBody::DocumentSaved { document_id, .. } => {

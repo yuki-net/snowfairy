@@ -5,7 +5,7 @@ use gpui::Context;
 pub use sf_app_core::state::runtime::client_worker::{
     ClientWorker, EditChain, EditEpoch, ResponseGate,
 };
-pub use sf_app_core::state::runtime::snapshot::ClientSnapshot;
+pub use sf_app_core::state::runtime::snapshot::{ClientSnapshot, FileRow};
 
 /// worker の結果を待つ処理を GPUI の Entity へつなぐ。
 pub trait ClientWorkerSubmit<State> {

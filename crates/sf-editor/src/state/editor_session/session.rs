@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use sf_protocol::document::DocumentConnection;
-use sf_protocol::workspace::{FileEntry, WorkspaceError};
+use sf_protocol::workspace::WorkspaceError;
 
 impl EditorSession {
     pub fn new(
@@ -42,6 +42,7 @@ impl EditorSession {
             workspace_id: None,
             workspace_name: "No Workspace".to_owned(),
             file_tree: Vec::new(),
+            expanded_directories: std::collections::HashSet::new(),
             document_connection: document_connection.fork(),
             repository,
             file_dialog,
@@ -116,10 +117,6 @@ impl EditorSession {
                 .and_then(|open| open.document.path().map(Path::to_owned)),
             active_document_id: self.active_document_id().cloned(),
         }
-    }
-
-    pub fn file_tree(&self) -> &[FileEntry] {
-        &self.file_tree
     }
 
     pub fn tabs(&self) -> Vec<DocumentTab> {
