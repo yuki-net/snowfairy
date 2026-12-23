@@ -5,8 +5,7 @@
 
 mod common;
 
-#[path = "remote_auth_filesystem/mod.rs"]
-mod filesystem;
+mod remote_auth_filesystem;
 
 use common::{Scope, env, forbidden, grant, handle, hello, owner_capabilities, runtime};
 use sf_protocol::wire::*;

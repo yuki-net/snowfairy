@@ -214,5 +214,4 @@ impl sf_app_core::state::WorkspaceDialog for NoDialog {
     }
 }
 
-#[path = "canonical_documents_part/mod.rs"]
 mod canonical_documents_part;

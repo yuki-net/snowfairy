@@ -17,11 +17,11 @@ use super::tool::DevToolTab;
 
 mod elements;
 mod network;
-mod state;
+mod state_tab;
 
 use elements::{render_console_tab, render_elements_tab};
 use network::{render_network_tab, render_performance_tab};
-use state::render_state_tab;
+use state_tab::render_state_tab;
 
 pub(super) fn render_inspector(
     inspector: &mut Inspector,

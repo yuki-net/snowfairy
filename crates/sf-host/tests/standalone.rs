@@ -1,5 +1,4 @@
-#[path = "standalone_invite/mod.rs"]
-mod invite;
+mod standalone_invite;
 
 use sf_host_remote::QuicClient;
 use sf_host_remote::*;
