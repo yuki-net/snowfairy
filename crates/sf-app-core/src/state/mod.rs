@@ -58,7 +58,7 @@ mod web_replica;
 #[cfg(any(target_arch = "wasm32", test))]
 mod web_switch;
 #[cfg(any(target_arch = "wasm32", test))]
-#[path = "web_host/tree.rs"]
+#[path = "web_host/tree/mod.rs"]
 mod web_tree;
 
 mod settings_session;

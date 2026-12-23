@@ -128,14 +128,14 @@ impl EditorSession {
         self.refresh_loaded_directories()
     }
 
-    /// root と、子を持っている（読み込み済みの）directory だけを取り直す。
+    /// root と、読み込み済みまたは展開中の directory だけを取り直す。
     /// 取得に失敗した directory は旧い子孫を残す。削除された子は、親の
     /// 取り直しで file_tree から刈られる。
     pub fn refresh_loaded_directories(&mut self) -> Result<(), WorkspaceError> {
         let Some(root) = self.workspace_root.as_deref() else {
             return Ok(());
         };
-        // 子を持つ directory を pre-order（浅い順）に集める。
+        // 読み込み済み・展開中の directory を pre-order（浅い順）に集める。
         let mut loaded = Vec::new();
         for (index, entry) in self.file_tree.iter().enumerate() {
             if entry.kind != FileEntryKind::Directory {
@@ -145,7 +145,7 @@ impl EditorSession {
                 .file_tree
                 .get(index + 1..)
                 .is_some_and(|rest| rest.first().is_some_and(|next| next.depth > entry.depth));
-            if has_children {
+            if has_children || self.expanded_directories.contains(&entry.relative_path) {
                 loaded.push(entry.relative_path.clone());
             }
         }

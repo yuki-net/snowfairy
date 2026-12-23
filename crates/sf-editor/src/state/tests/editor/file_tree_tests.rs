@@ -7,14 +7,14 @@ use sf_protocol::workspace::FileEntryKind;
 /// directory（root からの相対パス、root は ""）ごとの子を返すテスト用 repository。
 /// 要求した directory を記録し、取得範囲を検証できるようにする。
 struct TreeRepository {
-    tree: HashMap<PathBuf, Vec<(PathBuf, FileEntryKind)>>,
+    tree: Mutex<HashMap<PathBuf, Vec<(PathBuf, FileEntryKind)>>>,
     requested: Mutex<Vec<Option<PathBuf>>>,
 }
 
 impl TreeRepository {
     fn new(tree: HashMap<PathBuf, Vec<(PathBuf, FileEntryKind)>>) -> Self {
         Self {
-            tree,
+            tree: Mutex::new(tree),
             requested: Mutex::new(Vec::new()),
         }
     }
@@ -40,11 +40,14 @@ impl WorkspaceRepository for TreeRepository {
             .push(directory.map(Path::to_owned));
         let prefix = directory.unwrap_or_else(|| Path::new(""));
         let depth = prefix.components().count();
-        Ok(self
+        let children = self
             .tree
+            .lock()
+            .unwrap()
             .get(prefix)
             .cloned()
-            .unwrap_or_default()
+            .unwrap_or_default();
+        Ok(children
             .into_iter()
             .map(|(relative_path, kind)| FileEntry {
                 path: root.join(&relative_path),
@@ -173,6 +176,51 @@ fn refresh_loaded_directories_refetches_only_loaded_directories() {
     assert_eq!(
         repository.requested(),
         vec![None, Some(PathBuf::from("folder"))]
+    );
+}
+
+#[test]
+fn refresh_loaded_directories_refetches_expanded_empty_directories_only() {
+    let repository = Arc::new(TreeRepository::new(HashMap::from([
+        (
+            PathBuf::new(),
+            vec![
+                (PathBuf::from("empty"), FileEntryKind::Directory),
+                (PathBuf::from("collapsed"), FileEntryKind::Directory),
+            ],
+        ),
+        (PathBuf::from("empty"), Vec::new()),
+        (PathBuf::from("collapsed"), Vec::new()),
+    ])));
+    let mut editor = tree_session(repository.clone());
+    editor.open_workspace(PathBuf::from("workspace")).unwrap();
+    editor.toggle_directory(Path::new("empty")).unwrap();
+    repository.requested.lock().unwrap().clear();
+    {
+        let mut tree = repository.tree.lock().unwrap();
+        tree.insert(
+            PathBuf::from("empty"),
+            vec![(PathBuf::from("empty/new.txt"), FileEntryKind::File)],
+        );
+        tree.insert(
+            PathBuf::from("collapsed"),
+            vec![(PathBuf::from("collapsed/new.txt"), FileEntryKind::File)],
+        );
+    }
+
+    editor.refresh_loaded_directories().unwrap();
+
+    assert_eq!(
+        repository.requested(),
+        vec![None, Some(PathBuf::from("empty"))]
+    );
+    assert_eq!(
+        visible_paths(&editor),
+        vec![
+            PathBuf::from("empty"),
+            PathBuf::from("empty/new.txt"),
+            PathBuf::from("collapsed"),
+        ]
     );
 }
 

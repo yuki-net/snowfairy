@@ -1,6 +1,6 @@
 //! WebSocket 接続の要求・イベント処理と、ローカル複製への反映。
 
-use std::{cell::RefCell, collections::HashSet, path::Path, rc::Rc};
+use std::{cell::RefCell, path::Path, rc::Rc};
 
 use futures_channel::mpsc;
 use sf_client::AsyncHostConnection;
@@ -10,14 +10,14 @@ use sf_protocol::wire::{
     DocumentOpenRequest, FileTreeEntry, FileTreeRequest, RequestBody, ResponseBody,
     WorkspaceId as ApiWorkspaceId, WorkspaceRelativePath,
 };
-use sf_protocol::workspace::{FileEntry, merge_root_children, merge_tree_children};
+use sf_protocol::workspace::{FileEntry, merge_tree_children};
 
 use self::events::notify_documents;
 use super::{MAX_PRELOAD_BYTES, ROOT, api_workspace};
 use crate::state::web_replica::{
     DocumentState, PreloadPlan, Replica, document_from_snapshot, local_id, owner_of, preload_plan,
 };
-use crate::state::web_tree::{TreeLister, collect_children};
+use crate::state::web_tree::{TreeLister, collect_children, reload_loaded_tree as reload_tree};
 
 mod command;
 mod events;
@@ -134,8 +134,7 @@ pub(super) async fn load_children(
 }
 
 /// FilesChanged を受け、読み込み済みの directory だけを取り直す。
-/// root を先に置き換え（生き残ったノードの子孫は保持）、以降は読み込み済みの
-/// directory を浅い順に取り直す。取得に失敗した directory は旧い子孫を残す。
+/// 取得失敗と応答待ち中の展開は loaded_directories に残し、削除された directory だけを外す。
 /// 応答待ちの間に Workspace が変わっていた場合は、古い一覧を適用せずに捨てる。
 pub(super) async fn reload_loaded_tree(
     connection: &BrowserConnection,
@@ -144,64 +143,17 @@ pub(super) async fn reload_loaded_tree(
 ) {
     let workspace = replica.borrow().workspace.clone();
     let api = api_workspace(&workspace);
-    let loaded = replica.borrow().loaded_directories.clone();
     let tree = HostTree {
         connection,
         workspace: &api,
     };
-    // root を取り直す。失敗したら警告して何も適用せずに終える。
-    let root_children = match collect_children(&tree, None).await {
-        Ok(children) => children,
-        Err(error) => {
-            web_sys::console::warn_1(
-                &format!("Host同期: root の再取得に失敗しました: {error}").into(),
-            );
-            return;
-        }
-    };
-    if replica.borrow().workspace != workspace {
-        return;
+    let applied = reload_tree(&tree, replica, |message| {
+        web_sys::console::warn_1(&message.into());
+    })
+    .await;
+    if applied {
+        notify_documents(document_changes);
     }
-    merge_root_children(&mut replica.borrow_mut().entries, root_children);
-    // 読み込み済みの directory を浅い順に取り直す。親のマージが子のマージを
-    // 上書きしないよう、depth の昇順で適用する。
-    let mut directories = loaded.into_iter().collect::<Vec<_>>();
-    directories.sort_by_key(|path| path.components().count());
-    let mut refreshed = HashSet::new();
-    for directory in directories {
-        let Ok(relative) = WorkspaceRelativePath::from_path(&directory) else {
-            continue;
-        };
-        let result = collect_children(&tree, Some(relative)).await;
-        if replica.borrow().workspace != workspace {
-            return;
-        }
-        match result {
-            Ok(children) => {
-                let mut replica = replica.borrow_mut();
-                // root の置き換えで消えた directory はマージも loaded も更新しない。
-                if replica
-                    .entries
-                    .iter()
-                    .any(|entry| entry.relative_path == directory)
-                {
-                    merge_tree_children(&mut replica.entries, &directory, children);
-                    refreshed.insert(directory);
-                }
-            }
-            Err(error) => {
-                web_sys::console::warn_1(
-                    &format!(
-                        "Host同期: {} の再取得に失敗しました: {error}",
-                        directory.display()
-                    )
-                    .into(),
-                );
-            }
-        }
-    }
-    replica.borrow_mut().loaded_directories = refreshed;
-    notify_documents(document_changes);
 }
 
 /// 初回表示に必要な最小限の文書だけを先読みする。
