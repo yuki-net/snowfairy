@@ -68,13 +68,18 @@ pub struct Editor {
 
 impl gpui::EventEmitter<EditorEvent> for Editor {}
 
-/// Host の変更通知で走らせる同期操作。Web では複製のツリーも file_tree へ取り込む。
-/// ツリーが変わらない接続先では `sync_file_tree` が何もしない。
+/// Host の変更通知で走らせる同期操作。Web では複製のツリーを file_tree へ取り込み、
+/// 取り直しは transport が行う。Desktop など push してこない接続先では、
+/// 読み込み済みの directory だけを取り直す。
 fn sync_operation() -> impl FnOnce(&mut DocumentClient) -> Result<(), String> + Send + 'static {
     |client| {
         client
             .editor
             .sync_file_tree()
+            .map_err(|error| error.to_string())?;
+        client
+            .editor
+            .refresh_loaded_directories()
             .map_err(|error| error.to_string())
     }
 }

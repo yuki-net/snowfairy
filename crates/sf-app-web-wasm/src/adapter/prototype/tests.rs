@@ -4,7 +4,7 @@ use sf_protocol::document::ExternalChange;
 #[test]
 fn sample_files_are_listed_and_openable() {
     let backend = PrototypeBackend::new();
-    let entries = backend.list_tree(&workspace_root()).unwrap();
+    let entries = backend.list_child_entries(&workspace_root(), None).unwrap();
     assert!(
         entries
             .iter()

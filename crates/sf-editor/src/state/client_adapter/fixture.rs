@@ -151,9 +151,6 @@ impl WorkspaceRepository for Fixture {
     fn create_directory(&self, _: &Path, _: &str) -> Result<(), WorkspaceError> {
         unimplemented!()
     }
-    fn list_tree(&self, _: &Path) -> Result<Vec<FileEntry>, WorkspaceError> {
-        Ok(vec![])
-    }
     fn list_child_entries(
         &self,
         _: &Path,

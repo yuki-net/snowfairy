@@ -276,7 +276,7 @@ impl DocumentClient {
             workspace,
             root: self.editor.workspace_root().map(ToOwned::to_owned),
             workspace_name: self.editor.workspace_name().to_owned(),
-            files: self.editor.file_tree().to_vec(),
+            files: self.editor.visible_file_rows(),
             conversations: self.conversation.records().to_vec(),
             projects: self.conversation.projects().to_vec(),
             project_error: self.conversation.load_error().map(ToOwned::to_owned),

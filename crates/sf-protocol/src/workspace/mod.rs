@@ -133,6 +133,39 @@ pub fn merge_tree_children(
     entries.splice(pos + 1..end, children);
 }
 
+/// root 直下を `children` で置き換える。Host が返した順序に従い、既存の同名ノードは
+/// 子孫を引き継いで置き換え、無くなったノードは子孫ごと捨て、新しいノードは挿入する。
+/// ノードの種別（ファイル／ディレクトリ）が変わった場合は子孫を引き継がない。
+pub fn merge_root_children(entries: &mut Vec<FileEntry>, children: Vec<FileEntry>) {
+    // 既存の depth-0 ノードを「ノード＋子孫」の区間に分け、相対パスで引けるようにする。
+    let mut segments: Vec<(PathBuf, Vec<FileEntry>)> = Vec::new();
+    for entry in entries.drain(..) {
+        if entry.depth == 0 || segments.is_empty() {
+            segments.push((entry.relative_path.clone(), vec![entry]));
+        } else if let Some((_, segment)) = segments.last_mut() {
+            segment.push(entry);
+        }
+    }
+    let mut rebuilt = Vec::with_capacity(entries.capacity());
+    for child in children {
+        let path = child.relative_path.clone();
+        match segments.iter_mut().find(|(segment, _)| *segment == path) {
+            Some((_, segment)) => {
+                // 種別が変わっていなければ子孫を引き継ぎ、ノードだけ最新へ置き換える。
+                let keep_descendants = segment[0].kind == child.kind;
+                segment[0] = child;
+                if keep_descendants {
+                    rebuilt.append(segment);
+                } else {
+                    rebuilt.push(segment.remove(0));
+                }
+            }
+            None => rebuilt.push(child),
+        }
+    }
+    *entries = rebuilt;
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SearchHit {
     pub path: PathBuf,
@@ -257,14 +290,12 @@ pub trait WorkspaceRepository: Send + Sync {
 
     /// 1 階層の子だけを返す。`directory` は root からの相対パスで、None なら root 直下を返す。
     /// 返す順序は compare_tree_entries が正本。depth は directory の成分数（None なら 0）。
-    /// 展開したディレクトリだけ取得するために使い、全件取得の list_tree と併用する。
+    /// 接続時は root のみ、以降は展開したディレクトリだけを取得するために使う。
     fn list_child_entries(
         &self,
         root: &Path,
         directory: Option<&Path>,
     ) -> Result<Vec<FileEntry>, WorkspaceError>;
-
-    fn list_tree(&self, root: &Path) -> Result<Vec<FileEntry>, WorkspaceError>;
 
     /// 保持するツリーが `current` から変わっている場合だけ、最新のツリーを返す。
     /// ツリーが変わらない接続先は `None` を返し、再取得の I/O を発生させない。

@@ -102,12 +102,6 @@ impl<T: WorkspaceRepository> WorkspaceRepository for LoopbackBackend<T> {
         }
         self.inner.list_child_entries(root, directory)
     }
-    fn list_tree(&self, root: &Path) -> Result<Vec<FileEntry>, WorkspaceError> {
-        if !self.gate.is_connected() {
-            return Err(WorkspaceError::new("loopback workspace is disconnected"));
-        }
-        self.inner.list_tree(root)
-    }
 }
 
 impl<T: WorkspaceSearchBackend> WorkspaceSearchBackend for LoopbackBackend<T> {
@@ -141,11 +135,11 @@ mod tests {
         assert!(backend.read_file(&path).is_ok());
         gate.disconnect();
         assert!(backend.read_file(&path).is_err());
-        assert!(backend.list_tree(directory.path()).is_err());
+        assert!(backend.list_child_entries(directory.path(), None).is_err());
         gate.connect();
 
         let restored = backend.read_file(&path).unwrap();
         assert_eq!(restored.bytes, b"kept across reconnect\n");
-        assert!(backend.list_tree(directory.path()).is_ok());
+        assert!(backend.list_child_entries(directory.path(), None).is_ok());
     }
 }

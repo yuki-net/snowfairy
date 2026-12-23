@@ -20,13 +20,6 @@ fn failed_workspace_restore_retains_saved_root_without_authorizing_operations() 
                 Ok(Vec::new())
             }
         }
-        fn list_tree(&self, _: &Path) -> Result<Vec<FileEntry>, WorkspaceError> {
-            if self.fail.load(std::sync::atomic::Ordering::SeqCst) {
-                Err(WorkspaceError::new("tree temporarily unavailable"))
-            } else {
-                Ok(Vec::new())
-            }
-        }
     }
     for registration_fails in [true, false] {
         let files = Arc::new(MemoryRepository::default());

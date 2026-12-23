@@ -1,7 +1,7 @@
 //! UI検証用のメモリーWorkspace。OS・外部プロセスには接続しない。
 
 use std::{
-    collections::{BTreeMap, BTreeSet, HashMap},
+    collections::{BTreeMap, HashMap},
     ops::Range,
     path::{Path, PathBuf},
     sync::{Arc, Mutex},
@@ -17,7 +17,9 @@ use sf_protocol::document::{
 use sf_protocol::ids::{ConversationId, DocumentId, WorkspaceId};
 use sf_protocol::settings::{SettingsDocument, SettingsError, SettingsRepository, SettingsScope};
 use sf_protocol::terminal::{TerminalBackend, TerminalError, TerminalEvent, TerminalId};
-use sf_protocol::workspace::{FileEntry, FileEntryKind, WorkspaceError, WorkspaceRepository};
+use sf_protocol::workspace::{
+    FileEntry, FileEntryKind, WorkspaceError, WorkspaceRepository, compare_tree_entries,
+};
 
 /// プロトタイプ Workspace のルート。表示名は Web の定義から取る。
 pub(crate) fn workspace_root() -> PathBuf {
@@ -136,58 +138,57 @@ impl WorkspaceRepository for PrototypeBackend {
         root: &Path,
         directory: Option<&Path>,
     ) -> Result<Vec<FileEntry>, WorkspaceError> {
-        let prefix = directory.unwrap_or_else(|| Path::new(""));
-        Ok(self
-            .list_tree(root)?
-            .into_iter()
-            .filter(|entry| {
-                entry
-                    .relative_path
-                    .parent()
-                    .unwrap_or_else(|| Path::new(""))
-                    == prefix
-            })
-            .collect())
-    }
-
-    fn list_tree(&self, root: &Path) -> Result<Vec<FileEntry>, WorkspaceError> {
         if root != workspace_root().as_path() {
             return Err(WorkspaceError::new("サンプルWorkspaceを開いてください"));
         }
+        let prefix = directory.unwrap_or_else(|| Path::new(""));
+        let depth = prefix.components().count();
         let files = lock(&self.files).map_err(WorkspaceError::new)?;
         let mut entries = BTreeMap::new();
         for path in files.keys() {
             let relative = path
                 .strip_prefix(root)
                 .map_err(|error| WorkspaceError::new(error.to_string()))?;
-            let mut parents = BTreeSet::new();
-            let mut parent = relative.parent();
-            while let Some(directory) = parent.filter(|path| !path.as_os_str().is_empty()) {
-                parents.insert(directory.to_owned());
-                parent = directory.parent();
-            }
-            for relative in parents {
+            // この階層の直下にあるファイル。
+            if relative.parent().unwrap_or_else(|| Path::new("")) == prefix {
                 entries.insert(
-                    relative.clone(),
+                    relative.to_owned(),
                     FileEntry {
-                        path: root.join(&relative),
-                        depth: relative.components().count() - 1,
-                        relative_path: relative,
-                        kind: FileEntryKind::Directory,
+                        path: path.clone(),
+                        depth,
+                        relative_path: relative.to_owned(),
+                        kind: FileEntryKind::File,
                     },
                 );
             }
-            entries.insert(
-                relative.to_owned(),
-                FileEntry {
-                    path: path.clone(),
-                    depth: relative.components().count() - 1,
-                    relative_path: relative.to_owned(),
-                    kind: FileEntryKind::File,
-                },
-            );
+            // この階層の直下にあるディレクトリ（孫以上のパスの中間目录）。
+            let mut parent = relative.parent();
+            while let Some(dir) = parent.filter(|path| !path.as_os_str().is_empty()) {
+                if dir != prefix && dir.parent().unwrap_or_else(|| Path::new("")) == prefix {
+                    entries.insert(
+                        dir.to_owned(),
+                        FileEntry {
+                            path: root.join(dir),
+                            depth,
+                            relative_path: dir.to_owned(),
+                            kind: FileEntryKind::Directory,
+                        },
+                    );
+                }
+                parent = dir.parent();
+            }
         }
-        Ok(entries.into_values().collect())
+        let mut entries = entries.into_values().collect::<Vec<_>>();
+        // デモも Host 正本の順序（ディレクトリ先頭・大文字小文字を無視）に従う。
+        entries.sort_by(|left, right| {
+            compare_tree_entries(
+                left.kind == FileEntryKind::Directory,
+                &left.relative_path.to_string_lossy(),
+                right.kind == FileEntryKind::Directory,
+                &right.relative_path.to_string_lossy(),
+            )
+        });
+        Ok(entries)
     }
 }
 

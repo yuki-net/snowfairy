@@ -49,7 +49,13 @@ fn desktop_and_wire_directory_creation_share_runtime_scope_and_tree_updates() {
         ResponseBody::Error(_)
     ));
     assert!(!foreign.path().join("wire-folder").exists());
-    assert_eq!(host.workspaces().list_tree(root.path()).unwrap().len(), 2);
+    assert_eq!(
+        host.workspaces()
+            .list_child_entries(root.path(), None)
+            .unwrap()
+            .len(),
+        2
+    );
 }
 
 #[test]
@@ -65,28 +71,41 @@ fn desktop_tree_uses_the_same_workspace_and_file_contract_as_wire_clients() {
     std::fs::write(root.path().join("CONTRIBUTING.md"), "contributing").unwrap();
     let host = BackendHost::start().unwrap();
     let desktop = host.workspaces();
-    let tree = desktop.list_tree(root.path()).unwrap();
-    // ディレクトリ先頭・名前は大文字小文字を無視し、除外しない順序を Desktop と wire で共有する。
-    let paths: Vec<_> = tree
+    // 初期取得は root の 1 階層だけ。ディレクトリ先頭・名前は大文字小文字を無視し、
+    //除外しない順序を Desktop と wire で共有する。
+    let root_entries = desktop.list_child_entries(root.path(), None).unwrap();
+    let names: Vec<_> = root_entries
         .iter()
         .map(|entry| entry.relative_path.as_path())
         .collect();
     assert_eq!(
-        paths,
+        names,
         vec![
             std::path::Path::new("src"),
-            std::path::Path::new("src/main.rs"),
             std::path::Path::new("target"),
-            std::path::Path::new("target/generated"),
             std::path::Path::new("AGENTS.md"),
             std::path::Path::new("Cargo.lock"),
             std::path::Path::new("CONTRIBUTING.md"),
             std::path::Path::new("note.md"),
         ]
     );
-    assert_eq!(tree[0].kind, FileEntryKind::Directory);
-    assert_eq!(tree[1].depth, 1);
-    assert_eq!(tree[3].depth, 1);
+    assert_eq!(root_entries[0].kind, FileEntryKind::Directory);
+    // 展開した directory の子も Host が返す順を正本にする。
+    let src = desktop
+        .list_child_entries(root.path(), Some(std::path::Path::new("src")))
+        .unwrap();
+    assert_eq!(src.len(), 1);
+    assert_eq!(src[0].relative_path, std::path::Path::new("src/main.rs"));
+    assert_eq!(src[0].depth, 1);
+    let target = desktop
+        .list_child_entries(root.path(), Some(std::path::Path::new("target")))
+        .unwrap();
+    assert_eq!(target.len(), 1);
+    assert_eq!(
+        target[0].relative_path,
+        std::path::Path::new("target/generated")
+    );
+    assert_eq!(target[0].depth, 1);
     let client = host.connect(root.path()).unwrap();
     let ResponseBody::FileTree(response) = client
         .request(RequestBody::FileTree(FileTreeRequest {
