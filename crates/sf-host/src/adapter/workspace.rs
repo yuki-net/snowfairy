@@ -33,16 +33,9 @@ impl HostWorkspaces {
         let ResponseBody::FileTree(response) = response else {
             return Err(problem("Workspace tree request rejected"));
         };
-        let mut entries = response.entries;
-        entries.retain(|entry| !matches!(entry.name.as_str(), ".git" | "target" | ".DS_Store"));
-        entries.sort_by(|left, right| {
-            let left_dir = matches!(left.kind, FileTreeKind::Directory);
-            let right_dir = matches!(right.kind, FileTreeKind::Directory);
-            right_dir
-                .cmp(&left_dir)
-                .then_with(|| left.name.cmp(&right.name))
-        });
-        for entry in entries {
+        // 並び順と表示対象は Host が返す順を正本にする（sf_protocol::workspace::compare_tree_entries）。
+        // Desktop 側で並べ替えると Web と順序がずれるため、ここでは並べ替えない。
+        for entry in response.entries {
             let is_directory = matches!(entry.kind, FileTreeKind::Directory);
             output.push(FileEntry {
                 path: root.join(entry.path.as_str()),
@@ -62,6 +55,45 @@ impl HostWorkspaces {
     }
 }
 impl WorkspaceRepository for HostWorkspaces {
+    fn list_child_entries(
+        &self,
+        root: &Path,
+        directory: Option<&Path>,
+    ) -> Result<Vec<FileEntry>, WorkspaceError> {
+        let root = self.host.normalize_path(root).map_err(problem)?;
+        let client = self.host.connect(&root).map_err(problem)?;
+        let depth = directory.map(|path| path.components().count()).unwrap_or(0);
+        let path = directory
+            .map(|dir| {
+                WorkspaceRelativePath::parse(dir.to_string_lossy().replace('\\', "/").as_str())
+                    .map_err(problem)
+            })
+            .transpose()?;
+        let response = client
+            .request(RequestBody::FileTree(FileTreeRequest {
+                workspace_id: client.workspace_id().clone(),
+                path,
+            }))
+            .map_err(problem)?;
+        let ResponseBody::FileTree(response) = response else {
+            return Err(problem("Workspace tree request rejected"));
+        };
+        Ok(response
+            .entries
+            .into_iter()
+            .map(|entry| FileEntry {
+                path: root.join(entry.path.as_str()),
+                relative_path: entry.path.as_str().into(),
+                kind: if matches!(entry.kind, FileTreeKind::Directory) {
+                    FileEntryKind::Directory
+                } else {
+                    FileEntryKind::File
+                },
+                depth,
+            })
+            .collect())
+    }
+
     fn create_directory(&self, root: &Path, name: &str) -> Result<(), WorkspaceError> {
         let client = self.host.connect(root).map_err(problem)?;
         let path = WorkspaceRelativePath::parse(name).map_err(problem)?;

@@ -15,15 +15,15 @@ use sf_protocol::wire::{
 
 use super::events::notify_session_view;
 use super::workbench::{refresh_document, write_workbench};
-use crate::state::web_host::api_workspace;
 use crate::state::web_host::transport::{ROOT, request};
-use crate::state::web_host::{DRAINING, SESSION_VIEW};
+use crate::state::web_host::{DRAINING, SESSION_VIEW, api_workspace};
 use crate::state::web_replica::{Replica, diff_chars, document_from_snapshot, owner_of};
 use crate::state::web_switch::Command;
 
 pub(super) async fn handle(
     connection: &BrowserConnection,
     replica: &Rc<RefCell<Replica>>,
+    document_changes: &RefCell<Vec<mpsc::UnboundedSender<()>>>,
     session_view_changes: &RefCell<Vec<mpsc::UnboundedSender<()>>>,
     command: Command,
 ) -> Result<(), String> {
@@ -73,6 +73,9 @@ pub(super) async fn handle(
                 state.external_change = ExternalChange::Unchanged;
                 state.owner = owner_of(&snapshot);
             }
+        }
+        Command::LoadChildren { directory } => {
+            super::load_children(connection, replica, document_changes, directory).await?
         }
         Command::Sync { local } => loop {
             let (host, base, transaction, sent) = {

@@ -1,7 +1,8 @@
 //! WebSocket 接続の要求・イベント処理と、ローカル複製への反映。
 
-use std::{cell::RefCell, rc::Rc};
+use std::{cell::RefCell, path::Path, rc::Rc};
 
+use futures_channel::mpsc;
 use sf_client::AsyncHostConnection;
 use sf_client::browser::BrowserConnection;
 use sf_protocol::document::ExternalChange;
@@ -9,13 +10,14 @@ use sf_protocol::wire::{
     DocumentOpenRequest, FileTreeEntry, FileTreeRequest, RequestBody, ResponseBody,
     WorkspaceId as ApiWorkspaceId, WorkspaceRelativePath,
 };
-use sf_protocol::workspace::FileEntry;
+use sf_protocol::workspace::{FileEntry, merge_tree_children};
 
-use super::{MAX_PRELOAD_BYTES, ROOT};
+use self::events::notify_documents;
+use super::{MAX_PRELOAD_BYTES, ROOT, api_workspace};
 use crate::state::web_replica::{
     DocumentState, PreloadPlan, Replica, document_from_snapshot, local_id, owner_of, preload_plan,
 };
-use crate::state::web_tree::{MAX_TREE_ENTRIES, TreeFetch, TreeLister, collect_tree};
+use crate::state::web_tree::{TreeLister, collect_children};
 
 mod command;
 mod events;
@@ -73,28 +75,62 @@ impl TreeLister for HostTree<'_> {
     }
 }
 
-/// Host のファイルツリーを Desktop と同じ depth-first pre-order で取得する。
-/// path は Web の仮想 root 配下になる。上限による打ち切りは console へ残す。
+/// Host のファイルツリーの root 直下だけを取得する。子孫は展開時に取得する。
+/// path は Web の仮想 root 配下になる。
 pub(super) async fn fetch_tree(
     connection: &BrowserConnection,
     workspace: &ApiWorkspaceId,
 ) -> Result<Vec<FileEntry>, String> {
-    let mut tree = TreeFetch::new();
-    collect_tree(
+    collect_children(
         &HostTree {
             connection,
             workspace,
         },
         None,
-        &mut tree,
     )
-    .await?;
-    if tree.truncated {
-        web_sys::console::warn_1(
-            &format!("ファイルツリーが上限{MAX_TREE_ENTRIES}件で打ち切られました").into(),
-        );
+    .await
+}
+
+/// 展開された directory の直下を Host から取得し、replica.entries へマージする。
+/// 応答待ちの間に Workspace が変わっていた場合は、古い一覧を適用せずに捨てる。
+pub(super) async fn load_children(
+    connection: &BrowserConnection,
+    replica: &Rc<RefCell<Replica>>,
+    document_changes: &RefCell<Vec<mpsc::UnboundedSender<()>>>,
+    directory: WorkspaceRelativePath,
+) -> Result<(), String> {
+    let workspace = replica.borrow().workspace.clone();
+    let api = api_workspace(&workspace);
+    let result = collect_children(
+        &HostTree {
+            connection,
+            workspace: &api,
+        },
+        Some(directory.clone()),
+    )
+    .await;
+    if replica.borrow().workspace != workspace {
+        return Ok(());
     }
-    Ok(tree.entries)
+    let children = match result {
+        Ok(children) => children,
+        Err(error) => {
+            // 失敗した directory は未要求に戻し、次の展開で取り直せるようにする。
+            replica
+                .borrow_mut()
+                .loaded_directories
+                .remove(Path::new(directory.as_str()));
+            return Err(error);
+        }
+    };
+    merge_tree_children(
+        &mut replica.borrow_mut().entries,
+        Path::new(directory.as_str()),
+        children,
+    );
+    // replica.entries が変わったことを UI へ知らせ、snapshot を取り直させる。
+    notify_documents(document_changes);
+    Ok(())
 }
 
 /// 初回表示に必要な最小限の文書だけを先読みする。

@@ -1,4 +1,5 @@
 use super::*;
+use sf_protocol::workspace::WorkspaceRepository;
 
 #[test]
 fn local_repository_round_trips_and_detects_conflicts() {
@@ -97,8 +98,9 @@ fn list_children_maps_directory_io_errors_to_document_errors() {
     assert_eq!(error.kind(), sf_protocol::document::DocumentErrorKind::Io);
 }
 
+// ツリー一覧は .git / target / .DS_Store も除外しない方針へ変更した。
 #[test]
-fn file_tree_uses_real_paths_and_skips_internal_directories() {
+fn file_tree_uses_real_paths_and_includes_internal_directories() {
     let directory = tempfile::tempdir().unwrap();
     fs::create_dir_all(directory.path().join("src")).unwrap();
     fs::create_dir_all(directory.path().join("target")).unwrap();
@@ -113,8 +115,7 @@ fn file_tree_uses_real_paths_and_skips_internal_directories() {
             .any(|entry| entry.relative_path == Path::new("src/main.rs"))
     );
     assert!(
-        !tree
-            .iter()
-            .any(|entry| entry.relative_path.starts_with("target"))
+        tree.iter()
+            .any(|entry| entry.relative_path == Path::new("target/hidden"))
     );
 }

@@ -15,6 +15,8 @@ pub enum UiCommand {
     OpenWorkspace,
     OpenRecent(PathBuf),
     OpenPath(PathBuf),
+    /// ディレクトリの展開要求。子の取得済み確認と取得は Editor 側が行う。
+    ToggleDirectory(PathBuf),
     Save,
     SaveAs,
     CloseWorkspace,

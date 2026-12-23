@@ -287,6 +287,10 @@ impl DesktopRoot {
                                 .editor
                                 .open_path(path)
                                 .map_err(|error| error.to_string()),
+                            UiCommand::ToggleDirectory(path) => client
+                                .editor
+                                .toggle_directory(&path)
+                                .map_err(|error| error.to_string()),
                             UiCommand::Save => client
                                 .editor
                                 .save_document()

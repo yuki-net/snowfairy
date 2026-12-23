@@ -61,6 +61,24 @@ impl WorkspaceRepository for MemoryRepository {
     fn create_directory(&self, _: &Path, _: &str) -> Result<(), WorkspaceError> {
         Err(WorkspaceError::new("Unsupported"))
     }
+    fn list_child_entries(
+        &self,
+        root: &Path,
+        directory: Option<&Path>,
+    ) -> Result<Vec<FileEntry>, WorkspaceError> {
+        let prefix = directory.unwrap_or_else(|| Path::new(""));
+        Ok(self
+            .list_tree(root)?
+            .into_iter()
+            .filter(|entry| {
+                entry
+                    .relative_path
+                    .parent()
+                    .unwrap_or_else(|| Path::new(""))
+                    == prefix
+            })
+            .collect())
+    }
     fn list_tree(&self, root: &Path) -> Result<Vec<FileEntry>, WorkspaceError> {
         Ok(self
             .0
@@ -219,6 +237,14 @@ impl IdentityRepository {
 impl WorkspaceRepository for IdentityRepository {
     fn create_directory(&self, _: &Path, _: &str) -> Result<(), WorkspaceError> {
         Err(WorkspaceError::new("Unsupported"))
+    }
+
+    fn list_child_entries(
+        &self,
+        _: &Path,
+        _: Option<&Path>,
+    ) -> Result<Vec<FileEntry>, WorkspaceError> {
+        Ok(Vec::new())
     }
 
     fn list_tree(&self, _: &Path) -> Result<Vec<FileEntry>, WorkspaceError> {

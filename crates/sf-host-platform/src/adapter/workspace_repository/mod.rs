@@ -13,7 +13,8 @@ use sf_host_runtime::{
     FileMetadata, PathProbe, WorkspaceEntry, WorkspaceEntryKind, WorkspaceFileBackend,
 };
 use sf_protocol::document::{DocumentError, DocumentRepository, FileData, FileFingerprint};
-use sf_protocol::workspace::{FileEntry, FileEntryKind, WorkspaceError, WorkspaceRepository};
+
+mod tree;
 
 /// 監視 root を持つ Local 実装。`Default` は監視なしで使う。
 pub struct LocalWorkspaceRepository {
@@ -21,7 +22,7 @@ pub struct LocalWorkspaceRepository {
     watch: Mutex<Option<WorkspaceWatch>>,
 }
 
-/// Workspace のツリーとイベント通知で無視するディレクトリ／ファイル名。
+/// イベント通知で無視するディレクトリ／ファイル名。ツリーの一覧には使わない。
 const IGNORED_NAMES: &[&str] = &[".git", "target", ".DS_Store"];
 
 fn is_ignored_path(path: &Path) -> bool {
@@ -227,81 +228,6 @@ impl WorkspaceFileBackend for LocalWorkspaceRepository {
         *slot = Some(WorkspaceWatch { _watcher: watcher });
         Some(receiver)
     }
-}
-
-impl WorkspaceRepository for LocalWorkspaceRepository {
-    fn create_directory(&self, root: &Path, name: &str) -> Result<(), WorkspaceError> {
-        let mut components = Path::new(name).components();
-        if !matches!(components.next(), Some(std::path::Component::Normal(_)))
-            || components.next().is_some()
-        {
-            return Err(WorkspaceError::new("フォルダ名が不正です"));
-        }
-        let root = root
-            .canonicalize()
-            .map_err(|error| WorkspaceError::new(error.to_string()))?;
-        fs::create_dir(root.join(name)).map_err(|error| WorkspaceError::new(error.to_string()))
-    }
-
-    fn list_tree(&self, root: &Path) -> Result<Vec<FileEntry>, WorkspaceError> {
-        if !root.is_dir() {
-            return Err(WorkspaceError::new(format!(
-                "Workspaceフォルダーが存在しません: {}",
-                root.display()
-            )));
-        }
-        let mut entries = Vec::new();
-        collect_tree(root, root, 0, &mut entries)?;
-        Ok(entries)
-    }
-}
-
-fn collect_tree(
-    root: &Path,
-    directory: &Path,
-    depth: usize,
-    output: &mut Vec<FileEntry>,
-) -> Result<(), WorkspaceError> {
-    let read_dir =
-        fs::read_dir(directory).map_err(|error| WorkspaceError::new(error.to_string()))?;
-    let mut children = read_dir
-        .filter_map(Result::ok)
-        .filter(|entry| {
-            !entry
-                .file_name()
-                .to_str()
-                .is_some_and(|name| IGNORED_NAMES.contains(&name))
-        })
-        .collect::<Vec<_>>();
-    children.sort_by(|left, right| {
-        let left_dir = left.file_type().is_ok_and(|kind| kind.is_dir());
-        let right_dir = right.file_type().is_ok_and(|kind| kind.is_dir());
-        right_dir
-            .cmp(&left_dir)
-            .then_with(|| left.file_name().cmp(&right.file_name()))
-    });
-
-    for child in children {
-        let path = child.path();
-        let file_type = child
-            .file_type()
-            .map_err(|error| WorkspaceError::new(error.to_string()))?;
-        let kind = if file_type.is_dir() {
-            FileEntryKind::Directory
-        } else {
-            FileEntryKind::File
-        };
-        output.push(FileEntry {
-            relative_path: path.strip_prefix(root).unwrap_or(&path).to_owned(),
-            path: path.clone(),
-            kind,
-            depth,
-        });
-        if file_type.is_dir() && !file_type.is_symlink() {
-            collect_tree(root, &path, depth.saturating_add(1), output)?;
-        }
-    }
-    Ok(())
 }
 
 fn fingerprint_for(path: &Path, bytes: &[u8]) -> Result<FileFingerprint, DocumentError> {

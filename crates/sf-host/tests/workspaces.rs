@@ -60,15 +60,33 @@ fn desktop_tree_uses_the_same_workspace_and_file_contract_as_wire_clients() {
     std::fs::write(root.path().join("src/main.rs"), "fn main() {}").unwrap();
     std::fs::write(root.path().join("target/generated"), "skip").unwrap();
     std::fs::write(root.path().join("note.md"), "note").unwrap();
+    std::fs::write(root.path().join("AGENTS.md"), "agents").unwrap();
+    std::fs::write(root.path().join("Cargo.lock"), "lock").unwrap();
+    std::fs::write(root.path().join("CONTRIBUTING.md"), "contributing").unwrap();
     let host = BackendHost::start().unwrap();
     let desktop = host.workspaces();
     let tree = desktop.list_tree(root.path()).unwrap();
-    assert_eq!(tree.len(), 3);
-    assert_eq!(tree[0].relative_path, std::path::Path::new("src"));
+    // ディレクトリ先頭・名前は大文字小文字を無視し、除外しない順序を Desktop と wire で共有する。
+    let paths: Vec<_> = tree
+        .iter()
+        .map(|entry| entry.relative_path.as_path())
+        .collect();
+    assert_eq!(
+        paths,
+        vec![
+            std::path::Path::new("src"),
+            std::path::Path::new("src/main.rs"),
+            std::path::Path::new("target"),
+            std::path::Path::new("target/generated"),
+            std::path::Path::new("AGENTS.md"),
+            std::path::Path::new("Cargo.lock"),
+            std::path::Path::new("CONTRIBUTING.md"),
+            std::path::Path::new("note.md"),
+        ]
+    );
     assert_eq!(tree[0].kind, FileEntryKind::Directory);
-    assert_eq!(tree[1].relative_path, std::path::Path::new("src/main.rs"));
     assert_eq!(tree[1].depth, 1);
-    assert_eq!(tree[2].relative_path, std::path::Path::new("note.md"));
+    assert_eq!(tree[3].depth, 1);
     let client = host.connect(root.path()).unwrap();
     let ResponseBody::FileTree(response) = client
         .request(RequestBody::FileTree(FileTreeRequest {
@@ -80,11 +98,21 @@ fn desktop_tree_uses_the_same_workspace_and_file_contract_as_wire_clients() {
         panic!("tree response required");
     };
     assert_eq!(response.workspace_id, *client.workspace_id());
-    assert!(
-        response
-            .entries
-            .iter()
-            .any(|entry| entry.path.as_str() == "src")
+    let names: Vec<_> = response
+        .entries
+        .iter()
+        .map(|entry| entry.name.as_str())
+        .collect();
+    assert_eq!(
+        names,
+        vec![
+            "src",
+            "target",
+            "AGENTS.md",
+            "Cargo.lock",
+            "CONTRIBUTING.md",
+            "note.md"
+        ]
     );
     assert_eq!(
         host.register_workspace(root.path()).unwrap(),

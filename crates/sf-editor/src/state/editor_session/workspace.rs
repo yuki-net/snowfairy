@@ -1,9 +1,9 @@
 use super::*;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use sf_protocol::document::{DocumentCache, DocumentConnection, DocumentError};
-use sf_protocol::workspace::WorkspaceError;
+use sf_protocol::workspace::{WorkspaceError, merge_tree_children};
 
 impl EditorSession {
     pub fn choose_workspace(&mut self) -> Result<DocumentAction, WorkspaceError> {
@@ -127,6 +127,39 @@ impl EditorSession {
             return Ok(());
         };
         self.file_tree = self.repository.list_tree(root)?;
+        Ok(())
+    }
+
+    /// 展開されたディレクトリの直下を、未取得なら取得して file_tree へマージする。
+    /// `dir` は Workspace root からの相対パス。子が既に file_tree にあれば何もしない。
+    pub fn toggle_directory(&mut self, dir: &Path) -> Result<(), WorkspaceError> {
+        let Some(root) = self.workspace_root.as_deref() else {
+            return Ok(());
+        };
+        let loaded = self.file_tree.iter().any(|entry| {
+            entry
+                .relative_path
+                .parent()
+                .unwrap_or_else(|| Path::new(""))
+                == dir
+        });
+        if loaded {
+            return Ok(());
+        }
+        let children = self.repository.list_child_entries(root, Some(dir))?;
+        merge_tree_children(&mut self.file_tree, dir, children);
+        Ok(())
+    }
+
+    /// 接続先が保持するツリーが変わっていれば file_tree へ取り込む。
+    /// 変わらない接続先（Desktop など）では何もしない。
+    pub fn sync_file_tree(&mut self) -> Result<(), WorkspaceError> {
+        let Some(root) = self.workspace_root.as_deref() else {
+            return Ok(());
+        };
+        if let Some(tree) = self.repository.changed_tree(root, &self.file_tree)? {
+            self.file_tree = tree;
+        }
         Ok(())
     }
 }

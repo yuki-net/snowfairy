@@ -195,7 +195,7 @@ impl Editor {
     pub fn notify_idle(&mut self, cx: &mut Context<Self>) {
         if self.in_flight == 0 && self.sync_pending && !self.recovery {
             self.sync_pending = false;
-            if !self.submit_with_recovery(true, false, |_| Ok(()), cx) {
+            if !self.submit_with_recovery(true, false, super::sync_operation(), cx) {
                 self.sync_pending = true;
             }
         }
