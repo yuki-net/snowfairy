@@ -23,7 +23,7 @@ REPOSITORY = "https://github.com/yuki-net/sf-lints"
 SHA256SUMS = "SHA256SUMS"
 
 # sf-lint-cli と sf-dylint の両方がこの tag を使う。上げるときは違反を同じ PR で直す。
-LINT_TAG = "v0.0.10"
+LINT_TAG = "v0.0.11"
 
 # (OS, machine) -> release の asset 名。digest は release の `SHA256SUMS` から引く。
 ASSETS = {

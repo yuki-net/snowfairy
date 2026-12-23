@@ -6,7 +6,6 @@ use std::{
 
 use sf_extension_worker::supervisor::{ComponentImage, ExtensionSupervisor, SupervisorStatus};
 
-#[path = "images/mod.rs"]
 mod images;
 
 use images::*;

@@ -1,2 +1,1 @@
-#[path = "project_conversations_parts/mod.rs"]
-mod parts;
+mod project_conversations_parts;

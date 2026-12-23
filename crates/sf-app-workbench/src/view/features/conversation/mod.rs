@@ -1,9 +1,9 @@
 use crate::view::features::id;
 use sf_protocol::extension_ui::{FeatureDescriptor, UiContribution, UiSlot};
 
-mod state;
+mod feature;
 
-pub(crate) use state::{ConversationEvent, ConversationFeature};
+pub(crate) use feature::{ConversationEvent, ConversationFeature};
 
 pub(crate) fn descriptor() -> FeatureDescriptor {
     FeatureDescriptor::core(id::FEATURE_CONVERSATION).contributes(UiContribution::view(

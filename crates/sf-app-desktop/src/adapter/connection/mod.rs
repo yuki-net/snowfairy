@@ -139,10 +139,10 @@ fn option<'a>(arguments: &'a [OsString], name: &str) -> Result<Option<&'a OsStri
 }
 
 mod hosts;
-mod state;
+mod state_directory;
 
 use hosts::{local_host_executable, local_hosts_directory};
-use state::default_state_directory;
+use state_directory::default_state_directory;
 
 #[cfg(test)]
 mod tests;
