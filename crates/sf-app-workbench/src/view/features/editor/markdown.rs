@@ -62,6 +62,9 @@ impl Editor {
             .flex_1()
             .flex_col()
             .on_mouse_down(MouseButton::Left, |_, window, cx| {
+                #[cfg(target_family = "wasm")]
+                window.blur(cx);
+                #[cfg(not(target_family = "wasm"))]
                 window.blur();
                 cx.stop_propagation();
             })

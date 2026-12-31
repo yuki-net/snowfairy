@@ -1,4 +1,4 @@
-﻿//! パネル外バーのカスタマイズ画面とドラッグ & ドロップ。
+//! パネル外バーのカスタマイズ画面とドラッグ & ドロップ。
 //!
 //! 編集中だけ各バー項目へドラッグ元・ドロップ先を付け、通常時は既存の
 //! クリック操作だけを残す。配置の解決と並び順は [`crate::state::chrome::ChromeState`]
@@ -37,6 +37,7 @@ impl Render for ChromeDragPreview {
     }
 }
 
+mod actions;
 mod context_menu;
 mod editor;
 mod picker;
@@ -213,10 +214,19 @@ impl Shell {
         };
         let preview_label = label.clone();
         let drop_id = slot.id.clone();
+        let hide_id = slot.id.clone();
         let surface = slot.surface;
         let region = slot.region;
+        let group = format!("chrome-edit-{}", slot.id);
+        let paint = sf_ui_kit::components::paint_control(
+            sf_ui_kit::components::ControlVariant::DangerOutline,
+            sf_ui_kit::components::visual_state(false, false, false),
+            cx,
+        );
         div()
-            .id(ElementId::Name(format!("chrome-edit-{}", slot.id).into()))
+            .id(ElementId::Name(group.clone().into()))
+            .relative()
+            .group(group.clone())
             .cursor(CursorStyle::OpenHand)
             .on_drag(drag, move |_, _, _, cx| {
                 cx.new(|_| ChromeDragPreview {
@@ -229,90 +239,35 @@ impl Shell {
                 }),
             )
             .child(content)
-            .into_any_element()
-    }
-
-    /// 領域末尾のドロップ先。編集中だけ表示する。
-    pub(super) fn render_chrome_drop_zone(
-        &self,
-        surface: ChromeSurface,
-        region: ChromeRegion,
-        before: Option<&str>,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let before = before.map(str::to_owned);
-        div()
-            .id(ElementId::Name(
-                format!("chrome-drop-{}-{region:?}", surface.id()).into(),
-            ))
-            .h(px(22.0))
-            .px(px(6.0))
-            .rounded(tokens::radius::CONTROL)
-            .border_1()
-            .border_color(theme::colors(cx).border_default)
-            .flex()
-            .items_center()
-            .text_size(tokens::typography::FONT_XS)
-            .text_color(theme::colors(cx).text_tertiary)
-            .child("＋")
-            .on_drop(
-                cx.listener(move |this, dragged: &DraggedChromeItem, _, cx| {
-                    this.drop_chrome_item(dragged, surface, region, before.as_deref(), cx);
-                }),
+            .child(
+                div()
+                    .id(ElementId::Name(format!("chrome-remove-{}", slot.id).into()))
+                    .debug_selector({
+                        let id = slot.id.clone();
+                        move || format!("chrome-remove-{id}")
+                    })
+                    .absolute()
+                    .top(px(-4.0))
+                    .right(px(-4.0))
+                    .size(px(14.0))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .rounded_full()
+                    .border_1()
+                    .border_color(paint.border)
+                    .bg(paint.background)
+                    .text_color(paint.text)
+                    .text_size(px(9.0))
+                    .opacity(0.0)
+                    .group_hover(group, |style| style.opacity(1.0))
+                    .cursor(CursorStyle::PointingHand)
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.hide_chrome_item(&hide_id, cx);
+                    }))
+                    .child("×"),
             )
             .into_any_element()
-    }
-
-    fn drop_chrome_item(
-        &mut self,
-        dragged: &DraggedChromeItem,
-        surface: ChromeSurface,
-        region: ChromeRegion,
-        before: Option<&str>,
-        cx: &mut Context<Self>,
-    ) {
-        if dragged.id == before.unwrap_or_default() {
-            return;
-        }
-        if self
-            .shell
-            .chrome
-            .place_slot(&dragged.id, surface, region, before)
-        {
-            self.customize_surface = surface;
-            cx.notify();
-        }
-    }
-
-    fn hide_chrome_item(&mut self, id: &str, cx: &mut Context<Self>) {
-        if self.shell.chrome.set_slot_hidden(id, true) {
-            cx.notify();
-        }
-    }
-
-    pub(super) fn customize_chrome_command(
-        &mut self,
-        command: &sf_protocol::extension_ui::CommandId,
-        cx: &mut Context<Self>,
-    ) -> bool {
-        match command.as_str() {
-            id::COMMAND_CUSTOMIZE_CHROME => {
-                let surface = self.customize_surface;
-                self.open_chrome_customizer(surface, cx);
-                true
-            }
-            id::COMMAND_CYCLE_TAB_DISPLAY => {
-                self.shell.chrome.cycle_tab_display();
-                cx.notify();
-                true
-            }
-            id::COMMAND_TOGGLE_SIDEBAR_COLUMNS => {
-                self.shell.chrome.toggle_sidebar_columns();
-                cx.notify();
-                true
-            }
-            _ => false,
-        }
     }
 }
 

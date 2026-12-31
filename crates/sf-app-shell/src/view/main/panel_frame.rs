@@ -1,4 +1,4 @@
-use super::*;
+﻿use super::*;
 
 impl Shell {
     pub(super) fn render_resize_handle(
@@ -6,11 +6,31 @@ impl Shell {
         target: ResizeTarget,
         horizontal: bool,
         cx: &mut Context<Self>,
-    ) -> gpui::Div {
+    ) -> gpui::Stateful<gpui::Div> {
+        let colors = theme::colors(cx);
+        let group = format!("resize-handle-{target:?}");
+        let active = self.shell.resizing == Some(target);
+        let line = if horizontal {
+            div().w(px(2.0)).h_full()
+        } else {
+            div().w_full().h(px(2.0))
+        }
+        .bg(colors.accent_base)
+        .when(active, |line| line.opacity(1.0))
+        .when(!active, |line| {
+            line.opacity(0.0)
+                .group_hover(group.clone(), |style| style.opacity(0.3))
+        });
         let mut handle = div()
+            .id(ElementId::Name(group.clone().into()))
+            .relative()
+            .flex()
+            .items_center()
+            .justify_center()
+            .group(group)
             .min_w(px(0.0))
             .min_h(px(0.0))
-            .hover(|style| style.bg(theme::colors(cx).selection_row))
+            .child(line)
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(move |this, event: &MouseDownEvent, window, cx| {

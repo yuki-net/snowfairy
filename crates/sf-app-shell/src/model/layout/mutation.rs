@@ -54,7 +54,58 @@ impl DockLayout {
         }
     }
 
+    pub fn can_add_empty_panel_near(&self, panel_id: &PanelId) -> bool {
+        let Some(position) = self.zone_for_panel(panel_id) else {
+            return false;
+        };
+        position != ZonePosition::Main
+            && self.can_add_panel(position)
+            && self.growth_panel(position).as_ref() == Some(panel_id)
+    }
+
+    /// 空の Panel を既存 Panel の成長端へ追加する。
+    pub fn add_empty_panel_near(&mut self, panel_id: &PanelId, edge: PanelEdge) -> Option<PanelId> {
+        if !self.can_add_empty_panel_near(panel_id) {
+            return None;
+        }
+        let position = self.zone_for_panel(panel_id)?;
+        let (axis, before) = match edge {
+            PanelEdge::Left => (Axis::Horizontal, true),
+            PanelEdge::Right => (Axis::Horizontal, false),
+            PanelEdge::Top => (Axis::Vertical, true),
+        };
+        let id = self.allocate_id();
+        let zone = self.zones.get_mut(&position)?;
+        let layout = zone.layout.as_mut()?;
+        if !layout.insert_at_edge(panel_id, id.clone(), axis, before) {
+            return None;
+        }
+        zone.panels
+            .insert(id.clone(), PanelHost::new(Vec::new(), true));
+        zone.cancel_empty_close(&id);
+        zone.set_open(true);
+        Some(id)
+    }
+
     /// 空Zoneへの初回追加はPanelを生成する。空のPanelを追加先として残さない。
+    pub fn add_empty_panel_below(&mut self, panel_id: &PanelId) -> Option<PanelId> {
+        if !self.can_add_empty_panel_near(panel_id) {
+            return None;
+        }
+        let position = self.zone_for_panel(panel_id)?;
+        let id = self.allocate_id();
+        let zone = self.zones.get_mut(&position)?;
+        let layout = zone.layout.as_mut()?;
+        if !layout.insert_at_edge(panel_id, id.clone(), Axis::Vertical, false) {
+            return None;
+        }
+        zone.panels
+            .insert(id.clone(), PanelHost::new(Vec::new(), true));
+        zone.cancel_empty_close(&id);
+        zone.set_open(true);
+        Some(id)
+    }
+
     pub fn open_tab(&mut self, position: ZonePosition, tab: PanelTab) -> Result<PanelId, ()> {
         if let Some(id) = self.find_tab(&tab) {
             self.panel_mut(&id).unwrap().activate(tab);

@@ -1,16 +1,12 @@
-﻿use super::*;
+use super::*;
 use sf_ui_kit::components::{Menu, MenuEntry, MenuItemSpec};
 
 const PANEL_MENU: &[(&str, &str, &str)] = &[
-    ("context.add-panel-right", "context.add-panel-right", "add"),
-    ("context.add-panel-below", "context.add-panel-below", "add"),
-    (
-        "context.fullscreen-panel",
-        "context.fullscreen-panel",
-        "fullscreen",
-    ),
-    ("context.hide-panel", "context.hide-panel", "visibility"),
-    ("context.close-panel", "context.close-panel", "close"),
+    ("add-panel-right", "context.add-panel-right", "add-right"),
+    ("add-panel-below", "context.add-panel-below", "add-below"),
+    ("fullscreen-panel", "context.fullscreen-panel", "fullscreen"),
+    ("hide-panel", "context.hide-panel", "visibility"),
+    ("close-panel", "context.close-panel", "close"),
 ];
 
 impl Shell {
@@ -52,11 +48,11 @@ impl Shell {
             .layout
             .zone_for_panel(&panel_id)
             .unwrap_or(ZonePosition::Main);
+        let can_add = self.shell.layout.can_add_empty_panel_near(&panel_id);
         let enabled = |action: &str| match action {
-            "add" => false,
-            "fullscreen" => true,
+            "add-right" | "add-below" => can_add,
+            "fullscreen" | "close" => true,
             "visibility" => zone != ZonePosition::Main,
-            "close" => true,
             _ => false,
         };
         let mut entries = Vec::new();
@@ -65,10 +61,25 @@ impl Shell {
             let id = *id;
             let item_enabled = enabled(action);
             let panel_id = panel_id.clone();
-            let zone = zone;
             let click = cx.listener(move |this, _, _, cx| {
                 this.panel_context = None;
                 match action_id.as_str() {
+                    "add-right" => {
+                        if let Some(new_panel) = this.shell.layout.add_empty_panel_near(
+                            &panel_id,
+                            crate::model::panel_layout::PanelEdge::Right,
+                        ) {
+                            this.shell.focused_panel = Some(new_panel);
+                            this.refresh_feature_activation(cx);
+                        }
+                    }
+                    "add-below" => {
+                        if let Some(new_panel) = this.shell.layout.add_empty_panel_below(&panel_id)
+                        {
+                            this.shell.focused_panel = Some(new_panel);
+                            this.refresh_feature_activation(cx);
+                        }
+                    }
                     "fullscreen" => {
                         this.cinema_panel = Some(panel_id.clone());
                     }
@@ -83,9 +94,6 @@ impl Shell {
                             }
                         }
                     }
-                    "add" => {
-                        let _ = zone;
-                    }
                     _ => {}
                 }
                 cx.notify();
@@ -94,8 +102,7 @@ impl Shell {
                 id: id.into(),
                 label: self.t(label).into(),
                 enabled: item_enabled,
-                separator_before: *action != "add"
-                    && (*action == "fullscreen" || *action == "visibility" || *action == "close"),
+                separator_before: action != &"add-right" && action != &"add-below",
                 ..MenuItemSpec::default()
             };
             entries.push(MenuEntry::new_with_icon_slot(spec, false, cx, move |row| {
