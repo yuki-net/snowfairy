@@ -51,6 +51,7 @@ pub struct Popup {
     placement: PopupPlacement,
     scope: PopupScope,
     dismiss: Option<DismissCallback>,
+    offset_y: Pixels,
 }
 
 impl Popup {
@@ -61,7 +62,13 @@ impl Popup {
             placement,
             scope,
             dismiss: None,
+            offset_y: px(0.0),
         }
+    }
+
+    pub fn offset_y(mut self, offset_y: Pixels) -> Self {
+        self.offset_y = offset_y;
+        self
     }
 
     pub fn content(mut self, content: impl IntoElement) -> Self {
@@ -98,7 +105,7 @@ impl RenderOnce for Popup {
             let (slot, offset) = match self.placement {
                 PopupPlacement::BelowStart => (
                     div().absolute().left_0().top_full(),
-                    point(px(0.), crate::view::tokens::popup_gap::ATTACHED),
+                    point(px(0.), self.offset_y),
                 ),
                 PopupPlacement::Right => {
                     (div().absolute().left_full().top_0(), point(px(4.), px(-4.)))

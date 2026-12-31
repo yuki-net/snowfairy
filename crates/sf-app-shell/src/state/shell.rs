@@ -74,7 +74,7 @@ impl ShellState {
 
     pub fn set_tool_picker_query(&mut self, query: impl Into<String>) {
         self.tool_picker_query = query.into();
-        self.tool_picker_selected = 0;
+        self.tool_picker_selected = -1;
     }
 
     pub fn next_tool_instance(

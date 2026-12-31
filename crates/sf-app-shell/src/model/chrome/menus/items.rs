@@ -166,21 +166,6 @@ pub const MENU_ITEMS: &[BuiltinMenuItem] = &[
         sep none
     ),
     item!(
-        "cycle-tab-display",
-        View,
-        "menu.view.tab-display",
-        Some(crate::model::ids::COMMAND_CYCLE_TAB_DISPLAY),
-        6
-    ),
-    item!(
-        "toggle-sidebar-columns",
-        View,
-        "menu.view.sidebar-columns",
-        Some(crate::model::ids::COMMAND_TOGGLE_SIDEBAR_COLUMNS),
-        7,
-        none
-    ),
-    item!(
         "new-window",
         Window,
         "menu.window.new-window",

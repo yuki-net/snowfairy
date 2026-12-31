@@ -296,6 +296,20 @@ pub fn text_field_frame(cx: &App) -> Div {
         .items_center()
 }
 
+/// Popup 用の枠も持たない検索表示。検索欄の見た目を 1 か所で揃える。
+pub fn plain_search_frame(cx: &App) -> Div {
+    let colors = theme::colors(cx);
+    div()
+        .flex()
+        .items_center()
+        .px(px(6.0))
+        .py(tokens::spacing::SM)
+        .gap(px(6.0))
+        .text_size(tokens::typography::FONT_SM)
+        .line_height(tokens::typography::LINE_HEIGHT_SM)
+        .text_color(colors.text_primary)
+}
+
 /// 一覧上部の検索ヘッダー。狭いときの開閉ボタンは左に置く。
 pub fn search_header(toggle: Option<Stateful<Div>>, search: impl IntoElement) -> Div {
     div()

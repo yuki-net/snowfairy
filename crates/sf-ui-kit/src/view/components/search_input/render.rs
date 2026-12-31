@@ -1,5 +1,4 @@
 use super::*;
-use crate::view::tokens;
 use crate::view::{
     components::{Icon, IconName},
     theme,
@@ -55,7 +54,7 @@ impl Render for SearchInput {
                         cx,
                     )
                 }
-                SearchInputVariant::Plain => div().px(px(6.0)).py(tokens::spacing::SM).gap(px(6.0)),
+                SearchInputVariant::Plain => crate::view::components::form::plain_search_frame(cx),
                 SearchInputVariant::Bare => div(),
             }
         };

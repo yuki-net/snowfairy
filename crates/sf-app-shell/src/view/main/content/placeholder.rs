@@ -6,6 +6,7 @@ impl Shell {
         position: ZonePosition,
         picker_open: bool,
         open_button_id: String,
+        trigger_key: String,
         on_open_tool: impl Fn(&mut Shell, &ClickEvent, &mut Window, &mut Context<Shell>) + 'static,
         cx: &mut Context<Self>,
     ) -> gpui::Div {
@@ -21,6 +22,50 @@ impl Shell {
             ZonePosition::Right => std::f32::consts::PI,
         };
         let colors = theme::colors(cx);
+        let button = div()
+            .id(ElementId::Name(open_button_id.into()))
+            .debug_selector({
+                let debug = match position {
+                    ZonePosition::Main => "empty-panel-open".to_owned(),
+                    _ => format!("empty-zone-open-{position:?}"),
+                };
+                move || debug.clone()
+            })
+            .h(tokens::size::BUTTON_FIELD)
+            .px(tokens::spacing::XS)
+            .rounded(tokens::radius::INSET)
+            .border_1()
+            .border_color(if picker_open {
+                colors.focus_outline
+            } else {
+                colors.border_default
+            })
+            .bg(colors.surface_floating)
+            .flex()
+            .items_center()
+            .gap(px(6.0))
+            .cursor_pointer()
+            .text_size(tokens::typography::FONT_SM)
+            .text_color(colors.text_primary)
+            .hover(move |style| style.bg(colors.surface_hover))
+            .child(self.t("panel.open-tool"))
+            .child(
+                Icon::new(if picker_open {
+                    IconName::ChevronUp
+                } else {
+                    IconName::ChevronDown
+                })
+                .size(tokens::size::ICON_SM),
+            )
+            .on_click(cx.listener(on_open_tool));
+        let store = self.tool_picker_trigger_bounds.clone();
+        let open_button = div()
+            .on_children_prepainted(move |bounds, _, _| {
+                if let Some(rect) = bounds.first() {
+                    store.borrow_mut().insert(trigger_key.clone(), *rect);
+                }
+            })
+            .child(button);
         div()
             .size_full()
             .flex()
@@ -63,44 +108,7 @@ impl Shell {
                                     .text_color(colors.text_secondary)
                                     .child(self.t("panel.empty-desc")),
                             )
-                            .child(
-                                div()
-                                    .id(ElementId::Name(open_button_id.into()))
-                                    .debug_selector({
-                                        let debug = match position {
-                                            ZonePosition::Main => "empty-panel-open".to_owned(),
-                                            _ => format!("empty-zone-open-{position:?}"),
-                                        };
-                                        move || debug.clone()
-                                    })
-                                    .h(tokens::size::BUTTON_FIELD)
-                                    .px(tokens::spacing::XS)
-                                    .rounded(tokens::radius::INSET)
-                                    .border_1()
-                                    .border_color(if picker_open {
-                                        colors.focus_outline
-                                    } else {
-                                        colors.border_default
-                                    })
-                                    .bg(colors.surface_floating)
-                                    .flex()
-                                    .items_center()
-                                    .gap(px(6.0))
-                                    .cursor_pointer()
-                                    .text_size(tokens::typography::FONT_SM)
-                                    .text_color(colors.text_primary)
-                                    .hover(move |style| style.bg(colors.surface_hover))
-                                    .child(self.t("panel.open-tool"))
-                                    .child(
-                                        Icon::new(if picker_open {
-                                            IconName::ChevronUp
-                                        } else {
-                                            IconName::ChevronDown
-                                        })
-                                        .size(tokens::size::ICON_SM),
-                                    )
-                                    .on_click(cx.listener(on_open_tool)),
-                            ),
+                            .child(open_button),
                     ),
             )
     }

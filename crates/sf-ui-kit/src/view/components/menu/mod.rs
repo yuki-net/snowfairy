@@ -46,9 +46,11 @@ pub struct Menu {
     entries: Vec<MenuEntry>,
     padding: Pixels,
     max_height: Option<Pixels>,
+    max_width: Option<Pixels>,
     debug_selector: String,
     min_width: Pixels,
     header: Option<AnyElement>,
+    variant: SurfaceVariant,
 }
 
 impl Menu {
@@ -58,10 +60,22 @@ impl Menu {
             entries,
             padding: tokens::spacing::XS,
             max_height: None,
+            max_width: None,
             debug_selector: String::new(),
             min_width: px(0.),
             header: None,
+            variant: SurfaceVariant::Menu,
         }
+    }
+
+    pub fn variant(mut self, variant: SurfaceVariant) -> Self {
+        self.variant = variant;
+        self
+    }
+
+    pub fn max_width(mut self, width: Pixels) -> Self {
+        self.max_width = Some(width);
+        self
     }
 
     pub fn padding(mut self, padding: Pixels) -> Self {
@@ -111,11 +125,14 @@ impl RenderOnce for Menu {
             .iter()
             .map(|entry| row_width(&entry.spec, measure))
             .fold(px(0.), Pixels::max);
-        let width = (content_width + self.padding * 2. + px(2.))
+        let mut width = (content_width + self.padding * 2. + px(2.))
             .ceil()
             .max(self.min_width)
             .min((window.viewport_size().width - tokens::spacing::SM * 2.).max(px(0.)));
-        let mut panel = floating_panel(self.id, SurfaceVariant::Menu, cx)
+        if let Some(max_width) = self.max_width {
+            width = width.min(max_width);
+        }
+        let mut panel = floating_panel(self.id, self.variant, cx)
             .debug_selector(move || self.debug_selector)
             .flex()
             .flex_col()

@@ -24,27 +24,34 @@ impl Shell {
             return;
         }
         if key == "enter" {
-            if let Some(panel_id) = self.shell.tool_picker.clone()
-                && let Some((view, _)) = self
-                    .picker_views(&panel_id)
-                    .get(self.shell.tool_picker_selected)
-            {
-                self.select_tool_from_picker(panel_id, view.clone(), window, cx);
+            if let Some(panel_id) = self.shell.tool_picker.clone() {
+                let views = self.picker_views(&panel_id);
+                let index = if self.shell.tool_picker_selected < 0 {
+                    0
+                } else {
+                    self.shell.tool_picker_selected as usize
+                };
+                if let Some((view, _)) = views.get(index) {
+                    self.select_tool_from_picker(panel_id, view.clone(), window, cx);
+                }
             }
             return;
         }
         if matches!(key, "down" | "arrowdown" | "up" | "arrowup") {
             let count = self
                 .picker_views(self.shell.tool_picker.as_ref().unwrap())
-                .len();
+                .len() as i32;
             if count > 0 {
                 self.shell.tool_picker_selected = if matches!(key, "down" | "arrowdown") {
-                    (self.shell.tool_picker_selected + 1) % count
+                    if self.shell.tool_picker_selected < 0 {
+                        0
+                    } else {
+                        (self.shell.tool_picker_selected + 1) % count
+                    }
+                } else if self.shell.tool_picker_selected < 0 {
+                    count - 1
                 } else {
-                    self.shell
-                        .tool_picker_selected
-                        .checked_sub(1)
-                        .unwrap_or(count - 1)
+                    (self.shell.tool_picker_selected - 1 + count) % count
                 };
                 window.prevent_default();
                 cx.notify();
@@ -87,7 +94,8 @@ impl Shell {
             .map(|view| view.as_str())
             .unwrap_or_default()
             .to_lowercase();
-        title.contains(&query) || view.contains(&query)
+        let suffix = view.rsplit('.').next().unwrap_or(view.as_str());
+        title.contains(&query) || suffix.contains(&query)
     }
 
     pub(super) fn picker_views(
