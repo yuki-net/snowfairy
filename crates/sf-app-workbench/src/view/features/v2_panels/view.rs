@@ -6,9 +6,9 @@ use sf_protocol::extension_ui::{
     UiNodeKind, UiState,
 };
 use sf_ui_kit::components::{
-    PanelInputKey, PanelUiInputs, ScrollAxis, SearchInput, SearchInputEvent, TextStyle,
-    action_button_with_id, panel_items, panel_text_value, panel_ui_with_inputs, scroll_viewport,
-    text,
+    PanelInputKey, PanelUiInputs, ScrollAxis, SearchInput, SearchInputEvent, TextFieldSize,
+    TextStyle, action_button_with_id, panel_items, panel_text_value, panel_ui_with_inputs,
+    scroll_viewport, text,
 };
 
 use super::V2PanelsFeature;
@@ -31,7 +31,8 @@ impl V2PanelsFeature {
                 Some(entity) => entity.clone(),
                 None => {
                     let entity = cx.new(|cx| {
-                        let mut field = SearchInput::new(&input.placeholder, cx);
+                        let mut field =
+                            SearchInput::input(&input.placeholder, TextFieldSize::Sm, cx);
                         if !input.value.is_empty() {
                             field.set_text(input.value.clone(), cx);
                         }

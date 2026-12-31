@@ -146,7 +146,7 @@ mod tests {
         // 外部パックに無いキーは本体の既定言語へ落ちる。
         assert_eq!(
             localizer.resolve(&MessageId::new("settings.page.appearance.theme")),
-            "App theme"
+            "Theme"
         );
         localizer.replace_external(&[]).unwrap();
         assert_eq!(localizer.active(), &LocaleId::new("en-US"));

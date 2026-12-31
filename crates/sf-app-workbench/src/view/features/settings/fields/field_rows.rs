@@ -18,7 +18,13 @@ impl SettingsFeature {
             .map(|value| value_text(&value))
             .unwrap_or_default();
         let placeholder = self.t("settings.value.placeholder");
-        let input = cx.new(|cx| crate::view::components::SearchInput::plain(&placeholder, cx));
+        let input = cx.new(|cx| {
+            crate::view::components::SearchInput::input(
+                &placeholder,
+                crate::view::components::TextFieldSize::Sm,
+                cx,
+            )
+        });
         input.update(cx, |input, cx| input.set_text(current.clone(), cx));
         crate::view::gpui_compat::focus(window, &input.read(cx).focus_handle(cx), cx);
         let subscription = cx.subscribe(&input, |this, _, event, cx| {
@@ -112,58 +118,24 @@ impl SettingsFeature {
                             .as_ref()
                             .and_then(SettingValue::as_text)
                             .is_some_and(|current| current == accent_id);
-                        let colors = theme::colors(cx);
-                        div()
-                            .id(gpui::SharedString::from(format!(
-                                "settings-accent-{accent_id}"
-                            )))
-                            .debug_selector({
-                                let accent_id = accent_id.clone();
-                                move || format!("settings-accent-{accent_id}")
-                            })
-                            .size(tokens::size::SWATCH_RING)
-                            .flex()
-                            .items_center()
-                            .justify_center()
-                            .rounded(tokens::radius::SURFACE)
-                            .border_1()
-                            .border_color(if selected {
-                                colors.text_primary
-                            } else {
-                                gpui::rgba(0x00000000)
-                            })
-                            .hover(move |style| {
-                                if !selected {
-                                    style.border_color(colors.text_tertiary)
-                                } else {
-                                    style
-                                }
-                            })
-                            .cursor_pointer()
-                            .child(
-                                div()
-                                    .size(tokens::size::SWATCH_SIZE)
-                                    .rounded(tokens::radius::INSET)
-                                    .bg(fill)
-                                    .flex()
-                                    .items_center()
-                                    .justify_center()
-                                    .text_color(colors.accent_on_accent)
-                                    .when(selected, |swatch| {
-                                        swatch.child(
-                                            Icon::new(IconName::Check)
-                                                .size(px(11.0))
-                                                .color(colors.accent_on_accent),
-                                        )
-                                    }),
-                            )
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.choose(
-                                    sf_protocol::settings::UI_ACCENT,
-                                    SettingValue::text(accent_id.clone()),
-                                    cx,
-                                );
-                            }))
+                        let id = format!("settings-accent-{accent_id}");
+                        let debug_id = id.clone();
+                        let accent_for_click = accent_id.clone();
+                        let on_select = cx.listener(move |this, _, _, cx| {
+                            this.choose(
+                                sf_protocol::settings::UI_ACCENT,
+                                SettingValue::text(accent_for_click.clone()),
+                                cx,
+                            );
+                        });
+                        crate::view::components::swatch(
+                            gpui::SharedString::from(id),
+                            fill,
+                            selected,
+                            on_select,
+                            cx,
+                        )
+                        .debug_selector(move || debug_id.clone())
                     },
                 ));
             return form::field_row(form::field_label(self.t(definition.label), None, cx), row);
@@ -192,7 +164,7 @@ impl SettingsFeature {
         )
     }
 
-    /// チェックボックスは、枠の左に置かず見出しと横並びにする。
+    /// チェックボックスは行全体が当たり判定になり、説明はラベルの下に置く。
     pub(super) fn render_toggle_row(
         &self,
         definition: &SettingDefinition,
@@ -201,17 +173,26 @@ impl SettingsFeature {
         cx: &mut Context<Self>,
     ) -> gpui::Div {
         let checked = matches!(current, Some(SettingValue::Flag(true)));
-        let hint = definition.description.map(|description| {
-            self.render_description_hint(key.as_str(), description, cx)
-                .into_any_element()
-        });
         let id = format!("settings-toggle-{}", key.as_str());
+        let debug_id = id.clone();
         let on_click = cx.listener(move |this, _, _, cx| {
             this.choose(key, SettingValue::flag(!checked), cx);
         });
-        form::toggle_row(
-            form::checkbox(id, checked, on_click, cx),
-            form::field_label(self.t(definition.label), hint, cx),
+        div().w_full().pr(px(36.0)).child(
+            form::checkbox_row(
+                gpui::SharedString::from(id),
+                checked,
+                false,
+                true,
+                self.t(definition.label),
+                definition
+                    .description
+                    .map(|description| gpui::SharedString::from(self.t(description))),
+                None,
+                on_click,
+                cx,
+            )
+            .debug_selector(move || debug_id.clone()),
         )
     }
 

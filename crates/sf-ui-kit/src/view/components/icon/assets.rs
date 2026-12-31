@@ -66,7 +66,7 @@ mod tests {
             path(IconName::PanelLeftDashed),
             "icons/panel-left-dashed.svg"
         );
-        assert_eq!(path(IconName::Settings), "icons/settings.svg");
-        assert_eq!(path(IconName::SunMoon), "icons/sun-moon.svg");
+        assert_eq!(path(IconName::Settings2), "icons/settings-2.svg");
+        assert_eq!(path(IconName::Plus), "icons/plus.svg");
     }
 }

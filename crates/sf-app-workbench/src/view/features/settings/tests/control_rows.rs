@@ -113,7 +113,10 @@ fn choice_panel_matches_the_trigger_width_and_fits_its_rows(cx: &mut gpui::TestA
     let panel = visual
         .debug_bounds("settings-choice-panel")
         .expect("候補パネル");
-    assert_eq!(panel.size.width, trigger.size.width, "幅は選択枠に合わせる");
+    assert!(
+        panel.size.width <= trigger.size.width,
+        "幅は候補の中身に合わせ、選択枠より広がらない"
+    );
     // 高さは行数なりに伸び、全行を収める。
     let first = visual.debug_bounds("update.mode-0").expect("先頭の候補");
     assert!(

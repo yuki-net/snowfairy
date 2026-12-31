@@ -1,4 +1,5 @@
 use super::*;
+use crate::view::theme;
 use gpui::{Context, Render, TestAppContext, VisualTestContext};
 
 struct Fixture {
@@ -22,6 +23,7 @@ impl Render for Fixture {
                 tree: None,
                 submenu: false,
                 separator_before: false,
+                ..MenuItemSpec::default()
             },
             MenuItemSpec {
                 id: "variable".into(),
@@ -34,6 +36,7 @@ impl Render for Fixture {
                 tree: None,
                 submenu: self.submenu,
                 separator_before: true,
+                ..MenuItemSpec::default()
             },
         ];
         let entries = specs
@@ -75,8 +78,9 @@ fn selected_menu_uses_tab_focus_colors_and_separator_contrasts_in_both_themes(
                 tree: None,
                 submenu: false,
                 separator_before: false,
+                ..MenuItemSpec::default()
             };
-            let mut selected = menu_item(spec.clone(), cx);
+            let mut selected = menu_item(spec.clone(), true, cx);
             assert_eq!(selected.style().background, Some(colors.accent_base.into()));
             assert_eq!(
                 selected.style().border_color,
@@ -90,7 +94,7 @@ fn selected_menu_uses_tab_focus_colors_and_separator_contrasts_in_both_themes(
             );
             assert_ne!(colors.border_floating, colors.surface_floating);
             spec.enabled = false;
-            assert!(menu_item(spec, cx).style().background.is_none());
+            assert!(menu_item(spec, true, cx).style().background.is_none());
         }
     });
 }

@@ -243,7 +243,15 @@ impl SettingsFeature {
             page = page.child(
                 card(cx)
                     .gap_2()
-                    .child(edit.input.clone())
+                    .child(
+                        crate::view::components::form::control_frame(
+                            "extension-edit".into(),
+                            true,
+                            cx,
+                        )
+                        .w_full()
+                        .child(edit.input.clone()),
+                    )
                     .child(
                         div()
                             .flex()

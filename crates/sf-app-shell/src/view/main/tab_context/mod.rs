@@ -51,10 +51,11 @@ impl Shell {
                     tree: None,
                     submenu: false,
                     separator_before: item.separator_before,
+                    ..MenuItemSpec::default()
                 };
                 let panel_id = panel_id.clone();
                 let tab = tab.clone();
-                MenuEntry::new(spec, cx, |row| {
+                MenuEntry::new_with_icon_slot(spec, false, cx, |row| {
                     row.debug_selector(move || key.into())
                         .when_some(action.filter(|_| enabled), |row, action| {
                             row.on_click(cx.listener(move |this, _, _, cx| {

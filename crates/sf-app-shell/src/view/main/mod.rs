@@ -23,7 +23,7 @@ pub use sf_ui_kit::tokens;
 use sf_ui_kit::{
     components::{
         Icon, IconName, ScrollAxis, ScrollState, SurfaceVariant, panel_content_with,
-        panel_empty_state, scroll_viewport,
+        scroll_viewport, text_empty_state,
     },
     theme,
 };
@@ -86,6 +86,7 @@ pub struct Shell {
         ),
     >,
     notification_center: gpui::Entity<sf_ui_kit::notification::Center>,
+    hovered_notification: Option<u64>,
     locale: Localizer,
     languages: sf_protocol::language::LanguageRegistry,
     scroll_states: ShellScrollStates,

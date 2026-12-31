@@ -1,6 +1,6 @@
 use super::*;
 use crate::view::components::{
-    Icon, IconName, ScrollAxis, TextStyle, scroll_items_viewport, scroll_viewport, text,
+    ScrollAxis, TextStyle, form, scroll_items_viewport, scroll_viewport, text,
 };
 use gpui::{Context, div, px};
 use sf_ui_kit::{theme, tokens};
@@ -64,41 +64,22 @@ impl SettingsFeature {
 
         let narrow = Self::is_narrow(self.body_width.get());
         // トグルは検索欄の左隣に置く。
-        let mut search_row = div()
-            .w_full()
-            .max_w(px(Self::CONTENT_MAX_WIDTH))
-            .flex()
-            .items_center()
-            .gap_2();
-        if narrow {
-            search_row = search_row.child(
-                div()
-                    .id("settings-nav-toggle")
-                    .debug_selector(|| "settings-nav-toggle".into())
-                    .size(tokens::size::HEADER_BUTTON)
-                    .flex_shrink_0()
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .rounded(tokens::radius::CONTROL)
-                    .cursor_pointer()
-                    .text_color(theme::colors(cx).text_secondary)
-                    .hover(|style| style.bg(theme::colors(cx).surface_hover))
-                    .child(Icon::new(IconName::PanelLeft).size(tokens::size::ICON_MD))
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        this.nav_open = !this.nav_open;
-                        cx.notify();
-                    })),
-            );
-        }
-        let search_row = search_row.child(
+        let toggle = narrow.then(|| {
+            form::search_header_toggle("settings-nav-toggle", cx)
+                .debug_selector(|| "settings-nav-toggle".into())
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.nav_open = !this.nav_open;
+                    cx.notify();
+                }))
+        });
+        let search_row = form::search_header(
+            toggle,
             div()
                 .id("settings-search")
                 .debug_selector(|| "settings-search".into())
-                .flex_1()
-                .min_w(px(0.0))
                 .child(self.search.clone()),
-        );
+        )
+        .max_w(px(Self::CONTENT_MAX_WIDTH));
 
         let nav_panel = div().flex_shrink_0().h_full().child(scroll_viewport(
             "settings-nav-scroll",

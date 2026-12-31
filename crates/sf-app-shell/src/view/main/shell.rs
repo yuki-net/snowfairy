@@ -75,6 +75,7 @@ impl Shell {
             feature_registry,
             extension_view_titles: HashMap::new(),
             notification_center: center,
+            hovered_notification: None,
             locale: Localizer::bundled(),
             languages: sf_protocol::language::LanguageRegistry::bundled(),
             scroll_states: ShellScrollStates::default(),

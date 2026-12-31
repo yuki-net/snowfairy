@@ -1,12 +1,5 @@
 //! Popup内の検索に使う、IME対応の単一行入力。
-use super::{Icon, IconName};
-use crate::view::theme;
-use crate::view::tokens;
-use gpui::{
-    Bounds, Context, ElementInputHandler, EntityInputHandler, FocusHandle, Focusable, KeyDownEvent,
-    MouseButton, MouseDownEvent, Pixels, Point, Render, ShapedLine, UTF16Selection, Window, canvas,
-    div, fill, point, prelude::*, px, size,
-};
+use gpui::{Bounds, Context, FocusHandle, Focusable, KeyDownEvent, Pixels, ShapedLine, Window};
 use std::ops::Range;
 
 mod input_handler;
@@ -17,9 +10,28 @@ pub enum SearchInputEvent {
     Submitted(String),
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SearchInputVariant {
+    Default,
+    Filled,
+    Bare,
+    Plain,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TextFieldSize {
+    Sm,
+    Body,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum InputKind {
+    Search(SearchInputVariant),
+    Field(TextFieldSize),
+}
+
 pub struct SearchInput {
-    /// 検索欄としての枠・余白・アイコンを持つか。行の中へ直接置く入力欄では外す。
-    chrome: bool,
+    kind: InputKind,
     text: String,
     placeholder: String,
     selection: Range<usize>,
@@ -51,17 +63,40 @@ fn utf16_index(text: &str, byte: usize) -> usize {
 
 impl SearchInput {
     pub fn new(placeholder: &str, cx: &mut Context<Self>) -> Self {
-        Self::with_chrome(placeholder, true, cx)
+        Self::with_kind(
+            placeholder,
+            InputKind::Search(SearchInputVariant::Default),
+            cx,
+        )
     }
 
-    /// 枠も余白もアイコンも持たない入力欄。呼び出し側が枠を描く。
+    pub fn filled(placeholder: &str, cx: &mut Context<Self>) -> Self {
+        Self::with_kind(
+            placeholder,
+            InputKind::Search(SearchInputVariant::Filled),
+            cx,
+        )
+    }
+
+    pub fn bare(placeholder: &str, cx: &mut Context<Self>) -> Self {
+        Self::with_kind(placeholder, InputKind::Search(SearchInputVariant::Bare), cx)
+    }
+
     pub fn plain(placeholder: &str, cx: &mut Context<Self>) -> Self {
-        Self::with_chrome(placeholder, false, cx)
+        Self::with_kind(
+            placeholder,
+            InputKind::Search(SearchInputVariant::Plain),
+            cx,
+        )
     }
 
-    fn with_chrome(placeholder: &str, chrome: bool, cx: &mut Context<Self>) -> Self {
+    pub fn input(placeholder: &str, size: TextFieldSize, cx: &mut Context<Self>) -> Self {
+        Self::with_kind(placeholder, InputKind::Field(size), cx)
+    }
+
+    fn with_kind(placeholder: &str, kind: InputKind, cx: &mut Context<Self>) -> Self {
         Self {
-            chrome,
+            kind,
             text: String::new(),
             placeholder: placeholder.into(),
             selection: 0..0,
@@ -173,131 +208,6 @@ impl SearchInput {
     }
 }
 
-impl Render for SearchInput {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let input = cx.entity();
-        let paint_input = input.clone();
-        let focused = self.focus.is_focused(window);
-        div()
-            .id("search-input")
-            .track_focus(&self.focus)
-            .w_full()
-            .when(self.chrome, |input| {
-                input
-                    .h(px(36.))
-                    .px(tokens::spacing::SM)
-                    .rounded(tokens::radius::CONTROL)
-                    .border_1()
-                    .border_color(if focused {
-                        theme::colors(cx).focus_outline
-                    } else {
-                        theme::colors(cx).border_floating
-                    })
-            })
-            .when(!self.chrome, |input| input.h(tokens::size::INLINE_HEIGHT))
-            .flex()
-            .items_center()
-            .gap_2()
-            .overflow_hidden()
-            .on_key_down(cx.listener(Self::key_down))
-            .on_mouse_down(
-                MouseButton::Left,
-                cx.listener(|this, event: &MouseDownEvent, window, cx| {
-                    crate::view::gpui_compat::focus(window, &this.focus, cx);
-                    let index = this.line.as_ref().zip(this.bounds).map_or(
-                        this.text.len(),
-                        |(line, bounds)| {
-                            line.closest_index_for_x(event.position.x - bounds.left())
-                                .min(this.text.len())
-                        },
-                    );
-                    this.selection = index..index;
-                    cx.notify();
-                }),
-            )
-            .when(self.chrome, |input| {
-                input.child(Icon::new(IconName::Search))
-            })
-            .child(
-                canvas(
-                    move |bounds, window, cx| {
-                        let input = input.read(cx);
-                        let text: gpui::SharedString = if input.text.is_empty() {
-                            input.placeholder.clone().into()
-                        } else {
-                            input.text.clone().into()
-                        };
-                        let mut style = window.text_style();
-                        style.color = if input.text.is_empty() {
-                            theme::colors(cx).text_tertiary.into()
-                        } else {
-                            theme::colors(cx).text_primary.into()
-                        };
-                        let line = window.text_system().shape_line(
-                            text.clone(),
-                            px(13.),
-                            &[style.to_run(text.len())],
-                            None,
-                        );
-                        (line, bounds)
-                    },
-                    move |_, (line, bounds), window, cx| {
-                        let (focus, selection, empty) = paint_input.update(cx, |input, _| {
-                            input.line = Some(line.clone());
-                            input.bounds = Some(bounds);
-                            (
-                                input.focus.clone(),
-                                input.selection.clone(),
-                                input.text.is_empty(),
-                            )
-                        });
-                        window.handle_input(
-                            &focus,
-                            ElementInputHandler::new(bounds, paint_input.clone()),
-                            cx,
-                        );
-                        if focus.is_focused(window) && !selection.is_empty() {
-                            window.paint_quad(fill(
-                                Bounds::new(
-                                    bounds.origin
-                                        + point(line.x_for_index(selection.start), px(0.)),
-                                    size(
-                                        line.x_for_index(selection.end)
-                                            - line.x_for_index(selection.start),
-                                        px(22.),
-                                    ),
-                                ),
-                                theme::colors(cx).selection_editor,
-                            ));
-                        }
-                        crate::view::gpui_compat::paint_line(
-                            &line,
-                            bounds.origin,
-                            px(22.),
-                            window,
-                            cx,
-                        );
-                        if focus.is_focused(window) {
-                            let x = if empty {
-                                px(0.)
-                            } else {
-                                line.x_for_index(selection.end)
-                            };
-                            window.paint_quad(fill(
-                                Bounds::new(
-                                    bounds.origin + point(x, px(3.)),
-                                    size(px(1.), px(16.)),
-                                ),
-                                theme::colors(cx).text_primary,
-                            ));
-                        }
-                    },
-                )
-                .flex_1()
-                .h(px(22.)),
-            )
-    }
-}
-
+mod render;
 #[cfg(test)]
 mod tests;

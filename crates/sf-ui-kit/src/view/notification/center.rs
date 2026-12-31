@@ -6,6 +6,7 @@ pub struct Center {
     _subscription: Subscription,
     execute: CommandExecutor,
     locale: crate::model::localization::Localizer,
+    hovered: Option<u64>,
 }
 
 impl Center {
@@ -25,6 +26,7 @@ impl Center {
             _subscription: cx.observe_global::<Store>(|_, cx| cx.notify()),
             execute,
             locale: crate::model::localization::Localizer::bundled(),
+            hovered: None,
         }
     }
 
@@ -47,49 +49,28 @@ impl Render for Center {
             .rev()
             .cloned()
             .collect::<Vec<_>>();
-        let execute = self.execute.clone();
-        let empty = events.is_empty();
         let resolve = |key: &str| {
             self.locale
                 .resolve(&sf_protocol::localization::MessageId::new(key))
         };
-        let empty_label = resolve("notification.empty");
-        let mark_read = resolve("notification.mark-read");
-        let mark_unread = resolve("notification.mark-unread");
-        let delete = resolve("notification.delete");
-        let colors = crate::view::theme::colors(cx);
-        if empty {
+        if events.is_empty() {
+            let empty_label = resolve("notification.empty");
             return div()
                 .size_full()
                 .min_h(gpui::px(0.0))
                 .flex()
                 .flex_col()
-                .child(
-                    div()
-                        .flex()
-                        .flex_1()
-                        .min_h(gpui::px(0.0))
-                        .flex_col()
-                        .items_center()
-                        .justify_center()
-                        .gap(gpui::px(4.0))
-                        .text_center()
-                        .child(
-                            div().text_color(colors.text_tertiary).child(
-                                crate::view::components::Icon::new(
-                                    crate::view::components::IconName::Bell,
-                                )
-                                .size(gpui::px(16.0)),
-                            ),
-                        )
-                        .child(
-                            div()
-                                .text_size(gpui::px(10.0))
-                                .text_color(colors.text_secondary)
-                                .child(empty_label),
-                        ),
-                );
+                .child(crate::view::components::empty_state(
+                    crate::view::components::Icon::new(crate::view::components::IconName::Bell)
+                        .size(gpui::px(16.0))
+                        .color(crate::view::theme::colors(cx).text_tertiary),
+                    empty_label,
+                    None,
+                    None,
+                    cx,
+                ));
         }
+        let _ = self.execute.clone();
         div()
             .w_full()
             .min_w(gpui::px(0.0))
@@ -98,139 +79,29 @@ impl Render for Center {
             .children(events.into_iter().map(|event| {
                 let id = event.id;
                 let time = local_time(event.occurred_at);
-                let _severity = event.severity.label(&self.locale);
-                let severity_icon = match event.severity {
-                    Severity::Info => crate::view::components::IconName::Info,
-                    Severity::Warning => crate::view::components::IconName::CircleAlert,
-                    Severity::Error => crate::view::components::IconName::Problems,
-                };
-                let title_and_message = div()
-                    .flex()
-                    .min_w(gpui::px(0.0))
-                    .flex_1()
-                    .flex_col()
-                    .gap(gpui::px(4.0))
-                    .child(
-                        div()
-                            .flex()
-                            .min_w(gpui::px(0.0))
-                            .items_start()
-                            .gap(gpui::px(8.0))
-                            .child(
-                                div()
-                                    .min_w(gpui::px(0.0))
-                                    .flex_1()
-                                    .text_size(gpui::px(13.0))
-                                    .font_weight(gpui::FontWeight::SEMIBOLD)
-                                    .text_color(colors.text_primary)
-                                    .child(event.title.clone()),
-                            )
-                            .child(
-                                div()
-                                    .flex()
-                                    .h(gpui::px(18.0))
-                                    .flex_shrink_0()
-                                    .items_center()
-                                    .justify_end()
-                                    .gap(gpui::px(6.0))
-                                    .when(!event.read, |meta| {
-                                        meta.child(
-                                            div()
-                                                .size(gpui::px(6.0))
-                                                .rounded_full()
-                                                .bg(colors.accent_base),
-                                        )
-                                    })
-                                    .child(
-                                        div()
-                                            .text_size(gpui::px(12.0))
-                                            .text_color(colors.text_tertiary)
-                                            .child(time),
-                                    ),
-                            ),
-                    )
-                    .child(
-                        div()
-                            .text_size(gpui::px(13.0))
-                            .text_color(colors.text_secondary)
-                            .child(event.message.clone()),
-                    )
-                    .children(
-                        event
-                            .actions
-                            .into_iter()
-                            .enumerate()
-                            .map(|(index, action)| {
-                                let execute = execute.clone();
-                                div()
-                                    .id(gpui::SharedString::from(format!(
-                                        "notification-action-{id}-{index}"
-                                    )))
-                                    .cursor_pointer()
-                                    .text_color(colors.accent_text)
-                                    .child(action.label)
-                                    .on_click(move |_, window, cx| {
-                                        execute(action.command.clone(), window, cx)
-                                    })
-                            }),
-                    )
-                    .child(
-                        div()
-                            .flex()
-                            .gap(gpui::px(8.0))
-                            .text_size(gpui::px(11.0))
-                            .text_color(colors.text_tertiary)
-                            .child(
-                                div()
-                                    .id(("notification-read", id))
-                                    .cursor_pointer()
-                                    .hover(move |style| style.text_color(colors.text_primary))
-                                    .child(if event.read {
-                                        mark_unread.clone()
-                                    } else {
-                                        mark_read.clone()
-                                    })
-                                    .on_click(cx.listener(move |_, _, _, cx| {
-                                        cx.global_mut::<Store>().set_read(id, !event.read);
-                                    })),
-                            )
-                            .child(
-                                div()
-                                    .id(("notification-delete", id))
-                                    .cursor_pointer()
-                                    .hover(move |style| style.text_color(colors.text_primary))
-                                    .child(delete.clone())
-                                    .on_click(cx.listener(move |_, _, _, cx| {
-                                        cx.global_mut::<Store>().delete(id);
-                                    })),
-                            ),
-                    );
-                div()
-                    .id(("notification-row", id))
-                    .debug_selector(move || format!("notification-row-{id}"))
-                    .flex()
-                    .min_w(gpui::px(0.0))
-                    .items_start()
-                    .gap(gpui::px(8.0))
-                    .rounded(gpui::px(8.0))
-                    .px(gpui::px(8.0))
-                    .py(gpui::px(8.0))
-                    .cursor_pointer()
-                    .hover(move |style| style.bg(colors.surface_raised))
-                    .child(
-                        div()
-                            .mt(gpui::px(2.0))
-                            .flex_shrink_0()
-                            .text_color(colors.text_secondary)
-                            .child(
-                                crate::view::components::Icon::new(severity_icon)
-                                    .size(gpui::px(16.0)),
-                            ),
-                    )
-                    .child(title_and_message)
-                    .when(!event.read, |row| {
-                        row.child(div().debug_selector(move || format!("notification-unread-{id}")))
-                    })
+                let hovered = self.hovered == Some(id);
+                super::notification_item(
+                    id,
+                    event.severity,
+                    event.title.clone(),
+                    event.message.clone(),
+                    Some(time.into()),
+                    !event.read,
+                    hovered,
+                    super::NotificationPlacement::List,
+                    cx,
+                )
+                .on_hover(cx.listener(move |this, hovered: &bool, _, cx| {
+                    if *hovered {
+                        if this.hovered != Some(id) {
+                            this.hovered = Some(id);
+                            cx.notify();
+                        }
+                    } else if this.hovered == Some(id) {
+                        this.hovered = None;
+                        cx.notify();
+                    }
+                }))
             }))
     }
 }

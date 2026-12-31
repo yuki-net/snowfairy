@@ -4,10 +4,12 @@ use gpui::{App, Context as GpuiContext, Render, Subscription, Window, div, prelu
 use sf_protocol::extension_ui::CommandId;
 
 mod center;
+mod item;
 mod publish_helpers;
 pub use center::Center;
 #[cfg(test)]
 use center::local_time;
+pub use item::{NotificationPlacement, notification_item};
 pub use publish_helpers::{popup_by_default, publish, publish_error};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -72,6 +74,14 @@ const MAX_ACTIONS: usize = 2;
 const MAX_HISTORY: usize = 200;
 
 impl Severity {
+    pub fn icon(self) -> crate::view::components::IconName {
+        match self {
+            Self::Info => crate::view::components::IconName::Info,
+            Self::Warning => crate::view::components::IconName::CircleAlert,
+            Self::Error => crate::view::components::IconName::Problems,
+        }
+    }
+
     pub fn label(self, locale: &crate::model::localization::Localizer) -> String {
         let key = match self {
             Self::Info => "notification.severity.info",

@@ -1,6 +1,6 @@
 use super::text_element::SearchTextElement;
 use super::*;
-use crate::view::components::form::search_box_focused;
+use crate::view::components::{MenuItemSpec, MenuRowSize, empty_state, form, menu_row};
 use sf_ui_kit::tokens;
 
 impl Render for QuickSearch {
@@ -110,7 +110,7 @@ impl Render for QuickSearch {
                     .pt(tokens::spacing::XS)
                     .pb(tokens::spacing::XS)
                     .child(
-                        search_box_focused(self.focus_handle().is_focused(window), cx)
+                        form::search_field_frame(self.focus_handle().is_focused(window), false, cx)
                             .cursor(CursorStyle::IBeam)
                             .on_mouse_down(MouseButton::Left, cx.listener(Self::mouse_down))
                             .child(
@@ -140,25 +140,17 @@ impl Render for QuickSearch {
                             .flex_col()
                             .when(show_empty, |results| {
                                 results.child(
-                                    div()
-                                        .flex()
-                                        .min_h(px(0.0))
-                                        .flex_col()
-                                        .items_center()
-                                        .justify_center()
-                                        .gap(tokens::spacing::XS)
-                                        .text_center()
-                                        .child(
-                                            div()
-                                                .text_color(colors.text_tertiary)
-                                                .child(Icon::new(IconName::Search).size(px(16.0))),
-                                        )
-                                        .child(
-                                            div()
-                                                .text_size(tokens::typography::FONT_SM)
-                                                .text_color(colors.text_secondary)
-                                                .child(empty_message),
-                                        ),
+                                    empty_state(
+                                        Icon::new(IconName::Search)
+                                            .size(px(16.0))
+                                            .color(colors.text_tertiary),
+                                        empty_message,
+                                        None,
+                                        None,
+                                        cx,
+                                    )
+                                    .px(tokens::spacing::MD)
+                                    .py(px(12.0)),
                                 )
                             })
                             .children(rows.into_iter().map(|(index, item)| {
@@ -169,64 +161,23 @@ impl Render for QuickSearch {
                                     Some(IconName::for_tool(&item.icon))
                                 };
                                 let shortcut = item.shortcut.clone();
-                                div()
-                                    .id(("quick-search-result", index))
+                                let spec = MenuItemSpec {
+                                    id: gpui::SharedString::from(format!(
+                                        "quick-search-result-{index}"
+                                    )),
+                                    label: item.title.clone().into(),
+                                    shortcut: (!shortcut.is_empty()).then(|| shortcut.into()),
+                                    icon,
+                                    enabled: true,
+                                    selected,
+                                    size: MenuRowSize::Menu,
+                                    ..MenuItemSpec::default()
+                                };
+                                menu_row(spec, true, cx)
                                     .debug_selector(move || format!("quick-search-result-{index}"))
-                                    .h(tokens::size::MENU_ROW_HEIGHT)
-                                    .w_full()
-                                    .px(tokens::spacing::SM)
-                                    .rounded(tokens::radius::MENU_ITEM)
-                                    .flex()
-                                    .items_center()
-                                    .text_size(tokens::typography::FONT_MENU)
-                                    .line_height(tokens::typography::LINE_HEIGHT_MENU)
-                                    .when(selected, |row| {
-                                        row.bg(colors.accent_base)
-                                            .text_color(colors.accent_on_accent)
-                                    })
-                                    .when(!selected, |row| {
-                                        row.text_color(colors.text_primary)
-                                            .hover(move |style| style.bg(colors.surface_hover))
-                                    })
-                                    .cursor_pointer()
                                     .on_click(cx.listener(move |this, _, window, cx| {
                                         this.execute_index(index, window, cx);
                                     }))
-                                    .child(
-                                        div()
-                                            .size(px(16.0))
-                                            .mr(tokens::spacing::SM)
-                                            .flex_shrink_0()
-                                            .flex()
-                                            .items_center()
-                                            .justify_center()
-                                            .when_some(icon, |slot, icon| {
-                                                slot.child(Icon::new(icon).size(px(16.0)).color(
-                                                    if selected {
-                                                        colors.accent_on_accent
-                                                    } else {
-                                                        colors.text_secondary
-                                                    },
-                                                ))
-                                            }),
-                                    )
-                                    .child(div().min_w(px(0.0)).truncate().child(item.title))
-                                    .child(div().flex_1().when(!shortcut.is_empty(), |gap| {
-                                        gap.min_w(tokens::spacing::LG)
-                                    }))
-                                    .when(!shortcut.is_empty(), |row| {
-                                        row.child(
-                                            div()
-                                                .min_w(px(0.0))
-                                                .truncate()
-                                                .text_color(if selected {
-                                                    colors.accent_on_accent
-                                                } else {
-                                                    colors.text_secondary
-                                                })
-                                                .child(shortcut),
-                                        )
-                                    })
                             })),
                         cx,
                     )

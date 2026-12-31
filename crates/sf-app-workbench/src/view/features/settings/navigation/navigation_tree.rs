@@ -8,16 +8,10 @@ impl SettingsFeature {
     pub(super) const NAV_BREAKPOINT: gpui::Pixels = px(560.0);
     /// 行の枠幅。シェブロン枠とアイコン枠を同じ幅にして、アイコンが無い行でも列を揃える。
     pub(super) const NAV_SLOT: f32 = 16.0;
-    /// 1段ぶんのインデント。枠幅と枠間の余白の合計にそろえる。
-    pub(super) const NAV_INDENT: f32 = 20.0;
     /// 検索欄と本文の最大幅。ナビ 200 + 間隔 24 + 本文 500。
     pub(in crate::view::features::settings) const CONTENT_MAX_WIDTH: f32 = 724.0;
     /// 本文だけの最大幅。
     pub(in crate::view::features::settings) const BODY_MAX_WIDTH: f32 = 500.0;
-    /// ナビの 1 行の高さ。
-    pub(super) const NAV_ROW_HEIGHT: f32 = 27.0;
-    /// ナビの行の左余白（字下げを除く）。
-    pub(super) const NAV_ROW_INSET: f32 = 6.0;
 
     pub(in crate::view::features::settings) fn select_page(
         &mut self,
@@ -206,32 +200,18 @@ impl SettingsFeature {
         selected: bool,
         cx: &mut Context<Self>,
     ) -> gpui::Stateful<gpui::Div> {
-        let colors = theme::colors(cx);
         let selected_focused = selected
             && sf_ui_kit::focus_scope::is_view_focused(
                 crate::view::features::id::VIEW_SETTINGS,
                 cx,
             );
-        selectable_row(gpui::ElementId::Name(id.into()), selected, cx)
-            .h(px(Self::NAV_ROW_HEIGHT))
-            .flex_shrink_0()
-            .pl(px(Self::NAV_ROW_INSET + depth * Self::NAV_INDENT))
-            .pr(tokens::spacing::XS)
-            .border_1()
-            .border_color(gpui::rgba(0x00000000))
-            .when(selected_focused, |row| row.bg(colors.accent_base))
-            .when(selected && !selected_focused, |row| {
-                row.bg(colors.selection_row)
-            })
-            .flex()
-            .items_center()
-            .gap(tokens::spacing::XS)
-            .rounded(tokens::radius::CONTROL)
-            .text_size(tokens::typography::FONT_SM)
-            .text_color(if selected_focused {
-                colors.accent_on_accent
-            } else {
-                colors.text_primary
-            })
+        list_row(
+            gpui::ElementId::Name(id.into()),
+            ListRowSize::Nav,
+            selected,
+            selected_focused,
+            depth.max(0.0) as usize,
+            cx,
+        )
     }
 }

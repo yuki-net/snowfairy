@@ -163,7 +163,7 @@ impl Shell {
     fn render_settings_menu_trigger(&self, cx: &mut Context<Self>) -> gpui::AnyElement {
         let scope = PopupScope::default();
         Popup::new(
-            icon_button("open-settings-menu", IconName::Settings, cx)
+            icon_button("open-settings-menu", IconName::Bolt, cx)
                 .debug_selector(|| "settings-menu-trigger".into())
                 .when(self.shell.settings_menu_open, |button| {
                     button.bg(theme::colors(cx).surface_selected)

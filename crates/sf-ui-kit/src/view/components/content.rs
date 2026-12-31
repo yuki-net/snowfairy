@@ -125,60 +125,19 @@ pub fn text_button(
     enabled: bool,
     cx: &App,
 ) -> Stateful<Div> {
-    let colors = theme::colors(cx);
-    div()
-        .id(id)
-        .h(tokens::size::BUTTON_SM)
-        .px(tokens::spacing::SM)
-        .flex_shrink_0()
-        .flex()
-        .items_center()
-        .justify_center()
-        .overflow_hidden()
-        .whitespace_nowrap()
-        .rounded(tokens::radius::BUTTON)
-        .border_1()
-        .border_color(gpui::rgba(0x00000000))
-        .gap(tokens::spacing::XS)
-        .text_size(tokens::typography::FONT_XS)
-        .text_color(if enabled {
-            colors.text_primary
-        } else {
-            colors.text_tertiary
-        })
-        .map(|button| match tone {
-            ButtonTone::Filled => button
-                .bg(colors.surface_raised)
-                .hover(move |style| style.bg(colors.surface_hover)),
-            ButtonTone::Selected => button
-                .border_color(colors.accent_base)
-                .bg(colors.selection_row),
-            ButtonTone::Outlined => button
-                .border_color(colors.border_default)
-                .bg(colors.surface_raised)
-                .text_color(colors.text_secondary)
-                .when(enabled, |button| {
-                    button.hover(move |style| {
-                        style
-                            .bg(colors.surface_hover)
-                            .text_color(colors.text_primary)
-                    })
-                }),
-            ButtonTone::Subtle => button
-                .bg(colors.surface_raised)
-                .hover(move |style| style.bg(colors.surface_hover)),
-            ButtonTone::Quiet => button
-                .text_color(colors.text_secondary)
-                .when(enabled, |button| {
-                    button.hover(move |style| {
-                        style
-                            .bg(colors.surface_hover)
-                            .text_color(colors.text_primary)
-                    })
-                }),
-        })
-        .when(enabled, |button| button.cursor_pointer())
-        .child(label)
+    use super::{ButtonOptions, ButtonSize, ButtonVariant, button_with};
+    let mut options = ButtonOptions::new(ButtonSize::Sm);
+    match tone {
+        ButtonTone::Filled | ButtonTone::Subtle => options.variant = ButtonVariant::Soft,
+        ButtonTone::Selected => {
+            options.variant = ButtonVariant::Outline;
+            options.selected = true;
+        }
+        ButtonTone::Outlined => options.variant = ButtonVariant::Outline,
+        ButtonTone::Quiet => options.variant = ButtonVariant::Ghost,
+    }
+    options.disabled = !enabled;
+    button_with(id, label, options, cx)
 }
 
 /// 押せない小さな印。

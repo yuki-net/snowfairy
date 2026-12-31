@@ -20,10 +20,8 @@ impl FileIcon {
 }
 
 impl RenderOnce for FileIcon {
-    fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let mut icon = svg()
-            .path(file_catalog::FileIconId::asset(self.name).path)
-            .text_color(crate::view::theme::colors(cx).text_secondary);
+    fn render(self, _window: &mut Window, _cx: &mut App) -> impl IntoElement {
+        let mut icon = svg().path(file_catalog::FileIconId::asset(self.name).path);
 
         if let Some(size) = self.size {
             icon = icon.size(size);

@@ -32,6 +32,7 @@ impl Shell {
                     tree: None,
                     submenu: false,
                     separator_before: false,
+                    ..MenuItemSpec::default()
                 };
                 let action = command.clone();
                 MenuEntry::new(spec, cx, |row| {

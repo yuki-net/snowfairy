@@ -1,5 +1,5 @@
 use super::*;
-use crate::view::components::{Icon, IconName, selectable_row};
+use crate::view::components::{Icon, IconName, ListRowSize, list_row};
 use gpui::{Animation, AnimationExt, AnyElement, Context, div, px};
 use sf_protocol::settings::{SettingNode, SettingNodeKind, SettingPage};
 use sf_ui_kit::{theme, tokens};

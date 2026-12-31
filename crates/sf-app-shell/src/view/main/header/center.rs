@@ -81,6 +81,7 @@ impl Shell {
             tree: None,
             submenu: false,
             separator_before,
+            ..MenuItemSpec::default()
         };
         let open = spec(
             "workspace-open".into(),

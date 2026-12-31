@@ -2,13 +2,14 @@
 
 use gpui::{AnyElement, App, ClickEvent, Div, SharedString, Stateful, Window, div, prelude::*, px};
 
-use super::{Icon, IconName, Popup, PopupPlacement, PopupScope, SurfaceVariant, surface};
+use super::{
+    ButtonOptions, ButtonSize, ButtonVariant, Icon, IconName, Popup, PopupPlacement, PopupScope,
+    SurfaceVariant, button_with, surface,
+};
 use crate::{view::theme, view::tokens};
 
 /// 入力枠と候補枠の高さ。見出しと上下中央で揃える。
 pub const CONTROL_HEIGHT: f32 = 32.0;
-/// 検索欄の高さ。
-const SEARCH_BOX_HEIGHT: f32 = 36.0;
 /// 見出しの幅。
 const LABEL_WIDTH: f32 = 150.0;
 
@@ -37,52 +38,142 @@ pub fn field_row(label: Div, control: impl IntoElement) -> Div {
         .child(div().w(px(24.0)).flex_shrink_0())
 }
 
-/// チェックボックスと見出しを横に並べる 1 行。
-pub fn toggle_row(checkbox: impl IntoElement, label: Div) -> Div {
-    div()
-        .w_full()
-        .flex()
-        .items_center()
-        .gap(tokens::spacing::SM)
-        .child(checkbox)
-        .child(label)
+/// チェックボックス単体の見た目。ラベルを外側に置くときに使う。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CheckboxTone {
+    Row,
+    Bar,
 }
 
-/// 真偽値のチェックボックス。押すと `on_click` を呼ぶ。
-pub fn checkbox(
-    id: String,
+pub fn checkbox_indicator(
     checked: bool,
-    on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+    indeterminate: bool,
+    tone: CheckboxTone,
+    align_top: bool,
     cx: &App,
-) -> Stateful<Div> {
+) -> Div {
     let colors = theme::colors(cx);
-    let box_color = if checked {
+    let active = checked || indeterminate;
+    let border = if active {
         colors.accent_base
+    } else if tone == CheckboxTone::Bar {
+        colors.border_floating
     } else {
         colors.border_default
     };
     div()
-        .id(SharedString::from(id.clone()))
-        .debug_selector(move || id)
+        .when(align_top, |box_| box_.mt(px(2.0)))
         .size(px(16.0))
         .flex_shrink_0()
-        .rounded(tokens::radius::INSET)
-        .border_1()
-        .border_color(box_color)
-        .when(checked, |box_| box_.bg(colors.accent_base))
-        .text_color(colors.accent_on_accent)
         .flex()
         .items_center()
         .justify_center()
-        .cursor_pointer()
-        .when(checked, |box_| {
+        .rounded(tokens::radius::INSET)
+        .border_1()
+        .border_color(border)
+        .when(active, |box_| box_.bg(colors.accent_base))
+        .when(checked && !indeterminate, |box_| {
             box_.child(
                 Icon::new(IconName::Check)
                     .size(tokens::size::ICON_SM)
                     .color(colors.accent_on_accent),
             )
         })
+        .when(!checked && indeterminate, |box_| {
+            box_.child(
+                div()
+                    .h(px(2.0))
+                    .w(px(8.0))
+                    .rounded_full()
+                    .bg(colors.accent_on_accent),
+            )
+        })
+}
+
+/// 状態表示だけを担うチェックボックス。行全体をクリック可能にする場合は [`checkbox_row`] を使う。
+pub fn checkbox(
+    id: String,
+    checked: bool,
+    on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+    cx: &App,
+) -> Stateful<Div> {
+    div()
+        .id(SharedString::from(id.clone()))
+        .debug_selector(move || id)
+        .size(px(20.0))
+        .flex_shrink_0()
+        .flex()
+        .items_center()
+        .justify_center()
+        .rounded(tokens::radius::CONTROL)
+        .cursor_pointer()
+        .child(checkbox_indicator(
+            checked,
+            false,
+            CheckboxTone::Row,
+            false,
+            cx,
+        ))
         .on_click(on_click)
+}
+
+/// ラベルと説明を持ち、行全体が当たり判定になるチェックボックス。
+pub fn checkbox_row(
+    id: impl Into<gpui::ElementId>,
+    checked: bool,
+    indeterminate: bool,
+    align_top: bool,
+    label: impl IntoElement,
+    description: Option<SharedString>,
+    leading: Option<AnyElement>,
+    on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+    cx: &App,
+) -> Stateful<Div> {
+    let colors = theme::colors(cx);
+    let mut row = div()
+        .id(id)
+        .w_full()
+        .flex()
+        .items_start()
+        .gap(tokens::spacing::SM)
+        .px(tokens::spacing::XS)
+        .py(tokens::spacing::XXS)
+        .rounded(tokens::radius::CONTROL)
+        .border_1()
+        .border_color(gpui::rgba(0x00000000))
+        .hover(move |style| style.bg(colors.surface_hover))
+        .cursor_pointer()
+        .on_click(on_click)
+        .child(checkbox_indicator(
+            checked,
+            indeterminate,
+            CheckboxTone::Row,
+            align_top,
+            cx,
+        ));
+    let mut label_column = div().flex().min_w(px(0.0)).flex_col().gap(px(2.0)).child(
+        div()
+            .flex()
+            .min_w(px(0.0))
+            .items_center()
+            .gap(px(6.0))
+            .text_size(tokens::typography::FONT_SM)
+            .line_height(tokens::typography::LINE_HEIGHT_SM)
+            .text_color(colors.text_primary)
+            .when_some(leading, |line, leading| line.child(leading))
+            .child(label),
+    );
+    if let Some(description) = description {
+        label_column = label_column.child(
+            div()
+                .text_size(tokens::typography::FONT_CAPTION)
+                .line_height(tokens::typography::LINE_HEIGHT_CAPTION)
+                .text_color(colors.text_secondary)
+                .child(description),
+        );
+    }
+    row = row.child(label_column);
+    row
 }
 
 /// 入力欄・候補枠の外枠。`active` の間だけ枠をテーマ色にする。
@@ -96,7 +187,7 @@ pub fn control_frame(id: String, active: bool, cx: &App) -> Stateful<Div> {
     div()
         .id(SharedString::from(id.clone()))
         .debug_selector(move || id)
-        .h(px(CONTROL_HEIGHT))
+        .h(tokens::size::BUTTON_FIELD)
         .w_full()
         .min_w(px(0.0))
         .px(tokens::spacing::MD)
@@ -160,29 +251,72 @@ pub fn info_hint(
         })
 }
 
-/// 一覧の上に置く検索欄の外枠。中に虫眼鏡と入力を並べる。
-pub fn search_box(cx: &App) -> Div {
-    search_box_focused(false, cx)
-}
-
-/// フォーカス状態で枠線を切り替える検索枠。
-pub fn search_box_focused(focused: bool, cx: &App) -> Div {
+/// 検索欄の共通の枠。既定は透明な面、filled は一段上がった面を使う。
+pub fn search_field_frame(focused: bool, filled: bool, cx: &App) -> Div {
     let colors = theme::colors(cx);
+    let border = if focused {
+        colors.focus_outline
+    } else if filled {
+        colors.border_default
+    } else {
+        colors.border_floating
+    };
+    let background = if filled {
+        colors.surface_raised
+    } else {
+        gpui::rgba(0x00000000)
+    };
     div()
-        .h(px(SEARCH_BOX_HEIGHT))
+        .h(px(36.0))
         .px(tokens::spacing::SM)
         .rounded(tokens::radius::CONTROL)
         .border_1()
-        .border_color(if focused {
-            colors.focus_outline
-        } else {
-            colors.border_floating
-        })
-        .bg(gpui::rgba(0x00000000))
+        .border_color(border)
+        .bg(background)
+        .text_size(tokens::typography::FONT_BODY)
+        .text_color(colors.text_primary)
         .flex()
         .items_center()
         .gap(tokens::spacing::SM)
         .overflow_hidden()
-        .text_size(tokens::typography::FONT_BODY)
-        .text_color(colors.text_primary)
+}
+
+/// ダイアログや設定の入力欄を包む枠。フォーカス枠と余白を 1 か所で揃える。
+pub fn text_field_frame(cx: &App) -> Div {
+    let colors = theme::colors(cx);
+    div()
+        .h(tokens::size::BUTTON_FIELD)
+        .min_w(px(0.0))
+        .px(tokens::spacing::MD)
+        .rounded(tokens::radius::CONTROL)
+        .border_1()
+        .border_color(colors.focus_outline)
+        .bg(colors.surface_floating)
+        .flex()
+        .items_center()
+}
+
+/// 一覧上部の検索ヘッダー。狭いときの開閉ボタンは左に置く。
+pub fn search_header(toggle: Option<Stateful<Div>>, search: impl IntoElement) -> Div {
+    div()
+        .w_full()
+        .flex_shrink_0()
+        .flex()
+        .items_center()
+        .gap(tokens::spacing::SM)
+        .when_some(toggle, |row, toggle| row.child(toggle))
+        .child(div().flex_1().min_w(px(0.0)).child(search))
+}
+
+/// 検索ヘッダーの狭幅トグル。ghost の icon-only ボタン。
+pub fn search_header_toggle(id: impl Into<gpui::ElementId>, cx: &App) -> Stateful<Div> {
+    let mut options = ButtonOptions::new(ButtonSize::Md);
+    options.variant = ButtonVariant::Ghost;
+    options.icon_only = true;
+    button_with(
+        id,
+        Icon::new(IconName::PanelLeft).size(tokens::size::ICON_MD),
+        options,
+        cx,
+    )
 }
