@@ -50,13 +50,53 @@ impl PrototypeBackend {
             (
                 "README.md",
                 format!(
-                    "# {}\n\nDesktopと同じRust/GPUIの画面をブラウザーで動かしています。\n\n## 試せること\n\n- テキスト編集、選択、Undo/Redo\n- ファイルツリーから文書を開く、タブ切替\n- Ctrl+Shift+K: コマンドパレット\n- Ctrl+F: エディター内検索\n- Ctrl+J: 下部パネルの切替\n- タブの並べ替えとテーマ変更\n- パネルとウィンドウのリサイズ\n\n## 範囲\n\nファイルと設定はメモリー上だけにあります。ページを再読み込みすると元に戻ります。\nこのデモは Host に接続しないため、Terminal・Git・外部runnerは利用できません。\n",
+                    "# {}\n\nDesktopと同じRust/GPUIの画面をブラウザーで動かしています。\n\n## 試せること\n\n- テキスト編集、選択、Undo/Redo\n- ファイルツリーから文書を開く、タブ切替\n- Ctrl+Shift+K: コマンドパレット\n- Ctrl+F: エディター内検索\n- Ctrl+J: 下部パネルの切替\n- タブの並べ替えとテーマ変更\n- パネルとウィンドウのリサイズ\n\n## 開発\n\n```bash\nnpm install\nnpm run dev\n```\n\n## 設定\n\n| 変数 | 説明 | デフォルト |\n| --- | --- | --- |\n| `PORT` | 開発サーバーのポート | `5174` |\n| `THEME` | 画面のテーマ | `dark` |\n\n## 範囲\n\nファイルと設定はメモリー上だけにあります。ページを再読み込みすると元に戻ります。\nこのデモは Host に接続しないため、Terminal・Git・外部runnerは利用できません。\n",
                     sf_protocol::app_identity::WEB.display_name,
                 ),
             ),
             (
                 "src/main.rs",
-                "// ブラウザーで動くDesktopエディター。\n// このサンプルを編集してみてください。変更はメモリー上に残ります。\n\nfn main() {\n    let platform = \"GPUI Web\";\n    println!(\"Hello from {platform}!\");\n}\n".to_string(),
+                concat!(
+                    "// ブラウザーで動くDesktopエディター。\n",
+                    "// このサンプルを編集してみてください。変更はメモリー上に残ります。\n",
+                    "\n",
+                    "use std::collections::BTreeMap;\n",
+                    "\n",
+                    "struct Platform {\n",
+                    "    name: String,\n",
+                    "    windows: u32,\n",
+                    "}\n",
+                    "\n",
+                    "impl Platform {\n",
+                    "    fn new(name: &str) -> Self {\n",
+                    "        Self {\n",
+                    "            name: name.to_string(),\n",
+                    "            windows: 1,\n",
+                    "        }\n",
+                    "    }\n",
+                    "\n",
+                    "    fn describe(&self) -> String {\n",
+                    "        match self.windows {\n",
+                    "            0 => \"no windows\".to_string(),\n",
+                    "            1 => format!(\"{} with 1 window\", self.name),\n",
+                    "            n => format!(\"{} with {} windows\", self.name, n),\n",
+                    "        }\n",
+                    "    }\n",
+                    "}\n",
+                    "\n",
+                    "fn main() {\n",
+                    "    let platform = Platform::new(\"GPUI Web\");\n",
+                    "    println!(\"Hello from {}!\", platform.name);\n",
+                    "\n",
+                    "    let mut counts: BTreeMap<&str, u32> = BTreeMap::new();\n",
+                    "    for name in [\"workspace\", \"editor\", \"editor\"] {\n",
+                    "        *counts.entry(name).or_insert(0) += 1;\n",
+                    "    }\n",
+                    "    println!(\"{}\", platform.describe());\n",
+                    "    println!(\"{counts:?}\");\n",
+                    "}\n",
+                )
+                .to_string(),
             ),
             (
                 "notes.md",
@@ -179,14 +219,22 @@ impl WorkspaceRepository for PrototypeBackend {
             }
         }
         let mut entries = entries.into_values().collect::<Vec<_>>();
-        // デモも Host 正本の順序（ディレクトリ先頭・大文字小文字を無視）に従う。
+        // デモのサンプルはモックと同じ並び（README.md・notes.md・src）を見せる。
+        let rank = |entry: &FileEntry| match entry.relative_path.to_string_lossy().as_ref() {
+            "README.md" => 0,
+            "notes.md" => 1,
+            "src" => 2,
+            _ => 3,
+        };
         entries.sort_by(|left, right| {
-            compare_tree_entries(
-                left.kind == FileEntryKind::Directory,
-                &left.relative_path.to_string_lossy(),
-                right.kind == FileEntryKind::Directory,
-                &right.relative_path.to_string_lossy(),
-            )
+            rank(left).cmp(&rank(right)).then_with(|| {
+                compare_tree_entries(
+                    left.kind == FileEntryKind::Directory,
+                    &left.relative_path.to_string_lossy(),
+                    right.kind == FileEntryKind::Directory,
+                    &right.relative_path.to_string_lossy(),
+                )
+            })
         });
         Ok(entries)
     }
