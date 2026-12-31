@@ -48,9 +48,11 @@ impl Shell {
             .layout
             .zone_for_panel(&panel_id)
             .unwrap_or(ZonePosition::Main);
-        let can_add = self.shell.layout.can_add_empty_panel_near(&panel_id);
+        let can_add_right = self.shell.layout.can_add_empty_panel_right(&panel_id);
+        let can_add_below = self.shell.layout.can_add_empty_panel_below(&panel_id);
         let enabled = |action: &str| match action {
-            "add-right" | "add-below" => can_add,
+            "add-right" => can_add_right,
+            "add-below" => can_add_below,
             "fullscreen" | "close" => true,
             "visibility" => zone != ZonePosition::Main,
             _ => false,
@@ -65,10 +67,8 @@ impl Shell {
                 this.panel_context = None;
                 match action_id.as_str() {
                     "add-right" => {
-                        if let Some(new_panel) = this.shell.layout.add_empty_panel_near(
-                            &panel_id,
-                            crate::model::panel_layout::PanelEdge::Right,
-                        ) {
+                        if let Some(new_panel) = this.shell.layout.add_empty_panel_right(&panel_id)
+                        {
                             this.shell.focused_panel = Some(new_panel);
                             this.refresh_feature_activation(cx);
                         }
@@ -112,7 +112,7 @@ impl Shell {
             }));
         }
         let menu = Menu::new("panel-context-menu", entries)
-            .padding(tokens::spacing::SM)
+            .padding(tokens::spacing::XS)
             .debug_selector("panel-context-menu");
         sf_ui_kit::components::floating_tree(anchor, point(px(0.0), px(0.0)))
             .child(

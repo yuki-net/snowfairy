@@ -27,21 +27,22 @@ impl SettingsFeature {
         let admitted = worker.submit(
             cx,
             move |access| {
-                let invitation = match operation {
-                    WebOperation::Refresh => None,
+                let (invitation, current_invite) = match operation {
+                    WebOperation::Refresh => (None, access.current_invite(&root)?),
                     WebOperation::Invite => {
                         let address = address.as_deref().ok_or("接続先が選ばれていません")?;
-                        Some(access.invite(&root, address)?)
+                        (Some(access.invite(&root, address)?), None)
                     }
                     WebOperation::Revoke(id) => {
                         access.revoke(&root, &id)?;
-                        None
+                        (None, None)
                     }
                 };
                 Ok(WebResult {
                     devices: access.devices(&root),
                     addresses: access.addresses(&root),
                     invitation,
+                    current_invite,
                 })
             },
             move |this, result, cx| {
@@ -69,6 +70,9 @@ impl SettingsFeature {
                                 }
                             }
                             Err(error) => web.message = error,
+                        }
+                        if let Some(current) = result.current_invite {
+                            web.connection_url = Some(current);
                         }
                         if let Some(invitation) = result.invitation {
                             let value = invitation.to_string();

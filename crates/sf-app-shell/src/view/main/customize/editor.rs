@@ -1,4 +1,4 @@
-﻿use super::*;
+use super::*;
 use crate::view::main::customize::ChromeDragPreview;
 use sf_ui_kit::components::ControlVariant;
 use sf_ui_kit::components::{
@@ -86,6 +86,7 @@ impl Shell {
             .min_h(px(56.0))
             .rounded(tokens::radius::SURFACE)
             .border_1()
+            .border_dashed()
             .border_color(colors.border_default)
             .bg(colors.surface_canvas)
             .p(px(10.0))
@@ -133,6 +134,12 @@ impl Shell {
             let drag = DraggedChromeItem { id: id.clone() };
             let preview_label = label.clone();
             let is_custom = matches!(slot.source, ChromeSlotSource::Custom(_));
+            let paint = paint_control(
+                ControlVariant::Outline,
+                visual_state(is_custom, false, false),
+                cx,
+            );
+            let hover = paint.hover_background;
             let remove_id = id.clone();
             let group = format!("toolbar-palette-{id}");
             let card = div()
@@ -147,52 +154,38 @@ impl Shell {
                 .h(px(36.0))
                 .rounded(tokens::radius::CONTROL)
                 .border_1()
-                .border_color(colors.border_default)
-                .bg(colors.surface_raised)
-                .hover(move |style| style.bg(colors.surface_hover))
+                .border_color(paint.border)
+                .bg(paint.background)
+                .when_some(hover, |card, hover| {
+                    card.hover(move |style| style.bg(hover))
+                })
                 .cursor(CursorStyle::OpenHand)
                 .flex()
                 .items_center()
                 .justify_center()
+                .text_color(paint.text)
                 .on_drag(drag, move |_, _, _, cx| {
                     cx.new(|_| ChromeDragPreview {
                         label: preview_label.clone(),
                     })
                 })
-                .child(Icon::new(icon).size(px(15.0)).color(colors.text_secondary));
+                .child(Icon::new(icon).size(px(15.0)).color(paint.text));
             let badge = is_custom.then(|| {
-                let paint = paint_control(
-                    ControlVariant::DangerOutline,
-                    visual_state(false, false, false),
-                    cx,
-                );
-                div()
-                    .id(ElementId::Name(
-                        format!("toolbar-palette-remove-{id}").into(),
-                    ))
-                    .debug_selector(move || format!("toolbar-palette-remove-{id}"))
-                    .absolute()
-                    .top(px(-4.0))
-                    .right(px(-4.0))
-                    .size(px(14.0))
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .rounded_full()
-                    .border_1()
-                    .border_color(paint.border)
-                    .bg(paint.background)
-                    .text_color(paint.text)
-                    .text_size(px(9.0))
-                    .opacity(0.0)
-                    .group_hover(group, |style| style.opacity(1.0))
-                    .cursor(CursorStyle::PointingHand)
-                    .on_click(cx.listener(move |this, _, _, cx| {
+                sf_ui_kit::components::remove_badge_button(
+                    ElementId::Name(format!("toolbar-palette-remove-{id}").into()),
+                    cx.listener(move |this, _, _, cx| {
                         if this.shell.chrome.remove_custom_shortcut(&remove_id) {
                             cx.notify();
                         }
-                    }))
-                    .child("×")
+                    }),
+                    cx,
+                )
+                .debug_selector(move || format!("toolbar-palette-remove-{id}"))
+                .absolute()
+                .top(px(-4.0))
+                .right(px(-4.0))
+                .opacity(0.0)
+                .group_hover(group, |style| style.opacity(1.0))
             });
             palette = palette.child(card.children(badge));
         }

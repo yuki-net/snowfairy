@@ -91,6 +91,7 @@ impl Shell {
             .debug_selector("tool-picker")
             .variant(SurfaceVariant::Popover)
             .max_width(px(200.0))
+            .min_width(px(170.0))
             .max_height(px(248.0))
             .header(header);
         sf_ui_kit::components::floating_tree(

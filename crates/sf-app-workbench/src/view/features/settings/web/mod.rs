@@ -15,6 +15,7 @@ struct WebResult {
     devices: Result<Vec<HostDevice>, String>,
     addresses: Result<Vec<String>, String>,
     invitation: Option<zeroize::Zeroizing<String>>,
+    current_invite: Option<String>,
 }
 
 pub(super) struct WebState {

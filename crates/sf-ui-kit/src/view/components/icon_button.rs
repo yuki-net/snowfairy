@@ -2,7 +2,7 @@ use gpui::{ElementId, Pixels, Stateful, div, prelude::*, px};
 
 use super::control::{ControlRadius, ControlVariant, paint_control, visual_state};
 use super::{Icon, IconName};
-use crate::view::tokens;
+use crate::view::{theme, tokens};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ButtonSize {
@@ -209,10 +209,14 @@ pub fn button_with(
         button = button.truncate();
     }
     if !disabled {
+        let hover_border = paint.hover_border;
         let hover_background = paint.hover_background;
         let hover_text = paint.hover_text;
-        if hover_background.is_some() || hover_text.is_some() {
+        if hover_border.is_some() || hover_background.is_some() || hover_text.is_some() {
             button = button.hover(move |mut style| {
+                if let Some(border) = hover_border {
+                    style = style.border_color(border);
+                }
                 if let Some(background) = hover_background {
                     style = style.bg(background);
                 }
@@ -264,7 +268,9 @@ pub fn icon_button(
     options.icon_only = true;
     button_with(
         id,
-        Icon::new(icon).size(tokens::size::HEADER_ICON),
+        Icon::new(icon)
+            .size(tokens::size::HEADER_ICON)
+            .color(theme::colors(cx).text_primary),
         options,
         cx,
     )

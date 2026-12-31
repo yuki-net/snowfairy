@@ -186,6 +186,7 @@ impl TerminalFeature {
             default_profile,
             auto_start: AutoStart::Idle,
             pending_auto_start: false,
+            focus_on_activate: false,
             tab_visible: false,
             #[cfg(test)]
             projections: 0,

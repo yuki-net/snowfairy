@@ -423,5 +423,13 @@
   "processes.owned-roots": "0 owned roots",
   "processes.description": "Only processes spawned by Snowfairy and their descendants are shown.",
   "processes.unavailable": "process registry is unavailable for this connection",
-  "processes.empty": "No managed processes. Terminal and task usage appears here while they run."
+  "processes.empty": "No managed processes. Terminal and task usage appears here while they run.",
+  "git.branch.label": "Branch",
+  "git.branch.search-placeholder": "Search branches…",
+  "git.branch.menu.create": "New branch…",
+  "git.branch.menu.local": "Local",
+  "git.branch.menu.unavailable": "Cannot fetch branches",
+  "git.branch.menu.remote": "Remote",
+  "git.branch.menu.remote-unavailable": "Remote branch list is not supported",
+  "git.branch.menu.no-repo": "No Git repository in the current folder"
 }

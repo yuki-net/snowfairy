@@ -5,7 +5,6 @@ use sf_protocol::settings::{
     QUOTA_PROVIDER_MISTRAL_ENABLED, QUOTA_PROVIDER_OPENCODE_ENABLED, QUOTA_SHOW_PERCENT,
     QUOTA_SHOW_TIME_MARKER, QUOTA_WIDTH, SettingValue,
 };
-use sf_ui_kit::localization::Localizer;
 use sf_ui_kit::quota::{QuotaDisplayMode, QuotaSettingsSnapshot, QuotaState, quota_usage_board};
 
 use crate::view::components::ScrollState;
@@ -24,13 +23,7 @@ impl QuotaFeature {
 
 impl Render for QuotaFeature {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let mut locale = Localizer::bundled();
-        if let Some(coordinator) =
-            sf_app_shell::runtime::settings_coordinator::SettingsCoordinator::try_shared(cx)
-        {
-            let values = coordinator.read(cx).values.clone();
-            let _ = locale.set_active(&values.locale());
-        }
+        let locale = crate::view::features::localizer(cx);
         div()
             .size_full()
             .min_h(px(0.0))
@@ -66,6 +59,6 @@ pub(crate) fn sync_quota_state(values: &ResolvedSettings, cx: &mut App) {
         show_percent: flag(values, QUOTA_SHOW_PERCENT, defaults.show_percent),
         show_time_marker: flag(values, QUOTA_SHOW_TIME_MARKER, defaults.show_time_marker),
     };
-    cx.update_global::<QuotaState, _>(|state, _| state.settings = snapshot);
+    cx.default_global::<QuotaState>().settings = snapshot;
     cx.refresh_windows();
 }

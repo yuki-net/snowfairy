@@ -1,5 +1,5 @@
 use super::TerminalFeature;
-use gpui::{Context, Render, Window, canvas, div, point, prelude::*, px};
+use gpui::{Context, Pixels, Render, Window, canvas, div, point, prelude::*, px};
 use sf_ui_kit::components::{CellGrid, CellGridColors};
 use sf_ui_kit::{
     components::{ScrollAxis, scroll_viewport},
@@ -8,6 +8,8 @@ use sf_ui_kit::{
 
 /// セル幅を決めるサンプル文字。
 const CELL_SAMPLE: char = 'M';
+pub(super) const OUTPUT_PADDING_X: Pixels = px(8.0);
+pub(super) const OUTPUT_PADDING_Y: Pixels = px(4.0);
 /// レイアウト幅から列数を決めるときの最小列数。
 const MIN_COLUMNS: u16 = 20;
 /// レイアウト幅から行数を決めるときの最小行数。
@@ -108,6 +110,13 @@ impl Render for TerminalFeature {
             },
         };
         let focus = self.focus.clone();
+        if self.focus_on_activate && active.is_some() {
+            self.focus_on_activate = false;
+            cx.on_next_frame(window, |feature, window, cx| {
+                let focus = feature.focus.clone();
+                sf_ui_kit::gpui_compat::focus(window, &focus, cx);
+            });
+        }
         // 表示領域に合わせて PTY のサイズを追従させる。layout 確定後の次フレームで反映する。
         // 拡大率は描画だけに使い、PTY のサイズ計算には素の寸法を使う。
         self.last_metrics = Some(base_metrics);
@@ -191,6 +200,8 @@ impl Render for TerminalFeature {
                     div()
                         .relative()
                         .size_full()
+                        .px(OUTPUT_PADDING_X)
+                        .py(OUTPUT_PADDING_Y)
                         .font_family(fonts)
                         .text_size(px(13.0))
                         .line_height(row_height)

@@ -1,5 +1,12 @@
 //! UI検証用のメモリーWorkspace。OS・外部プロセスには接続しない。
 
+#[cfg(target_arch = "wasm32")]
+mod web_access;
+#[cfg(target_arch = "wasm32")]
+pub(crate) use web_access::MockWebAccess;
+mod terminal_fixture;
+use terminal_fixture::MockTerminal;
+
 use std::{
     collections::{BTreeMap, HashMap},
     ops::Range,
@@ -15,8 +22,10 @@ use sf_protocol::document::{
     Document, DocumentCache, DocumentConnection, DocumentError, FileData, FileFingerprint, Revision,
 };
 use sf_protocol::ids::{ConversationId, DocumentId, WorkspaceId};
-use sf_protocol::settings::{SettingsDocument, SettingsError, SettingsRepository, SettingsScope};
-use sf_protocol::terminal::{TerminalBackend, TerminalError, TerminalEvent, TerminalId};
+use sf_protocol::settings::{
+    SettingValue, SettingsDocument, SettingsError, SettingsRepository, SettingsScope,
+    TERMINAL_CARET_SHAPE, TerminalCaretShape,
+};
 use sf_protocol::workspace::{
     FileEntry, FileEntryKind, WorkspaceError, WorkspaceRepository, compare_tree_entries,
 };
@@ -25,7 +34,6 @@ use sf_protocol::workspace::{
 pub(crate) fn workspace_root() -> PathBuf {
     Path::new("/").join(sf_protocol::app_identity::WEB.display_name)
 }
-const UNAVAILABLE: &str = "Webではこの機能に接続していません";
 const POISONED: &str = "プロトタイプの状態へのアクセスに失敗しました";
 
 /// poison された Mutex では panic せず、呼び出し側のエラー型へ変換する。
@@ -41,6 +49,7 @@ pub(crate) struct PrototypeBackend {
     settings: Arc<Mutex<SettingsDocument>>,
     conversations: Arc<Mutex<ConversationState>>,
     next_document: Arc<Mutex<u64>>,
+    terminal: Arc<MockTerminal>,
 }
 
 impl PrototypeBackend {
@@ -105,13 +114,19 @@ impl PrototypeBackend {
         ] {
             files.insert(workspace_root().join(name), content.as_bytes().to_vec());
         }
+        let mut settings = SettingsDocument::empty(SettingsScope::User);
+        settings.insert(
+            TERMINAL_CARET_SHAPE,
+            SettingValue::text(TerminalCaretShape::Bar.as_id()),
+        );
         Self {
             files: Arc::new(Mutex::new(files)),
             documents: Arc::new(Mutex::new(HashMap::new())),
             snapshot: Arc::new(Mutex::new(None)),
-            settings: Arc::new(Mutex::new(SettingsDocument::empty(SettingsScope::User))),
+            settings: Arc::new(Mutex::new(settings)),
             conversations: Arc::new(Mutex::new(ConversationState::default())),
             next_document: Arc::new(Mutex::new(1)),
+            terminal: Arc::new(MockTerminal::new()),
         }
     }
 
@@ -288,28 +303,6 @@ impl ConversationRepository for PrototypeBackend {
         *lock(&self.conversations).map_err(WorkspaceError::new)? =
             (projects.to_vec(), records.to_vec(), Some(active.clone()));
         Ok(())
-    }
-}
-
-impl TerminalBackend for PrototypeBackend {
-    fn start(&self, _: &Path, _: u16, _: u16) -> Result<TerminalId, TerminalError> {
-        Err(TerminalError::new(UNAVAILABLE))
-    }
-    fn input(
-        &self,
-        _: &TerminalId,
-        _: &sf_protocol::terminal::TerminalInput,
-    ) -> Result<(), TerminalError> {
-        Err(TerminalError::new(UNAVAILABLE))
-    }
-    fn resize(&self, _: &TerminalId, _: u16, _: u16) -> Result<(), TerminalError> {
-        Err(TerminalError::new(UNAVAILABLE))
-    }
-    fn drain(&self, _: &TerminalId) -> Result<Vec<TerminalEvent>, TerminalError> {
-        Err(TerminalError::new(UNAVAILABLE))
-    }
-    fn terminate(&self, _: &TerminalId) -> Result<(), TerminalError> {
-        Err(TerminalError::new(UNAVAILABLE))
     }
 }
 

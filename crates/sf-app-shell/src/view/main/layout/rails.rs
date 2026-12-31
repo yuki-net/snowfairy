@@ -1,26 +1,18 @@
 ﻿use super::*;
+use crate::state::chrome::{RAIL_CELL, RAIL_GAP, RAIL_PAD};
 use crate::view::main::customize::DraggedChromeItem;
 use sf_protocol::extension_ui::{ChromeRegion, ChromeSurface, ZonePosition};
 
-const RAIL_CELL: f32 = 28.0;
-const RAIL_GAP: f32 = 4.0;
-const RAIL_PAD: f32 = 6.0;
-
 impl Shell {
-    fn rail_width(columns: u8) -> f32 {
-        let columns = f32::from(columns);
-        columns * RAIL_CELL + (columns - 1.0).max(0.0) * RAIL_GAP + RAIL_PAD * 2.0
-    }
-
     fn render_toolbar_rail(
         &self,
         side: ChromeSurface,
         columns: u8,
+        width: f32,
         frame_width: f32,
         cx: &mut Context<Self>,
     ) -> gpui::Div {
         let colors = theme::colors(cx);
-        let width = Self::rail_width(columns);
         let content_width = width - RAIL_PAD * 2.0;
         let surface = side;
         let debug_side = match side {
@@ -37,6 +29,7 @@ impl Shell {
             .when(surface == ChromeSurface::RightBar, |rail| {
                 rail.left(px(frame_width - width))
             })
+            .rounded(tokens::radius::SURFACE)
             .bg(colors.surface_canvas)
             .flex()
             .flex_col()
@@ -44,6 +37,22 @@ impl Shell {
             .gap(px(12.0))
             .px(px(RAIL_PAD))
             .py(px(RAIL_PAD));
+        if self.customize_open {
+            rail = rail.child(
+                div()
+                    .absolute()
+                    .top(px(2.0))
+                    .left(px(2.0))
+                    .right(px(2.0))
+                    .bottom(px(2.0))
+                    .rounded(tokens::radius::SURFACE)
+                    .border_2()
+                    .border_color(gpui::Rgba {
+                        a: 0.25,
+                        ..colors.accent_base
+                    }),
+            );
+        }
         for region in [ChromeRegion::Start, ChromeRegion::End] {
             let visible = self
                 .shell
@@ -77,6 +86,7 @@ impl Shell {
                             .h(px(RAIL_CELL))
                             .rounded(tokens::radius::CONTROL)
                             .border_1()
+                            .border_dashed()
                             .border_color(colors.border_default)
                             .opacity(0.6),
                     );
@@ -108,23 +118,33 @@ impl Shell {
     ) -> Option<gpui::Div> {
         let left_columns = self.shell.chrome.left_toolbar_columns();
         let right_columns = self.shell.chrome.right_toolbar_columns();
+        let left_width = self
+            .shell
+            .chrome
+            .rail_width_for(ChromeSurface::LeftBar, self.customize_open);
+        let right_width = self
+            .shell
+            .chrome
+            .rail_width_for(ChromeSurface::RightBar, self.customize_open);
         let frame_width = geometry.frame.width;
         let mut layer = div().absolute().left_0().top_0().size_full();
         let mut any = false;
-        if left_columns > 0 {
+        if left_width > 0.0 && left_columns > 0 {
             any = true;
             layer = layer.child(self.render_toolbar_rail(
                 ChromeSurface::LeftBar,
                 left_columns,
+                left_width,
                 frame_width,
                 cx,
             ));
         }
-        if right_columns > 0 {
+        if right_width > 0.0 && right_columns > 0 {
             any = true;
             layer = layer.child(self.render_toolbar_rail(
                 ChromeSurface::RightBar,
                 right_columns,
+                right_width,
                 frame_width,
                 cx,
             ));
@@ -206,11 +226,9 @@ impl Shell {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-
     #[test]
     fn rail_width_matches_column_metrics() {
-        assert_eq!(Shell::rail_width(1), 40.0);
-        assert_eq!(Shell::rail_width(2), 72.0);
+        assert_eq!(crate::state::chrome::rail_width(1), 40.0);
+        assert_eq!(crate::state::chrome::rail_width(2), 72.0);
     }
 }

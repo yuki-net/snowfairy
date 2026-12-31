@@ -17,6 +17,7 @@ use sf_protocol::terminal::TerminalBackend;
 use sf_terminal::state::TerminalSession;
 use wasm_bindgen::prelude::*;
 
+use crate::adapter::prototype::MockWebAccess;
 use sf_app_workbench::{DesktopServices, InitialView};
 
 thread_local! {
@@ -182,7 +183,8 @@ where
         TerminalSession::new(backend.clone()),
         conversation,
         settings,
-    );
+    )
+    .with_web_access_control(Arc::new(MockWebAccess::default()));
     run(session, services, backend_preference);
     Ok(())
 }

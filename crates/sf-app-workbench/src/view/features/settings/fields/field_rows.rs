@@ -194,14 +194,16 @@ impl SettingsFeature {
         div().w_full().pr(px(36.0)).child(
             form::checkbox_row(
                 gpui::SharedString::from(id),
-                checked,
-                false,
-                true,
+                form::CheckboxRowOptions {
+                    checked,
+                    align_top: true,
+                    description: definition
+                        .description
+                        .map(|description| gpui::SharedString::from(self.t(description))),
+                    leading,
+                    ..form::CheckboxRowOptions::default()
+                },
                 self.t(definition.label),
-                definition
-                    .description
-                    .map(|description| gpui::SharedString::from(self.t(description))),
-                leading,
                 on_click,
                 cx,
             )
@@ -318,14 +320,17 @@ impl SettingsFeature {
             format!("settings-hint-{id}"),
             open,
             self.t(description),
-            cx.listener(move |this, _, _, cx| {
-                this.open_choice = None;
-                this.open_hint = if this.open_hint == Some(id) {
-                    None
-                } else {
-                    Some(id)
-                };
-                cx.notify();
+            cx.listener(move |this, hovered: &bool, _, cx| {
+                if *hovered {
+                    if this.open_hint != Some(id) {
+                        this.open_choice = None;
+                        this.open_hint = Some(id);
+                        cx.notify();
+                    }
+                } else if this.open_hint == Some(id) {
+                    this.open_hint = None;
+                    cx.notify();
+                }
             }),
             cx.listener(move |this, _: &(), _, cx| {
                 if this.open_hint == Some(id) {

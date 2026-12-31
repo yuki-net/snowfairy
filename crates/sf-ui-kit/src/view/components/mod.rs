@@ -12,6 +12,7 @@ mod overlay;
 mod panel_ui;
 mod popup;
 mod range_field;
+mod remove_badge;
 mod row;
 mod scroll;
 mod search_input;
@@ -51,6 +52,7 @@ pub use panel_ui::{
 };
 pub use popup::{Popup, PopupPlacement, PopupScope};
 pub use range_field::range_field;
+pub use remove_badge::remove_badge_button;
 pub use row::{ListRowSize, ROW_LEADING_PADDING, list_row};
 #[cfg(all(debug_assertions, not(target_family = "wasm")))]
 pub use scroll::scroll_surface;

@@ -7,6 +7,8 @@ use gpui::{
 
 use crate::view::theme;
 
+type RangeChangeHandler = Rc<dyn Fn(i64, &mut Window, &mut App)>;
+
 /// 範囲つき数値スライダー。モックの input[type=range] 相当の見た目と操作を提供する。
 #[allow(clippy::too_many_arguments)]
 pub fn range_field(
@@ -24,7 +26,7 @@ pub fn range_field(
     } else {
         0.0
     };
-    let on_change: Rc<dyn Fn(i64, &mut Window, &mut App)> = Rc::new(on_change);
+    let on_change: RangeChangeHandler = Rc::new(on_change);
     let dragging = Rc::new(std::cell::Cell::new(false));
     div()
         .id(id)

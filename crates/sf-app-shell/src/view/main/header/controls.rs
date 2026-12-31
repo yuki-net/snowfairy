@@ -30,13 +30,14 @@ impl PanelToggleIcon {
 
 impl gpui::RenderOnce for PanelToggleIcon {
     fn render(self, _: &mut Window, cx: &mut gpui::App) -> impl IntoElement {
+        let colors = theme::colors(cx);
         let name = match self.state {
-            PanelState::Open => sf_ui_kit::components::IconName::PanelLeft,
-            PanelState::Close => sf_ui_kit::components::IconName::PanelLeftDashed,
+            PanelState::Open => sf_ui_kit::components::IconName::PanelToggleOpen,
+            PanelState::Close => sf_ui_kit::components::IconName::PanelToggle,
         };
         let rotation = match self.position {
             ZonePosition::Left => 0.0,
-            ZonePosition::Bottom => FRAC_PI_2,
+            ZonePosition::Bottom => -FRAC_PI_2,
             ZonePosition::Right => PI,
         };
 
@@ -45,10 +46,11 @@ impl gpui::RenderOnce for PanelToggleIcon {
             .flex()
             .items_center()
             .justify_center()
-            .text_color(theme::colors(cx).text_primary)
+            .text_color(colors.text_primary)
             .child(
                 sf_ui_kit::components::Icon::new(name)
                     .size(tokens::size::HEADER_ICON)
+                    .color(colors.text_primary)
                     .with_rotation(rotation),
             )
     }

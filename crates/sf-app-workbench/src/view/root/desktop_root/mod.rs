@@ -271,7 +271,7 @@ impl DesktopRoot {
                 }
             }
         }));
-        crate::view::gpui_compat::focus(window, &editor.focus_handle(cx), cx);
+        crate::view::gpui_compat::focus(window, &shell.read(cx).focus_handle(cx), cx);
         background::start_background(
             cx,
             &services.settings,

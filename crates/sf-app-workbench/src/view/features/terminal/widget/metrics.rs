@@ -60,8 +60,10 @@ impl TerminalFeature {
         if size.width <= px(0.0) || size.height <= px(0.0) {
             return None;
         }
-        let columns = (size.width.to_f64() / metrics.cell_width.to_f64()).floor() as u16;
-        let rows = (size.height.to_f64() / metrics.row_height.to_f64()).floor() as u16;
+        let width = (size.width - OUTPUT_PADDING_X * 2.0).max(px(0.0));
+        let height = (size.height - OUTPUT_PADDING_Y * 2.0).max(px(0.0));
+        let columns = (width.to_f64() / metrics.cell_width.to_f64()).floor() as u16;
+        let rows = (height.to_f64() / metrics.row_height.to_f64()).floor() as u16;
         Some((columns.max(MIN_COLUMNS), rows.max(MIN_ROWS)))
     }
 

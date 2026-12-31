@@ -134,8 +134,15 @@ impl Shell {
         surface: ChromeSurface,
         region: ChromeRegion,
         cx: &mut Context<Self>,
-    ) -> gpui::Div {
-        let mut row = div().flex().items_center().gap(tokens::spacing::XS);
+    ) -> gpui::Stateful<gpui::Div> {
+        let surface_id = surface.id();
+        let mut row = div()
+            .id(ElementId::Name(
+                format!("chrome-region-{surface_id}-{region:?}").into(),
+            ))
+            .flex()
+            .items_center()
+            .gap(tokens::spacing::XS);
         for slot in self.shell.chrome.slots(surface, region) {
             if slot.visibility == sf_protocol::extension_ui::ChromeItemVisibility::PanelControls
                 && !self.shell.show_panel_controls
@@ -146,7 +153,11 @@ impl Shell {
             row = row.child(self.chrome_slot_wrapper(content, &slot, cx));
         }
         if self.customize_open {
-            row = row.child(self.render_chrome_drop_zone(surface, region, None, cx));
+            row = row.on_drop(
+                cx.listener(move |this, dragged: &DraggedChromeItem, _, cx| {
+                    this.drop_chrome_item(dragged, surface, region, None, cx);
+                }),
+            );
         }
         row
     }
@@ -218,11 +229,6 @@ impl Shell {
         let surface = slot.surface;
         let region = slot.region;
         let group = format!("chrome-edit-{}", slot.id);
-        let paint = sf_ui_kit::components::paint_control(
-            sf_ui_kit::components::ControlVariant::DangerOutline,
-            sf_ui_kit::components::visual_state(false, false, false),
-            cx,
-        );
         div()
             .id(ElementId::Name(group.clone().into()))
             .relative()
@@ -240,32 +246,22 @@ impl Shell {
             )
             .child(content)
             .child(
-                div()
-                    .id(ElementId::Name(format!("chrome-remove-{}", slot.id).into()))
-                    .debug_selector({
-                        let id = slot.id.clone();
-                        move || format!("chrome-remove-{id}")
-                    })
-                    .absolute()
-                    .top(px(-4.0))
-                    .right(px(-4.0))
-                    .size(px(14.0))
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .rounded_full()
-                    .border_1()
-                    .border_color(paint.border)
-                    .bg(paint.background)
-                    .text_color(paint.text)
-                    .text_size(px(9.0))
-                    .opacity(0.0)
-                    .group_hover(group, |style| style.opacity(1.0))
-                    .cursor(CursorStyle::PointingHand)
-                    .on_click(cx.listener(move |this, _, _, cx| {
+                sf_ui_kit::components::remove_badge_button(
+                    ElementId::Name(format!("chrome-remove-{}", slot.id).into()),
+                    cx.listener(move |this, _, _, cx| {
                         this.hide_chrome_item(&hide_id, cx);
-                    }))
-                    .child("×"),
+                    }),
+                    cx,
+                )
+                .debug_selector({
+                    let id = slot.id.clone();
+                    move || format!("chrome-remove-{id}")
+                })
+                .absolute()
+                .top(px(-4.0))
+                .right(px(-4.0))
+                .opacity(0.0)
+                .group_hover(group, |style| style.opacity(1.0)),
             )
             .into_any_element()
     }

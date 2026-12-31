@@ -86,7 +86,7 @@ impl KeymapFeature {
             ));
         }
         Menu::new("keymap-row-menu", entries)
-            .padding(tokens::spacing::SM)
+            .padding(tokens::spacing::XS)
             .debug_selector("keymap-row-menu")
     }
 }

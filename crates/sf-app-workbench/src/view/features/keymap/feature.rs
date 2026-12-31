@@ -42,18 +42,11 @@ impl Focusable for KeymapFeature {
 }
 
 pub(super) fn localizer(cx: &App) -> Localizer {
-    let mut locale = Localizer::bundled();
-    if let Some(coordinator) =
-        sf_app_shell::runtime::settings_coordinator::SettingsCoordinator::try_shared(cx)
-    {
-        let values = coordinator.read(cx).values.clone();
-        let _ = locale.set_active(&values.locale());
-    }
-    locale
+    crate::view::features::localizer(cx)
 }
 
 pub(super) fn translate(locale: &Localizer, key: &str) -> String {
-    locale.resolve(&sf_protocol::localization::MessageId::new(key))
+    crate::view::features::translate(locale, key)
 }
 
 fn default_ui_bindings(command: &sf_app_shell::chrome::declaration::BuiltinCommand) -> Vec<String> {
@@ -111,6 +104,14 @@ impl KeymapFeature {
         let mut rows = sf_app_shell::chrome::declaration::BUILTIN_COMMANDS
             .iter()
             .filter(|command| !command.id.starts_with("snowfairy.command.dev."))
+            .filter(|command| {
+                !matches!(
+                    command.id,
+                    ids::COMMAND_CYCLE_TAB_DISPLAY
+                        | ids::COMMAND_TOGGLE_SIDEBAR_COLUMNS
+                        | ids::COMMAND_OPEN_EXTENSIONS
+                )
+            })
             .map(|command| {
                 let id = CommandId::new(command.id);
                 KeymapRowModel {
@@ -122,7 +123,7 @@ impl KeymapFeature {
                 }
             })
             .collect::<Vec<_>>();
-        rows.sort_by(|left, right| left.label.to_lowercase().cmp(&right.label.to_lowercase()));
+        rows.sort_by_key(|row| row.label.to_lowercase());
         let query = self.query.trim().to_lowercase();
         if query.is_empty() {
             return rows;

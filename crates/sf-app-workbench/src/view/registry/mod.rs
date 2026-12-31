@@ -20,10 +20,11 @@ pub fn registry(extensions: impl IntoIterator<Item = FeatureDescriptor>) -> Feat
                 sf_protocol::extension_ui::ZonePosition::Right,
                 [sf_protocol::extension_ui::ZonePosition::Right],
                 "view.notifications",
-                "problems",
+                "bell",
                 0,
             )
-            .hidden_in_picker(),
+            .hidden_in_picker()
+            .feature_owned_scroll(),
         )
         .contributes(
             sf_protocol::extension_ui::UiContribution::settings_view(
@@ -101,6 +102,7 @@ pub fn registry(extensions: impl IntoIterator<Item = FeatureDescriptor>) -> Feat
                 "search",
                 5,
             )
+            .hidden_in_picker()
             .feature_owned_scroll(),
         ),
         sf_editor::descriptor(),

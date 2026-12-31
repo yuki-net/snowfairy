@@ -18,9 +18,17 @@ impl Shell {
                 .flex()
                 .items_center()
                 .gap(tokens::spacing::XS)
-                .child(Icon::new(IconName::Git).size(tokens::size::HEADER_ICON))
+                .child(
+                    Icon::new(IconName::Git)
+                        .size(tokens::size::HEADER_ICON)
+                        .color(theme::colors(cx).text_primary),
+                )
                 .child(self.t("git.branch.label"))
-                .child(Icon::new(IconName::ChevronDown).size(px(12.0))),
+                .child(
+                    Icon::new(IconName::ChevronDown)
+                        .size(px(12.0))
+                        .color(theme::colors(cx).text_primary),
+                ),
             options,
             cx,
         )
@@ -48,8 +56,8 @@ impl Shell {
         } else {
             self.shell.workspace_menu_open = false;
             self.branch_open = true;
-            self.branch_local_open = false;
-            self.branch_remote_open = false;
+            self.branch_local_open = true;
+            self.branch_remote_open = true;
             if self.branch_search.is_none() {
                 let placeholder = self.t("git.branch.search-placeholder");
                 let input = cx.new(|cx| SearchInput::new(&placeholder, cx));

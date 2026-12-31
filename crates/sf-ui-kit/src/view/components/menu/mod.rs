@@ -14,6 +14,7 @@ pub use spec::{MenuIconTone, MenuItemSpec, MenuRowSize, TreeItem, menu_row};
 pub struct MenuEntry {
     spec: MenuItemSpec,
     element: AnyElement,
+    show_icon_slot: bool,
 }
 
 impl MenuEntry {
@@ -35,6 +36,7 @@ impl MenuEntry {
         Self {
             spec,
             element: decorate(row),
+            show_icon_slot,
         }
     }
 }
@@ -123,7 +125,7 @@ impl RenderOnce for Menu {
         let content_width = self
             .entries
             .iter()
-            .map(|entry| row_width(&entry.spec, measure))
+            .map(|entry| row_width(&entry.spec, entry.show_icon_slot, measure))
             .fold(px(0.), Pixels::max);
         let mut width = (content_width + self.padding * 2. + px(2.))
             .ceil()

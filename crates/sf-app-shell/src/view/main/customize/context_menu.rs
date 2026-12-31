@@ -38,7 +38,7 @@ impl Shell {
             MenuItemSpec {
                 id: "toolbar-customize".into(),
                 label: self.t("chrome.customize.menu-item").into(),
-                icon: Some(IconName::Settings2),
+                icon: Some(IconName::Bolt),
                 ..MenuItemSpec::default()
             },
             true,
@@ -50,7 +50,7 @@ impl Shell {
             },
         );
         let menu = Menu::new("chrome-context-menu-column", vec![entry])
-            .padding(tokens::spacing::SM)
+            .padding(tokens::spacing::XS)
             .debug_selector("chrome-context-menu");
         sf_ui_kit::components::floating_tree(anchor, point(px(0.0), px(0.0))).child(
             div()

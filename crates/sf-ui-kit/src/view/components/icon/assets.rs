@@ -68,5 +68,10 @@ mod tests {
         );
         assert_eq!(path(IconName::Settings2), "icons/settings-2.svg");
         assert_eq!(path(IconName::Plus), "icons/plus.svg");
+        assert_eq!(path(IconName::PanelToggle), "icons/panel-toggle.svg");
+        assert_eq!(
+            path(IconName::PanelToggleOpen),
+            "icons/panel-toggle-open.svg"
+        );
     }
 }

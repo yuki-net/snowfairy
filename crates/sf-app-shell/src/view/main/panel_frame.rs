@@ -61,6 +61,7 @@ impl Shell {
         let panel_id = panel_id.clone();
         let shell = cx.entity().downgrade();
         let active = self.shell.visible_active(panel);
+        let empty = active.is_none();
         let (content, scroll_policy) = match active {
             Some(PanelTab::Tool { view, instance, .. }) => {
                 let policy = self
@@ -97,39 +98,47 @@ impl Shell {
             }
             _ => (tokens::size::PANEL_INSET, tokens::size::PANEL_INSET),
         };
-        let body = match scroll_policy {
-            PanelScrollPolicy::Panel(axis) => {
-                let state = active.map_or_else(
-                    || self.scroll_states.panel_empty(&panel_id),
-                    |tab| self.scroll_states.panel_content(tab),
-                );
-                panel_content_with(
-                    scroll_viewport(
-                        ElementId::Name(format!("panel-body-scroll-{}", panel_id.as_str()).into()),
-                        axis,
-                        &state,
-                        content,
-                        cx,
-                    ),
-                    inset.0,
-                    inset.1,
-                )
-                .flex_1()
-                .size_full()
-            }
-            PanelScrollPolicy::FeatureOwned | PanelScrollPolicy::Disabled => panel_content_with(
-                div()
+        let body = if empty {
+            div().flex_1().size_full().child(content)
+        } else {
+            match scroll_policy {
+                PanelScrollPolicy::Panel(axis) => {
+                    let state = active.map_or_else(
+                        || self.scroll_states.panel_empty(&panel_id),
+                        |tab| self.scroll_states.panel_content(tab),
+                    );
+                    panel_content_with(
+                        scroll_viewport(
+                            ElementId::Name(
+                                format!("panel-body-scroll-{}", panel_id.as_str()).into(),
+                            ),
+                            axis,
+                            &state,
+                            content,
+                            cx,
+                        ),
+                        inset.0,
+                        inset.1,
+                    )
                     .flex_1()
                     .size_full()
-                    .flex()
-                    .flex_col()
-                    .min_h(px(0.0))
-                    .min_w(px(0.0))
-                    .overflow_hidden(),
-                inset.0,
-                inset.1,
-            )
-            .child(content),
+                }
+                PanelScrollPolicy::FeatureOwned | PanelScrollPolicy::Disabled => {
+                    panel_content_with(
+                        div()
+                            .flex_1()
+                            .size_full()
+                            .flex()
+                            .flex_col()
+                            .min_h(px(0.0))
+                            .min_w(px(0.0))
+                            .overflow_hidden(),
+                        inset.0,
+                        inset.1,
+                    )
+                    .child(content)
+                }
+            }
         };
 
         let preview = self
@@ -180,7 +189,9 @@ impl Shell {
                             .size_full(),
                         )
                     })
-                    .child(self.render_tool_panel_header(position, panel, &panel_id, cx))
+                    .when(!empty, |surface| {
+                        surface.child(self.render_tool_panel_header(position, panel, &panel_id, cx))
+                    })
                     .child(body),
             )
             .when_some(preview, |surface, preview| {

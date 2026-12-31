@@ -14,6 +14,21 @@ pub(crate) use sf_app_shell::runtime::{settings_coordinator, settings_sources};
 pub(crate) mod update;
 pub(crate) mod v2_panels;
 
+pub(crate) fn localizer(cx: &gpui::App) -> sf_ui_kit::localization::Localizer {
+    let mut locale = sf_ui_kit::localization::Localizer::bundled();
+    if let Some(coordinator) =
+        sf_app_shell::runtime::settings_coordinator::SettingsCoordinator::try_shared(cx)
+    {
+        let values = coordinator.read(cx).values.clone();
+        let _ = locale.set_active(&values.locale());
+    }
+    locale
+}
+
+pub(crate) fn translate(locale: &sf_ui_kit::localization::Localizer, key: &str) -> String {
+    locale.resolve(&sf_protocol::localization::MessageId::new(key))
+}
+
 pub mod id {
     pub use sf_app_shell::ids::*;
 }

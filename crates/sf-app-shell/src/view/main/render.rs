@@ -1,4 +1,4 @@
-﻿use super::*;
+use super::*;
 
 impl Render for Shell {
     /// Builds the window shell and input handlers, clearing panel drop bounds for the new layout pass.
@@ -213,12 +213,9 @@ impl Shell {
             .when_some(self.panel_context.clone(), |root, context| {
                 root.child(self.render_panel_context(context, cx))
             })
-            .when_some(
-                self.chrome_context_menu.clone(),
-                |root, (surface, anchor)| {
-                    root.child(self.render_chrome_context_menu(surface, anchor, cx))
-                },
-            )
+            .when_some(self.chrome_context_menu, |root, (surface, anchor)| {
+                root.child(self.render_chrome_context_menu(surface, anchor, cx))
+            })
             .when(self.shell.command_palette_open, |root| {
                 root.child(self.render_command_palette(cx))
             })

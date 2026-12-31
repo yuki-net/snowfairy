@@ -1,4 +1,4 @@
-﻿use super::*;
+use super::*;
 use gpui::ElementId;
 use sf_ui_kit::components::{
     ButtonOptions, ButtonSize, ButtonVariant, Icon, IconName, SurfaceVariant, button_with, surface,
@@ -52,7 +52,7 @@ impl Editor {
         cx: &mut Context<Self>,
     ) -> gpui::Stateful<gpui::Div> {
         let colors = theme::colors(cx);
-        let hovered = self.markdown_controls_hovered;
+        let hovered = self.markdown_controls_hovered || self.markdown_hovered_option.is_some();
         let surface_width = if hovered {
             tokens::size::MARKDOWN_CONTROLS_HOVER_WIDTH
         } else {
@@ -92,7 +92,11 @@ impl Editor {
             options.selected = selected;
             let button = button_with(
                 ElementId::Name(format!("markdown-view-{:?}", option).into()),
-                Icon::new(option.icon()).size(px(14.0)),
+                Icon::new(option.icon()).size(px(14.0)).color(if selected {
+                    colors.text_primary
+                } else {
+                    colors.text_secondary
+                }),
                 options,
                 cx,
             )
@@ -183,6 +187,7 @@ impl Editor {
                     .w(tokens::size::MARKDOWN_CONTROLS_HOVER_WIDTH)
                     .child(
                         div()
+                            .id("markdown-view-surface")
                             .absolute()
                             .top_0()
                             .bottom_0()

@@ -254,7 +254,7 @@ fn update_split_ratio(
         return;
     }
     let raw = (f32::from(x - bounds.origin.x) / width).clamp(SPLIT_MIN_RATIO, SPLIT_MAX_RATIO);
-    let _ = entity.update(cx, |editor, cx| {
+    entity.update(cx, |editor, cx| {
         if (editor.markdown_split_ratio - raw).abs() > 0.001 {
             editor.markdown_split_ratio = raw;
             cx.notify();

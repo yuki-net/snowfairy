@@ -122,7 +122,7 @@ impl Shell {
             .map(|(name, severity)| self.encoding_row(name, *severity, true, cx))
             .collect();
         Menu::new("encoding-others-menu", entries)
-            .padding(tokens::spacing::SM)
+            .padding(tokens::spacing::XS)
             .max_width(px(280.0))
             .min_width(px(180.0))
             .max_height(px(560.0))
@@ -190,7 +190,7 @@ impl Shell {
         ));
         let menu = Menu::new("encoding-menu", entries)
             .header(header)
-            .padding(tokens::spacing::SM)
+            .padding(tokens::spacing::XS)
             .max_width(px(320.0))
             .min_width(px(196.0))
             .debug_selector("encoding-menu");
@@ -237,7 +237,7 @@ impl Shell {
             .collect();
         Menu::new("line-ending-menu", entries)
             .header(header)
-            .padding(tokens::spacing::SM)
+            .padding(tokens::spacing::XS)
             .max_width(px(360.0))
             .debug_selector("line-ending-menu")
     }

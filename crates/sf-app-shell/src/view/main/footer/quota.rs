@@ -32,12 +32,20 @@ impl Shell {
                     }
                 }))
                 .when(active, |popup| {
-                    popup.content(quota::quota_popover(
-                        &provider,
-                        &self.locale,
-                        on_details,
-                        cx,
-                    ))
+                    popup.content(
+                        sf_ui_kit::components::floating_panel(
+                            ElementId::Name(format!("quota-popover-{}", id.as_str()).into()),
+                            sf_ui_kit::components::SurfaceVariant::Popover,
+                            cx,
+                        )
+                        .p(tokens::spacing::XS)
+                        .child(quota::quota_popover(
+                            &provider,
+                            &self.locale,
+                            on_details,
+                            cx,
+                        )),
+                    )
                 });
             row = row.child(popup);
         }

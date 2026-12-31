@@ -246,7 +246,7 @@ pub fn quota_popover(
                         )
                         .child(
                             div()
-                                .text_size(tokens::typography::FONT_SM)
+                                .text_size(tokens::typography::FONT_XS)
                                 .line_height(tokens::typography::LINE_HEIGHT_SM)
                                 .text_color(colors.text_tertiary)
                                 .child(provider.plan()),

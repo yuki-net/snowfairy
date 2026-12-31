@@ -210,6 +210,35 @@ impl Zone {
     }
 
     /// 閉鎖中にTabが再追加された場合はそのPanelを保持する。
+    /// 空の Panel をユーザー操作で Zone から取り除く。タブを持つ Panel は対象外。
+    pub(crate) fn remove_empty_panel(&mut self, id: &PanelId) -> bool {
+        if !self
+            .panels
+            .get(id)
+            .is_some_and(|panel| panel.tabs.is_empty())
+        {
+            return false;
+        }
+        let removed = match self.layout.as_mut() {
+            Some(PanelLayout::Panel(current)) if current == id => {
+                self.layout = None;
+                true
+            }
+            Some(layout) => layout.remove(id),
+            None => false,
+        };
+        if !removed {
+            return false;
+        }
+        self.panels.remove(id);
+        self.closing.remove(id);
+        self.hiding.remove(id);
+        if self.position != ZonePosition::Main && self.panels.values().all(|panel| !panel.open) {
+            self.set_open(false);
+        }
+        true
+    }
+
     pub(crate) fn finish_empty_close(&mut self, id: &PanelId) -> bool {
         if crate::model::zone_policy::ZonePolicy::for_position(self.position).keep_empty_panel {
             return false;

@@ -12,4 +12,8 @@ pub trait WebAccessControl: Send + Sync {
     fn invite(&self, root: &Path, address: &str) -> Result<zeroize::Zeroizing<String>, String>;
     fn devices(&self, root: &Path) -> Result<Vec<HostDevice>, String>;
     fn revoke(&self, root: &Path, device_id: &str) -> Result<(), String>;
+    /// すでに表示できる招待リンクがあれば返します。
+    fn current_invite(&self, _root: &Path) -> Result<Option<String>, String> {
+        Ok(None)
+    }
 }

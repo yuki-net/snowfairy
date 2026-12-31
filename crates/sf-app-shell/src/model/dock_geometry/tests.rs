@@ -44,6 +44,7 @@ fn all_bars_off_uses_the_full_viewport_without_outer_padding() {
             top_height: 0.0,
             footer_height: 0.0,
             padding: 0.0,
+            ..ChromeMetrics::default()
         },
         now,
     );

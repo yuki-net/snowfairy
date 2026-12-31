@@ -1,4 +1,4 @@
-﻿use super::*;
+use super::*;
 mod rails;
 use crate::model::panel_layout::Axis;
 
@@ -24,7 +24,9 @@ impl Shell {
                 self.shell.bottom_spans_left_layout(now),
                 self.shell.bottom_spans_right_layout(now),
             ),
-            self.shell.chrome.metrics(now, &self.shell.layout),
+            self.shell
+                .chrome
+                .metrics(now, &self.shell.layout, self.customize_open),
             now,
         );
         let mut frame = div()

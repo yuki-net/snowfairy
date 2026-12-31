@@ -17,6 +17,15 @@ pub use slots::ChromeSlot;
 const BAR_ANIMATION_DURATION: Duration = Duration::from_millis(160);
 const CONTROLS_ANIMATION_DURATION: Duration = Duration::from_millis(140);
 
+pub(crate) const RAIL_CELL: f32 = 28.0;
+pub(crate) const RAIL_GAP: f32 = 4.0;
+pub(crate) const RAIL_PAD: f32 = 6.0;
+
+pub(crate) fn rail_width(columns: u8) -> f32 {
+    let columns = f32::from(columns);
+    columns * RAIL_CELL + (columns - 1.0).max(0.0) * RAIL_GAP + RAIL_PAD * 2.0
+}
+
 #[derive(Clone, Copy, Debug)]
 struct Transition {
     from: f32,
@@ -207,11 +216,36 @@ impl ChromeState {
     }
 
     /// Dock へ渡す現在値。上端はバー高さに比例して移動し、全バー OFF で余白 0 になる。
+    /// レールの列数・表示状態から、フレームが確保する横幅を返します。
+    pub fn rail_width_for(
+        &self,
+        surface: sf_protocol::extension_ui::ChromeSurface,
+        customize_open: bool,
+    ) -> f32 {
+        use sf_protocol::extension_ui::{ChromeRegion, ChromeSurface};
+        let columns = match surface {
+            ChromeSurface::LeftBar => self.layout.left_toolbar_columns,
+            ChromeSurface::RightBar => self.layout.right_toolbar_columns,
+            _ => 0,
+        };
+        if columns == 0 {
+            return 0.0;
+        }
+        let has_items = !self.slots(surface, ChromeRegion::Start).is_empty()
+            || !self.slots(surface, ChromeRegion::End).is_empty();
+        if !customize_open && !has_items {
+            return 0.0;
+        }
+        rail_width(columns)
+    }
+
     pub fn metrics(
         &self,
         now: Instant,
         layout: &crate::DockLayout,
+        customize_open: bool,
     ) -> crate::model::dock_geometry::ChromeMetrics {
+        use sf_protocol::extension_ui::ChromeSurface;
         let zone_factor = [
             sf_protocol::extension_ui::ZonePosition::Left,
             sf_protocol::extension_ui::ZonePosition::Right,
@@ -221,11 +255,19 @@ impl ChromeState {
         .map(|position| layout.zone(position).visual_factor(now))
         .fold(0.0, f32::max);
         let padding_factor = self.bar_factor(now).max(zone_factor);
+        let left_rail = self.rail_width_for(ChromeSurface::LeftBar, customize_open);
+        let right_rail = self.rail_width_for(ChromeSurface::RightBar, customize_open);
         crate::model::dock_geometry::ChromeMetrics {
             frame_top: self.frame_top(now),
             top_height: self.top_height(now),
             footer_height: self.bottom_height(now),
             padding: f32::from(tokens::spacing::GAP) * padding_factor.clamp(0.0, 1.0),
+            left_rail_inset: left_rail,
+            right_rail_inset: right_rail,
+            left_rail_width: left_rail,
+            right_rail_width: right_rail,
+            left_rail_pad_weight: if left_rail > 0.0 { 0.0 } else { 1.0 },
+            right_rail_pad_weight: if right_rail > 0.0 { 0.0 } else { 1.0 },
         }
     }
 

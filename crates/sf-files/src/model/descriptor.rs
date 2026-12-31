@@ -33,6 +33,7 @@ pub fn resource_descriptor() -> FeatureDescriptor {
             "problems",
             40,
         )
+        .hidden_in_picker()
         .with_panel_ui(RESOURCES_PANEL_ID),
     )
     .requires("workspace.process.read")

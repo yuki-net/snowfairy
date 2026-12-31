@@ -84,6 +84,7 @@ fn row_metrics(size: MenuRowSize) -> (Pixels, Pixels) {
 
 pub(super) fn row_width(
     spec: &MenuItemSpec,
+    show_icon_slot: bool,
     measure: impl Fn(&SharedString, Pixels) -> Pixels,
 ) -> Pixels {
     let (font_size, icon_size) = row_metrics(spec.size);
@@ -100,13 +101,17 @@ pub(super) fn row_width(
         } else {
             px(0.)
         };
+    let lead = if show_icon_slot {
+        px(2.) + icon_size + gap_after_icon
+    } else {
+        px(0.)
+    };
     row_lead_padding(spec.size, spec.indent)
-        + px(2.)
-        + icon_size
-        + gap_after_icon
+        + lead
         + measure(&spec.label, font_size)
         + trailing
         + tokens::spacing::SM
+        + px(2.)
         + if spec.tree.is_some() {
             icon_size
         } else {

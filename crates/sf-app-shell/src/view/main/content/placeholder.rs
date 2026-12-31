@@ -1,15 +1,28 @@
 use super::*;
+use sf_ui_kit::components::{ButtonOptions, ButtonSize, ButtonVariant, button_with};
+
+pub(super) struct PlaceholderOptions {
+    pub(super) position: ZonePosition,
+    pub(super) picker_open: bool,
+    pub(super) open_button_id: String,
+    pub(super) trigger_key: String,
+    pub(super) panel_id: Option<PanelId>,
+}
 
 impl Shell {
     pub(super) fn render_placeholder(
         &self,
-        position: ZonePosition,
-        picker_open: bool,
-        open_button_id: String,
-        trigger_key: String,
+        options: PlaceholderOptions,
         on_open_tool: impl Fn(&mut Shell, &ClickEvent, &mut Window, &mut Context<Shell>) + 'static,
         cx: &mut Context<Self>,
     ) -> gpui::Div {
+        let PlaceholderOptions {
+            position,
+            picker_open,
+            open_button_id,
+            trigger_key,
+            panel_id,
+        } = options;
         let label_key = match position {
             ZonePosition::Left => "panel.left",
             ZonePosition::Bottom => "panel.bottom",
@@ -25,9 +38,10 @@ impl Shell {
         let button = div()
             .id(ElementId::Name(open_button_id.into()))
             .debug_selector({
-                let debug = match position {
-                    ZonePosition::Main => "empty-panel-open".to_owned(),
-                    _ => format!("empty-zone-open-{position:?}"),
+                let debug = if panel_id.is_some() {
+                    "empty-panel-open".to_owned()
+                } else {
+                    format!("empty-zone-open-{position:?}")
                 };
                 move || debug.clone()
             })
@@ -66,87 +80,82 @@ impl Shell {
                 }
             })
             .child(button);
-        div()
+        let mut root = div()
             .size_full()
             .flex()
             .items_center()
             .justify_center()
-            .overflow_hidden()
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .items_start()
-                    .gap(px(24.0))
-                    .px(tokens::spacing::MD)
-                    .child(
-                        div().text_color(colors.text_primary).child(
-                            Icon::new(IconName::PanelLeft)
-                                .size(px(24.0))
-                                .with_rotation(rotation),
-                        ),
-                    )
-                    .child(
-                        div()
-                            .flex()
-                            .flex_col()
-                            .items_start()
-                            .gap(tokens::spacing::MD)
-                            .child(
-                                div()
-                                    .text_size(tokens::typography::FONT_MD)
-                                    .line_height(tokens::typography::LINE_HEIGHT_MD)
-                                    .font_weight(gpui::FontWeight::MEDIUM)
-                                    .text_color(colors.text_primary)
-                                    .child(self.t(label_key)),
-                            )
-                            .child(
-                                div()
-                                    .max_w(px(220.0))
-                                    .text_size(tokens::typography::FONT_SM)
-                                    .line_height(tokens::typography::LINE_HEIGHT_SM)
-                                    .text_color(colors.text_secondary)
-                                    .child(self.t("panel.empty-desc")),
-                            )
-                            .child(open_button),
-                    ),
+            .overflow_hidden();
+        if let Some(panel_id) = panel_id {
+            let mut options = ButtonOptions::new(ButtonSize::Xs);
+            options.variant = ButtonVariant::Ghost;
+            options.icon_only = true;
+            let close_target = panel_id.clone();
+            let close = button_with(
+                "empty-panel-close",
+                Icon::new(IconName::X)
+                    .size(px(14.0))
+                    .color(colors.text_secondary),
+                options,
+                cx,
             )
+            .debug_selector(|| "empty-panel-close".into())
+            .absolute()
+            .top(px(6.0))
+            .left(px(6.0))
+            .on_click(cx.listener(move |this, _, _, cx| {
+                cx.stop_propagation();
+                this.close_empty_panel(close_target.clone(), cx);
+            }));
+            let context_target = panel_id;
+            root = root
+                .on_mouse_down(
+                    MouseButton::Right,
+                    cx.listener(move |this, event: &MouseDownEvent, _, cx| {
+                        cx.stop_propagation();
+                        this.open_panel_context(context_target.clone(), event.position, cx);
+                    }),
+                )
+                .child(close);
+        }
+        root.child(
+            div()
+                .flex()
+                .flex_col()
+                .items_start()
+                .gap(px(24.0))
+                .px(tokens::spacing::MD)
+                .child(
+                    div().text_color(colors.text_primary).child(
+                        Icon::new(IconName::PanelLeft)
+                            .size(px(24.0))
+                            .with_rotation(rotation),
+                    ),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .items_start()
+                        .gap(tokens::spacing::MD)
+                        .child(
+                            div()
+                                .text_size(tokens::typography::FONT_MD)
+                                .line_height(tokens::typography::LINE_HEIGHT_MD)
+                                .font_weight(gpui::FontWeight::MEDIUM)
+                                .text_color(colors.text_primary)
+                                .child(self.t(label_key)),
+                        )
+                        .child(
+                            div()
+                                .max_w(px(220.0))
+                                .text_size(tokens::typography::FONT_SM)
+                                .line_height(tokens::typography::LINE_HEIGHT_SM)
+                                .text_color(colors.text_secondary)
+                                .child(self.t("panel.empty-desc")),
+                        )
+                        .child(open_button),
+                ),
+        )
     }
-}
-
-pub(super) fn workspace_action(
-    id: &'static str,
-    icon: &'static str,
-    label: String,
-    cx: &gpui::App,
-) -> gpui::Stateful<gpui::Div> {
-    let colors = theme::colors(cx);
-    div()
-        .id(id)
-        .w(tokens::size::NARROW_PANEL_WIDTH)
-        .h(px(96.0))
-        .p(tokens::spacing::MD)
-        .rounded(tokens::radius::SURFACE)
-        .border_1()
-        .border_color(gpui::rgba(0x00000000))
-        .bg(colors.surface_raised)
-        .hover(move |style| style.bg(colors.surface_hover))
-        .cursor_pointer()
-        .flex()
-        .flex_col()
-        .justify_between()
-        .text_color(colors.text_primary)
-        .child(
-            div()
-                .text_size(tokens::typography::FONT_2XL)
-                .line_height(tokens::typography::LINE_HEIGHT_XL)
-                .text_color(colors.text_secondary)
-                .child(icon),
-        )
-        .child(
-            div()
-                .text_size(tokens::typography::FONT_MD)
-                .line_height(tokens::typography::LINE_HEIGHT_MD)
-                .child(label),
-        )
 }

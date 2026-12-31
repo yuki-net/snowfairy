@@ -98,6 +98,7 @@ pub struct TerminalFeature {
     /// タブ表示後に自動起動を要求されたか。
     pub(super) pending_auto_start: bool,
     /// ターミナルタブが画面に出ているか。表示の切り替えだけでは終了しない。
+    pub(super) focus_on_activate: bool,
     tab_visible: bool,
     /// 投影を適用した回数。変化のない通知が投影しないことを検証する。
     #[cfg(test)]
