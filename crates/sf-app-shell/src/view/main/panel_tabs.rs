@@ -81,14 +81,17 @@ impl Shell {
             .collect();
 
         if !has_overflow && !self.detached && !two_columns {
-            tab_items.push(add_tool_button(panel_id, "inline", cx).into_any_element());
+            tab_items.push(
+                add_tool_button(panel_id, "inline", &self.tool_picker_trigger_bounds, cx)
+                    .into_any_element(),
+            );
         }
 
         let mut grid_rows = 0;
         let tab_container = if two_columns {
             if !self.detached {
                 tab_items.push(
-                    add_tool_button(panel_id, "grid", cx)
+                    add_tool_button(panel_id, "grid", &self.tool_picker_trigger_bounds, cx)
                         .h(px(22.0))
                         .into_any_element(),
                 );
@@ -224,7 +227,12 @@ impl Shell {
             );
         }
         header.when(has_overflow && !self.detached && !two_columns, |bar| {
-            bar.child(add_tool_button(panel_id, "fixed", cx))
+            bar.child(add_tool_button(
+                panel_id,
+                "fixed",
+                &self.tool_picker_trigger_bounds,
+                cx,
+            ))
         })
     }
 }
@@ -236,10 +244,11 @@ const MAX_SIDEBAR_GRID_ROWS: usize = 4;
 fn add_tool_button(
     panel_id: &PanelId,
     id_suffix: &'static str,
+    trigger_bounds: &std::rc::Rc<RefCell<HashMap<String, gpui::Bounds<gpui::Pixels>>>>,
     cx: &mut Context<Shell>,
-) -> gpui::Stateful<gpui::Div> {
+) -> gpui::Div {
     let target = panel_id.clone();
-    div()
+    let button = div()
         .id(ElementId::Name(
             format!("open-tool-{}-{id_suffix}", panel_id.as_str()).into(),
         ))
@@ -261,5 +270,15 @@ fn add_tool_button(
         .on_click(cx.listener(move |this, event: &ClickEvent, window, cx| {
             this.open_tool_picker(target.clone(), event.position(), window, cx);
         }))
-        .child("+")
+        .child("+");
+    let store = trigger_bounds.clone();
+    let key = PickerTarget::Panel(panel_id.clone()).trigger_key();
+    div()
+        .flex_shrink_0()
+        .on_children_prepainted(move |bounds, _, _| {
+            if let Some(rect) = bounds.first() {
+                store.borrow_mut().insert(key.clone(), *rect);
+            }
+        })
+        .child(button)
 }

@@ -44,7 +44,7 @@ pub const BUILTIN_MENUS: &[BuiltinMenu] = &[
     BuiltinMenu {
         id: HeaderMenuSection::Window,
         label: "menu.window",
-        icon: "square",
+        icon: "app-window",
         order: 3,
     },
     BuiltinMenu {
@@ -201,8 +201,8 @@ pub const SETTINGS_MENU_ITEMS: &[BuiltinSettingsItem] = &[
     },
     BuiltinSettingsItem {
         id: "settings-menu-plugins",
-        label: "settings.menu.plugins",
-        icon: "plug",
+        label: "settings.extensions.title",
+        icon: "blocks",
         enabled: true,
         command: Some(crate::model::ids::COMMAND_OPEN_EXTENSIONS),
         connection: false,
@@ -210,7 +210,7 @@ pub const SETTINGS_MENU_ITEMS: &[BuiltinSettingsItem] = &[
     BuiltinSettingsItem {
         id: "settings-menu-connection",
         label: "settings.menu.connection",
-        icon: "plug",
+        icon: "globe",
         enabled: false,
         command: None,
         connection: true,

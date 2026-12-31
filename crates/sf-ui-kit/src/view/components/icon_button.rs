@@ -24,8 +24,8 @@ impl ButtonSize {
 
     pub fn font_size(self) -> Pixels {
         match self {
-            ButtonSize::Md => tokens::typography::FONT_MD,
-            ButtonSize::TwoXs | ButtonSize::Xs | ButtonSize::Sm => tokens::typography::FONT_SM,
+            ButtonSize::Md => tokens::typography::FONT_SM,
+            ButtonSize::TwoXs | ButtonSize::Xs | ButtonSize::Sm => tokens::typography::FONT_XS,
         }
     }
 }
@@ -181,7 +181,9 @@ pub fn button_with(
         .items_center()
         .overflow_hidden()
         .whitespace_nowrap()
-        .occlude()
+        .when(options.variant != ButtonVariant::Bare, |button| {
+            button.occlude()
+        })
         .rounded(radius.pixels())
         .border_1()
         .border_color(paint.border)

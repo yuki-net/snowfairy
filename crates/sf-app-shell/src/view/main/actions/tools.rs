@@ -13,11 +13,30 @@ impl Shell {
             return;
         }
         self.shell.focused_panel = Some(panel_id.clone());
-        self.shell.tool_picker = Some(PickerTarget::Panel(panel_id));
-        self.shell.tool_picker_anchor = PointerPosition::new(anchor.x.into(), anchor.y.into());
+        let target = PickerTarget::Panel(panel_id);
+        self.shell.tool_picker_anchor = self.tool_picker_anchor_for(&target, anchor);
+        self.shell.tool_picker = Some(target);
         self.shell.set_tool_picker_query(String::new());
         sf_ui_kit::gpui_compat::focus(window, &self.focus_handle, cx);
         cx.notify();
+    }
+
+    fn tool_picker_anchor_for(
+        &self,
+        target: &PickerTarget,
+        fallback: gpui::Point<gpui::Pixels>,
+    ) -> PointerPosition {
+        if let Some(bounds) = self
+            .tool_picker_trigger_bounds
+            .borrow()
+            .get(&target.trigger_key())
+        {
+            return PointerPosition::new(
+                bounds.origin.x.into(),
+                (bounds.origin.y + bounds.size.height).into(),
+            );
+        }
+        PointerPosition::new(fallback.x.into(), fallback.y.into())
     }
 
     pub(in crate::view::main) fn open_empty_zone_picker(
@@ -30,8 +49,9 @@ impl Shell {
         if !self.shell.layout.zone_open(position) || self.shell.layout.zone_has_panels(position) {
             return;
         }
-        self.shell.tool_picker = Some(PickerTarget::Zone(position));
-        self.shell.tool_picker_anchor = PointerPosition::new(anchor.x.into(), anchor.y.into());
+        let target = PickerTarget::Zone(position);
+        self.shell.tool_picker_anchor = self.tool_picker_anchor_for(&target, anchor);
+        self.shell.tool_picker = Some(target);
         self.shell.set_tool_picker_query(String::new());
         sf_ui_kit::gpui_compat::focus(window, &self.focus_handle, cx);
         cx.notify();

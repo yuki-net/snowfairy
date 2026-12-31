@@ -169,7 +169,10 @@ pub(super) fn menu_item(spec: MenuItemSpec, show_icon_slot: bool, cx: &App) -> S
         .flex()
         .items_center()
         .text_size(font_size)
-        .line_height(font_size + px(4.0))
+        .line_height(match spec.size {
+            MenuRowSize::Menu => tokens::typography::LINE_HEIGHT_MENU,
+            MenuRowSize::Dense => tokens::typography::LINE_HEIGHT_SM,
+        })
         .whitespace_nowrap()
         .text_color(if !enabled {
             colors.text_tertiary

@@ -24,16 +24,16 @@ pub fn empty_state(
         .child(icon)
         .child(
             div()
-                .text_size(tokens::typography::FONT_SM)
-                .line_height(tokens::typography::LINE_HEIGHT_SM)
+                .text_size(tokens::typography::FONT_XS)
+                .line_height(tokens::typography::LINE_HEIGHT_XS)
                 .text_color(colors.text_secondary)
                 .child(message.into()),
         )
         .when_some(detail, |layout, detail| {
             layout.child(
                 div()
-                    .text_size(tokens::typography::FONT_SM)
-                    .line_height(tokens::typography::LINE_HEIGHT_SM)
+                    .text_size(tokens::typography::FONT_XS)
+                    .line_height(tokens::typography::LINE_HEIGHT_XS)
                     .text_color(colors.text_tertiary)
                     .child(detail),
             )
