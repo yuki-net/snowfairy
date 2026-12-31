@@ -117,19 +117,32 @@ pub fn checkbox(
         .on_click(on_click)
 }
 
+/// 行全体をクリック可能にするチェックボックスの見た目と状態。
+#[derive(Default)]
+pub struct CheckboxRowOptions {
+    pub checked: bool,
+    pub indeterminate: bool,
+    pub align_top: bool,
+    pub description: Option<SharedString>,
+    pub leading: Option<AnyElement>,
+}
+
 /// ラベルと説明を持ち、行全体が当たり判定になるチェックボックス。
 pub fn checkbox_row(
     id: impl Into<gpui::ElementId>,
-    checked: bool,
-    indeterminate: bool,
-    align_top: bool,
+    options: CheckboxRowOptions,
     label: impl IntoElement,
-    description: Option<SharedString>,
-    leading: Option<AnyElement>,
     on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
     cx: &App,
 ) -> Stateful<Div> {
     let colors = theme::colors(cx);
+    let CheckboxRowOptions {
+        checked,
+        indeterminate,
+        align_top,
+        description,
+        leading,
+    } = options;
     let mut row = div()
         .id(id)
         .w_full()
