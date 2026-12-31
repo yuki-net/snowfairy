@@ -1,4 +1,4 @@
-//! パネル外バーのカスタマイズ画面とドラッグ & ドロップ。
+﻿//! パネル外バーのカスタマイズ画面とドラッグ & ドロップ。
 //!
 //! 編集中だけ各バー項目へドラッグ元・ドロップ先を付け、通常時は既存の
 //! クリック操作だけを残す。配置の解決と並び順は [`crate::state::chrome::ChromeState`]
@@ -7,10 +7,8 @@
 use super::*;
 use crate::model::chrome as declaration;
 use crate::state::chrome::ChromeSlot;
-use sf_protocol::extension_ui::{
-    ChromeRegion, ChromeSlotSource, ChromeSurface, ChromeWidget, SidebarColumns, TabDisplay,
-};
-use sf_ui_kit::components::{ButtonSize, button, icon_button};
+use sf_protocol::extension_ui::{ChromeRegion, ChromeSlotSource, ChromeSurface, ChromeWidget};
+use sf_ui_kit::components::{IconName, icon_button};
 
 /// 編集中に運ぶバー項目。位置は ID だけで表し、ドロップ先で解決する。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -39,8 +37,8 @@ impl Render for ChromeDragPreview {
     }
 }
 
+mod context_menu;
 mod editor;
-mod editor_parts;
 mod picker;
 mod shortcuts;
 
@@ -56,12 +54,20 @@ impl Shell {
         self.shell.header_menu_open = false;
         self.shell.workspace_menu_open = false;
         self.shell.settings_menu_open = false;
-        cx.notify();
-    }
-
-    pub(super) fn close_chrome_customizer(&mut self, cx: &mut Context<Self>) {
-        self.customize_open = false;
-        self.custom_shortcut_picker = None;
+        self.shell.tool_picker = None;
+        self.chrome_context_menu = None;
+        self.tab_context = None;
+        self.branch_open = false;
+        self.open_view_in_zone(
+            ZonePosition::Main,
+            crate::model::ids::VIEW_TOOLBAR_CUSTOMIZE.into(),
+            cx,
+        );
+        self.shell.focused_panel = self
+            .shell
+            .layout
+            .find_tab(&PanelTab::tool(crate::model::ids::VIEW_TOOLBAR_CUSTOMIZE));
+        self.refresh_feature_activation(cx);
         cx.notify();
     }
 
@@ -271,7 +277,7 @@ impl Shell {
         if self
             .shell
             .chrome
-            .move_slot(&dragged.id, surface, region, before)
+            .place_slot(&dragged.id, surface, region, before)
         {
             self.customize_surface = surface;
             cx.notify();
@@ -280,12 +286,6 @@ impl Shell {
 
     fn hide_chrome_item(&mut self, id: &str, cx: &mut Context<Self>) {
         if self.shell.chrome.set_slot_hidden(id, true) {
-            cx.notify();
-        }
-    }
-
-    fn show_chrome_item(&mut self, id: &str, cx: &mut Context<Self>) {
-        if self.shell.chrome.show_slot_at_default(id) {
             cx.notify();
         }
     }

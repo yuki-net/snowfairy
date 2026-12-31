@@ -80,6 +80,9 @@ impl Shell {
         instance: &sf_protocol::extension_ui::ViewInstanceId,
         cx: &mut Context<Self>,
     ) -> gpui::Div {
+        if view.as_str() == crate::model::ids::VIEW_TOOLBAR_CUSTOMIZE {
+            return self.render_toolbar_customize_content(cx);
+        }
         // 個体の実体は View の種類に依存せずレジストリが解決する。
         match self.feature_registry.instance_view(instance) {
             Some(entity) => div()

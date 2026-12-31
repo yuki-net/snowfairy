@@ -1,4 +1,4 @@
-//! 組み込み Feature と Composition Root が渡す拡張を同じ目録へ登録する。
+﻿//! 組み込み Feature と Composition Root が渡す拡張を同じ目録へ登録する。
 
 use sf_app_shell::extension_ui::FeatureRegistry;
 use sf_protocol::extension_ui::FeatureDescriptor;
@@ -59,6 +59,17 @@ pub fn registry(extensions: impl IntoIterator<Item = FeatureDescriptor>) -> Feat
                 "view.keymap",
                 "keyboard",
                 65,
+            )
+            .hidden_in_picker()
+            .feature_owned_scroll(),
+        )
+        .contributes(
+            sf_protocol::extension_ui::UiContribution::view(
+                id::VIEW_TOOLBAR_CUSTOMIZE,
+                sf_protocol::extension_ui::UiSlot::ToolDock,
+                "view.toolbar-customize",
+                "settings",
+                66,
             )
             .hidden_in_picker()
             .feature_owned_scroll(),

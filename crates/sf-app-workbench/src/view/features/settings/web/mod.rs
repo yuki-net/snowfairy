@@ -1,16 +1,8 @@
-use super::*;
+﻿use super::*;
 use crate::view::client_adapter::ClientWorker;
-use crate::view::components::{Icon, IconName};
 use gpui::{Context, div, px};
 use sf_app_core::state::{HostDevice, WebAccessControl};
 use std::sync::Arc;
-
-/// 値のコピー操作。`operation` があれば値を直接コピーせず、その操作へ委ねる。
-pub(super) struct WebValueCopy {
-    pub(super) label: &'static str,
-    pub(super) copied_label: &'static str,
-    pub(super) operation: Option<WebOperation>,
-}
 
 #[derive(Clone)]
 pub(super) enum WebOperation {
@@ -40,5 +32,6 @@ pub(super) struct WebState {
     pub(super) message: String,
 }
 
+mod web_dialog;
 mod web_page;
-mod web_value_row;
+mod web_sections;

@@ -17,6 +17,7 @@ pub fn registry() -> FeatureRegistry {
         (ids::VIEW_COMMAND_SEARCH, "view.command-search"),
         (ids::VIEW_SETTINGS, "view.settings"),
         (ids::VIEW_EXTENSIONS, "view.extensions"),
+        (ids::VIEW_TOOLBAR_CUSTOMIZE, "view.toolbar-customize"),
     ];
     let mut descriptor = FeatureDescriptor::core("test.shell");
     for (view, title) in simple {

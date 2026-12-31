@@ -16,14 +16,26 @@ impl Shell {
         let drag_keys = cx.intercept_keystrokes(move |event, window, cx| {
             if event.keystroke.key == "escape" {
                 let _ = shell.update(cx, |shell, cx| {
+                    if shell.cinema_panel.is_some() {
+                        shell.cinema_panel = None;
+                        cx.stop_propagation();
+                        cx.notify();
+                        return;
+                    }
                     if shell.custom_shortcut_picker.is_some() {
                         shell.custom_shortcut_picker = None;
                         cx.stop_propagation();
                         cx.notify();
                         return;
                     }
-                    if shell.customize_open {
-                        shell.customize_open = false;
+                    if shell.chrome_context_menu.is_some() {
+                        shell.close_chrome_context_menu(cx);
+                        cx.stop_propagation();
+                        cx.notify();
+                        return;
+                    }
+                    if shell.panel_context.is_some() {
+                        shell.close_panel_context(cx);
                         cx.stop_propagation();
                         cx.notify();
                         return;
@@ -91,6 +103,9 @@ impl Shell {
             notification_center: center,
             hovered_notification: None,
             quota_open: None,
+            chrome_context_menu: None,
+            cinema_panel: None,
+            panel_context: None,
             status_popup: footer::StatusPopup::None,
             encoding_others_open: false,
             encoding_confirm: None,

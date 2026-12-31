@@ -1,227 +1,312 @@
-use super::*;
+﻿use super::*;
+use crate::view::main::customize::ChromeDragPreview;
+use sf_ui_kit::components::ControlVariant;
+use sf_ui_kit::components::{
+    ButtonOptions, ButtonSize, ButtonVariant, Icon, IconName, ScrollAxis, button_with,
+    paint_control, scroll_viewport, visual_state,
+};
+
+const PALETTE_ITEMS: &[(&str, &str, &str)] = &[
+    ("chrome.new-document", "command.new-document", "new-file"),
+    ("chrome.open-document", "command.open-document", "files"),
+    ("chrome.command-palette", "command.show-commands", "search"),
+    (
+        "chrome.start-terminal",
+        "command.start-terminal",
+        "terminal",
+    ),
+    ("chrome.tool-files", "view.files", "files"),
+    ("chrome.tool-git", "view.git", "git"),
+    ("chrome.tool-terminal", "view.terminal", "terminal"),
+    ("chrome.tool-notifications", "view.notifications", "bell"),
+];
 
 impl Shell {
-    pub(in crate::view::main) fn render_chrome_customizer(
+    fn render_customize_column_choice(
         &self,
+        surface: &'static str,
+        label_key: &'static str,
+        value: u8,
+        options: &[(u8, &'static str)],
         cx: &mut Context<Self>,
-    ) -> impl IntoElement {
-        let selected = self.customize_surface;
-        let mut surface_row = div().flex().items_center().gap_1();
-        for surface in ChromeSurface::ALL {
-            let active = surface == selected;
-            let label = self.t(surface.label_key());
-            surface_row = surface_row.child(
-                button(
-                    ElementId::Name(format!("chrome-customize-surface-{}", surface.id()).into()),
-                    label,
-                    ButtonSize::Xs,
-                    cx,
-                )
-                .px_2()
-                .when(active, |button| button.bg(theme::colors(cx).selection_row))
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    this.customize_surface = surface;
-                    cx.notify();
-                })),
-            );
-        }
-
-        // 左右パネルを閉じていても面へ移せるよう、全バーのドロップ先を常設する。
-        let mut destinations = div().flex().items_center().gap_1();
-        for surface in ChromeSurface::ALL {
-            let label = self.t(surface.label_key());
-            destinations = destinations.child(
+    ) -> gpui::Div {
+        let colors = theme::colors(cx);
+        let chrome_surface = match surface {
+            "left" => ChromeSurface::LeftBar,
+            "right" => ChromeSurface::RightBar,
+            _ => ChromeSurface::BottomBar,
+        };
+        div()
+            .flex()
+            .items_center()
+            .gap(px(6.0))
+            .text_size(tokens::typography::FONT_CAPTION)
+            .line_height(tokens::typography::LINE_HEIGHT_CAPTION)
+            .text_color(colors.text_secondary)
+            .child(self.t(label_key))
+            .child(
                 div()
-                    .id(ElementId::Name(
-                        format!("chrome-destination-{}", surface.id()).into(),
-                    ))
-                    .debug_selector({
-                        let id = surface.id();
-                        move || format!("chrome-destination-{id}")
-                    })
-                    .h(px(22.0))
-                    .px_2()
+                    .flex()
+                    .gap(px(2.0))
                     .rounded(tokens::radius::CONTROL)
                     .border_1()
-                    .border_color(theme::colors(cx).border_default)
+                    .border_color(colors.border_default)
+                    .bg(colors.surface_canvas)
+                    .p(px(2.0))
+                    .children(options.iter().map(|(id, key)| {
+                        let id = *id;
+                        let selected = value == id;
+                        let mut button_options = ButtonOptions::new(ButtonSize::Xs);
+                        button_options.variant = ButtonVariant::Ghost;
+                        button_options.selected = selected;
+                        button_with(
+                            ElementId::Name(format!("toolbar-columns-{surface}-{id}").into()),
+                            self.t(key),
+                            button_options,
+                            cx,
+                        )
+                        .debug_selector(move || format!("toolbar-columns-{surface}-{id}"))
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            if this.shell.chrome.set_toolbar_columns(chrome_surface, id) {
+                                cx.notify();
+                            }
+                        }))
+                    })),
+            )
+    }
+
+    fn render_customize_palette(&self, cx: &mut Context<Self>) -> gpui::Stateful<gpui::Div> {
+        let colors = theme::colors(cx);
+        let mut palette = div()
+            .id("toolbar-palette")
+            .debug_selector(|| "toolbar-palette".into())
+            .flex()
+            .flex_wrap()
+            .gap(px(6.0))
+            .min_h(px(56.0))
+            .rounded(tokens::radius::SURFACE)
+            .border_1()
+            .border_color(colors.border_default)
+            .bg(colors.surface_canvas)
+            .p(px(10.0))
+            .on_drop(cx.listener(|this, dragged: &DraggedChromeItem, _, cx| {
+                this.hide_chrome_item(&dragged.id, cx);
+            }));
+        for (id, _label_key, icon) in PALETTE_ITEMS {
+            let paint = paint_control(
+                ControlVariant::Outline,
+                visual_state(false, false, false),
+                cx,
+            );
+            let hover = paint.hover_background;
+            palette = palette.child(
+                div()
+                    .id(ElementId::Name(format!("toolbar-palette-{id}").into()))
+                    .debug_selector({
+                        let id = *id;
+                        move || format!("toolbar-palette-{id}")
+                    })
+                    .w(px(36.0))
+                    .h(px(36.0))
+                    .rounded(tokens::radius::CONTROL)
+                    .border_1()
+                    .border_color(paint.border)
+                    .bg(paint.background)
+                    .when_some(hover, |card, hover| {
+                        card.hover(move |style| style.bg(hover))
+                    })
                     .flex()
                     .items_center()
-                    .text_size(tokens::typography::FONT_XS)
-                    .text_color(theme::colors(cx).text_secondary)
-                    .child(label)
-                    .on_drop(
-                        cx.listener(move |this, dragged: &DraggedChromeItem, _, cx| {
-                            this.drop_chrome_item(dragged, surface, ChromeRegion::End, None, cx);
-                        }),
+                    .justify_center()
+                    .text_color(paint.text)
+                    .child(
+                        Icon::new(IconName::for_tool(icon))
+                            .size(px(15.0))
+                            .color(colors.text_secondary),
                     ),
             );
         }
-
-        let placed = self.chrome_customizer_placed(selected, cx);
-        let palette = self.chrome_customizer_palette(cx);
-
-        let mut tab_display = div().flex().items_center().gap_1();
-        for display in TabDisplay::ALL {
-            let active = self.shell.chrome.tab_display() == display;
-            tab_display = tab_display.child(
-                button(
-                    ElementId::Name(format!("chrome-tab-display-{}", display.label_key()).into()),
-                    self.t(display.label_key()),
-                    ButtonSize::Xs,
+        for slot in self.shell.chrome.hidden_slots() {
+            let label = self.chrome_slot_label(&slot);
+            let icon = self.chrome_slot_icon(&slot);
+            let id = slot.id.clone();
+            let drag = DraggedChromeItem { id: id.clone() };
+            let preview_label = label.clone();
+            let is_custom = matches!(slot.source, ChromeSlotSource::Custom(_));
+            let remove_id = id.clone();
+            let group = format!("toolbar-palette-{id}");
+            let card = div()
+                .id(ElementId::Name(format!("toolbar-palette-card-{id}").into()))
+                .debug_selector({
+                    let id = id.clone();
+                    move || format!("toolbar-palette-{id}")
+                })
+                .relative()
+                .group(group.clone())
+                .w(px(36.0))
+                .h(px(36.0))
+                .rounded(tokens::radius::CONTROL)
+                .border_1()
+                .border_color(colors.border_default)
+                .bg(colors.surface_raised)
+                .hover(move |style| style.bg(colors.surface_hover))
+                .cursor(CursorStyle::OpenHand)
+                .flex()
+                .items_center()
+                .justify_center()
+                .on_drag(drag, move |_, _, _, cx| {
+                    cx.new(|_| ChromeDragPreview {
+                        label: preview_label.clone(),
+                    })
+                })
+                .child(Icon::new(icon).size(px(15.0)).color(colors.text_secondary));
+            let badge = is_custom.then(|| {
+                let paint = paint_control(
+                    ControlVariant::DangerOutline,
+                    visual_state(false, false, false),
                     cx,
-                )
-                .px_2()
-                .when(active, |button| button.bg(theme::colors(cx).selection_row))
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    this.shell.chrome.set_tab_display(display);
-                    cx.notify();
-                })),
-            );
+                );
+                div()
+                    .id(ElementId::Name(
+                        format!("toolbar-palette-remove-{id}").into(),
+                    ))
+                    .debug_selector(move || format!("toolbar-palette-remove-{id}"))
+                    .absolute()
+                    .top(px(-4.0))
+                    .right(px(-4.0))
+                    .size(px(14.0))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .rounded_full()
+                    .border_1()
+                    .border_color(paint.border)
+                    .bg(paint.background)
+                    .text_color(paint.text)
+                    .text_size(px(9.0))
+                    .opacity(0.0)
+                    .group_hover(group, |style| style.opacity(1.0))
+                    .cursor(CursorStyle::PointingHand)
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        if this.shell.chrome.remove_custom_shortcut(&remove_id) {
+                            cx.notify();
+                        }
+                    }))
+                    .child("×")
+            });
+            palette = palette.child(card.children(badge));
         }
+        palette
+    }
 
-        let mut columns = div().flex().items_center().gap_1();
-        for sidebar in [SidebarColumns::One, SidebarColumns::Two] {
-            let active = self.shell.chrome.sidebar_columns() == sidebar;
-            columns = columns.child(
-                button(
-                    ElementId::Name(format!("chrome-sidebar-{}", sidebar.label_key()).into()),
-                    self.t(sidebar.label_key()),
-                    ButtonSize::Xs,
-                    cx,
-                )
-                .px_2()
-                .when(active, |button| button.bg(theme::colors(cx).selection_row))
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    this.shell.chrome.set_sidebar_columns(sidebar);
-                    cx.notify();
-                })),
-            );
-        }
-
-        let surface = selected;
-        sf_ui_kit::components::floating_panel("chrome-customizer", SurfaceVariant::Popover, cx)
-            .debug_selector(|| "chrome-customizer".into())
-            .absolute()
-            .top(px(49.0))
-            .left(relative(0.5))
-            .ml(px(-180.0))
-            .w(px(360.0))
-            .max_h(px(480.0))
-            .p(tokens::spacing::SM)
+    pub(in crate::view::main) fn render_toolbar_customize_content(
+        &self,
+        cx: &mut Context<Self>,
+    ) -> gpui::Div {
+        let colors = theme::colors(cx);
+        let left = self.render_customize_column_choice(
+            "left",
+            "chrome.columns.left",
+            self.shell.chrome.left_toolbar_columns(),
+            &[
+                (0, "chrome.columns.none"),
+                (1, "chrome.columns.one"),
+                (2, "chrome.columns.two"),
+            ],
+            cx,
+        );
+        let right = self.render_customize_column_choice(
+            "right",
+            "chrome.columns.right",
+            self.shell.chrome.right_toolbar_columns(),
+            &[
+                (0, "chrome.columns.none"),
+                (1, "chrome.columns.one"),
+                (2, "chrome.columns.two"),
+            ],
+            cx,
+        );
+        let bottom_value = if self.shell.chrome.bottom_bar_visible() {
+            1
+        } else {
+            0
+        };
+        let bottom = self.render_customize_column_choice(
+            "bottom",
+            "chrome.columns.bottom",
+            bottom_value,
+            &[(0, "chrome.columns.none"), (1, "chrome.columns.bottom-one")],
+            cx,
+        );
+        let mut add_options = ButtonOptions::new(ButtonSize::Xs);
+        add_options.variant = ButtonVariant::Ghost;
+        add_options.icon_only = true;
+        let add = button_with(
+            "toolbar-add-shortcut",
+            Icon::new(IconName::Plus)
+                .size(px(14.0))
+                .color(colors.text_secondary),
+            add_options,
+            cx,
+        )
+        .debug_selector(|| "toolbar-add-shortcut".into())
+        .on_click(cx.listener(|this, _, _, cx| {
+            let surface = this.customize_surface;
+            this.open_custom_shortcut_picker(surface, cx);
+        }));
+        let mut reset_options = ButtonOptions::new(ButtonSize::Xs);
+        reset_options.variant = ButtonVariant::Ghost;
+        reset_options.icon_only = true;
+        let reset = button_with(
+            "toolbar-reset",
+            Icon::new(IconName::Undo)
+                .size(px(14.0))
+                .color(colors.text_secondary),
+            reset_options,
+            cx,
+        )
+        .debug_selector(|| "toolbar-reset".into())
+        .on_click(cx.listener(|this, _, _, cx| {
+            this.shell.chrome.reset_layout();
+            cx.notify();
+        }));
+        let palette = self.render_customize_palette(cx);
+        let content = div()
+            .w_full()
+            .max_w(tokens::size::CUSTOMIZE_CONTENT_WIDTH)
             .flex()
             .flex_col()
-            .gap_1()
-            .text_size(tokens::typography::FONT_SM)
+            .gap(tokens::spacing::MD)
             .child(
                 div()
                     .flex()
+                    .flex_wrap()
                     .items_center()
-                    .gap_2()
+                    .gap(tokens::spacing::MD)
+                    .child(left)
+                    .child(right)
+                    .child(bottom)
                     .child(
                         div()
-                            .flex_1()
-                            .text_size(tokens::typography::FONT_MD)
-                            .child(self.t("chrome.customize.title")),
-                    )
-                    .child(
-                        div()
-                            .id("chrome-customize-close")
-                            .cursor(CursorStyle::PointingHand)
-                            .text_color(theme::colors(cx).text_secondary)
-                            .hover(|style| style.text_color(theme::colors(cx).text_primary))
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.close_chrome_customizer(cx);
-                            }))
-                            .child(Icon::new(IconName::X).size(px(12.0))),
+                            .ml_auto()
+                            .flex()
+                            .items_center()
+                            .gap(tokens::spacing::XS)
+                            .child(add)
+                            .child(reset),
                     ),
             )
-            .child(surface_row)
-            .child(destinations)
-            .child(
-                div()
-                    .text_size(tokens::typography::FONT_XS)
-                    .text_color(theme::colors(cx).text_tertiary)
-                    .child(self.t("chrome.customize.hint")),
+            .child(palette);
+        let centered = div().w_full().flex().justify_center().child(content);
+        div().size_full().min_h(px(0.0)).child(
+            scroll_viewport(
+                "toolbar-customize-scroll",
+                ScrollAxis::Vertical,
+                &self.scroll_states.chrome_customizer(),
+                centered,
+                cx,
             )
-            .child(
-                div()
-                    .text_size(tokens::typography::FONT_XS)
-                    .text_color(theme::colors(cx).text_secondary)
-                    .child(self.t("chrome.customize.placed")),
-            )
-            .child(
-                scroll_viewport(
-                    "chrome-customizer-placed",
-                    ScrollAxis::Vertical,
-                    &self.scroll_states.chrome_customizer(),
-                    placed,
-                    cx,
-                )
-                .max_h(px(220.0)),
-            )
-            .child(
-                div()
-                    .text_size(tokens::typography::FONT_XS)
-                    .text_color(theme::colors(cx).text_secondary)
-                    .child(self.t("chrome.customize.palette")),
-            )
-            .child(
-                scroll_viewport(
-                    "chrome-customizer-palette",
-                    ScrollAxis::Vertical,
-                    &self.scroll_states.chrome_palette(),
-                    palette,
-                    cx,
-                )
-                .max_h(px(150.0)),
-            )
-            .child(
-                div()
-                    .mt_1()
-                    .text_size(tokens::typography::FONT_XS)
-                    .text_color(theme::colors(cx).text_secondary)
-                    .child(self.t("chrome.customize.tab-display")),
-            )
-            .child(tab_display)
-            .child(
-                div()
-                    .text_size(tokens::typography::FONT_XS)
-                    .text_color(theme::colors(cx).text_secondary)
-                    .child(self.t("chrome.customize.sidebar-columns")),
-            )
-            .child(columns)
-            .child(
-                div()
-                    .mt_1()
-                    .flex()
-                    .items_center()
-                    .gap_1()
-                    .child(
-                        button(
-                            "chrome-add-custom-shortcut",
-                            self.t("chrome.customize.add-shortcut"),
-                            ButtonSize::Xs,
-                            cx,
-                        )
-                        .debug_selector(|| "chrome-add-custom-shortcut".into())
-                        .px_2()
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            this.open_custom_shortcut_picker(surface, cx);
-                        })),
-                    )
-                    .child(
-                        button(
-                            "chrome-reset-layout",
-                            self.t("chrome.customize.reset"),
-                            ButtonSize::Xs,
-                            cx,
-                        )
-                        .px_2()
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.shell.chrome.reset_slots();
-                            cx.notify();
-                        })),
-                    ),
-            )
+            .size_full(),
+        )
     }
 }

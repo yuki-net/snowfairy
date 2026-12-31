@@ -44,12 +44,17 @@ fn open_customizer(shell: &gpui::Entity<Shell>, visual: &mut gpui::VisualTestCon
     visual.simulate_mouse_down(header.center(), MouseButton::Right, gpui::Modifiers::none());
     visual.simulate_mouse_up(header.center(), MouseButton::Right, gpui::Modifiers::none());
     draw(visual);
+    let customize = visual
+        .debug_bounds("chrome-context-customize")
+        .expect("context menu item");
+    visual.simulate_click(customize.center(), gpui::Modifiers::none());
+    draw(visual);
     assert!(
         shell.read_with(visual, |shell, _| shell.customize_open),
-        "right click opens customization"
+        "customize command opens customization"
     );
-    assert!(visual.debug_bounds("chrome-customizer").is_some());
-    assert!(visual.debug_bounds("chrome-palette").is_some());
+    assert!(visual.debug_bounds("toolbar-palette").is_some());
+    assert!(visual.debug_bounds("chrome-customizer").is_none());
 }
 
 #[gpui::test]
@@ -60,13 +65,36 @@ fn right_click_on_the_header_opens_the_customizer(cx: &mut gpui::TestAppContext)
 }
 
 #[gpui::test]
-fn escape_closes_the_customizer(cx: &mut gpui::TestAppContext) {
+fn escape_keeps_the_customize_tab_open(cx: &mut gpui::TestAppContext) {
     let (shell, visual) = fixture(cx);
     visual.simulate_resize(gpui::size(px(900.0), px(600.0)));
     open_customizer(&shell, visual);
     visual.simulate_keystrokes("escape");
     draw(visual);
-    assert!(!shell.read_with(visual, |shell, _| shell.customize_open));
+    assert!(shell.read_with(visual, |shell, _| shell.customize_open));
+}
+
+#[gpui::test]
+fn escape_closes_the_chrome_context_menu(cx: &mut gpui::TestAppContext) {
+    let (shell, visual) = fixture(cx);
+    visual.simulate_resize(gpui::size(px(900.0), px(600.0)));
+    draw(visual);
+    let header = visual
+        .debug_bounds("app-header")
+        .expect("header is rendered");
+    visual.simulate_mouse_down(header.center(), MouseButton::Right, gpui::Modifiers::none());
+    visual.simulate_mouse_up(header.center(), MouseButton::Right, gpui::Modifiers::none());
+    draw(visual);
+    assert!(
+        shell.read_with(visual, |shell, _| shell.chrome_context_menu.is_some()),
+        "right click opens the chrome context menu"
+    );
+    visual.simulate_keystrokes("escape");
+    draw(visual);
+    assert!(
+        shell.read_with(visual, |shell, _| shell.chrome_context_menu.is_none()),
+        "escape closes the chrome context menu"
+    );
 }
 
 #[gpui::test]
@@ -92,7 +120,7 @@ fn custom_shortcut_picker_adds_an_item(cx: &mut gpui::TestAppContext) {
     visual.simulate_resize(gpui::size(px(900.0), px(700.0)));
     open_customizer(&shell, visual);
     let add = visual
-        .debug_bounds("chrome-add-custom-shortcut")
+        .debug_bounds("toolbar-add-shortcut")
         .expect("add shortcut button");
     visual.simulate_click(add.center(), gpui::Modifiers::none());
     draw(visual);
@@ -156,6 +184,12 @@ fn extension_view_custom_shortcut_keeps_the_resolved_label(cx: &mut gpui::TestAp
                     ChromeSurface::TopBar,
                 )
                 .expect("custom shortcut");
+            assert!(shell.shell.chrome.place_slot(
+                &id,
+                ChromeSurface::TopBar,
+                ChromeRegion::End,
+                None
+            ));
             let slot = shell
                 .shell
                 .chrome
@@ -208,6 +242,12 @@ fn picker_candidate_for_an_extension_view_keeps_the_resolved_label(cx: &mut gpui
                 .chrome
                 .add_custom_shortcut(label, resolved, command, icon, ChromeSurface::TopBar)
                 .expect("custom shortcut");
+            assert!(shell.shell.chrome.place_slot(
+                &id,
+                ChromeSurface::TopBar,
+                ChromeRegion::End,
+                None
+            ));
             let slot = shell
                 .shell
                 .chrome

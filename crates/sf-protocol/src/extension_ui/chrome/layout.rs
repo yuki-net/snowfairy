@@ -12,6 +12,10 @@ pub struct ChromeLayout {
     pub tab_display: TabDisplay,
     /// 左右サイドバーのタブ列数。
     pub sidebar_columns: SidebarColumns,
+    /// 左ツールバーの列数。0 で非表示。
+    pub left_toolbar_columns: u8,
+    /// 右ツールバーの列数。0 で非表示。
+    pub right_toolbar_columns: u8,
     /// 配置の実体。空の間は宣言の推奨位置をそのまま使う。
     /// 一度でも編集すると全項目を実体化し、並び順をここで所有する。
     pub slots: Vec<ChromeSlotPlacement>,
@@ -31,6 +35,8 @@ impl Default for ChromeLayout {
             // 既存のファイルアイコンを維持し、ツールタブにもアイコンを出す。
             tab_display: TabDisplay::Default,
             sidebar_columns: SidebarColumns::One,
+            left_toolbar_columns: 0,
+            right_toolbar_columns: 0,
             slots: Vec::new(),
             custom_shortcuts: Vec::new(),
             legacy_top_items: Vec::new(),
@@ -51,6 +57,8 @@ impl ChromeLayout {
         };
         self.bottom_bar_height =
             height.clamp(Self::MIN_BOTTOM_BAR_HEIGHT, Self::MAX_BOTTOM_BAR_HEIGHT);
+        self.left_toolbar_columns = self.left_toolbar_columns.min(2);
+        self.right_toolbar_columns = self.right_toolbar_columns.min(2);
         let mut seen = std::collections::HashSet::new();
         self.slots.retain(|slot| !slot.id.is_empty());
         self.slots.retain(|slot| seen.insert(slot.id.clone()));

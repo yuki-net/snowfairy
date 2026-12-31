@@ -55,6 +55,10 @@ impl Render for DesktopRoot {
                 self.keymap
                     .update(cx, |keymap, cx| keymap.render_dialog(window, cx)),
             )
+            .children(
+                self.settings
+                    .update(cx, |settings, cx| settings.render_web_dialog(cx)),
+            )
             .when(self.universal_search_open, |root| {
                 root.child(
                     div()

@@ -1,4 +1,4 @@
-use super::*;
+﻿use super::*;
 
 impl Shell {
     pub(super) fn tab_title(&self, position: ZonePosition, tab: &PanelTab) -> String {
@@ -218,14 +218,14 @@ impl Shell {
                 cx,
             ));
         }
-        if let Some(surface) = sidebar_surface {
-            header = header.on_mouse_down(
-                MouseButton::Right,
-                cx.listener(move |this, _, _, cx| {
-                    this.open_chrome_customizer(surface, cx);
-                }),
-            );
-        }
+        let context_panel = panel_id.clone();
+        header = header.on_mouse_down(
+            MouseButton::Right,
+            cx.listener(move |this, event: &MouseDownEvent, _, cx| {
+                cx.stop_propagation();
+                this.open_panel_context(context_panel.clone(), event.position, cx);
+            }),
+        );
         header.when(has_overflow && !self.detached && !two_columns, |bar| {
             bar.child(add_tool_button(
                 panel_id,

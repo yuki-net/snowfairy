@@ -1,4 +1,4 @@
-﻿mod encoding_menu;
+mod encoding_menu;
 mod quota;
 mod status;
 
@@ -44,8 +44,8 @@ impl Shell {
             )
             .on_mouse_down(
                 MouseButton::Right,
-                cx.listener(|this, _, _, cx| {
-                    this.open_chrome_customizer(ChromeSurface::BottomBar, cx);
+                cx.listener(|this, event: &MouseDownEvent, _, cx| {
+                    this.open_chrome_context_menu(ChromeSurface::BottomBar, event.position, cx);
                 }),
             )
     }

@@ -1,7 +1,11 @@
 use super::*;
-use crate::view::components::{ButtonTone, TextStyle, text, text_button};
-
+use crate::view::components::{
+    ButtonAlign, ButtonHeight, ButtonOptions, ButtonPadding, ButtonSize, ButtonVariant, Icon,
+    IconName, Menu, MenuEntry, MenuItemSpec, Popup, PopupPlacement, PopupScope, button_with, form,
+};
 use sf_app_shell::runtime::client_adapter::ClientWorkerSubmit;
+use sf_ui_kit::{theme, tokens};
+
 impl SettingsFeature {
     pub(in crate::view::features::settings) fn web_request(
         &mut self,
@@ -34,7 +38,6 @@ impl SettingsFeature {
                         None
                     }
                 };
-                // 操作自体が成功していれば、一覧の取得失敗で招待を捨てない。
                 Ok(WebResult {
                     devices: access.devices(&root),
                     addresses: access.addresses(&root),
@@ -57,7 +60,6 @@ impl SettingsFeature {
                         match result.addresses {
                             Ok(addresses) => {
                                 web.addresses = addresses;
-                                // 候補が入れ替わったら、選択中の 1 本が残っているか確かめる。
                                 if !web
                                     .addresses
                                     .iter()
@@ -89,189 +91,179 @@ impl SettingsFeature {
         cx.notify();
     }
 
-    pub(super) fn web_button(
-        &self,
-        id: &'static str,
-        label: &str,
-        operation: WebOperation,
-        enabled: bool,
-        cx: &mut Context<Self>,
-    ) -> impl IntoElement {
-        text_button(id, self.t(label), ButtonTone::Subtle, enabled, cx)
-            .debug_selector(|| id.into())
-            .when(enabled, |button| {
-                // focusable によりフォーカス中の Enter/Space が on_click を呼ぶ。
-                button.focusable().on_click(
-                    cx.listener(move |this, _, _, cx| this.web_request(operation.clone(), cx)),
+    fn render_web_address_menu(&self, web: &WebState, cx: &mut Context<Self>) -> Menu {
+        let entries = web
+            .addresses
+            .iter()
+            .enumerate()
+            .map(|(index, address)| {
+                let selected = web.selected.as_deref() == Some(address.as_str());
+                let pressed = address.clone();
+                let click = cx.listener(move |this, _, _, cx| {
+                    if let Some(web) = &mut this.web {
+                        web.selected = Some(pressed.clone());
+                        web.open_addresses = false;
+                    }
+                    cx.notify();
+                });
+                MenuEntry::new_with_icon_slot(
+                    MenuItemSpec {
+                        id: format!("web-address-{index}").into(),
+                        label: address.clone().into(),
+                        selected,
+                        ..MenuItemSpec::default()
+                    },
+                    false,
+                    cx,
+                    move |row| {
+                        row.debug_selector(move || format!("web-address-option-{index}"))
+                            .on_click(click)
+                            .into_any_element()
+                    },
                 )
             })
+            .collect();
+        Menu::new("web-address-menu", entries).debug_selector("web-address-menu")
     }
 
-    /// 接続先の候補から 1 本を選ぶ。招待リンクには選んだ 1 本だけを入れる。
-    pub(super) fn render_web_address_picker(
+    fn render_web_address_choice(
         &self,
         web: &WebState,
-        enabled: bool,
+        available: bool,
         cx: &mut Context<Self>,
-    ) -> gpui::Div {
+    ) -> impl IntoElement {
         let selected = web
             .selected
             .clone()
             .unwrap_or_else(|| self.t("settings.web.address.unset"));
-        let options = web.addresses.clone();
         let open = web.open_addresses;
-        let current = web.selected.clone();
-        div()
-            .flex()
-            .flex_col()
-            .gap_1()
-            .child(text(TextStyle::Muted, self.t("settings.web.address"), cx))
-            .child(
-                text_button("web-address", selected, ButtonTone::Outlined, enabled, cx)
-                    .debug_selector(|| "web-address".into())
-                    .w_full()
-                    .flex()
-                    .items_center()
-                    .justify_between()
-                    .child(Icon::new(IconName::ChevronDown))
-                    .when(enabled, |row| {
-                        row.focusable().on_click(cx.listener(move |this, _, _, cx| {
-                            if let Some(web) = &mut this.web {
-                                web.open_addresses = !web.open_addresses;
-                            }
-                            cx.notify();
-                        }))
-                    }),
-            )
-            .when(open, |column| {
-                column.children(options.into_iter().enumerate().map(|(index, address)| {
-                    let chosen = current.as_deref() == Some(address.as_str());
-                    let label = address.clone();
-                    let pressed = address.clone();
-                    text_button(
-                        ("web-address-option", index),
-                        label,
-                        if chosen {
-                            ButtonTone::Selected
-                        } else {
-                            ButtonTone::Filled
-                        },
-                        true,
-                        cx,
-                    )
-                    .debug_selector(move || format!("web-address-option-{index}"))
-                    .focusable()
-                    .on_key_down(cx.listener(move |this, event: &gpui::KeyDownEvent, _, cx| {
-                        if !matches!(event.keystroke.key.as_str(), "enter" | "space") {
-                            return;
-                        }
-                        cx.stop_propagation();
-                        if let Some(web) = &mut this.web {
-                            web.selected = Some(pressed.clone());
-                            web.open_addresses = false;
-                        }
-                        cx.notify();
-                    }))
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        if let Some(web) = &mut this.web {
-                            web.selected = Some(address.clone());
-                            web.open_addresses = false;
-                        }
-                        cx.notify();
-                    }))
-                }))
+        let mut options = ButtonOptions::new(ButtonSize::Md);
+        options.variant = ButtonVariant::Field;
+        options.height = Some(ButtonHeight::Field);
+        options.focused = open;
+        options.full_width = true;
+        options.padding = ButtonPadding::Wide;
+        options.align = ButtonAlign::Between;
+        options.disabled = !available;
+        let trigger = button_with(
+            "web-address",
+            div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .w_full()
+                .gap_2()
+                .child(div().min_w(px(0.0)).truncate().child(selected))
+                .child(
+                    Icon::new(if open {
+                        IconName::ChevronUp
+                    } else {
+                        IconName::ChevronDown
+                    })
+                    .size(tokens::size::ICON_SM),
+                ),
+            options,
+            cx,
+        )
+        .debug_selector(|| "web-address".into())
+        .when(available, |trigger| {
+            trigger.focusable().on_click(cx.listener(|this, _, _, cx| {
+                if let Some(web) = &mut this.web {
+                    web.open_addresses = !web.open_addresses;
+                }
+                cx.notify();
+            }))
+        });
+        Popup::new(trigger, PopupPlacement::BelowStart, PopupScope::default())
+            .on_dismiss(cx.listener(|this, _: &(), _, cx| {
+                if let Some(web) = &mut this.web
+                    && web.open_addresses
+                {
+                    web.open_addresses = false;
+                    cx.notify();
+                }
+            }))
+            .when(open && available, |popup| {
+                popup.content(self.render_web_address_menu(web, cx))
             })
     }
 
-    /// Web 招待と端末管理のページ。ページ配信の開始/停止は持たない。
     pub(in crate::view::features::settings) fn render_web_page(
         &self,
         cx: &mut Context<Self>,
     ) -> gpui::Div {
         let Some(web) = &self.web else { return div() };
         let available = self.root.is_some() && !web.busy;
-        let mut content = div()
+        let hint = self
+            .render_description_hint(
+                "host-address",
+                "settings.field.host-address.description",
+                cx,
+            )
+            .into_any_element();
+        let colors = theme::colors(cx);
+        let address_row = form::field_row(
+            form::field_label(self.t("settings.field.host-address"), Some(hint), cx),
+            self.render_web_address_choice(web, available, cx),
+        );
+        let invite = self.render_invite_section(web, available, cx);
+        let clients = self.render_clients_section(web, available, cx);
+        div()
             .w_full()
             .min_w(px(0.0))
             .flex()
             .flex_col()
-            .gap_4()
-            .child(text(TextStyle::PageTitle, self.t("settings.web.title"), cx))
-            .child(text(
-                TextStyle::Muted,
-                self.t("settings.web.description"),
-                cx,
-            ))
-            .child(self.render_web_address_picker(web, available, cx))
+            .gap(tokens::spacing::LG)
+            .rounded(tokens::radius::SURFACE)
+            .bg(colors.surface_raised)
+            .px(tokens::spacing::LG)
+            .py(tokens::spacing::MD)
             .child(
                 div()
                     .flex()
-                    .gap_2()
-                    .child(self.web_button(
-                        "web-refresh",
-                        "settings.web.refresh",
-                        WebOperation::Refresh,
-                        available,
-                        cx,
-                    ))
-                    .child(self.web_button(
-                        "web-invite",
-                        "settings.web.invite",
-                        WebOperation::Invite,
-                        available && web.selected.is_some(),
-                        cx,
-                    )),
-            )
-            .child(self.render_web_value_row(
-                "web-invite-url",
-                "settings.web.invite-url",
-                web.connection_url.clone(),
-                WebValueCopy {
-                    label: "settings.web.copy-invite-url",
-                    copied_label: "settings.web.copied",
-                    operation: None,
-                },
-                cx,
-            ))
-            .child(text(TextStyle::Label, web.message.clone(), cx))
-            .child(text(
-                TextStyle::Subheading,
-                self.t("settings.web.devices"),
-                cx,
-            ));
-        for (index, device) in web.devices.iter().enumerate() {
-            let id = device.id.clone();
-            let label = format!("{}  ·  {}  ·  {}", device.name, device.kind, device.status);
-            let can_revoke = available && !device.is_current && device.status != "revoked";
-            content = content.child(
-                div()
-                    .flex()
                     .items_center()
-                    .justify_between()
-                    .gap_3()
-                    .child(text(TextStyle::Label, label, cx))
-                    .child(if device.is_current {
-                        text(TextStyle::Small, self.t("settings.web.this-device"), cx)
-                            .into_any_element()
-                    } else {
-                        text_button(
-                            ("web-revoke", index),
-                            self.t("settings.web.revoke"),
-                            ButtonTone::Quiet,
-                            can_revoke,
-                            cx,
+                    .gap_1()
+                    .text_size(tokens::typography::FONT_HEADING)
+                    .line_height(tokens::typography::LINE_HEIGHT_HEADING)
+                    .font_weight(gpui::FontWeight::SEMIBOLD)
+                    .text_color(colors.text_primary)
+                    .child(self.t("settings.page.connection.host")),
+            )
+            .child(
+                div()
+                    .w_full()
+                    .min_w(px(0.0))
+                    .flex()
+                    .flex_col()
+                    .gap(tokens::spacing::MD)
+                    .child(address_row)
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .gap(tokens::spacing::MD)
+                            .pt(tokens::spacing::XS)
+                            .child(self.web_section_label("settings.section.host.invite", cx))
+                            .child(invite),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .gap(tokens::spacing::MD)
+                            .pt(tokens::spacing::XS)
+                            .child(self.web_section_label("settings.section.host.clients", cx))
+                            .child(clients),
+                    )
+                    .when(!web.message.is_empty(), |sections| {
+                        sections.child(
+                            div()
+                                .text_size(tokens::typography::FONT_CAPTION)
+                                .line_height(tokens::typography::LINE_HEIGHT_CAPTION)
+                                .text_color(colors.text_tertiary)
+                                .child(web.message.clone()),
                         )
-                        .when(can_revoke, |button| {
-                            button
-                                .focusable()
-                                .on_click(cx.listener(move |this, _, _, cx| {
-                                    this.web_request(WebOperation::Revoke(id.clone()), cx)
-                                }))
-                        })
-                        .into_any_element()
                     }),
-            );
-        }
-        content
+            )
     }
 }

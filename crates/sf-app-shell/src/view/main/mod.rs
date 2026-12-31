@@ -37,6 +37,7 @@ mod footer;
 mod header;
 mod layout;
 mod overlays;
+mod panel_context;
 mod panel_frame;
 mod panel_tabs;
 mod panel_tabs_items;
@@ -88,6 +89,9 @@ pub struct Shell {
     notification_center: gpui::Entity<sf_ui_kit::notification::Center>,
     hovered_notification: Option<u64>,
     quota_open: Option<sf_ui_kit::quota::QuotaProviderId>,
+    chrome_context_menu: Option<(sf_protocol::extension_ui::ChromeSurface, Point<Pixels>)>,
+    cinema_panel: Option<PanelId>,
+    panel_context: Option<(PanelId, Point<Pixels>)>,
     status_popup: footer::StatusPopup,
     encoding_others_open: bool,
     encoding_confirm: Option<String>,
@@ -168,7 +172,6 @@ struct ShellScrollStates {
     panel_empty: RefCell<HashMap<crate::PanelId, ScrollState>>,
     panel_tabs: RefCell<HashMap<crate::PanelId, ScrollState>>,
     chrome_customizer: ScrollState,
-    chrome_palette: ScrollState,
     chrome_shortcuts: ScrollState,
 }
 impl Default for ShellScrollStates {
@@ -178,7 +181,6 @@ impl Default for ShellScrollStates {
             panel_empty: RefCell::new(HashMap::new()),
             panel_tabs: RefCell::new(HashMap::new()),
             chrome_customizer: ScrollState::new(),
-            chrome_palette: ScrollState::new(),
             chrome_shortcuts: ScrollState::new(),
         }
     }
@@ -207,9 +209,6 @@ impl ShellScrollStates {
     }
     fn chrome_customizer(&self) -> ScrollState {
         self.chrome_customizer.clone()
-    }
-    fn chrome_palette(&self) -> ScrollState {
-        self.chrome_palette.clone()
     }
     fn chrome_shortcuts(&self) -> ScrollState {
         self.chrome_shortcuts.clone()

@@ -1,4 +1,4 @@
-use gpui::prelude::*;
+﻿use gpui::prelude::*;
 use web::{WebOperation, WebState};
 
 mod availability;
@@ -86,6 +86,7 @@ pub(crate) struct SettingsFeature {
     editing: Option<TextEdit>,
     /// Desktop からの Web 招待発行と端末管理。リモート接続や Web 構成では `None`。
     web: Option<WebState>,
+    web_revoke_pending: Option<(String, String)>,
     /// 接続中の Workspace ID。Web の初回接続で入力する値として表示する。
     workspace_id: Option<String>,
     extension: Option<sf_app_core::state::ExtensionContributionSession>,
@@ -211,6 +212,7 @@ impl SettingsFeature {
             sync_page_on_scroll: false,
             last_scroll_offset: px(0.0),
             editing: None,
+            web_revoke_pending: None,
             web,
             workspace_id: None,
             extension: None,

@@ -1,4 +1,4 @@
-//! Built-in Feature / Command / View identifiers. Re-exported by sf-app-workbench.
+﻿//! Built-in Feature / Command / View identifiers. Re-exported by sf-app-workbench.
 
 pub const FEATURE_SHELL: &str = "core.shell";
 pub const FEATURE_EDITOR: &str = "core.editor";
@@ -67,3 +67,4 @@ pub const VIEW_EXTENSIONS: &str = "snowfairy.view.extensions";
 pub const VIEW_KEYMAP: &str = "snowfairy.view.keymap";
 pub const VIEW_NOTIFICATIONS: &str = "snowfairy.view.notifications";
 pub const VIEW_QUOTA: &str = "snowfairy.view.quota";
+pub const VIEW_TOOLBAR_CUSTOMIZE: &str = "snowfairy.view.toolbar-customize";
