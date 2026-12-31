@@ -59,9 +59,7 @@ impl Render for PanelsHeader {
                 cx,
             )
             .debug_selector(|| "extension-header-trigger".into())
-            .when(is_open, |button| {
-                button.bg(theme::colors(cx).button_background_focused)
-            })
+            .when(is_open, |button| button.bg(theme::colors(cx).accent_subtle))
             .on_click(cx.listener(move |header, _, _, cx| {
                 header
                     .feature

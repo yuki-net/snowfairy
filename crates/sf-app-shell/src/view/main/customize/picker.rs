@@ -27,7 +27,7 @@ impl Shell {
                         .items_center()
                         .gap_1()
                         .text_size(tokens::typography::FONT_SM)
-                        .hover(|style| style.bg(theme::colors(cx).button_background_hover))
+                        .hover(|style| style.bg(theme::colors(cx).surface_hover))
                         .on_click(cx.listener(move |this, _, _, cx| {
                             let _ = this.shell.chrome.add_custom_shortcut(
                                 shortcut_label.clone(),

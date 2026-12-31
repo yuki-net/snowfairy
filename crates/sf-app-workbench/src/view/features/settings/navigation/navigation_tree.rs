@@ -2,22 +2,22 @@ use super::*;
 use crate::view::components::separator;
 
 impl SettingsFeature {
-    /// ナビの幅。行の枠と文字が収まる最小限に抑え、右ペインへ幅を回す。
-    pub(in crate::view::features::settings) const NAV_WIDTH: f32 = 165.0;
+    /// 設定本体の桁割り。ナビ 200 + 間隔 24 + 本文 500 = 724 を 1 つの幅として扱う。
+    pub(in crate::view::features::settings) const NAV_WIDTH: f32 = 200.0;
     /// これより狭いタブでは、左のナビを畳んでトグルで開かせる。
     pub(super) const NAV_BREAKPOINT: gpui::Pixels = px(560.0);
     /// 行の枠幅。シェブロン枠とアイコン枠を同じ幅にして、アイコンが無い行でも列を揃える。
     pub(super) const NAV_SLOT: f32 = 16.0;
     /// 1段ぶんのインデント。枠幅と枠間の余白の合計にそろえる。
     pub(super) const NAV_INDENT: f32 = 20.0;
-    /// 検索欄と本文の最大幅。広い窓で行が間延びしないようにする。
-    pub(in crate::view::features::settings) const CONTENT_MAX_WIDTH: f32 = 880.0;
+    /// 検索欄と本文の最大幅。ナビ 200 + 間隔 24 + 本文 500。
+    pub(in crate::view::features::settings) const CONTENT_MAX_WIDTH: f32 = 724.0;
+    /// 本文だけの最大幅。
+    pub(in crate::view::features::settings) const BODY_MAX_WIDTH: f32 = 500.0;
     /// ナビの 1 行の高さ。
     pub(super) const NAV_ROW_HEIGHT: f32 = 27.0;
     /// ナビの行の左余白（字下げを除く）。
     pub(super) const NAV_ROW_INSET: f32 = 6.0;
-    /// ワークスペース情報のカードの幅。
-    pub(in crate::view::features::settings) const INFO_WIDTH: f32 = 600.0;
 
     pub(in crate::view::features::settings) fn select_page(
         &mut self,
@@ -89,50 +89,6 @@ impl SettingsFeature {
     /// アイコンを `from_deg` 度から `to_deg` 度へ回す。開閉の変わり目に一度だけ動く。
     ///
     /// `Icon::with_rotation` はラジアンを取るので、ここで度から直す。
-    pub(super) fn rotated_icon(
-        name: IconName,
-        size: gpui::Pixels,
-        id: &str,
-        from_deg: f32,
-        to_deg: f32,
-    ) -> impl IntoElement {
-        Icon::new(name).size(size).with_animation(
-            gpui::ElementId::Name(id.to_owned().into()),
-            Animation::new(std::time::Duration::from_millis(180)).with_easing(gpui::ease_in_out),
-            move |icon, delta| {
-                icon.with_rotation((from_deg + (to_deg - from_deg) * delta).to_radians())
-            },
-        )
-    }
-
-    /// 幅が測れるまでは広い側として組む。狭いタブではナビを畳む。
-    pub(in crate::view::features::settings) fn is_narrow(width: gpui::Pixels) -> bool {
-        width > px(0.0) && width < Self::NAV_BREAKPOINT
-    }
-
-    pub(in crate::view::features::settings) fn render_nav(
-        &self,
-        cx: &mut Context<Self>,
-    ) -> impl IntoElement {
-        let visible = self.visible_pages();
-        let mut rows: Vec<AnyElement> = Vec::new();
-        self.render_nav_nodes(
-            sf_protocol::settings::catalog().nav(),
-            0.0,
-            &visible,
-            &mut rows,
-            cx,
-        );
-        div()
-            .id("main-settings-nav")
-            .debug_selector(|| "main-settings-nav".into())
-            .w_full()
-            .flex_shrink_0()
-            .flex()
-            .flex_col()
-            .children(rows)
-    }
-
     pub(super) fn render_nav_nodes(
         &self,
         nodes: &'static [SettingNode],
@@ -146,12 +102,7 @@ impl SettingsFeature {
                 continue;
             };
             if node.separator_before && !rows.is_empty() {
-                rows.push(
-                    separator(cx)
-                        .mx_2()
-                        .bg(theme::colors(cx).border_default)
-                        .into_any_element(),
-                );
+                rows.push(separator(cx).mx_2().into_any_element());
             }
             match node.kind {
                 SettingNodeKind::Branch {
@@ -256,89 +207,31 @@ impl SettingsFeature {
         cx: &mut Context<Self>,
     ) -> gpui::Stateful<gpui::Div> {
         let colors = theme::colors(cx);
-        // 選択中はタブやファイルと同じ青系で示す。枠は常に置いて、選んでも幅を変えない。
+        let selected_focused = selected
+            && sf_ui_kit::focus_scope::is_view_focused(
+                crate::view::features::id::VIEW_SETTINGS,
+                cx,
+            );
         selectable_row(gpui::ElementId::Name(id.into()), selected, cx)
             .h(px(Self::NAV_ROW_HEIGHT))
             .flex_shrink_0()
             .pl(px(Self::NAV_ROW_INSET + depth * Self::NAV_INDENT))
             .pr(tokens::spacing::XS)
             .border_1()
-            .border_color(if selected {
-                colors.button_border_focused.into()
-            } else {
-                gpui::transparent_black()
+            .border_color(gpui::rgba(0x00000000))
+            .when(selected_focused, |row| row.bg(colors.accent_base))
+            .when(selected && !selected_focused, |row| {
+                row.bg(colors.selection_row)
             })
-            .when(selected, |row| row.bg(colors.button_background_focused))
             .flex()
             .items_center()
+            .gap(tokens::spacing::XS)
+            .rounded(tokens::radius::CONTROL)
             .text_size(tokens::typography::FONT_SM)
-            .text_color(colors.text_primary)
-    }
-
-    /// 見出し行。開閉のシェブロン枠・アイコン枠・ラベルの3列。
-    pub(super) fn nav_branch_row(
-        &self,
-        id: &'static str,
-        icon: &'static str,
-        label: String,
-        depth: f32,
-        expanded: bool,
-        cx: &mut Context<Self>,
-    ) -> gpui::Stateful<gpui::Div> {
-        let colors = theme::colors(cx);
-        let slot = px(Self::NAV_SLOT);
-        let chevron_open = format!("{id}-chevron-open");
-        let chevron_close = format!("{id}-chevron-close");
-        let selected = self.nav_selected == Some(id);
-        self.nav_row(id, depth, selected, cx)
-            .debug_selector(move || format!("settings-nav-branch-{id}"))
-            .child(
-                div()
-                    .id(gpui::ElementId::Name(format!("{id}-toggle").into()))
-                    .debug_selector(move || format!("settings-nav-branch-toggle-{id}"))
-                    .size(slot)
-                    .mr(tokens::spacing::XS)
-                    .flex_shrink_0()
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .rounded(tokens::radius::CONTROL)
-                    .hover(move |style| style.bg(colors.button_background_hover))
-                    .child(if expanded {
-                        Self::rotated_icon(
-                            IconName::ChevronRight,
-                            tokens::size::ICON_SM,
-                            &chevron_open,
-                            0.0,
-                            90.0,
-                        )
-                    } else {
-                        Self::rotated_icon(
-                            IconName::ChevronRight,
-                            tokens::size::ICON_SM,
-                            &chevron_close,
-                            90.0,
-                            0.0,
-                        )
-                    })
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        // 開閉だけ。行の選択へ伝えない。
-                        cx.stop_propagation();
-                        this.toggle_nav(id, cx);
-                    })),
-            )
-            .child(
-                div()
-                    .size(slot)
-                    .mr(tokens::spacing::XS)
-                    .flex_shrink_0()
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .when_some(IconName::for_settings(icon), |slot, icon| {
-                        slot.child(Icon::new(icon).size(tokens::size::ICON_MD))
-                    }),
-            )
-            .child(div().whitespace_nowrap().child(label))
+            .text_color(if selected_focused {
+                colors.accent_on_accent
+            } else {
+                colors.text_primary
+            })
     }
 }

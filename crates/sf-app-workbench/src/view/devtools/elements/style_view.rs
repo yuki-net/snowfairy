@@ -224,7 +224,7 @@ fn section_title(title: &str, cx: &gpui::App) -> Div {
     div()
         .pt_2()
         .pb_1()
-        .text_color(theme::colors(cx).text_accent)
+        .text_color(theme::colors(cx).accent_text)
         .child(title.to_owned())
 }
 
@@ -240,7 +240,7 @@ fn render_json(json: String, cx: &gpui::App) -> Div {
                 .gap_0p5()
                 .p_2()
                 .rounded_md()
-                .bg(theme::colors(cx).background_primary)
+                .bg(theme::colors(cx).surface_canvas)
                 .font_family("Cascadia Mono")
                 .text_color(theme::colors(cx).text_secondary)
                 .children(json.lines().map(|line| div().child(line.to_owned()))),

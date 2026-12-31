@@ -88,7 +88,7 @@ pub(super) fn render_state_tab(
                 .px(tokens::spacing::SM)
                 .py(px(4.))
                 .gap(px(4.))
-                .bg(theme::colors(cx).background_secondary)
+                .bg(theme::colors(cx).surface_panel)
                 .border_b_1()
                 .border_color(theme::colors(cx).border_default)
                 .child(
@@ -113,7 +113,7 @@ pub(super) fn render_state_tab(
                     )
                     .cursor_pointer()
                     .when(is_watch, |el| {
-                        el.text_color(theme::colors(cx).text_dangerous)
+                        el.text_color(theme::colors(cx).status_danger_text)
                     })
                     .on_click(cx.listener(move |_, _, _, cx| {
                         crate::view::devtools::inspection::store::store(cx)

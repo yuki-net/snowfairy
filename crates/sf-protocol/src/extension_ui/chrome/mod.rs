@@ -166,11 +166,9 @@ impl TabDisplay {
         matches!(self, Self::Default | Self::Icon | Self::Both)
     }
 
-    /// `Default` は Fleet 型に合わせ、左右サイドバーだけアイコンのみにする。
-    pub const fn shows_label(self, sidebar: bool) -> bool {
+    pub const fn shows_label(self, _sidebar: bool) -> bool {
         match self {
-            Self::Default => !sidebar,
-            Self::Text | Self::Both => true,
+            Self::Default | Self::Text | Self::Both => true,
             Self::Icon => false,
         }
     }

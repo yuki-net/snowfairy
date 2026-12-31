@@ -1,11 +1,14 @@
+mod accents;
 mod definition;
 mod registry;
 pub mod syntax;
 
 // テーマ定義とレジストリ
+pub use accents::{AccentPreset, AccentSlots, DEFAULT_ACCENT_ID};
 pub use definition::{ThemeAppearance, ThemeColors, ThemeDefinition};
 pub use registry::{
-    active_appearance, active_colors, active_id, available, name, register, set_active,
+    accent_presets, accent_swatches, active_accent, active_appearance, active_colors, active_id,
+    available, name, register, set_accent, set_active,
 };
 
 pub fn colors(cx: &gpui::App) -> ThemeColors {
@@ -37,16 +40,16 @@ mod tests {
 
             let alternate_id = ThemeId::new("test.tokens.alternate");
             let mut alternate_colors = original_colors.clone();
-            alternate_colors.text_accent = rgb(0x123456);
+            alternate_colors.accent_text = rgb(0x123456);
 
             let _ = register(
                 ThemeDefinition::new(alternate_id.clone(), alternate_colors),
                 cx,
             );
             assert!(set_active(&alternate_id, cx));
-            assert_eq!(colors(cx).text_accent, rgb(0x123456));
+            assert_eq!(colors(cx).accent_text, rgb(0x123456));
             assert!(set_active(&original_id, cx));
-            assert_eq!(colors(cx).text_accent, original_colors.text_accent);
+            assert_eq!(colors(cx).accent_text, original_colors.accent_text);
         });
     }
 }

@@ -1,6 +1,7 @@
 //! Popup内の検索に使う、IME対応の単一行入力。
 use super::{Icon, IconName};
 use crate::view::theme;
+use crate::view::tokens;
 use gpui::{
     Bounds, Context, ElementInputHandler, EntityInputHandler, FocusHandle, Focusable, KeyDownEvent,
     MouseButton, MouseDownEvent, Pixels, Point, Render, ShapedLine, UTF16Selection, Window, canvas,
@@ -183,17 +184,17 @@ impl Render for SearchInput {
             .w_full()
             .when(self.chrome, |input| {
                 input
-                    .h(px(32.))
-                    .px_2()
-                    .rounded(px(5.))
+                    .h(px(36.))
+                    .px(tokens::spacing::SM)
+                    .rounded(tokens::radius::CONTROL)
                     .border_1()
                     .border_color(if focused {
-                        theme::colors(cx).button_border_focused
+                        theme::colors(cx).focus_outline
                     } else {
-                        theme::colors(cx).floating_border
+                        theme::colors(cx).border_floating
                     })
             })
-            .when(!self.chrome, |input| input.h(px(18.)))
+            .when(!self.chrome, |input| input.h(tokens::size::INLINE_HEIGHT))
             .flex()
             .items_center()
             .gap_2()
@@ -266,7 +267,7 @@ impl Render for SearchInput {
                                         px(22.),
                                     ),
                                 ),
-                                theme::colors(cx).editor_selection,
+                                theme::colors(cx).selection_editor,
                             ));
                         }
                         crate::view::gpui_compat::paint_line(

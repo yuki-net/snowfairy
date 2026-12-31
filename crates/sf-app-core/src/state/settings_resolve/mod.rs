@@ -6,8 +6,8 @@ use sf_protocol::localization::LocaleId;
 
 use sf_protocol::settings::definition::{
     DefinitionCatalog, SettingKey, TERMINAL_CARET_SHAPE, TERMINAL_DEFAULT_PROFILE,
-    TERMINAL_FONT_FAMILY, TERMINAL_FONT_SIZE, TERMINAL_LINE_HEIGHT, UI_LOCALE, UI_SYNTAX_THEME,
-    UI_THEME, UPDATE_MODE, UPDATE_SOURCE, UPDATE_SOURCE_LOCATION,
+    TERMINAL_FONT_FAMILY, TERMINAL_FONT_SIZE, TERMINAL_LINE_HEIGHT, UI_ACCENT, UI_LOCALE,
+    UI_SYNTAX_THEME, UI_THEME, UPDATE_MODE, UPDATE_SOURCE, UPDATE_SOURCE_LOCATION,
 };
 use sf_protocol::settings::document::SettingsDocument;
 use sf_protocol::settings::scope::{SettingsContext, SettingsScope};

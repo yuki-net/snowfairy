@@ -199,7 +199,7 @@ fn panel_frame_applies_shared_content_padding_to_every_view(cx: &mut gpui::TestA
         shell.panel_bounds.borrow()[&panel_id]
     });
     let probe = visual.debug_bounds("panel-content-probe").unwrap();
-    let padding = f32::from(tokens::spacing::PANEL_CONTENT_X);
+    let padding = f32::from(tokens::size::PANEL_INSET);
     assert_eq!(
         f32::from(probe.origin.x),
         f32::from(panel.origin.x) + padding,
@@ -254,7 +254,7 @@ fn panel_content_keeps_horizontal_padding_and_keeps_wide_content_scrollable(
         window.refresh();
         window.draw(cx).clear();
     });
-    let padding = tokens::spacing::PANEL_CONTENT_X;
+    let padding = tokens::size::PANEL_INSET;
     let probe = visual.debug_bounds("panel-content-probe").unwrap();
     assert_eq!(probe.origin.x, padding, "probe={probe:?}");
     view.read_with(visual, |view, _| {

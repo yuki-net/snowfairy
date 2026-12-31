@@ -24,8 +24,8 @@ pub use definition::{
     DefinitionCatalog, FeaturePage, OptionSource, PageAction, PageAvailability, PageProvider,
     SettingControl, SettingDefinition, SettingKey, SettingNode, SettingNodeKind, SettingPage,
     SettingPageContent, TERMINAL_CARET_SHAPE, TERMINAL_DEFAULT_PROFILE, TERMINAL_FONT_FAMILY,
-    TERMINAL_FONT_SIZE, TERMINAL_LINE_HEIGHT, UI_LOCALE, UI_SYNTAX_THEME, UI_THEME, UPDATE_MODE,
-    UPDATE_SOURCE, UPDATE_SOURCE_LOCATION,
+    TERMINAL_FONT_SIZE, TERMINAL_LINE_HEIGHT, UI_ACCENT, UI_LOCALE, UI_SYNTAX_THEME, UI_THEME,
+    UPDATE_MODE, UPDATE_SOURCE, UPDATE_SOURCE_LOCATION,
 };
 pub use error::SettingsError;
 pub use extension::{ExtensionSettingDefinition, ExtensionSettingsCatalog};
@@ -40,3 +40,5 @@ pub const DEFAULT_LOCALE: &str = "en-US";
 
 /// 既定のテーマ id。
 pub const DEFAULT_THEME: &str = "snowfairy.dark";
+/// 既定のアクセント id。
+pub const DEFAULT_ACCENT: &str = "main";

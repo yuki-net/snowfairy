@@ -35,6 +35,26 @@ define_file_icons! {
         "file-icons/typescript.svg",
         include_bytes!("../../../../assets/icons/file/typescript.svg")
     ),
+    Markdown => (
+        "file-icons/markdown.svg",
+        include_bytes!("../../../../assets/icons/file/markdown.svg")
+    ),
+    Xml => (
+        "file-icons/xml.svg",
+        include_bytes!("../../../../assets/icons/file/xml.svg")
+    ),
+    Kotlin => (
+        "file-icons/kotlin.svg",
+        include_bytes!("../../../../assets/icons/file/kotlin.svg")
+    ),
+    Powershell => (
+        "file-icons/powershell.svg",
+        include_bytes!("../../../../assets/icons/file/powershell.svg")
+    ),
+    Toml => (
+        "file-icons/toml.svg",
+        include_bytes!("../../../../assets/icons/file/toml.svg")
+    ),
 }
 
 #[cfg(test)]

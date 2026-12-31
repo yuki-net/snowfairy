@@ -14,8 +14,6 @@ impl Render for DesktopRoot {
             window.set_window_title(&title);
             self.window_title = Some(title);
         }
-        let panel_height = gpui::px(520.)
-            .min((window.viewport_size().height - gpui::px(100.)).max(gpui::px(100.)));
         div()
             .size_full()
             .relative()
@@ -64,8 +62,7 @@ impl Render for DesktopRoot {
                             )
                             .debug_selector(|| "universal-search-popup".into())
                             .w(gpui::relative(0.9))
-                            .max_w(gpui::px(820.))
-                            .h(panel_height)
+                            .max_w(gpui::px(620.))
                             .on_mouse_down(gpui::MouseButton::Left, |_, _, cx| {
                                 cx.stop_propagation()
                             })

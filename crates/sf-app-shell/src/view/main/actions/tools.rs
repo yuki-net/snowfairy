@@ -57,6 +57,21 @@ impl Shell {
 
     pub fn open_settings_view(&mut self, cx: &mut Context<Self>) {
         self.open_view_in_zone(ZonePosition::Main, ViewId::new(id::VIEW_SETTINGS), cx);
+        self.shell.focused_panel = self
+            .shell
+            .layout
+            .find_tab(&PanelTab::tool(ViewId::new(id::VIEW_SETTINGS)));
+        self.shell.settings_menu_open = false;
+        self.refresh_feature_activation(cx);
+        cx.notify();
+    }
+
+    pub fn open_extensions_view(&mut self, cx: &mut Context<Self>) {
+        self.open_view_in_zone(ZonePosition::Main, ViewId::new(id::VIEW_EXTENSIONS), cx);
+        self.shell.focused_panel = self
+            .shell
+            .layout
+            .find_tab(&PanelTab::tool(ViewId::new(id::VIEW_EXTENSIONS)));
         self.shell.settings_menu_open = false;
         self.refresh_feature_activation(cx);
         cx.notify();

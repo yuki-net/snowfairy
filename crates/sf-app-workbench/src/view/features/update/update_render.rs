@@ -71,7 +71,7 @@ impl Render for UpdateFeature {
                                         true,
                                         cx,
                                     )
-                                    .text_color(theme::colors(cx).text_accent)
+                                    .text_color(theme::colors(cx).accent_text)
                                     .on_click(cx.listener(
                                         |this, _, _, cx| {
                                             this.controller.consent_breaking();

@@ -18,9 +18,7 @@ impl Shell {
                     cx,
                 )
                 .px_2()
-                .when(active, |button| {
-                    button.bg(theme::colors(cx).button_background_selected)
-                })
+                .when(active, |button| button.bg(theme::colors(cx).selection_row))
                 .on_click(cx.listener(move |this, _, _, cx| {
                     this.customize_surface = surface;
                     cx.notify();
@@ -73,9 +71,7 @@ impl Shell {
                     cx,
                 )
                 .px_2()
-                .when(active, |button| {
-                    button.bg(theme::colors(cx).button_background_selected)
-                })
+                .when(active, |button| button.bg(theme::colors(cx).selection_row))
                 .on_click(cx.listener(move |this, _, _, cx| {
                     this.shell.chrome.set_tab_display(display);
                     cx.notify();
@@ -94,9 +90,7 @@ impl Shell {
                     cx,
                 )
                 .px_2()
-                .when(active, |button| {
-                    button.bg(theme::colors(cx).button_background_selected)
-                })
+                .when(active, |button| button.bg(theme::colors(cx).selection_row))
                 .on_click(cx.listener(move |this, _, _, cx| {
                     this.shell.chrome.set_sidebar_columns(sidebar);
                     cx.notify();

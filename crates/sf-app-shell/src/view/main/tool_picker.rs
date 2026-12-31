@@ -23,67 +23,99 @@ impl Shell {
             .collect::<Vec<_>>();
         let selected = self.shell.tool_picker_selected;
 
+        let colors = theme::colors(cx);
         let picker_content = div()
-            .p(tokens::spacing::SM)
-            .text_color(theme::colors(cx).text_primary)
+            .p(tokens::spacing::XS)
+            .text_color(colors.text_primary)
             .child(
                 div()
-                    .px(tokens::spacing::XS)
-                    .py(px(2.0))
-                    .rounded(px(5.0))
-                    .border_1()
-                    .border_color(theme::colors(cx).button_border_focused)
-                    .bg(theme::colors(cx).background_tertiary)
                     .flex()
+                    .w_full()
                     .items_center()
-                    .gap(tokens::spacing::XS)
-                    .child(sf_ui_kit::components::Icon::new(
-                        sf_ui_kit::components::IconName::Search,
-                    ))
-                    .child(div().text_size(tokens::typography::FONT_SM).child(
-                        if self.shell.tool_picker_query.is_empty() {
-                            div()
-                                .text_color(theme::colors(cx).text_secondary)
-                                .child("Search tools...")
-                        } else {
-                            div()
-                                .text_color(theme::colors(cx).text_primary)
-                                .child(format!("{}|", self.shell.tool_picker_query))
-                        },
-                    )),
+                    .gap(px(6.0))
+                    .px(px(6.0))
+                    .text_size(tokens::typography::FONT_SM)
+                    .child(
+                        div()
+                            .flex_shrink_0()
+                            .text_color(colors.text_tertiary)
+                            .child(
+                                Icon::new(IconName::Search)
+                                    .size(px(14.0))
+                                    .color(colors.text_tertiary),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .min_w(px(0.0))
+                            .flex_1()
+                            .py(tokens::spacing::SM)
+                            .text_color(if self.shell.tool_picker_query.is_empty() {
+                                colors.text_tertiary
+                            } else {
+                                colors.text_primary
+                            })
+                            .child(if self.shell.tool_picker_query.is_empty() {
+                                self.t("tool-picker.search-placeholder")
+                            } else {
+                                format!("{}|", self.shell.tool_picker_query)
+                            }),
+                    ),
             )
-            .child(div().h(px(1.0)).my_1().bg(theme::colors(cx).border_default))
+            .child(sf_ui_kit::components::separator(cx).my(px(0.0)))
             .children(tools.into_iter().enumerate().map(
                 |(index, (view, title, icon, category))| {
                     let target = target.clone();
+                    let selected = index == selected;
                     div()
                         .id(ElementId::Name(
                             format!("tool-picker-{}", view.as_str()).into(),
                         ))
                         .w_full()
-                        .px(tokens::spacing::XS)
-                        .py(px(2.0))
+                        .h(tokens::size::COMPACT_ROW_HEIGHT)
+                        .pl(px(6.0))
+                        .pr(px(6.0))
                         .rounded(tokens::radius::MENU_ITEM)
                         .flex()
                         .items_center()
-                        .gap(tokens::spacing::XS)
-                        .when(index == selected, |item| {
-                            item.bg(theme::colors(cx).button_background_selected)
+                        .gap(px(6.0))
+                        .text_size(tokens::typography::FONT_SM)
+                        .line_height(tokens::typography::LINE_HEIGHT_SM)
+                        .when(selected, |item| {
+                            item.bg(colors.accent_base)
+                                .text_color(colors.accent_on_accent)
                         })
-                        .hover(|style| style.bg(theme::colors(cx).button_background_hover))
+                        .when(!selected, |item| {
+                            item.text_color(colors.text_primary)
+                                .hover(move |style| style.bg(colors.surface_hover))
+                        })
                         .on_click(cx.listener(move |this, _, window, cx| {
                             this.select_tool_from_picker(target.clone(), view.clone(), window, cx);
                         }))
-                        .child(Icon::new(IconName::for_tool(&icon)))
+                        .child(
+                            div()
+                                .flex()
+                                .size(px(14.0))
+                                .flex_shrink_0()
+                                .items_center()
+                                .justify_center()
+                                .child(Icon::new(IconName::for_tool(&icon)).size(px(14.0)).color(
+                                    if selected {
+                                        colors.accent_on_accent
+                                    } else {
+                                        colors.text_secondary
+                                    },
+                                )),
+                        )
+                        .child(div().min_w(px(0.0)).flex_1().truncate().child(title))
                         .when_some(category, |item, category| {
                             item.child(
                                 div()
+                                    .flex_shrink_0()
                                     .text_size(tokens::typography::FONT_XS)
-                                    .text_color(theme::colors(cx).text_tertiary)
-                                    .child(format!("{category} · ")),
+                                    .child(category),
                             )
                         })
-                        .child(title)
                 },
             ));
 
@@ -92,7 +124,7 @@ impl Shell {
                 px(self.shell.tool_picker_anchor.x),
                 px(self.shell.tool_picker_anchor.y),
             ),
-            point(px(0.0), tokens::spacing::GAP),
+            point(px(0.0), tokens::popup_gap::FLOATING),
         )
         .child(
             sf_ui_kit::components::floating_panel(
@@ -100,8 +132,8 @@ impl Shell {
                 sf_ui_kit::components::SurfaceVariant::Popover,
                 cx,
             )
-            .w(px(250.0))
-            .max_h(px(520.0))
+            .w(px(200.0))
+            .max_h(px(248.0))
             .on_mouse_down_out(cx.listener(|this, _, window, cx| {
                 this.close_tool_picker(window, cx);
             }))
@@ -113,7 +145,7 @@ impl Shell {
                     picker_content,
                     cx,
                 )
-                .max_h(px(520.0)),
+                .max_h(px(248.0)),
             ),
         )
     }

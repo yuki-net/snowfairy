@@ -14,7 +14,6 @@ impl SettingsFeature {
         current: Option<&SettingValue>,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
-        let colors = theme::colors(cx);
         let selected = options
             .iter()
             .find(|(value, _)| Some(value) == current)
@@ -28,7 +27,6 @@ impl SettingsFeature {
             open,
             cx,
         )
-        .hover(move |style| style.bg(colors.button_background_hover))
         .cursor_pointer()
         .focusable()
         .justify_between()
@@ -119,15 +117,23 @@ impl SettingsFeature {
                         move || format!("{key}-{index}")
                     })
                     .w_full()
-                    .px_3()
-                    .py_2()
-                    .rounded(tokens::radius::CONTROL)
-                    .when(selected, |row| row.bg(colors.button_background_selected))
-                    .hover(move |style| style.bg(colors.button_background_hover))
+                    .h(tokens::size::MENU_ROW_HEIGHT)
+                    .px_2()
+                    .rounded(tokens::radius::MENU_ITEM)
+                    .when(selected, |row| row.bg(colors.accent_base))
+                    .when(!selected, |row| {
+                        row.hover(move |style| style.bg(colors.surface_hover))
+                    })
                     .cursor_pointer()
-                    .text_size(tokens::typography::FONT_SM)
-                    .text_color(colors.text_primary)
-                    .child(label)
+                    .text_size(tokens::typography::FONT_MENU)
+                    .text_color(if selected {
+                        colors.accent_on_accent
+                    } else {
+                        colors.text_primary
+                    })
+                    .flex()
+                    .items_center()
+                    .child(div().min_w(px(0.0)).truncate().child(label))
                     .on_click(cx.listener(move |this, _, _, cx| {
                         this.choose(key, value.clone(), cx);
                         // 同じクリックの mouse up を下の項目へ漏らさないよう、閉じるのは次フレーム。

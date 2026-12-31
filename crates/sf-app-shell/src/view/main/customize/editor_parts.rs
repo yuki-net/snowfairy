@@ -32,7 +32,7 @@ impl Shell {
                 .px_1()
                 .cursor(CursorStyle::PointingHand)
                 .text_size(tokens::typography::FONT_XS)
-                .text_color(theme::colors(cx).text_dangerous)
+                .text_color(theme::colors(cx).status_danger_text)
                 .hover(|style| style.text_color(theme::colors(cx).text_primary))
                 .on_click(cx.listener(move |this, _, _, cx| {
                     if this.shell.chrome.remove_custom_shortcut(&remove_id) {
@@ -54,7 +54,7 @@ impl Shell {
                     .items_center()
                     .gap_1()
                     .cursor(CursorStyle::OpenHand)
-                    .hover(|style| style.bg(theme::colors(cx).button_background_hover))
+                    .hover(|style| style.bg(theme::colors(cx).surface_hover))
                     .on_drag(drag, move |_, _, _, cx| {
                         cx.new(|_| ChromeDragPreview {
                             label: preview_label.clone(),
@@ -142,7 +142,7 @@ impl Shell {
                 .px_1()
                 .cursor(CursorStyle::PointingHand)
                 .text_size(tokens::typography::FONT_XS)
-                .text_color(theme::colors(cx).text_dangerous)
+                .text_color(theme::colors(cx).status_danger_text)
                 .hover(|style| style.text_color(theme::colors(cx).text_primary))
                 .on_click(cx.listener(move |this, _, _, cx| {
                     if this.shell.chrome.remove_custom_shortcut(&remove_id) {
@@ -166,7 +166,7 @@ impl Shell {
                     .items_center()
                     .gap_1()
                     .cursor(CursorStyle::OpenHand)
-                    .hover(|style| style.bg(theme::colors(cx).button_background_hover))
+                    .hover(|style| style.bg(theme::colors(cx).surface_hover))
                     .on_drag(drag, move |_, _, _, cx| {
                         cx.new(|_| ChromeDragPreview {
                             label: preview_label.clone(),

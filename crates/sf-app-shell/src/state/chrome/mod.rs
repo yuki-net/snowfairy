@@ -279,8 +279,7 @@ impl ChromeState {
     }
 
     pub fn full_frame_top() -> f32 {
-        (Self::full_top_height() + f32::from(tokens::size::HEADER_BUTTON)) / 2.0
-            + f32::from(tokens::spacing::XS)
+        Self::full_top_height()
     }
 }
 

@@ -21,6 +21,7 @@ impl SettingKey {
 }
 
 pub const UI_THEME: SettingKey = SettingKey::new("ui.theme");
+pub const UI_ACCENT: SettingKey = SettingKey::new("ui.accent");
 pub const UI_SYNTAX_THEME: SettingKey = SettingKey::new("ui.syntax-theme");
 pub const UI_LOCALE: SettingKey = SettingKey::new("ui.locale");
 pub const TERMINAL_FONT_FAMILY: SettingKey = SettingKey::new("terminal.font-family");
@@ -38,6 +39,8 @@ pub enum OptionSource {
     Values(Vec<SettingOption>),
     /// 登録済みのUIテーマ。
     Themes,
+    /// 登録済みのアクセントプリセット。
+    Accents,
     /// 対応ロケール。
     Locales,
     /// 機能が登録した供給元（[`crate::settings::source::SettingsSourceProvider`]）から取る。

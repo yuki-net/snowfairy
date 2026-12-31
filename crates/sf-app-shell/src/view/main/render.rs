@@ -9,6 +9,17 @@ impl Render for Shell {
 
 impl Shell {
     fn render_content(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let focused_view = {
+            let state = &self.shell;
+            state
+                .focused_panel
+                .as_ref()
+                .and_then(|panel_id| state.layout.panel(panel_id))
+                .and_then(|panel| state.visible_active(panel))
+                .and_then(PanelTab::view_id)
+                .cloned()
+        };
+        sf_ui_kit::focus_scope::set_focused_view(cx, focused_view);
         let now = sf_ui_kit::time::Instant::now();
         self.shell.layout.finish_due_closes(now);
         self.shell.chrome.finish(now);
@@ -33,7 +44,7 @@ impl Shell {
             .relative()
             .flex()
             .flex_col()
-            .bg(theme::colors(cx).background_primary)
+            .bg(theme::colors(cx).surface_canvas)
             .text_color(theme::colors(cx).text_primary)
             .track_focus(&self.focus_handle(cx))
             .key_context("Shell")
@@ -102,40 +113,92 @@ impl Shell {
                     .bottom(px(32.0))
                     .flex()
                     .flex_col()
-                    .gap_2()
+                    .gap(tokens::spacing::SM)
                     .children(
                         cx.global::<sf_ui_kit::notification::Store>()
                             .popups_for(window.window_handle().window_id())
                             .into_iter()
-                            .cloned()
                             .map(|event| {
                                 let id = event.id;
-                                sf_ui_kit::components::floating_panel(
-                                    ("notification-popup", id),
-                                    SurfaceVariant::Popover,
-                                    cx,
-                                )
-                                .w(px(320.0))
-                                .p_3()
-                                .flex()
-                                .flex_col()
-                                .gap_1()
-                                .child(format!(
-                                    "{} · {}",
-                                    event.severity.label(&self.locale),
-                                    event.title
-                                ))
-                                .child(event.message)
-                                .child(
-                                    div()
-                                        .id(("notification-popup-dismiss", id))
-                                        .cursor_pointer()
-                                        .child(self.t("notification.close"))
-                                        .on_click(cx.listener(move |_, _, _, cx| {
-                                            cx.global_mut::<sf_ui_kit::notification::Store>()
-                                                .dismiss_popup(id)
-                                        })),
-                                )
+                                let icon = match event.severity {
+                                    sf_ui_kit::notification::Severity::Info => IconName::Info,
+                                    sf_ui_kit::notification::Severity::Warning => {
+                                        IconName::CircleAlert
+                                    }
+                                    sf_ui_kit::notification::Severity::Error => IconName::Problems,
+                                };
+                                let colors = theme::colors(cx);
+                                div()
+                                    .w(tokens::size::TOAST_WIDTH)
+                                    .max_w_full()
+                                    .p(tokens::spacing::MD)
+                                    .rounded(tokens::radius::MENU)
+                                    .border_1()
+                                    .border_color(colors.border_floating)
+                                    .bg(colors.surface_floating)
+                                    .text_color(colors.text_primary)
+                                    .flex()
+                                    .items_start()
+                                    .gap(tokens::spacing::SM)
+                                    .child(
+                                        div()
+                                            .mt(px(2.0))
+                                            .flex_shrink_0()
+                                            .text_color(colors.text_secondary)
+                                            .child(Icon::new(icon).size(tokens::size::ICON_MD)),
+                                    )
+                                    .child(
+                                        div()
+                                            .flex()
+                                            .min_w(px(0.0))
+                                            .flex_1()
+                                            .flex_col()
+                                            .gap(tokens::spacing::XS)
+                                            .child(
+                                                div()
+                                                    .text_size(tokens::typography::FONT_MENU)
+                                                    .line_height(
+                                                        tokens::typography::LINE_HEIGHT_MENU,
+                                                    )
+                                                    .font_weight(gpui::FontWeight::SEMIBOLD)
+                                                    .child(event.title.clone()),
+                                            )
+                                            .child(
+                                                div()
+                                                    .text_size(tokens::typography::FONT_MENU)
+                                                    .line_height(
+                                                        tokens::typography::LINE_HEIGHT_MENU,
+                                                    )
+                                                    .text_color(colors.text_secondary)
+                                                    .child(event.message.clone()),
+                                            ),
+                                    )
+                                    .child(
+                                        div()
+                                            .id(("notification-popup-dismiss", id))
+                                            .size(px(14.0))
+                                            .flex_shrink_0()
+                                            .flex()
+                                            .items_center()
+                                            .justify_center()
+                                            .rounded_full()
+                                            .border_1()
+                                            .border_color(colors.border_default)
+                                            .bg(colors.surface_raised)
+                                            .cursor_pointer()
+                                            .text_size(tokens::typography::FONT_XS)
+                                            .text_color(colors.text_secondary)
+                                            .hover(move |style| {
+                                                style
+                                                    .border_color(colors.status_danger_text)
+                                                    .text_color(colors.status_danger_text)
+                                            })
+                                            .child("×")
+                                            .on_click(cx.listener(move |_, _, _, cx| {
+                                                cx.global_mut::<sf_ui_kit::notification::Store>()
+                                                    .dismiss_popup(id)
+                                            })),
+                                    )
                             }),
                     ),
             )

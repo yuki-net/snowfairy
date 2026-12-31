@@ -28,7 +28,7 @@ pub(super) fn render_elements_tab(
             header_button("inspector-pick", "Pick element", cx)
                 .cursor_pointer()
                 .when(inspector.is_picking(), |button| {
-                    button.bg(theme::colors(cx).button_background_selected)
+                    button.bg(theme::colors(cx).selection_row)
                 })
                 .on_click(cx.listener(|inspector, _, window, cx| {
                     inspector.start_picking();
@@ -108,7 +108,7 @@ pub(super) fn render_console_tab(
                 .px(tokens::spacing::SM)
                 .py(px(4.))
                 .gap(px(4.))
-                .bg(theme::colors(cx).background_secondary)
+                .bg(theme::colors(cx).surface_panel)
                 .border_b_1()
                 .border_color(theme::colors(cx).border_default)
                 .child(
@@ -116,7 +116,7 @@ pub(super) fn render_console_tab(
                         .px(tokens::spacing::SM)
                         .py(px(2.))
                         .rounded(px(4.))
-                        .bg(theme::colors(cx).button_background_hover)
+                        .bg(theme::colors(cx).surface_hover)
                         .text_size(px(11.))
                         .child("Source: All"),
                 )
@@ -125,7 +125,7 @@ pub(super) fn render_console_tab(
                         .px(tokens::spacing::SM)
                         .py(px(2.))
                         .rounded(px(4.))
-                        .bg(theme::colors(cx).button_background_hover)
+                        .bg(theme::colors(cx).surface_hover)
                         .text_size(px(11.))
                         .child("Level: All"),
                 )
@@ -136,7 +136,7 @@ pub(super) fn render_console_tab(
                         .px(tokens::spacing::SM)
                         .py(px(2.))
                         .rounded(px(4.))
-                        .bg(theme::colors(cx).button_background_hover)
+                        .bg(theme::colors(cx).surface_hover)
                         .text_size(px(11.))
                         .child("Filter..."),
                 )
@@ -163,8 +163,8 @@ pub(super) fn render_console_entry(
     cx: &gpui::App,
 ) -> gpui::Stateful<Div> {
     let level_color = match entry.level {
-        DiagnosticLevel::Error => theme::colors(cx).text_dangerous,
-        DiagnosticLevel::Warn => theme::colors(cx).text_warning,
+        DiagnosticLevel::Error => theme::colors(cx).status_danger_text,
+        DiagnosticLevel::Warn => theme::colors(cx).status_warning_text,
         DiagnosticLevel::Info => theme::colors(cx).text_primary,
         DiagnosticLevel::Debug => theme::colors(cx).text_secondary,
         DiagnosticLevel::Trace => theme::colors(cx).text_secondary,

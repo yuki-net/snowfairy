@@ -41,21 +41,15 @@ impl gpui::RenderOnce for PanelToggleIcon {
         };
 
         div()
-            .size_4()
+            .size(tokens::size::HEADER_ICON)
             .flex()
             .items_center()
             .justify_center()
-            .text_color(theme::colors(cx).text_secondary)
-            .child(sf_ui_kit::components::Icon::new(name).with_rotation(rotation))
+            .text_color(theme::colors(cx).text_primary)
+            .child(
+                sf_ui_kit::components::Icon::new(name)
+                    .size(tokens::size::HEADER_ICON)
+                    .with_rotation(rotation),
+            )
     }
-}
-
-pub fn open_panel_icon(position: sf_protocol::extension_ui::ZonePosition) -> PanelToggleIcon {
-    let position = match position {
-        sf_protocol::extension_ui::ZonePosition::Left => ZonePosition::Left,
-        sf_protocol::extension_ui::ZonePosition::Bottom => ZonePosition::Bottom,
-        sf_protocol::extension_ui::ZonePosition::Right => ZonePosition::Right,
-        sf_protocol::extension_ui::ZonePosition::Main => ZonePosition::Left,
-    };
-    PanelToggleIcon::new(position, PanelState::Open)
 }

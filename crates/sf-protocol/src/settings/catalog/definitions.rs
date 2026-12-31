@@ -1,7 +1,8 @@
 use crate::settings::definition::{
     OptionSource, SettingControl, SettingDefinition, TERMINAL_CARET_SHAPE,
     TERMINAL_DEFAULT_PROFILE, TERMINAL_FONT_FAMILY, TERMINAL_FONT_SIZE, TERMINAL_LINE_HEIGHT,
-    UI_LOCALE, UI_SYNTAX_THEME, UI_THEME, UPDATE_MODE, UPDATE_SOURCE, UPDATE_SOURCE_LOCATION,
+    UI_ACCENT, UI_LOCALE, UI_SYNTAX_THEME, UI_THEME, UPDATE_MODE, UPDATE_SOURCE,
+    UPDATE_SOURCE_LOCATION,
 };
 use crate::settings::scope::ScopeKind;
 use crate::settings::syntax::SyntaxTheme;
@@ -24,6 +25,16 @@ pub(super) fn settings() -> Vec<SettingDefinition> {
             value_kind: ValueKind::Text,
             scopes: USER_HOST_PROJECT_SHARED,
             default: Some(SettingValue::text(crate::settings::DEFAULT_THEME)),
+        },
+        SettingDefinition {
+            key: UI_ACCENT,
+            page: "appearance.theme",
+            label: "settings.field.ui-accent",
+            description: None,
+            control: SettingControl::Choice(OptionSource::Accents),
+            value_kind: ValueKind::Text,
+            scopes: USER_HOST_PROJECT_SHARED,
+            default: Some(SettingValue::text(crate::settings::DEFAULT_ACCENT)),
         },
         SettingDefinition {
             key: UI_SYNTAX_THEME,

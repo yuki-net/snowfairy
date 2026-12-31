@@ -104,7 +104,7 @@ impl Element for SearchTextElement {
         } else {
             vec![base_run]
         };
-        let font_size = style.font_size.to_pixels(window.rem_size());
+        let font_size = sf_ui_kit::tokens::typography::FONT_BODY;
         let line = window
             .text_system()
             .shape_line(display_text, font_size, &runs, None);
@@ -120,7 +120,7 @@ impl Element for SearchTextElement {
                         bounds.bottom(),
                     ),
                 ),
-                theme::colors(cx).editor_search_match,
+                theme::colors(cx).selection_search,
             )
         });
         let cursor = input.selected_range.is_empty().then(|| {

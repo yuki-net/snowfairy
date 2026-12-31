@@ -14,5 +14,6 @@ fn first_visible_page(node: &SettingNode, visible: &[&'static str]) -> Option<&'
     }
 }
 
+mod navigation_branch;
 mod navigation_leaf;
 mod navigation_tree;

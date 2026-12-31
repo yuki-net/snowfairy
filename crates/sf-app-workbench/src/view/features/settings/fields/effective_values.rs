@@ -42,6 +42,10 @@ impl SettingsFeature {
                 .into_iter()
                 .map(|(id, name)| (SettingValue::text(id.as_str()), name))
                 .collect(),
+            OptionSource::Accents => theme::accent_presets(cx)
+                .into_iter()
+                .map(|(id, name)| (SettingValue::text(id), name))
+                .collect(),
             OptionSource::Locales => self
                 .locale
                 .available()

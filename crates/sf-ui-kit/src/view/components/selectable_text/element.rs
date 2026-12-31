@@ -115,7 +115,7 @@ impl Element for SelectableTextElement {
         let Some(shaped) = shaped.as_ref() else {
             return;
         };
-        let highlight = theme::colors(cx).editor_selection;
+        let highlight = theme::colors(cx).selection_editor;
         for quad in shaped.selection_bounds(&selection) {
             window.paint_quad(fill(quad, highlight));
         }

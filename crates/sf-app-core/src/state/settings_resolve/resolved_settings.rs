@@ -122,6 +122,11 @@ impl ResolvedSettings {
             .unwrap_or(sf_protocol::settings::DEFAULT_THEME)
     }
 
+    pub fn accent(&self) -> &str {
+        self.text(UI_ACCENT)
+            .unwrap_or(sf_protocol::settings::DEFAULT_ACCENT)
+    }
+
     pub fn locale(&self) -> LocaleId {
         LocaleId::new(self.text(UI_LOCALE).unwrap_or("en-US"))
     }

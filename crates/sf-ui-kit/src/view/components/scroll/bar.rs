@@ -101,7 +101,7 @@ fn scrollbar_thumb(
             ScrollAxis::Both => "invalid-scrollbar-thumb",
         })
         .absolute()
-        .bg(theme::colors(cx).text_tertiary)
+        .bg(theme::colors(cx).scrollbar_thumb)
         .rounded(tokens::radius::FULL)
         .cursor(CursorStyle::Arrow)
         .occlude()
@@ -115,7 +115,7 @@ fn scrollbar_thumb(
                     style
                         .right_0()
                         .w(tokens::size::SCROLLBAR)
-                        .bg(theme::colors(cx).text_secondary)
+                        .bg(theme::colors(cx).scrollbar_thumb_hover)
                 })
         })
         .when(axis == ScrollAxis::Horizontal, |thumb| {
@@ -128,7 +128,7 @@ fn scrollbar_thumb(
                     style
                         .bottom_0()
                         .h(tokens::size::SCROLLBAR)
-                        .bg(theme::colors(cx).text_secondary)
+                        .bg(theme::colors(cx).scrollbar_thumb_hover)
                 })
         })
         .child(

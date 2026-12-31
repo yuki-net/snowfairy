@@ -32,6 +32,14 @@ pub fn registry(extensions: impl IntoIterator<Item = FeatureDescriptor>) -> Feat
                 "settings",
             )
             .feature_owned_scroll(),
+        )
+        .contributes(
+            sf_protocol::extension_ui::UiContribution::settings_view(
+                id::VIEW_EXTENSIONS,
+                "view.extensions",
+                "blocks",
+            )
+            .feature_owned_scroll(),
         );
     let builtin = sf_app_shell::chrome::declaration::builtin_chrome();
     let shell = builtin

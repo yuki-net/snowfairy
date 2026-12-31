@@ -1,6 +1,6 @@
 //! 設定画面などの本文で共有する文字・カード・文字ボタン。
 
-use gpui::{App, Div, ElementId, FontWeight, Stateful, div, prelude::*};
+use gpui::{App, Div, ElementId, FontWeight, Stateful, div, prelude::*, px};
 
 use crate::{view::theme, view::tokens};
 
@@ -71,7 +71,7 @@ pub fn text(style: TextStyle, content: impl IntoElement, cx: &App) -> Div {
         ),
         TextStyle::Caption => (font::FONT_CAPTION, None, colors.text_tertiary),
         TextStyle::Small => (font::FONT_CAPTION, None, colors.text_primary),
-        TextStyle::Link => (font::FONT_SM, None, colors.text_accent),
+        TextStyle::Link => (font::FONT_SM, None, colors.accent_text),
         TextStyle::Hint => (font::FONT_XS, None, colors.text_tertiary),
         TextStyle::Shortcut => (font::FONT_XS, None, colors.text_secondary),
         TextStyle::Tiny => (font::FONT_XXS, None, colors.text_tertiary),
@@ -86,11 +86,13 @@ pub fn text(style: TextStyle, content: impl IntoElement, cx: &App) -> Div {
 /// 項目をまとめる面。
 pub fn card(cx: &App) -> Div {
     div()
-        .p_4()
-        .rounded(tokens::radius::PANEL)
-        .bg(theme::colors(cx).background_tertiary)
+        .px(tokens::spacing::LG)
+        .py(tokens::spacing::MD)
+        .rounded(tokens::radius::SURFACE)
+        .bg(theme::colors(cx).surface_raised)
         .flex()
         .flex_col()
+        .gap(tokens::spacing::LG)
 }
 
 /// 枠線つきの `card`。
@@ -126,30 +128,56 @@ pub fn text_button(
     let colors = theme::colors(cx);
     div()
         .id(id)
-        .px_3()
-        .py_2()
-        .rounded(tokens::radius::CONTROL)
-        .text_size(tokens::typography::FONT_SM)
+        .h(tokens::size::BUTTON_SM)
+        .px(tokens::spacing::SM)
+        .flex_shrink_0()
+        .flex()
+        .items_center()
+        .justify_center()
+        .overflow_hidden()
+        .whitespace_nowrap()
+        .rounded(tokens::radius::BUTTON)
+        .border_1()
+        .border_color(gpui::rgba(0x00000000))
+        .gap(tokens::spacing::XS)
+        .text_size(tokens::typography::FONT_XS)
         .text_color(if enabled {
             colors.text_primary
         } else {
             colors.text_tertiary
         })
         .map(|button| match tone {
-            ButtonTone::Filled => button.bg(colors.background_secondary),
-            ButtonTone::Selected => button.bg(colors.button_background_selected),
+            ButtonTone::Filled => button
+                .bg(colors.surface_raised)
+                .hover(move |style| style.bg(colors.surface_hover)),
+            ButtonTone::Selected => button
+                .border_color(colors.accent_base)
+                .bg(colors.selection_row),
             ButtonTone::Outlined => button
-                .border_1()
                 .border_color(colors.border_default)
-                .bg(colors.background_secondary),
-            ButtonTone::Subtle => button.bg(colors.background_tertiary),
-            ButtonTone::Quiet => button,
+                .bg(colors.surface_raised)
+                .text_color(colors.text_secondary)
+                .when(enabled, |button| {
+                    button.hover(move |style| {
+                        style
+                            .bg(colors.surface_hover)
+                            .text_color(colors.text_primary)
+                    })
+                }),
+            ButtonTone::Subtle => button
+                .bg(colors.surface_raised)
+                .hover(move |style| style.bg(colors.surface_hover)),
+            ButtonTone::Quiet => button
+                .text_color(colors.text_secondary)
+                .when(enabled, |button| {
+                    button.hover(move |style| {
+                        style
+                            .bg(colors.surface_hover)
+                            .text_color(colors.text_primary)
+                    })
+                }),
         })
-        .when(enabled, |button| {
-            button
-                .cursor_pointer()
-                .hover(move |style| style.bg(colors.button_background_hover))
-        })
+        .when(enabled, |button| button.cursor_pointer())
         .child(label)
 }
 
@@ -158,12 +186,13 @@ pub fn badge(id: impl Into<ElementId>, label: impl IntoElement, cx: &App) -> Sta
     let colors = theme::colors(cx);
     div()
         .id(id)
-        .px_3()
-        .py_2()
+        .px(px(6.0))
+        .py(tokens::spacing::XXS)
         .rounded(tokens::radius::CONTROL)
-        .bg(colors.background_secondary)
-        .text_size(tokens::typography::FONT_CAPTION)
-        .text_color(colors.text_tertiary)
+        .border_1()
+        .border_color(colors.border_default)
+        .text_size(tokens::typography::FONT_XS)
+        .text_color(colors.text_secondary)
         .child(label)
 }
 
@@ -183,9 +212,9 @@ pub fn tab_chip(
         .cursor_pointer()
         .text_size(tokens::typography::FONT_BODY)
         .text_color(colors.text_primary)
-        .when(active, |tab| tab.bg(colors.button_background_selected))
+        .when(active, |tab| tab.bg(colors.selection_row))
         .when(!active, |tab| {
-            tab.hover(move |style| style.bg(colors.button_background_hover))
+            tab.hover(move |style| style.bg(colors.surface_hover))
         })
         .child(label)
 }
@@ -199,7 +228,7 @@ pub fn info_bar(cx: &App) -> Div {
         .gap_2()
         .px_3()
         .py_1()
-        .bg(colors.background_tertiary)
+        .bg(colors.surface_raised)
         .text_size(tokens::typography::FONT_CAPTION)
         .text_color(colors.text_secondary)
 }

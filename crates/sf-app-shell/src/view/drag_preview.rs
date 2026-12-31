@@ -46,9 +46,9 @@ impl Render for DragPreview {
             .px(px(4.0))
             .gap(px(3.0))
             .rounded(sf_ui_kit::tokens::radius::CONTROL)
-            .bg(sf_ui_kit::theme::colors(cx).button_background_focused)
+            .bg(sf_ui_kit::theme::colors(cx).accent_subtle)
             .border_1()
-            .border_color(sf_ui_kit::theme::colors(cx).button_border_focused)
+            .border_color(sf_ui_kit::theme::colors(cx).accent_base)
             .text_color(sf_ui_kit::theme::colors(cx).text_primary)
             .text_size(sf_ui_kit::tokens::typography::FONT_SM)
             .when_some(self.icon, |tab, icon| {

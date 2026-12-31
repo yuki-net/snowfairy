@@ -103,8 +103,8 @@ impl Render for TerminalFeature {
             range: visible_range.clone(),
             colors: CellGridColors {
                 foreground: colors.text_primary,
-                background: colors.background_primary,
-                selection: colors.editor_selection,
+                background: colors.surface_panel,
+                selection: colors.selection_editor,
             },
         };
         let focus = self.focus.clone();
@@ -178,7 +178,7 @@ impl Render for TerminalFeature {
                         .border_b_1()
                         .border_color(theme::colors(cx).border_default)
                         .text_size(px(10.0))
-                        .text_color(theme::colors(cx).text_warning)
+                        .text_color(theme::colors(cx).status_warning_text)
                         .debug_selector(|| "terminal-notice".into())
                         .child(notice),
                 )
@@ -238,7 +238,7 @@ impl Render for TerminalFeature {
                                                 row_height,
                                                 caret_shape,
                                             ),
-                                            theme::colors(cx).editor_caret,
+                                            gpui::rgba(0x7dd3fcff),
                                         ));
                                     }
                                 },
@@ -255,7 +255,7 @@ impl Render for TerminalFeature {
                                     .left(origin.x)
                                     .top(origin.y)
                                     .line_height(row_height)
-                                    .bg(theme::colors(cx).background_primary)
+                                    .bg(theme::colors(cx).surface_panel)
                                     .text_color(theme::colors(cx).text_primary)
                                     .debug_selector(|| "terminal-ime-overlay".into())
                                     .child(text),

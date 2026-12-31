@@ -7,6 +7,7 @@ pub struct Icon {
     name: IconName,
     size: Option<Pixels>,
     transformation: Option<Transformation>,
+    color: Option<gpui::Rgba>,
 }
 
 impl Icon {
@@ -15,7 +16,13 @@ impl Icon {
             name,
             size: None,
             transformation: None,
+            color: None,
         }
+    }
+
+    pub fn color(mut self, color: gpui::Rgba) -> Self {
+        self.color = Some(color);
+        self
     }
 
     pub fn size(mut self, size: Pixels) -> Self {
@@ -31,11 +38,10 @@ impl Icon {
 
 impl RenderOnce for Icon {
     fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
-        // GPUI は SVG 自身に文字色がないと描画しない。SVG アセットや呼び出し側
-        // には色を固定せず、この共通コンポーネントで有効テーマの色を解決する。
-        let mut icon = svg()
-            .path(assets::path(self.name))
-            .text_color(crate::view::theme::colors(cx).text_secondary);
+        let color = self
+            .color
+            .unwrap_or_else(|| crate::view::theme::colors(cx).text_secondary);
+        let mut icon = svg().path(assets::path(self.name)).text_color(color);
 
         if let Some(size) = self.size {
             icon = icon.size(size);

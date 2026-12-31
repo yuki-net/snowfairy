@@ -61,9 +61,10 @@ impl DesktopRoot {
         ));
         let editor =
             cx.new(|cx| Editor::new_with_subscription(worker.clone(), document_connection, cx));
-        let files = cx.new(|_| FilesFeature::new());
-        let resources =
-            cx.new(|_| ResourceManagerFeature::new(process_worker, initial_workspace.clone()));
+        let files = cx.new(FilesFeature::new_in);
+        let resources = cx.new(|cx| {
+            ResourceManagerFeature::new_in(cx, process_worker, initial_workspace.clone())
+        });
         // Workspace は最初の snapshot で反映する。
         let v2_panels = cx.new(|_| V2PanelsFeature::new(services.panels.clone()));
         let panels_header = cx.new(|cx| PanelsHeader::new(v2_panels.clone(), cx));
@@ -74,21 +75,31 @@ impl DesktopRoot {
             // 確認ダイアログは画面全体へ重ねるため、本体が再描画する。
             cx.observe(&v2_panels, |_, _, cx| cx.notify()),
         ];
-        let conversation = cx.new(|_| ConversationFeature::new());
+        let conversation = cx.new(ConversationFeature::new_in);
         // 設定画面より先に供給元の置き場を用意する。Settings はここだけを購読する。
         SettingsSources::init(cx);
         let settings =
             cx.new(|cx| SettingsFeature::with_web_access(cx, services.web_access_control.clone()));
+        let extensions = cx.new(SettingsFeature::extensions_view);
         #[cfg(target_family = "wasm")]
         let extension_contributions = sf_app_core::state::web_host::extension_contributions();
         let locale_contributions = extension_contributions.clone();
         settings.update(cx, |settings, cx| {
-            settings.set_extension_contributions(extension_contributions, cx)
+            settings.set_extension_contributions(extension_contributions.clone(), cx)
+        });
+        extensions.update(cx, |extensions, cx| {
+            extensions.set_extension_contributions(extension_contributions, cx)
         });
         #[cfg(not(target_family = "wasm"))]
         settings.update(cx, |settings, _| {
             settings.set_extension_manager(services.extension_manager.clone());
             settings
+                .set_extension_capability_manager(services.extension_capability_manager.clone());
+        });
+        #[cfg(not(target_family = "wasm"))]
+        extensions.update(cx, |extensions, _| {
+            extensions.set_extension_manager(services.extension_manager.clone());
+            extensions
                 .set_extension_capability_manager(services.extension_capability_manager.clone());
         });
         let update = services
@@ -138,6 +149,7 @@ impl DesktopRoot {
             (id::VIEW_V2_PANELS.into(), v2_panels.clone().into()),
             (id::VIEW_PROJECT_TASKS.into(), conversation.clone().into()),
             (id::VIEW_SETTINGS.into(), settings.clone().into()),
+            (id::VIEW_EXTENSIONS.into(), extensions.clone().into()),
             (id::VIEW_COMMAND_SEARCH.into(), quick_search.clone().into()),
         ]);
         let shell = cx.new(|cx| {

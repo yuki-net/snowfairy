@@ -6,7 +6,7 @@ use gpui::{
 use super::{Icon, IconName, SurfaceVariant, floating_panel};
 use crate::{view::theme, view::tokens};
 
-const FONT_SIZE: Pixels = px(13.);
+const FONT_SIZE: Pixels = tokens::typography::FONT_MENU;
 const ICON_SIZE: Pixels = px(16.);
 const CHEVRON_SIZE: Pixels = px(14.);
 const LABEL_GAP: Pixels = px(16.);
@@ -113,6 +113,14 @@ impl Menu {
     }
 }
 
+fn row_lead_padding(indent: usize) -> Pixels {
+    if indent > 0 {
+        px(24.)
+    } else {
+        tokens::spacing::SM
+    }
+}
+
 fn row_width(spec: &MenuItemSpec, measure: impl Fn(&SharedString) -> Pixels) -> Pixels {
     let trailing = spec
         .shortcut
@@ -123,13 +131,13 @@ fn row_width(spec: &MenuItemSpec, measure: impl Fn(&SharedString) -> Pixels) -> 
         } else {
             px(0.)
         };
-    tokens::spacing::SM * 2.
+    row_lead_padding(spec.indent)
         + px(2.)
         + ICON_SIZE
         + tokens::spacing::SM
         + measure(&spec.label)
         + trailing
-        + px(spec.indent as f32 * 16.)
+        + tokens::spacing::SM
         + if spec.tree.is_some() {
             ICON_SIZE
         } else {
@@ -183,30 +191,28 @@ fn menu_item(spec: MenuItemSpec, cx: &gpui::App) -> Stateful<gpui::Div> {
     let shortcut_and_submenu = spec.shortcut.is_some() && spec.submenu;
     div()
         .id(ElementId::Name(id))
-        .h(px(30.0))
+        .h(tokens::size::MENU_ROW_HEIGHT)
         .flex_shrink_0()
         .w_full()
-        .px(tokens::spacing::SM)
-        .pl(tokens::spacing::SM + px(spec.indent as f32 * 16.))
+        .pr(tokens::spacing::SM)
+        .pl(row_lead_padding(spec.indent))
         .rounded(tokens::radius::MENU_ITEM)
         .border_1()
-        .border_color(if selected {
-            colors.button_border_focused
-        } else {
-            gpui::rgba(0x00000000)
-        })
-        .when(selected, |item| item.bg(colors.button_background_focused))
+        .border_color(gpui::rgba(0x00000000))
+        .when(selected, |item| item.bg(colors.accent_base))
         .flex()
         .items_center()
         .text_size(FONT_SIZE)
         .whitespace_nowrap()
-        .text_color(if enabled {
-            colors.text_primary
-        } else {
+        .text_color(if !enabled {
             colors.text_tertiary
+        } else if selected {
+            colors.accent_on_accent
+        } else {
+            colors.text_primary
         })
         .when(enabled && !selected, |item| {
-            item.hover(|style| style.bg(colors.button_background_hover))
+            item.hover(|style| style.bg(colors.surface_hover))
         })
         .when_some(spec.tree, |item, tree| {
             item.child(
@@ -247,7 +253,7 @@ fn menu_item(spec: MenuItemSpec, cx: &gpui::App) -> Stateful<gpui::Div> {
                     .min_w(px(0.))
                     .truncate()
                     .text_color(if selected {
-                        colors.text_primary
+                        colors.accent_on_accent
                     } else {
                         colors.text_secondary
                     })

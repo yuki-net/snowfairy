@@ -171,6 +171,10 @@ impl SettingsFeature {
         let placeholder = self.t("settings.search.placeholder");
         self.search
             .update(cx, |search, cx| search.set_placeholder(placeholder, cx));
+        if let Some(search) = &self.extensions_search {
+            let placeholder = self.t("extensions.search.placeholder");
+            search.update(cx, |search, cx| search.set_placeholder(placeholder, cx));
+        }
         cx.notify();
     }
 }

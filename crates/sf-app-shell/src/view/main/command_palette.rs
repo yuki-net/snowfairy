@@ -52,7 +52,7 @@ impl Shell {
                 .flex()
                 .items_center()
                 .gap_2()
-                .bg(theme::colors(cx).background_secondary)
+                .bg(theme::colors(cx).surface_panel)
                 .text_size(px(12.0))
                 .text_color(theme::colors(cx).text_secondary)
                 .child(sf_ui_kit::components::Icon::new(
@@ -143,6 +143,7 @@ impl Shell {
                 self.toggle_header_popup(super::header::HeaderPopup::Settings, cx);
             }
             id::COMMAND_OPEN_SETTINGS_PAGE => self.open_settings_view(cx),
+            id::COMMAND_OPEN_EXTENSIONS => self.open_extensions_view(cx),
             id::COMMAND_OPEN_QUICK_SEARCH => self.open_quick_search(window, cx),
             id::COMMAND_OPEN_NOTIFICATIONS => {
                 self.focus_view_in_zone(

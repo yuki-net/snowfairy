@@ -82,6 +82,7 @@ fn terminal_is_the_only_multiple_instance_built_in_view() {
         id::VIEW_RESOURCES,
         id::VIEW_PROJECT_TASKS,
         id::VIEW_SETTINGS,
+        id::VIEW_EXTENSIONS,
     ] {
         assert_eq!(
             policy(view),
@@ -133,6 +134,7 @@ fn built_in_views_declare_scroll_ownership() {
         id::VIEW_COMMAND_SEARCH,
         id::VIEW_TERMINAL,
         id::VIEW_SETTINGS,
+        id::VIEW_EXTENSIONS,
     ] {
         assert_eq!(policy(view), PanelScrollPolicy::FeatureOwned);
     }
@@ -172,30 +174,31 @@ fn extension_descriptors_join_the_registry_without_being_built_in() {
 #[test]
 fn settings_view_is_available_only_in_main_panel() {
     let registry = bundled_registry();
-    let contribution = registry
-        .zone_contributions(sf_protocol::extension_ui::ZonePosition::Main)
-        .into_iter()
-        .find(|contribution| {
-            contribution
-                .view
-                .as_ref()
-                .is_some_and(|view| view.as_str() == id::VIEW_SETTINGS)
-        })
-        .expect("settings view is registered");
-
-    assert_eq!(
-        contribution.allowed_zones,
-        [sf_protocol::extension_ui::ZonePosition::Main]
-    );
-    assert!(
-        registry
-            .zone_contributions(sf_protocol::extension_ui::ZonePosition::Left)
+    for view_id in [id::VIEW_SETTINGS, id::VIEW_EXTENSIONS] {
+        let contribution = registry
+            .zone_contributions(sf_protocol::extension_ui::ZonePosition::Main)
             .into_iter()
-            .all(|candidate| candidate
-                .view
-                .as_ref()
-                .is_none_or(|view| view.as_str() != id::VIEW_SETTINGS))
-    );
+            .find(|contribution| {
+                contribution
+                    .view
+                    .as_ref()
+                    .is_some_and(|view| view.as_str() == view_id)
+            })
+            .expect("settings view is registered");
+        assert_eq!(
+            contribution.allowed_zones,
+            [sf_protocol::extension_ui::ZonePosition::Main]
+        );
+        assert!(
+            registry
+                .zone_contributions(sf_protocol::extension_ui::ZonePosition::Left)
+                .into_iter()
+                .all(|candidate| candidate
+                    .view
+                    .as_ref()
+                    .is_none_or(|view| view.as_str() != view_id))
+        );
+    }
 }
 
 #[test]

@@ -25,19 +25,32 @@ pub fn display_info(
 
     let language = languages.detect_path(path);
     FileDisplayInfo {
-        icon: language
-            .as_ref()
-            .and_then(icon_override_for_language)
-            .unwrap_or(FileIconId::TextAlignStart),
+        icon: file_icon_for_path(path),
         language,
     }
 }
 
-fn icon_override_for_language(language: &LanguageId) -> Option<FileIconId> {
-    match language.as_str() {
-        "javascript" | "javascriptreact" => Some(FileIconId::Javascript),
-        "typescript" | "typescriptreact" => Some(FileIconId::Typescript),
-        _ => None,
+fn file_icon_for_path(path: &Path) -> FileIconId {
+    let name = path
+        .file_name()
+        .map(|name| name.to_string_lossy().to_lowercase())
+        .unwrap_or_default();
+    if name.ends_with(".js") || name.ends_with(".jsx") {
+        FileIconId::Javascript
+    } else if name.ends_with(".ts") || name.ends_with(".tsx") {
+        FileIconId::Typescript
+    } else if name.ends_with(".md") || name.ends_with(".markdown") {
+        FileIconId::Markdown
+    } else if name.ends_with(".xml") {
+        FileIconId::Xml
+    } else if name.ends_with(".kt") || name.ends_with(".kts") {
+        FileIconId::Kotlin
+    } else if name.ends_with(".ps1") || name.ends_with(".psm1") || name.ends_with(".psd1") {
+        FileIconId::Powershell
+    } else if name.ends_with(".toml") {
+        FileIconId::Toml
+    } else {
+        FileIconId::TextAlignStart
     }
 }
 

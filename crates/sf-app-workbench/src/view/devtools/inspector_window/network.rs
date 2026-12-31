@@ -19,7 +19,7 @@ pub(super) fn render_network_tab(cx: &mut Context<Inspector>) -> Div {
                 .px(tokens::spacing::SM)
                 .py(px(4.))
                 .gap(px(4.))
-                .bg(theme::colors(cx).background_secondary)
+                .bg(theme::colors(cx).surface_panel)
                 .border_b_1()
                 .border_color(theme::colors(cx).border_default)
                 .child(
@@ -34,7 +34,7 @@ pub(super) fn render_network_tab(cx: &mut Context<Inspector>) -> Div {
                     )
                     .cursor_pointer()
                     .when(is_recording, |el| {
-                        el.text_color(theme::colors(cx).text_dangerous)
+                        el.text_color(theme::colors(cx).status_danger_text)
                     })
                     .on_click(cx.listener(|_, _, _, cx| {
                         let store = crate::view::devtools::network::store::store(cx);
@@ -57,7 +57,7 @@ pub(super) fn render_network_tab(cx: &mut Context<Inspector>) -> Div {
                         .px(tokens::spacing::SM)
                         .py(px(2.))
                         .rounded(px(4.))
-                        .bg(theme::colors(cx).button_background_hover)
+                        .bg(theme::colors(cx).surface_hover)
                         .text_size(px(11.))
                         .child("Filter..."),
                 ),
@@ -81,7 +81,7 @@ pub(super) fn render_network_tab(cx: &mut Context<Inspector>) -> Div {
                                 theme::colors(cx).text_primary
                             }
                             crate::view::devtools::network::entry::NetworkStatus::Error => {
-                                theme::colors(cx).text_dangerous
+                                theme::colors(cx).status_danger_text
                             }
                             crate::view::devtools::network::entry::NetworkStatus::Pending => {
                                 theme::colors(cx).text_secondary
@@ -154,7 +154,7 @@ pub(super) fn render_performance_tab(cx: &mut Context<Inspector>) -> Div {
                 .px(tokens::spacing::SM)
                 .py(px(4.))
                 .gap(px(4.))
-                .bg(theme::colors(cx).background_secondary)
+                .bg(theme::colors(cx).surface_panel)
                 .border_b_1()
                 .border_color(theme::colors(cx).border_default)
                 .child(
@@ -169,7 +169,7 @@ pub(super) fn render_performance_tab(cx: &mut Context<Inspector>) -> Div {
                     )
                     .cursor_pointer()
                     .when(is_recording, |el| {
-                        el.text_color(theme::colors(cx).text_dangerous)
+                        el.text_color(theme::colors(cx).status_danger_text)
                     })
                     .on_click(cx.listener(|_, _, _, cx| {
                         let store = crate::view::devtools::performance::store::store(cx);
@@ -200,7 +200,7 @@ pub(super) fn render_performance_tab(cx: &mut Context<Inspector>) -> Div {
                         let slow = duration_ms
                             > crate::view::devtools::performance::store::SLOW_FRAME_THRESHOLD_MS;
                         let status_color = if slow {
-                            theme::colors(cx).text_dangerous
+                            theme::colors(cx).status_danger_text
                         } else {
                             theme::colors(cx).text_primary
                         };

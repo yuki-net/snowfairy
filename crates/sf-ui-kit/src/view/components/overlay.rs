@@ -6,7 +6,7 @@ use super::{SurfaceVariant, surface};
 use crate::{view::theme, view::tokens};
 
 /// 確認ダイアログの幅。
-const DIALOG_WIDTH: f32 = 520.0;
+const DIALOG_WIDTH: f32 = 440.0;
 /// 右下の通知の最大幅。
 const TOAST_MAX_WIDTH: f32 = 360.0;
 
@@ -31,7 +31,7 @@ pub fn dialog_card(cx: &App) -> Div {
         .p(tokens::spacing::XL)
         .flex()
         .flex_col()
-        .gap_3()
+        .gap(tokens::spacing::MD)
 }
 
 /// 右下に浮かべる短い通知。
@@ -46,8 +46,8 @@ pub fn toast(id: impl Into<ElementId>, cx: &App) -> Stateful<Div> {
         .p(tokens::spacing::MD)
         .rounded(tokens::radius::MENU)
         .border_1()
-        .border_color(colors.floating_border)
-        .bg(colors.floating_background)
+        .border_color(colors.border_floating)
+        .bg(colors.surface_floating)
         .flex()
         .flex_col()
         .gap_1()
