@@ -226,13 +226,43 @@ impl SettingsFeature {
             .gap_1();
         container = container.child(heading);
         let show_page = self.page_heading_matches_search(page);
-        let fields = catalog
+        let visible_fields = catalog
             .settings_of(page.id)
             .filter(|definition| show_page || self.field_matches_search(definition))
-            .map(|definition| self.render_field(definition, cx))
             .collect::<Vec<_>>();
-        if !fields.is_empty() {
-            container = container.child(div().w_full().flex().flex_col().gap_3().children(fields));
+        if !visible_fields.is_empty() {
+            let mut sections: Vec<(Option<&'static str>, Vec<&SettingDefinition>)> = Vec::new();
+            for definition in visible_fields {
+                if let Some((section, fields)) = sections.last_mut()
+                    && *section == definition.section
+                {
+                    fields.push(definition);
+                } else {
+                    sections.push((definition.section, vec![definition]));
+                }
+            }
+            let mut column = div().w_full().min_w(px(0.0)).flex().flex_col().gap_3();
+            for (index, (section, fields)) in sections.into_iter().enumerate() {
+                let mut block = div().w_full().min_w(px(0.0)).flex().flex_col().gap_3();
+                if index > 0 {
+                    block = block.pt_1();
+                }
+                if let Some(label) = section {
+                    block = block.child(
+                        div()
+                            .text_size(tokens::typography::FONT_SM)
+                            .line_height(tokens::typography::LINE_HEIGHT_SM)
+                            .font_weight(gpui::FontWeight::SEMIBOLD)
+                            .text_color(theme::colors(cx).text_secondary)
+                            .child(self.t(label)),
+                    );
+                }
+                for definition in fields {
+                    block = block.child(self.render_field(definition, cx));
+                }
+                column = column.child(block);
+            }
+            container = container.child(column);
         }
         container
     }

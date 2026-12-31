@@ -22,8 +22,11 @@ pub use crate::settings::document::{
 pub use catalog::catalog;
 pub use definition::{
     DefinitionCatalog, FeaturePage, OptionSource, PageAction, PageAvailability, PageProvider,
-    SettingControl, SettingDefinition, SettingKey, SettingNode, SettingNodeKind, SettingPage,
-    SettingPageContent, TERMINAL_CARET_SHAPE, TERMINAL_DEFAULT_PROFILE, TERMINAL_FONT_FAMILY,
+    QUOTA_MODE, QUOTA_PROVIDER_ANTIGRAVITY_ENABLED, QUOTA_PROVIDER_CLAUDE_ENABLED,
+    QUOTA_PROVIDER_MISTRAL_ENABLED, QUOTA_PROVIDER_OPENCODE_ENABLED, QUOTA_SHOW_PERCENT,
+    QUOTA_SHOW_TIME_MARKER, QUOTA_WIDTH, SettingControl, SettingDefinition, SettingKey,
+    SettingNode, SettingNodeKind, SettingPage, SettingPageContent, TABS_CLOSE_ON_SHIFT_CLICK,
+    TABS_WRAP_ON_OVERFLOW, TERMINAL_CARET_SHAPE, TERMINAL_DEFAULT_PROFILE, TERMINAL_FONT_FAMILY,
     TERMINAL_FONT_SIZE, TERMINAL_LINE_HEIGHT, UI_ACCENT, UI_LOCALE, UI_SYNTAX_THEME, UI_THEME,
     UPDATE_MODE, UPDATE_SOURCE, UPDATE_SOURCE_LOCATION,
 };

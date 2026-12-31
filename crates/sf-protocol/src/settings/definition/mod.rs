@@ -32,6 +32,20 @@ pub const TERMINAL_DEFAULT_PROFILE: SettingKey = SettingKey::new("terminal.defau
 pub const UPDATE_MODE: SettingKey = SettingKey::new("update.mode");
 pub const UPDATE_SOURCE: SettingKey = SettingKey::new("update.source");
 pub const UPDATE_SOURCE_LOCATION: SettingKey = SettingKey::new("update.source-location");
+pub const TABS_CLOSE_ON_SHIFT_CLICK: SettingKey = SettingKey::new("tabs.closeOnShiftClick");
+pub const TABS_WRAP_ON_OVERFLOW: SettingKey = SettingKey::new("tabs.wrapOnOverflow");
+pub const QUOTA_MODE: SettingKey = SettingKey::new("quota.mode");
+pub const QUOTA_SHOW_PERCENT: SettingKey = SettingKey::new("quota.showPercent");
+pub const QUOTA_SHOW_TIME_MARKER: SettingKey = SettingKey::new("quota.showTimeMarker");
+pub const QUOTA_WIDTH: SettingKey = SettingKey::new("quota.width");
+pub const QUOTA_PROVIDER_ANTIGRAVITY_ENABLED: SettingKey =
+    SettingKey::new("quota.provider.antigravity.enabled");
+pub const QUOTA_PROVIDER_CLAUDE_ENABLED: SettingKey =
+    SettingKey::new("quota.provider.claude.enabled");
+pub const QUOTA_PROVIDER_OPENCODE_ENABLED: SettingKey =
+    SettingKey::new("quota.provider.opencode.enabled");
+pub const QUOTA_PROVIDER_MISTRAL_ENABLED: SettingKey =
+    SettingKey::new("quota.provider.mistral.enabled");
 /// 選択候補の供給元。値そのものではなく、UI が所有する一覧を指す。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum OptionSource {
@@ -59,6 +73,8 @@ pub enum SettingControl {
     Toggle,
     /// 値を直接入力する欄。数値は数値として保存する。
     Input,
+    /// 範囲つきの数値スライダー。
+    Range { min: i64, max: i64, step: i64 },
 }
 
 /// 1つの設定項目の定義。
@@ -67,6 +83,10 @@ pub struct SettingDefinition {
     pub key: SettingKey,
     /// 項目を表示するページID。
     pub page: &'static str,
+    /// ページ内の節の表示名。節を持たない項目は `None`。
+    pub section: Option<&'static str>,
+    /// 行の見出しに添えるブランド印（例: クォータのプロバイダー）。
+    pub mark: Option<&'static str>,
     /// 表示名の翻訳キー。
     pub label: &'static str,
     /// 補足説明の翻訳キー。
@@ -94,6 +114,12 @@ impl SettingDefinition {
                 SettingValue::Text(text) => !text.trim().is_empty(),
                 SettingValue::Integer(_) => true,
                 SettingValue::Flag(_) => false,
+            },
+            SettingControl::Range { min, max, step } => match value {
+                SettingValue::Integer(value) => {
+                    *value >= *min && *value <= *max && (*step <= 0 || (*value - *min) % *step == 0)
+                }
+                _ => false,
             },
         }
     }

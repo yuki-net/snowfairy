@@ -20,7 +20,7 @@ use crate::view::client_adapter::ClientWorker;
 use crate::view::components::{ScrollState, TextStyle, card, text};
 use gpui::{Context, Render, Window, div, px};
 use sf_app_core::state::{ResolvedSettings, WebAccessControl};
-use sf_protocol::settings::{SettingKey, SettingValue, SettingsScope};
+use sf_protocol::settings::{SettingDefinition, SettingKey, SettingValue, SettingsScope};
 use sf_ui_kit::localization::Localizer;
 use sf_ui_kit::theme;
 use std::cell::{Cell, RefCell};

@@ -1,3 +1,5 @@
+mod quota;
+
 use super::*;
 use sf_protocol::extension_ui::{ChromeRegion, ChromeSurface, ChromeWidget};
 use sf_ui_kit::components::{ButtonSize, bar_button};
@@ -64,6 +66,7 @@ impl Shell {
             ChromeWidget::Encoding => self
                 .footer_button("footer-encoding", self.footer_encoding(), cx)
                 .into_any_element(),
+            ChromeWidget::Quota => self.render_quota_widget(cx),
         }
     }
 

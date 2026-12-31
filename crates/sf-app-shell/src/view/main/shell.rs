@@ -45,6 +45,8 @@ impl Shell {
         feature_registry.register_shared_view(id::VIEW_NOTIFICATIONS.into(), center.clone().into());
         let notifications =
             cx.observe_global::<sf_ui_kit::notification::Store>(|_, cx| cx.notify());
+        cx.default_global::<sf_ui_kit::quota::QuotaState>();
+        let quota = cx.observe_global::<sf_ui_kit::quota::QuotaState>(|_, cx| cx.notify());
         for (view, entity) in views {
             feature_registry.register_shared_view(view, entity);
         }
@@ -76,6 +78,8 @@ impl Shell {
             extension_view_titles: HashMap::new(),
             notification_center: center,
             hovered_notification: None,
+            quota_open: None,
+            _quota: quota,
             branch_open: false,
             branch_local_open: false,
             tool_picker_trigger_bounds: Default::default(),

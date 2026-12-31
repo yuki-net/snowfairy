@@ -39,6 +39,7 @@ impl PopupScope {
 #[derive(Clone, Copy)]
 pub enum PopupPlacement {
     BelowStart,
+    AboveEnd,
     Right,
 }
 
@@ -102,17 +103,25 @@ impl RenderOnce for Popup {
                         dismiss(&(), window, cx);
                     }
                 });
-            let (slot, offset) = match self.placement {
+            let (slot, anchor, offset) = match self.placement {
                 PopupPlacement::BelowStart => (
                     div().absolute().left_0().top_full(),
+                    crate::view::gpui_compat::POPUP_ANCHOR_TOP_LEFT,
                     point(px(0.), self.offset_y),
                 ),
-                PopupPlacement::Right => {
-                    (div().absolute().left_full().top_0(), point(px(4.), px(-4.)))
-                }
+                PopupPlacement::AboveEnd => (
+                    div().absolute().right_0().bottom_full(),
+                    crate::view::gpui_compat::POPUP_ANCHOR_BOTTOM_RIGHT,
+                    point(px(0.), self.offset_y),
+                ),
+                PopupPlacement::Right => (
+                    div().absolute().left_full().top_0(),
+                    crate::view::gpui_compat::POPUP_ANCHOR_TOP_LEFT,
+                    point(px(4.), px(-4.)),
+                ),
             };
             let anchor = anchored()
-                .anchor(crate::view::gpui_compat::POPUP_ANCHOR_TOP_LEFT)
+                .anchor(anchor)
                 .offset(offset)
                 .snap_to_window_with_margin(px(8.));
             // GPUIはdeferredの入れ子を許さない。カスケード全体を親で一度だけ遅延描画する。

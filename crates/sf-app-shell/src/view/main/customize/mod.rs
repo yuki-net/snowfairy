@@ -109,6 +109,7 @@ impl Shell {
                 ChromeWidget::CursorPosition
                 | ChromeWidget::LineEnding
                 | ChromeWidget::Encoding => IconName::Pencil,
+                ChromeWidget::Quota => IconName::ChartBar,
             },
             ChromeSlotSource::Custom(id) => self
                 .shell

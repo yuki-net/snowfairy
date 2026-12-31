@@ -9,7 +9,9 @@ mod pages;
 #[cfg(test)]
 mod tests;
 
-use options::{caret_options, syntax_options, update_mode_options, update_source_options};
+use options::{
+    caret_options, quota_mode_options, syntax_options, update_mode_options, update_source_options,
+};
 use pages::{nav, pages};
 
 const USER: &[ScopeKind] = &[ScopeKind::User];

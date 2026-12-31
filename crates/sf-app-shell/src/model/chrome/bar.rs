@@ -156,4 +156,5 @@ pub const CHROME_ITEMS: &[BuiltinChromeItem] = &[
         ChromeRegion::End,
         30,
     ),
+    widget("chrome.quota", ChromeWidget::Quota, ChromeRegion::End, 40),
 ];

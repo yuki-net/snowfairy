@@ -64,3 +64,4 @@ pub const VIEW_COMMAND_SEARCH: &str = "snowfairy.view.command-search";
 pub const VIEW_SETTINGS: &str = "snowfairy.view.settings";
 pub const VIEW_EXTENSIONS: &str = "snowfairy.view.extensions";
 pub const VIEW_NOTIFICATIONS: &str = "snowfairy.view.notifications";
+pub const VIEW_QUOTA: &str = "snowfairy.view.quota";

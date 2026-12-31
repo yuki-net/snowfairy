@@ -76,6 +76,10 @@ define_icons! {
     PanelToggle => ("icons/panel-toggle.svg", include_bytes!("../../../../assets/icons/panel-toggle.svg")),
     Undo2 => ("icons/undo-2.svg", include_bytes!("../../../../assets/icons/undo-2.svg")),
     WandSparkles => ("icons/wand-sparkles.svg", include_bytes!("../../../../assets/icons/wand-sparkles.svg")),
+    QuotaAntigravity => ("icons/quota-antigravity.svg", include_bytes!("../../../../assets/icons/quota-antigravity.svg")),
+    QuotaClaude => ("icons/quota-claude.svg", include_bytes!("../../../../assets/icons/quota-claude.svg")),
+    QuotaOpencode => ("icons/quota-opencode.svg", include_bytes!("../../../../assets/icons/quota-opencode.svg")),
+    QuotaMistral => ("icons/quota-mistral.svg", include_bytes!("../../../../assets/icons/quota-mistral.svg")),
 }
 
 impl IconName {

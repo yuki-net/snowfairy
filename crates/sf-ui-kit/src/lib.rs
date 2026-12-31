@@ -14,6 +14,7 @@ pub use view::components;
 pub use view::focus_scope;
 pub use view::gpui_compat;
 pub use view::notification;
+pub use view::quota;
 pub use view::theme;
 pub use view::timer;
 pub use view::tokens;

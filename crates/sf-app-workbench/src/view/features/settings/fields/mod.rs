@@ -6,7 +6,7 @@ use sf_protocol::settings::{
     SettingValue, ValueKind,
 };
 use sf_ui_kit::components::form;
-use sf_ui_kit::theme;
+use sf_ui_kit::{theme, tokens};
 
 mod effective_values;
 mod field_rows;

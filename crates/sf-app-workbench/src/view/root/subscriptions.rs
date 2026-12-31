@@ -33,6 +33,7 @@ pub(super) fn root_subscriptions(
         cx.subscribe(
             settings,
             |root, _, values: &sf_app_core::state::ResolvedSettings, cx| {
+                crate::view::features::quota::sync_quota_state(values, cx);
                 let locale = values.locale();
                 root.shell
                     .update(cx, |shell, cx| shell.set_locale(locale.clone(), cx));

@@ -81,6 +81,13 @@ impl DesktopRoot {
         let settings =
             cx.new(|cx| SettingsFeature::with_web_access(cx, services.web_access_control.clone()));
         let extensions = cx.new(SettingsFeature::extensions_view);
+        let quota = cx.new(crate::view::features::quota::QuotaFeature::new);
+        if let Some(coordinator) =
+            sf_app_shell::runtime::settings_coordinator::SettingsCoordinator::try_shared(cx)
+        {
+            let values = coordinator.read(cx).values.clone();
+            crate::view::features::quota::sync_quota_state(&values, cx);
+        }
         #[cfg(target_family = "wasm")]
         let extension_contributions = sf_app_core::state::web_host::extension_contributions();
         let locale_contributions = extension_contributions.clone();
@@ -150,6 +157,7 @@ impl DesktopRoot {
             (id::VIEW_PROJECT_TASKS.into(), conversation.clone().into()),
             (id::VIEW_SETTINGS.into(), settings.clone().into()),
             (id::VIEW_EXTENSIONS.into(), extensions.clone().into()),
+            (id::VIEW_QUOTA.into(), quota.clone().into()),
             (id::VIEW_COMMAND_SEARCH.into(), quick_search.clone().into()),
         ]);
         let shell = cx.new(|cx| {

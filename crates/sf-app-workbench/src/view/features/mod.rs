@@ -4,6 +4,7 @@ pub(crate) mod command_search;
 pub(crate) mod conversation;
 pub(crate) mod editor;
 pub(crate) mod file_tree;
+pub(crate) mod quota;
 pub(crate) mod resource_manager;
 pub(crate) mod settings;
 pub(crate) mod terminal;

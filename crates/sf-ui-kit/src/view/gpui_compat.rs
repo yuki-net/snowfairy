@@ -42,3 +42,4 @@ type PopupAnchor = gpui::Corner;
 type PopupAnchor = gpui::Anchor;
 
 pub const POPUP_ANCHOR_TOP_LEFT: PopupAnchor = PopupAnchor::TopLeft;
+pub const POPUP_ANCHOR_BOTTOM_RIGHT: PopupAnchor = PopupAnchor::BottomRight;

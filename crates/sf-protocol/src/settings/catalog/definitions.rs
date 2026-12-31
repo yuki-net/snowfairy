@@ -1,8 +1,8 @@
 use crate::settings::definition::{
-    OptionSource, SettingControl, SettingDefinition, TERMINAL_CARET_SHAPE,
-    TERMINAL_DEFAULT_PROFILE, TERMINAL_FONT_FAMILY, TERMINAL_FONT_SIZE, TERMINAL_LINE_HEIGHT,
-    UI_ACCENT, UI_LOCALE, UI_SYNTAX_THEME, UI_THEME, UPDATE_MODE, UPDATE_SOURCE,
-    UPDATE_SOURCE_LOCATION,
+    OptionSource, SettingControl, SettingDefinition, TABS_CLOSE_ON_SHIFT_CLICK,
+    TABS_WRAP_ON_OVERFLOW, TERMINAL_CARET_SHAPE, TERMINAL_DEFAULT_PROFILE, TERMINAL_FONT_FAMILY,
+    TERMINAL_FONT_SIZE, TERMINAL_LINE_HEIGHT, UI_ACCENT, UI_LOCALE, UI_SYNTAX_THEME, UI_THEME,
+    UPDATE_MODE, UPDATE_SOURCE, UPDATE_SOURCE_LOCATION,
 };
 use crate::settings::scope::ScopeKind;
 use crate::settings::syntax::SyntaxTheme;
@@ -10,15 +10,40 @@ use crate::settings::update::{UpdateMode, UpdateSource};
 use crate::settings::value::{SettingValue, ValueKind};
 
 use super::{
-    ALL_SCOPES, USER, USER_HOST_PROJECT_SHARED, caret_options, syntax_options, update_mode_options,
-    update_source_options,
+    ALL_SCOPES, USER, USER_HOST_PROJECT_SHARED, caret_options, quota_mode_options, syntax_options,
+    update_mode_options, update_source_options,
 };
+
+fn provider_enabled(
+    key: crate::settings::definition::SettingKey,
+    id: &'static str,
+) -> SettingDefinition {
+    SettingDefinition {
+        key,
+        page: "ai.quota",
+        section: Some("quota.section.providers"),
+        mark: Some(id),
+        label: match id {
+            "antigravity" => "quota.provider.antigravity",
+            "claude" => "quota.provider.claude",
+            "opencode" => "quota.provider.opencode",
+            _ => "quota.provider.mistral",
+        },
+        description: None,
+        control: SettingControl::Toggle,
+        value_kind: ValueKind::Flag,
+        scopes: USER,
+        default: Some(SettingValue::flag(true)),
+    }
+}
 
 pub(super) fn settings() -> Vec<SettingDefinition> {
     vec![
         SettingDefinition {
             key: UI_THEME,
             page: "appearance.theme",
+            section: None,
+            mark: None,
             label: "settings.field.ui-theme",
             description: None,
             control: SettingControl::Choice(OptionSource::Themes),
@@ -29,6 +54,8 @@ pub(super) fn settings() -> Vec<SettingDefinition> {
         SettingDefinition {
             key: UI_ACCENT,
             page: "appearance.theme",
+            section: None,
+            mark: None,
             label: "settings.field.ui-accent",
             description: None,
             control: SettingControl::Choice(OptionSource::Accents),
@@ -39,6 +66,8 @@ pub(super) fn settings() -> Vec<SettingDefinition> {
         SettingDefinition {
             key: UI_SYNTAX_THEME,
             page: "appearance.syntax",
+            section: None,
+            mark: None,
             label: "settings.field.ui-syntax-theme",
             description: None,
             control: SettingControl::Choice(OptionSource::Values(syntax_options())),
@@ -49,6 +78,8 @@ pub(super) fn settings() -> Vec<SettingDefinition> {
         SettingDefinition {
             key: TERMINAL_FONT_FAMILY,
             page: "terminal.font",
+            section: Some("settings.section.terminal.font"),
+            mark: None,
             label: "settings.field.terminal-font",
             description: None,
             control: SettingControl::Choice(OptionSource::Provided),
@@ -59,6 +90,8 @@ pub(super) fn settings() -> Vec<SettingDefinition> {
         SettingDefinition {
             key: TERMINAL_FONT_SIZE,
             page: "terminal.font",
+            section: Some("settings.section.terminal.font"),
+            mark: None,
             label: "settings.field.terminal-size",
             description: None,
             control: SettingControl::Input,
@@ -69,6 +102,8 @@ pub(super) fn settings() -> Vec<SettingDefinition> {
         SettingDefinition {
             key: TERMINAL_LINE_HEIGHT,
             page: "terminal.font",
+            section: Some("settings.section.terminal.font"),
+            mark: None,
             label: "settings.field.terminal-line-height",
             description: None,
             control: SettingControl::Input,
@@ -79,6 +114,8 @@ pub(super) fn settings() -> Vec<SettingDefinition> {
         SettingDefinition {
             key: TERMINAL_CARET_SHAPE,
             page: "terminal.font",
+            section: Some("settings.section.terminal.cursor"),
+            mark: None,
             label: "settings.field.terminal-caret",
             description: None,
             control: SettingControl::Choice(OptionSource::Values(caret_options())),
@@ -89,6 +126,8 @@ pub(super) fn settings() -> Vec<SettingDefinition> {
         SettingDefinition {
             key: TERMINAL_DEFAULT_PROFILE,
             page: "terminal.startup",
+            section: None,
+            mark: None,
             label: "settings.field.terminal-default-profile",
             description: None,
             control: SettingControl::Choice(OptionSource::Provided),
@@ -99,6 +138,8 @@ pub(super) fn settings() -> Vec<SettingDefinition> {
         SettingDefinition {
             key: UI_LOCALE,
             page: "language.locale",
+            section: None,
+            mark: None,
             label: "settings.field.ui-locale",
             description: None,
             control: SettingControl::Choice(OptionSource::Locales),
@@ -109,6 +150,8 @@ pub(super) fn settings() -> Vec<SettingDefinition> {
         SettingDefinition {
             key: UPDATE_MODE,
             page: "update.channel",
+            section: None,
+            mark: None,
             label: "settings.field.update-mode",
             description: None,
             control: SettingControl::Choice(OptionSource::Values(update_mode_options())),
@@ -119,6 +162,8 @@ pub(super) fn settings() -> Vec<SettingDefinition> {
         SettingDefinition {
             key: UPDATE_SOURCE,
             page: "update.channel",
+            section: None,
+            mark: None,
             label: "settings.field.update-source",
             description: None,
             control: SettingControl::Choice(OptionSource::Values(update_source_options())),
@@ -129,6 +174,8 @@ pub(super) fn settings() -> Vec<SettingDefinition> {
         SettingDefinition {
             key: UPDATE_SOURCE_LOCATION,
             page: "update.channel",
+            section: None,
+            mark: None,
             label: "settings.field.update-source-location",
             description: Some("settings.field.update-source-location.description"),
             control: SettingControl::Input,
@@ -136,5 +183,97 @@ pub(super) fn settings() -> Vec<SettingDefinition> {
             scopes: USER,
             default: None,
         },
+        SettingDefinition {
+            key: TABS_CLOSE_ON_SHIFT_CLICK,
+            page: "app.tabs",
+            section: None,
+            mark: None,
+            label: "settings.field.close-on-shift-click",
+            description: Some("settings.field.close-on-shift-click.description"),
+            control: SettingControl::Toggle,
+            value_kind: ValueKind::Flag,
+            scopes: USER,
+            default: Some(SettingValue::flag(true)),
+        },
+        SettingDefinition {
+            key: TABS_WRAP_ON_OVERFLOW,
+            page: "app.tabs",
+            section: None,
+            mark: None,
+            label: "settings.field.wrap-tabs",
+            description: Some("settings.field.wrap-tabs.description"),
+            control: SettingControl::Toggle,
+            value_kind: ValueKind::Flag,
+            scopes: USER,
+            default: Some(SettingValue::flag(false)),
+        },
+        SettingDefinition {
+            key: crate::settings::definition::QUOTA_MODE,
+            page: "ai.quota",
+            section: Some("quota.section.common"),
+            mark: None,
+            label: "quota.field.mode",
+            description: None,
+            control: SettingControl::Choice(OptionSource::Values(quota_mode_options())),
+            value_kind: ValueKind::Text,
+            scopes: USER,
+            default: Some(SettingValue::text("remaining")),
+        },
+        SettingDefinition {
+            key: crate::settings::definition::QUOTA_SHOW_PERCENT,
+            page: "ai.quota",
+            section: Some("quota.section.common"),
+            mark: None,
+            label: "quota.field.show-percent",
+            description: None,
+            control: SettingControl::Toggle,
+            value_kind: ValueKind::Flag,
+            scopes: USER,
+            default: Some(SettingValue::flag(false)),
+        },
+        SettingDefinition {
+            key: crate::settings::definition::QUOTA_SHOW_TIME_MARKER,
+            page: "ai.quota",
+            section: Some("quota.section.common"),
+            mark: None,
+            label: "quota.field.show-time-marker",
+            description: None,
+            control: SettingControl::Toggle,
+            value_kind: ValueKind::Flag,
+            scopes: USER,
+            default: Some(SettingValue::flag(true)),
+        },
+        SettingDefinition {
+            key: crate::settings::definition::QUOTA_WIDTH,
+            page: "ai.quota",
+            section: Some("quota.section.common"),
+            mark: None,
+            label: "quota.field.width",
+            description: None,
+            control: SettingControl::Range {
+                min: 24,
+                max: 96,
+                step: 2,
+            },
+            value_kind: ValueKind::Integer,
+            scopes: USER,
+            default: Some(SettingValue::integer(44)),
+        },
+        provider_enabled(
+            crate::settings::definition::QUOTA_PROVIDER_ANTIGRAVITY_ENABLED,
+            "antigravity",
+        ),
+        provider_enabled(
+            crate::settings::definition::QUOTA_PROVIDER_CLAUDE_ENABLED,
+            "claude",
+        ),
+        provider_enabled(
+            crate::settings::definition::QUOTA_PROVIDER_OPENCODE_ENABLED,
+            "opencode",
+        ),
+        provider_enabled(
+            crate::settings::definition::QUOTA_PROVIDER_MISTRAL_ENABLED,
+            "mistral",
+        ),
     ]
 }

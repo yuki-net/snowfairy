@@ -87,6 +87,8 @@ pub struct Shell {
     >,
     notification_center: gpui::Entity<sf_ui_kit::notification::Center>,
     hovered_notification: Option<u64>,
+    quota_open: Option<sf_ui_kit::quota::QuotaProviderId>,
+    _quota: gpui::Subscription,
     tool_picker_trigger_bounds: std::rc::Rc<RefCell<HashMap<String, gpui::Bounds<gpui::Pixels>>>>,
     branch_open: bool,
     branch_local_open: bool,

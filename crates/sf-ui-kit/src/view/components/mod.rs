@@ -10,6 +10,7 @@ mod menu;
 mod overlay;
 mod panel_ui;
 mod popup;
+mod range_field;
 mod row;
 mod scroll;
 mod search_input;
@@ -44,6 +45,7 @@ pub use panel_ui::{
     panel_ui, panel_ui_with_inputs,
 };
 pub use popup::{Popup, PopupPlacement, PopupScope};
+pub use range_field::range_field;
 pub use row::{ListRowSize, ROW_LEADING_PADDING, list_row};
 #[cfg(all(debug_assertions, not(target_family = "wasm")))]
 pub use scroll::scroll_surface;

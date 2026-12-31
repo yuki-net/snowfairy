@@ -82,15 +82,17 @@ pub enum ChromeWidget {
     CursorPosition,
     LineEnding,
     Encoding,
+    Quota,
 }
 
 impl ChromeWidget {
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::Breadcrumb,
         Self::Status,
         Self::CursorPosition,
         Self::LineEnding,
         Self::Encoding,
+        Self::Quota,
     ];
 
     pub const fn label_key(self) -> &'static str {
@@ -100,6 +102,7 @@ impl ChromeWidget {
             Self::CursorPosition => "chrome.widget.cursor-position",
             Self::LineEnding => "chrome.widget.line-ending",
             Self::Encoding => "chrome.widget.encoding",
+            Self::Quota => "chrome.widget.quota",
         }
     }
 }

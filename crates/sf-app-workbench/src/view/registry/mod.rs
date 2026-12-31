@@ -40,6 +40,17 @@ pub fn registry(extensions: impl IntoIterator<Item = FeatureDescriptor>) -> Feat
                 "blocks",
             )
             .feature_owned_scroll(),
+        )
+        .contributes(
+            sf_protocol::extension_ui::UiContribution::view(
+                id::VIEW_QUOTA,
+                sf_protocol::extension_ui::UiSlot::ToolDock,
+                "view.quota",
+                "chart-bar",
+                60,
+            )
+            .hidden_in_picker()
+            .feature_owned_scroll(),
         );
     let builtin = sf_app_shell::chrome::declaration::builtin_chrome();
     let shell = builtin
