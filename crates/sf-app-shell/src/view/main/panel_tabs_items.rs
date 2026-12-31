@@ -108,19 +108,19 @@ impl Shell {
 
         let (bg_color, border_color, text_color) = if active && is_panel_focused {
             (
-                theme::colors(cx).button_background_focused,
-                theme::colors(cx).button_border_focused,
+                theme::colors(cx).accent_subtle,
+                theme::colors(cx).accent_base,
                 theme::colors(cx).text_primary,
             )
         } else if active {
             (
-                theme::colors(cx).button_background_selected,
-                theme::colors(cx).button_border_selected,
+                theme::colors(cx).selection_row,
+                theme::colors(cx).border_default,
                 theme::colors(cx).text_primary,
             )
         } else {
             (
-                theme::colors(cx).button_background,
+                gpui::rgba(0x00000000),
                 gpui::rgba(0x00000000),
                 theme::colors(cx).text_secondary,
             )
@@ -146,7 +146,7 @@ impl Shell {
                 .inset_0(),
             )
             .px(px(4.0))
-            .gap(px(3.0))
+            .gap(tokens::size::TAB_GAP)
             .rounded(tokens::radius::CONTROL)
             .border_1()
             .border_color(border_color)
@@ -154,11 +154,12 @@ impl Shell {
             .flex()
             .items_center()
             .text_size(tokens::typography::FONT_SM)
+            .line_height(tokens::typography::LINE_HEIGHT_SM)
             .text_color(text_color)
             .hover(|style| {
                 if !active {
                     style
-                        .bg(theme::colors(cx).button_background_hover)
+                        .bg(theme::colors(cx).surface_hover)
                         .text_color(theme::colors(cx).text_primary)
                 } else {
                     style
@@ -234,7 +235,7 @@ impl Shell {
                 tab_el.child(sf_ui_kit::components::FileIcon::new(icon).size(px(12.0)))
             })
             .when_some(tool_icon, |tab_el, icon| {
-                tab_el.child(sf_ui_kit::components::Icon::new(icon).size(px(12.0)))
+                tab_el.child(Icon::new(icon).size(px(12.0)).color(text_color))
             })
             .when(!show_label, |tab_el| {
                 tab_el.tooltip(move |_, cx| {
@@ -251,10 +252,11 @@ impl Shell {
                         .id(ElementId::Name(
                             format!("close-tab-{}-{index}", panel_id.as_str()).into(),
                         ))
-                        .size(px(11.0))
+                        .size(px(16.0))
                         .flex()
                         .items_center()
                         .justify_center()
+                        .rounded(tokens::radius::CONTROL)
                         .text_color(theme::colors(cx).text_secondary)
                         .cursor(CursorStyle::PointingHand)
                         .hover(|style| style.text_color(theme::colors(cx).text_primary))

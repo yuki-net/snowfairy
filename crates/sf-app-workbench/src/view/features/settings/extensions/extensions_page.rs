@@ -1,5 +1,6 @@
-use crate::view::components::{ButtonTone, TextStyle, card, text, text_button};
+use crate::view::components::{ButtonTone, Icon, IconName, TextStyle, card, text, text_button};
 use crate::view::features::settings::*;
+use gpui::px;
 
 impl SettingsFeature {
     pub(in crate::view::features::settings) fn render_extensions_page(
@@ -112,100 +113,69 @@ impl SettingsFeature {
                     )
             })
             .collect::<Vec<_>>();
-        let mut page = div()
-            .w_full()
-            .flex()
-            .flex_col()
-            .gap_4()
-            .child(text(
-                TextStyle::PageTitle,
-                self.t("settings.extensions.title"),
-                cx,
-            ))
-            .child(
-                card(cx).gap_3().children(
-                    self.extension
-                        .as_ref()
-                        .and_then(|session| session.snapshot())
-                        .into_iter()
-                        .flat_map(|snapshot| snapshot.extensions().to_vec())
-                        .filter(|entry| {
-                            let mut haystack = vec![
-                                entry.id.clone(),
-                                entry.version.clone(),
-                                self.t("settings.extensions.title"),
-                            ];
-                            if Self::bundled_badge_shown(entry) {
-                                haystack.push(self.t("settings.extensions.bundled"));
-                            }
-                            self.matches_search(&haystack)
-                        })
-                        .map(|entry| {
-                            let capability_id = entry.id.clone();
-                            let current = match entry.active {
-                                Some(true) => self.t("settings.extensions.active"),
-                                Some(false) => self.t("settings.extensions.inactive"),
-                                None => self.t("settings.extensions.unknown"),
-                            };
-                            let next = if entry.enabled {
-                                self.t("settings.extensions.next-on")
-                            } else {
-                                self.t("settings.extensions.next-off")
-                            };
-                            let action = if Self::bundled_badge_shown(&entry) {
-                                self.render_bundled_badge(&entry.id, cx)
-                            } else {
-                                self.render_extension_action(
-                                    entry.id.clone(),
-                                    entry.enabled,
-                                    entry.installed && !entry.incompatible,
-                                    cx,
-                                )
-                            };
-                            div()
-                                .flex()
-                                .flex_col()
-                                .gap_1()
-                                .child(text(
-                                    TextStyle::Body,
-                                    format!("{}  {}", entry.id, entry.version),
-                                    cx,
-                                ))
-                                .child(text(TextStyle::Caption, format!("{current} · {next}"), cx))
-                                .child(action)
-                                .when(entry.installed && !entry.incompatible, |row| {
-                                    row.child(
-                                        text(
-                                            TextStyle::Link,
-                                            self.t("settings.extensions.permissions"),
-                                            cx,
-                                        )
-                                        .id(gpui::SharedString::from(format!(
-                                            "capabilities-{capability_id}"
-                                        )))
-                                        .on_click(
-                                            cx.listener(move |this, _, _, cx| {
-                                                this.manage_capabilities(
-                                                    capability_id.clone(),
-                                                    None,
-                                                    cx,
-                                                )
-                                            }),
-                                        ),
-                                    )
-                                })
-                        }),
-                ),
-            )
-            .child(card(cx).gap_3().children(rows));
+        let entries = self
+            .extension
+            .as_ref()
+            .and_then(|session| session.snapshot())
+            .into_iter()
+            .flat_map(|snapshot| snapshot.extensions().to_vec())
+            .filter(|entry| {
+                let mut haystack = vec![
+                    entry.id.clone(),
+                    entry.version.clone(),
+                    self.t("settings.extensions.title"),
+                ];
+                if Self::bundled_badge_shown(entry) {
+                    haystack.push(self.t("settings.extensions.bundled"));
+                }
+                self.matches_search(&haystack)
+            })
+            .collect::<Vec<_>>();
+        let mut page = div().w_full().flex().flex_col().gap_4();
+        if !entries.is_empty() {
+            let count = entries.len();
+            page = page
+                .child(self.render_extension_section_header(
+                    "extensions.section.installed",
+                    count,
+                    cx,
+                ))
+                .child(self.render_extension_list(entries, cx));
+        }
+        if !rows.is_empty() {
+            let count = rows.len();
+            page = page
+                .child(self.render_extension_section_header(
+                    "extensions.section.settings",
+                    count,
+                    cx,
+                ))
+                .child(card(cx).gap_3().children(rows));
+        }
         if let Some(info) = &self.capability_info {
-            let mut panel = card(cx).gap_2().child(format!(
-                "{}: {}",
-                self.t("settings.extensions.permissions"),
-                info.id
-            ));
+            let colors = theme::colors(cx);
+            let mut panel = card(cx).gap_3().child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap_2()
+                    .child(
+                        Icon::new(IconName::Blocks)
+                            .size(px(18.0))
+                            .color(colors.text_secondary),
+                    )
+                    .child(text(
+                        TextStyle::Subheading,
+                        format!("{}: {}", self.t("settings.extensions.permissions"), info.id),
+                        cx,
+                    )),
+            );
             if info.capabilities.is_empty() {
-                panel = panel.child(self.t("settings.extensions.permissions-empty"));
+                panel = panel.child(text(
+                    TextStyle::Muted,
+                    self.t("settings.extensions.permissions-empty"),
+                    cx,
+                ));
             }
             for capability in &info.capabilities {
                 let description = if capability.id == "process.pty" {
@@ -219,11 +189,20 @@ impl SettingsFeature {
                     self.t("settings.extensions.permission-denied")
                 };
                 let mut row = div()
+                    .w_full()
                     .flex()
-                    .flex_col()
-                    .gap_1()
-                    .child(description)
-                    .child(status);
+                    .items_center()
+                    .justify_between()
+                    .gap_3()
+                    .child(
+                        div()
+                            .min_w(px(0.0))
+                            .flex()
+                            .flex_col()
+                            .gap(px(2.0))
+                            .child(text(TextStyle::Label, description, cx))
+                            .child(text(TextStyle::Caption, status, cx)),
+                    );
                 if capability.supported || capability.approved {
                     let request = sf_app_core::state::HostExtensionSetCapabilityRequest {
                         id: info.id.clone(),
@@ -238,7 +217,7 @@ impl SettingsFeature {
                         self.t("settings.extensions.permission-approve")
                     };
                     let id = info.id.clone();
-                    let button = text(TextStyle::Link, text_label, cx).id(
+                    let button = text(TextStyle::Link, text_label, cx).flex_shrink_0().id(
                         gpui::SharedString::from(format!("capability-{}-{}", id, capability.id)),
                     );
                     row = row.child(button.when(!self.capability_busy, |button| {
@@ -247,7 +226,14 @@ impl SettingsFeature {
                         }))
                     }));
                 } else {
-                    row = row.child(self.t("settings.extensions.permission-unsupported"));
+                    row = row.child(
+                        text(
+                            TextStyle::Caption,
+                            self.t("settings.extensions.permission-unsupported"),
+                            cx,
+                        )
+                        .flex_shrink_0(),
+                    );
                 }
                 panel = panel.child(row);
             }
@@ -255,10 +241,7 @@ impl SettingsFeature {
         }
         if let Some(edit) = &self.extension_edit {
             page = page.child(
-                div()
-                    .p_4()
-                    .flex()
-                    .flex_col()
+                card(cx)
                     .gap_2()
                     .child(edit.input.clone())
                     .child(

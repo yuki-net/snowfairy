@@ -11,6 +11,7 @@ pub use model::localization;
 pub use model::text_surface;
 pub use model::time;
 pub use view::components;
+pub use view::focus_scope;
 pub use view::gpui_compat;
 pub use view::notification;
 pub use view::theme;

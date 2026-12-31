@@ -1,5 +1,8 @@
 use super::*;
 
+mod placeholder;
+use placeholder::workspace_action;
+
 impl Shell {
     pub(super) fn render_empty_panel(
         &self,
@@ -12,35 +15,42 @@ impl Shell {
         if position == ZonePosition::Main {
             return self.render_main_empty_panel(cx);
         }
-        let title = match position {
-            ZonePosition::Left => self.t("panel.left"),
-            ZonePosition::Bottom => self.t("panel.bottom"),
-            ZonePosition::Right => self.t("panel.right"),
-            ZonePosition::Main => self.t("panel.main"),
-        };
-        panel_empty_state_element(
-            super::header::controls::open_panel_icon(position),
-            title,
-            self.t("panel.empty-desc"),
+        let picker_open = self
+            .shell
+            .tool_picker
+            .as_ref()
+            .is_some_and(|target| *target == PickerTarget::Panel(panel_id.clone()));
+        let target = panel_id.clone();
+        self.render_placeholder(
+            position,
+            picker_open,
+            format!("open-tool-{}", panel_id.as_str()),
+            move |this, event, window, cx| {
+                this.open_tool_picker(target.clone(), event.position(), window, cx);
+            },
             cx,
         )
-        .child(
-            div()
-                .id(ElementId::Name(
-                    format!("open-tool-{}", panel_id.as_str()).into(),
-                ))
-                .mt_2()
-                .px_2()
-                .py_1()
-                .rounded(px(5.0))
-                .border_1()
-                .border_color(theme::colors(cx).border_default)
-                .text_size(px(11.0))
-                .hover(|style| style.bg(theme::colors(cx).button_background_hover))
-                .on_click(cx.listener(move |this, event: &ClickEvent, window, cx| {
-                    this.open_tool_picker(panel_id.clone(), event.position(), window, cx);
-                }))
-                .child(self.t("panel.open-tool")),
+    }
+
+    pub(super) fn render_empty_zone(
+        &self,
+        position: ZonePosition,
+        cx: &mut Context<Self>,
+    ) -> gpui::Div {
+        let picker_open = self
+            .shell
+            .tool_picker
+            .as_ref()
+            .is_some_and(|target| *target == PickerTarget::Zone(position));
+        let debug_id = format!("empty-zone-{position:?}");
+        self.render_placeholder(
+            position,
+            picker_open,
+            debug_id,
+            move |this, event, window, cx| {
+                this.open_empty_zone_picker(position, event.position(), window, cx);
+            },
+            cx,
         )
     }
 
@@ -78,7 +88,7 @@ impl Shell {
             return div().size_full().child(panel_empty_state(
                 "",
                 sf_protocol::app_identity::DESKTOP.display_name,
-                "タブはありません",
+                "タブがありません",
                 cx,
             ));
         }
@@ -98,6 +108,7 @@ impl Shell {
         }
         recent_workspaces.truncate(8);
         let has_recent_workspaces = !recent_workspaces.is_empty();
+        let colors = theme::colors(cx);
 
         div().flex_1().w_full().h_full().child(
             div()
@@ -111,16 +122,17 @@ impl Shell {
                 .gap_5()
                 .child(
                     div()
-                        .w(px(760.0))
+                        .w(tokens::size::WELCOME_CONTENT_WIDTH)
                         .max_w_full()
-                        .text_size(px(24.0))
+                        .text_size(tokens::typography::FONT_2XL)
+                        .line_height(tokens::typography::LINE_HEIGHT_2XL)
                         .font_weight(gpui::FontWeight::BOLD)
-                        .text_color(theme::colors(cx).text_primary)
+                        .text_color(colors.text_primary)
                         .child(self.t("workspace.title")),
                 )
                 .child(
                     div()
-                        .w(px(760.0))
+                        .w(tokens::size::WELCOME_CONTENT_WIDTH)
                         .max_w_full()
                         .flex()
                         .gap_3()
@@ -131,7 +143,7 @@ impl Shell {
                                 })),
                         )
                         .child(
-                            workspace_action("workspace-clone", "⑂", self.t("workspace.clone"), cx)
+                            workspace_action("workspace-clone", "⧉", self.t("workspace.clone"), cx)
                                 .on_click(cx.listener(|this, _, window, cx| {
                                     this.clone_from_git(window, cx);
                                 })),
@@ -139,7 +151,7 @@ impl Shell {
                 )
                 .child(
                     div()
-                        .w(px(760.0))
+                        .w(tokens::size::WELCOME_CONTENT_WIDTH)
                         .max_w_full()
                         .flex()
                         .flex_col()
@@ -156,33 +168,43 @@ impl Shell {
                                 div()
                                     .id(("recent-workspace", index))
                                     .w_full()
-                                    .p_3()
-                                    .rounded(px(6.0))
-                                    .bg(if selected {
-                                        theme::colors(cx).button_background_selected
+                                    .px(tokens::spacing::MD)
+                                    .py(tokens::spacing::MD)
+                                    .rounded(tokens::radius::CONTROL)
+                                    .border_1()
+                                    .border_color(if selected {
+                                        colors.accent_base
                                     } else {
-                                        theme::colors(cx).background_tertiary
+                                        gpui::rgba(0x00000000)
                                     })
-                                    .hover(|style| {
-                                        style.bg(theme::colors(cx).button_background_hover)
+                                    .bg(if selected {
+                                        colors.selection_row
+                                    } else {
+                                        colors.surface_raised
                                     })
+                                    .when(!selected, |row| {
+                                        row.hover(move |style| style.bg(colors.surface_hover))
+                                    })
+                                    .cursor_pointer()
                                     .flex()
                                     .flex_col()
                                     .gap_1()
-                                    .text_color(theme::colors(cx).text_primary)
+                                    .text_color(colors.text_primary)
                                     .on_click(cx.listener(move |this, _, window, cx| {
                                         this.open_recent_workspace(open_root.clone(), window, cx);
                                     }))
                                     .child(
                                         div()
-                                            .text_size(px(14.0))
+                                            .text_size(tokens::typography::FONT_MD)
+                                            .line_height(tokens::typography::LINE_HEIGHT_MD)
                                             .font_weight(gpui::FontWeight::SEMIBOLD)
                                             .child(name),
                                     )
                                     .child(
                                         div()
-                                            .text_size(px(11.0))
-                                            .text_color(theme::colors(cx).text_secondary)
+                                            .text_size(tokens::typography::FONT_CAPTION)
+                                            .line_height(tokens::typography::LINE_HEIGHT_CAPTION)
+                                            .text_color(colors.text_secondary)
                                             .child(root.display().to_string()),
                                     )
                             },
@@ -191,38 +213,11 @@ impl Shell {
                 .when(!has_recent_workspaces, |content| {
                     content.child(
                         div()
-                            .text_size(px(12.0))
-                            .text_color(theme::colors(cx).text_secondary)
+                            .text_size(tokens::typography::FONT_SM)
+                            .text_color(colors.text_secondary)
                             .child(self.t("workspace.no-recent")),
                     )
                 }),
         )
     }
-}
-
-fn workspace_action(
-    id: &'static str,
-    icon: &'static str,
-    label: String,
-    cx: &gpui::App,
-) -> gpui::Stateful<gpui::Div> {
-    div()
-        .id(id)
-        .w(px(230.0))
-        .h(px(96.0))
-        .p_3()
-        .rounded(px(6.0))
-        .bg(theme::colors(cx).background_tertiary)
-        .flex()
-        .flex_col()
-        .justify_between()
-        .text_color(theme::colors(cx).text_primary)
-        .hover(|style| style.bg(theme::colors(cx).button_background_hover))
-        .child(
-            div()
-                .text_size(px(24.0))
-                .text_color(theme::colors(cx).text_secondary)
-                .child(icon),
-        )
-        .child(div().text_size(px(14.0)).child(label))
 }

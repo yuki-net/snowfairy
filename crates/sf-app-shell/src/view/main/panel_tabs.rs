@@ -150,7 +150,7 @@ impl Shell {
                         gpui::linear_gradient(
                             270.0,
                             gpui::linear_color_stop(gpui::rgba(0x00000000), 0.0),
-                            gpui::linear_color_stop(theme::colors(cx).background_secondary, 1.0),
+                            gpui::linear_color_stop(theme::colors(cx).surface_panel, 1.0),
                         ),
                     ));
             }
@@ -166,7 +166,7 @@ impl Shell {
                         .bg(gpui::linear_gradient(
                             90.0,
                             gpui::linear_color_stop(gpui::rgba(0x00000000), 0.0),
-                            gpui::linear_color_stop(theme::colors(cx).background_secondary, 1.0),
+                            gpui::linear_color_stop(theme::colors(cx).surface_panel, 1.0),
                         )),
                 );
             }
@@ -186,19 +186,29 @@ impl Shell {
             header = header.h(px(rows * 22.0 + (rows - 1.0) * 2.0 + 6.0));
         }
         if show_sidebar_chrome && let Some(surface) = sidebar_surface {
-            header = header.child(self.render_chrome_region(
-                surface,
+            let has_slot = |region| {
+                self.customize_open || !self.shell.chrome.slots(surface, region).is_empty()
+            };
+            let regions = [
                 sf_protocol::extension_ui::ChromeRegion::Start,
-                cx,
-            ));
-            header = header.child(self.render_chrome_region(
-                surface,
                 sf_protocol::extension_ui::ChromeRegion::Center,
-                cx,
-            ));
+            ];
+            for region in regions {
+                if has_slot(region) {
+                    header = header.child(self.render_chrome_region(surface, region, cx));
+                }
+            }
         }
         header = header.child(tab_container);
-        if show_sidebar_chrome && let Some(surface) = sidebar_surface {
+        if show_sidebar_chrome
+            && let Some(surface) = sidebar_surface
+            && (self.customize_open
+                || !self
+                    .shell
+                    .chrome
+                    .slots(surface, sf_protocol::extension_ui::ChromeRegion::End)
+                    .is_empty())
+        {
             header = header.child(self.render_chrome_region(
                 surface,
                 sf_protocol::extension_ui::ChromeRegion::End,
@@ -234,16 +244,18 @@ fn add_tool_button(
             format!("open-tool-{}-{id_suffix}", panel_id.as_str()).into(),
         ))
         .flex_shrink_0()
-        .size(px(24.0))
+        .w(px(24.0))
+        .h(tokens::size::TAB_HEIGHT)
         .rounded(tokens::radius::CONTROL)
         .flex()
         .items_center()
         .justify_center()
+        .text_size(px(18.0))
         .text_color(theme::colors(cx).text_secondary)
         .cursor(CursorStyle::PointingHand)
         .hover(|style| {
             style
-                .bg(theme::colors(cx).button_background_hover)
+                .bg(theme::colors(cx).surface_hover)
                 .text_color(theme::colors(cx).text_primary)
         })
         .on_click(cx.listener(move |this, event: &ClickEvent, window, cx| {

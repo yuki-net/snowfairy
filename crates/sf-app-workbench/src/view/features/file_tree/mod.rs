@@ -14,6 +14,7 @@ pub struct FilesFeature {
     files: Vec<FileRow>,
     active_path: Option<std::path::PathBuf>,
     languages: sf_protocol::language::LanguageRegistry,
+    _focus_scope: Option<gpui::Subscription>,
 }
 impl Default for FilesFeature {
     fn default() -> Self {
@@ -29,7 +30,14 @@ impl FilesFeature {
             files: Vec::new(),
             active_path: None,
             languages: sf_protocol::language::LanguageRegistry::bundled(),
+            _focus_scope: None,
         }
+    }
+    pub(crate) fn new_in(cx: &mut Context<Self>) -> Self {
+        let mut feature = Self::new();
+        feature._focus_scope =
+            Some(cx.observe_global::<sf_ui_kit::focus_scope::FocusScope>(|_, cx| cx.notify()));
+        feature
     }
     pub fn update(&mut self, snapshot: &ClientSnapshot, cx: &mut Context<Self>) {
         self.workspace_name = snapshot.workspace_name.clone();

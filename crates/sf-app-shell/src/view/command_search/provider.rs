@@ -7,6 +7,7 @@ pub struct SearchItem {
     pub command: CommandId,
     pub title: String,
     pub shortcut: String,
+    pub icon: String,
 }
 
 pub trait SearchProvider {
@@ -33,6 +34,7 @@ impl CommandSearchProvider {
                 Some(SearchItem {
                     title: locale.resolve(&contribution.title),
                     shortcut: shortcut(&command),
+                    icon: contribution.icon.as_str().to_owned(),
                     command,
                 })
             })
@@ -42,6 +44,7 @@ impl CommandSearchProvider {
                 items.push(SearchItem {
                     title: view_title(contribution),
                     shortcut: shortcut(command),
+                    icon: contribution.icon.as_str().to_owned(),
                     command: command.clone(),
                 });
             }
@@ -136,6 +139,7 @@ mod tests {
             command: CommandId::new(id),
             title: title.to_owned(),
             shortcut: String::new(),
+            icon: String::new(),
         }
     }
 

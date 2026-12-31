@@ -104,8 +104,8 @@ impl Renderer<'_> {
             })
             .when(container.fill == Some(UiFill::Card), |element| {
                 element
-                    .rounded(px(5.0))
-                    .bg(theme::colors(self.cx).background_tertiary)
+                    .rounded(crate::view::tokens::radius::SURFACE)
+                    .bg(theme::colors(self.cx).surface_raised)
             })
             .children(self.children(&container.children, item));
         if horizontal {
@@ -135,7 +135,7 @@ impl Renderer<'_> {
         let color = match text.tone {
             UiTone::Primary => theme::colors(self.cx).text_primary,
             UiTone::Secondary => theme::colors(self.cx).text_secondary,
-            UiTone::Danger => theme::colors(self.cx).danger_text,
+            UiTone::Danger => theme::colors(self.cx).status_danger_text,
         };
         let element_id = self.element_id(node, item);
         let debug_id = element_id.to_string();
@@ -205,7 +205,7 @@ impl Renderer<'_> {
             .rounded(px(4.0))
             .border_1()
             .border_color(theme::colors(self.cx).border_default)
-            .bg(theme::colors(self.cx).background_primary)
+            .bg(theme::colors(self.cx).surface_canvas)
             .text_size(px(12.0))
             .text_color(if empty {
                 theme::colors(self.cx).text_secondary

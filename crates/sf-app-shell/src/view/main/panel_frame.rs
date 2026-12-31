@@ -10,7 +10,7 @@ impl Shell {
         let mut handle = div()
             .min_w(px(0.0))
             .min_h(px(0.0))
-            .hover(|style| style.bg(theme::colors(cx).button_background_selected))
+            .hover(|style| style.bg(theme::colors(cx).selection_row))
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(move |this, event: &MouseDownEvent, window, cx| {
@@ -68,23 +68,36 @@ impl Shell {
             ),
         };
 
+        let inset = match active {
+            Some(PanelTab::Document(_)) => (tokens::size::PANEL_INSET, gpui::px(0.0)),
+            Some(PanelTab::Tool { view, .. })
+                if view.as_str() == crate::model::ids::VIEW_TERMINAL =>
+            {
+                (gpui::px(0.0), gpui::px(0.0))
+            }
+            _ => (tokens::size::PANEL_INSET, tokens::size::PANEL_INSET),
+        };
         let body = match scroll_policy {
             PanelScrollPolicy::Panel(axis) => {
                 let state = active.map_or_else(
                     || self.scroll_states.panel_empty(&panel_id),
                     |tab| self.scroll_states.panel_content(tab),
                 );
-                panel_content(scroll_viewport(
-                    ElementId::Name(format!("panel-body-scroll-{}", panel_id.as_str()).into()),
-                    axis,
-                    &state,
-                    content,
-                    cx,
-                ))
+                panel_content_with(
+                    scroll_viewport(
+                        ElementId::Name(format!("panel-body-scroll-{}", panel_id.as_str()).into()),
+                        axis,
+                        &state,
+                        content,
+                        cx,
+                    ),
+                    inset.0,
+                    inset.1,
+                )
                 .flex_1()
                 .size_full()
             }
-            PanelScrollPolicy::FeatureOwned | PanelScrollPolicy::Disabled => panel_content(
+            PanelScrollPolicy::FeatureOwned | PanelScrollPolicy::Disabled => panel_content_with(
                 div()
                     .flex_1()
                     .size_full()
@@ -93,6 +106,8 @@ impl Shell {
                     .min_h(px(0.0))
                     .min_w(px(0.0))
                     .overflow_hidden(),
+                inset.0,
+                inset.1,
             )
             .child(content),
         };
@@ -107,11 +122,21 @@ impl Shell {
             })
             .cloned();
         let bounds_panel = panel_id.clone();
+        let click_panel = panel_id.clone();
         div()
             .flex_1()
             .min_h(px(0.0))
             .min_w(px(0.0))
             .overflow_hidden()
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(move |this, _, _, cx| {
+                    if this.shell.focused_panel.as_ref() != Some(&click_panel) {
+                        this.shell.focused_panel = Some(click_panel.clone());
+                        cx.notify();
+                    }
+                }),
+            )
             .child(
                 sf_ui_kit::components::panel_surface(cx)
                     .when(cfg!(test), |surface| {
@@ -146,7 +171,7 @@ impl Shell {
     fn render_drop_overlay(&self, preview: &DropPreview, cx: &gpui::App) -> gpui::Div {
         let mut marker = div()
             .absolute()
-            .bg(theme::colors(cx).button_background_selected)
+            .bg(theme::colors(cx).selection_row)
             .opacity(0.65);
         if preview.invalid {
             marker = marker.opacity(0.25);

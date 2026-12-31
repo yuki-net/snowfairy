@@ -28,7 +28,8 @@ pub use empty_state::{panel_empty_state, panel_empty_state_element};
 pub use floating::{floating_panel, floating_tree};
 pub use icon::{FileIcon, FileIconId, Icon, IconAssets, IconName};
 pub use icon_button::{
-    ButtonSize, action_button, action_button_with_id, button, header_button, icon_button,
+    ButtonSize, action_button, action_button_with_id, bar_button, button, header_button,
+    icon_button,
 };
 pub use menu::{Menu, MenuEntry, MenuItemSpec, TreeItem};
 pub use overlay::{dialog_card, modal_backdrop, toast};
@@ -45,7 +46,9 @@ pub use search_input::{SearchInput, SearchInputEvent};
 pub use selectable_text::{SelectableText, SelectableTextEvent};
 pub use separator::separator;
 pub use sf_protocol::extension_ui::ScrollAxis;
-pub use surface::{SurfaceVariant, panel_content, panel_header, panel_surface, surface};
+pub use surface::{
+    SurfaceVariant, panel_content, panel_content_with, panel_header, panel_surface, surface,
+};
 pub use text_surface::{
     LINE_HEIGHT, LineLayout, TextSurface, TextSurfaceSource, byte_for_char, caret_bounds,
     index_for_position, line_start_char,

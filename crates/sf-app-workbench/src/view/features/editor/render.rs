@@ -1,11 +1,6 @@
 use super::*;
 use sf_ui_kit::components::info_bar;
 
-impl Editor {
-    /// 本文の上下の余白。
-    const CONTENT_PADDING_Y: f32 = 10.0;
-}
-
 impl Focusable for Editor {
     fn focus_handle(&self, _: &App) -> FocusHandle {
         self.focus_handle.clone()
@@ -41,7 +36,6 @@ impl Render for Editor {
             .min_w_full()
             .min_h_full()
             .w(px(self.content_width()))
-            .py(px(Self::CONTENT_PADDING_Y))
             .cursor(if read_only {
                 CursorStyle::Arrow
             } else {

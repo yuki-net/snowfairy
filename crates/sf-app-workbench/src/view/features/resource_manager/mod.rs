@@ -18,6 +18,7 @@ pub struct ResourceManagerFeature {
     refresh_generation: u64,
     /// パネルが画面に出ているか。非表示の間は取得を止める。
     visible: bool,
+    _focus_scope: Option<gpui::Subscription>,
 }
 
 /// Resource Manager パネルの表示状態。worker や GPUI に依存せず更新できる。

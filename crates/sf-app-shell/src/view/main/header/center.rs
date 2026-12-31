@@ -20,7 +20,7 @@ impl Shell {
         )
         .debug_selector(|| "workspace-menu-trigger".into())
         .when(self.shell.workspace_menu_open, |button| {
-            button.bg(theme::colors(cx).button_background_selected)
+            button.bg(theme::colors(cx).surface_selected)
         })
         .on_click(cx.listener(|this, _, window, cx| {
             this.toggle_header_popup(super::HeaderPopup::Workspace, cx);

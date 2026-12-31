@@ -9,9 +9,11 @@ impl Shell {
     ) -> impl IntoElement {
         div()
             .h_full()
-            .flex_shrink_0()
+            .flex_1()
+            .min_w(px(0.0))
             .flex()
             .items_center()
+            .justify_end()
             .gap_1()
             .child(self.render_top_bar_region(ChromeRegion::End, window, cx))
     }

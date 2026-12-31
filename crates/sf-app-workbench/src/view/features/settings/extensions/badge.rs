@@ -30,12 +30,12 @@ impl SettingsFeature {
     }
 
     #[cfg(not(target_family = "wasm"))]
-    fn can_manage_extensions(&self) -> bool {
+    pub(in crate::view::features::settings) fn can_manage_extensions(&self) -> bool {
         self.extension_manager.is_some()
     }
 
     #[cfg(target_family = "wasm")]
-    fn can_manage_extensions(&self) -> bool {
+    pub(in crate::view::features::settings) fn can_manage_extensions(&self) -> bool {
         sf_app_core::state::web_host::can_manage_extensions()
     }
 

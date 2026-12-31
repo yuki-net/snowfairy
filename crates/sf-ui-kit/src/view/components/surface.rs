@@ -1,4 +1,4 @@
-use gpui::{div, prelude::*};
+use gpui::{Pixels, div, prelude::*};
 
 use crate::{view::theme, view::tokens};
 
@@ -18,14 +18,18 @@ pub fn panel_surface(cx: &gpui::App) -> gpui::Div {
 /// Panel本文のScroll container自身へ適用し、内容の幅を制限しない。
 /// Featureは左右paddingを個別に付けず、この内側へ描画する。
 pub fn panel_content(body: gpui::Div) -> gpui::Div {
-    body.px(tokens::spacing::PANEL_CONTENT_X)
+    body.px(tokens::size::PANEL_INSET)
+}
+
+/// Panel本文の内側余白。ドキュメントは左だけ、ターミナルは全面に描く。
+pub fn panel_content_with(body: gpui::Div, left: Pixels, right: Pixels) -> gpui::Div {
+    body.pl(left).pr(right)
 }
 
 pub fn panel_header() -> gpui::Div {
     div()
-        .h(gpui::px(34.))
-        .px(tokens::spacing::XS)
-        .py(gpui::px(3.))
+        .h(tokens::size::PANEL_HEADER_HEIGHT)
+        .p(tokens::size::PANEL_INSET)
         .flex_shrink_0()
         .flex()
         .items_center()
@@ -41,17 +45,18 @@ pub enum SurfaceVariant {
 }
 
 pub fn surface(variant: SurfaceVariant, cx: &gpui::App) -> gpui::Div {
+    let colors = theme::colors(cx);
     let mut surface = div().bg(match variant {
-        SurfaceVariant::Menu | SurfaceVariant::Popover => theme::colors(cx).floating_background,
-        SurfaceVariant::Panel => theme::colors(cx).background_secondary,
-        SurfaceVariant::Control => theme::colors(cx).background_primary,
+        SurfaceVariant::Menu | SurfaceVariant::Popover => colors.surface_floating,
+        SurfaceVariant::Panel => colors.surface_panel,
+        SurfaceVariant::Control => colors.surface_floating,
     });
 
     surface = match variant {
         SurfaceVariant::Menu | SurfaceVariant::Popover => surface
             .rounded(tokens::radius::MENU)
             .border_1()
-            .border_color(theme::colors(cx).floating_border)
+            .border_color(colors.border_floating)
             .when(variant == SurfaceVariant::Menu, |surface| {
                 surface.shadow(vec![
                     gpui::BoxShadow {
@@ -73,19 +78,29 @@ pub fn surface(variant: SurfaceVariant, cx: &gpui::App) -> gpui::Div {
                 ])
             })
             .when(variant == SurfaceVariant::Popover, |surface| {
-                surface.shadow_lg()
+                surface.shadow(vec![gpui::BoxShadow {
+                    color: colors.shadow_menu.into(),
+                    offset: gpui::point(gpui::px(0.), gpui::px(12.)),
+                    blur_radius: gpui::px(28.),
+                    spread_radius: gpui::px(0.),
+                    #[cfg(target_family = "wasm")]
+                    inset: false,
+                }])
             }),
-        SurfaceVariant::Panel => surface.rounded(tokens::radius::PANEL),
-        SurfaceVariant::Control => surface.rounded(tokens::radius::CONTROL),
+        SurfaceVariant::Panel => surface.rounded(tokens::radius::SURFACE),
+        SurfaceVariant::Control => surface
+            .rounded(tokens::radius::CONTROL)
+            .border_1()
+            .border_color(colors.border_default),
     };
 
-    surface.text_color(theme::colors(cx).text_primary).when(
+    surface.text_color(colors.text_primary).when(
         matches!(variant, SurfaceVariant::Control),
         |surface| {
             surface.hover(|style| {
                 style
-                    .bg(theme::colors(cx).button_background_hover)
-                    .text_color(theme::colors(cx).text_primary)
+                    .bg(colors.surface_hover)
+                    .text_color(colors.text_primary)
             })
         },
     )

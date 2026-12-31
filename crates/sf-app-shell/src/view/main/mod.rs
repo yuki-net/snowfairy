@@ -22,8 +22,8 @@ use sf_ui_kit::timer::Timer;
 pub use sf_ui_kit::tokens;
 use sf_ui_kit::{
     components::{
-        Icon, IconName, ScrollAxis, ScrollState, SurfaceVariant, panel_content, panel_empty_state,
-        panel_empty_state_element, scroll_viewport,
+        Icon, IconName, ScrollAxis, ScrollState, SurfaceVariant, panel_content_with,
+        panel_empty_state, scroll_viewport,
     },
     theme,
 };
@@ -309,7 +309,7 @@ fn command_item(
         .items_center()
         .text_size(px(12.0))
         .text_color(theme::colors(cx).text_primary)
-        .hover(|style| style.bg(theme::colors(cx).button_background_selected))
+        .hover(|style| style.bg(theme::colors(cx).selection_row))
         .child(label)
         .child(div().flex_1())
         .child(

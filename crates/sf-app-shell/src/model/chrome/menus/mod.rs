@@ -203,8 +203,8 @@ pub const SETTINGS_MENU_ITEMS: &[BuiltinSettingsItem] = &[
         id: "settings-menu-plugins",
         label: "settings.menu.plugins",
         icon: "plug",
-        enabled: false,
-        command: None,
+        enabled: true,
+        command: Some(crate::model::ids::COMMAND_OPEN_EXTENSIONS),
         connection: false,
     },
     BuiltinSettingsItem {

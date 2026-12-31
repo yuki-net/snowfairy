@@ -1,13 +1,32 @@
-use gpui::{ElementId, Stateful, prelude::*};
+use gpui::{ElementId, Pixels, Stateful, div, prelude::*, px};
 
-use super::{Icon, SurfaceVariant, surface};
-use crate::{view::components::IconName, view::theme, view::tokens};
+use super::{Icon, IconName};
+use crate::{view::theme, view::tokens};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ButtonSize {
+    TwoXs,
     Xs,
     Sm,
     Md,
+}
+
+impl ButtonSize {
+    pub fn height(self) -> Pixels {
+        match self {
+            ButtonSize::TwoXs => tokens::size::BUTTON_2XS,
+            ButtonSize::Xs => tokens::size::BUTTON_XS,
+            ButtonSize::Sm => tokens::size::BUTTON_SM,
+            ButtonSize::Md => tokens::size::BUTTON_MD,
+        }
+    }
+
+    pub fn font_size(self) -> Pixels {
+        match self {
+            ButtonSize::Md => tokens::typography::FONT_SM,
+            ButtonSize::TwoXs | ButtonSize::Xs | ButtonSize::Sm => tokens::typography::FONT_XS,
+        }
+    }
 }
 
 pub fn button(
@@ -16,22 +35,57 @@ pub fn button(
     size: ButtonSize,
     cx: &gpui::App,
 ) -> Stateful<gpui::Div> {
-    let height = match size {
-        ButtonSize::Xs => tokens::size::BUTTON_XS,
-        ButtonSize::Sm => tokens::size::BUTTON_SM,
-        ButtonSize::Md => tokens::size::BUTTON_MD,
-    };
-
-    surface(SurfaceVariant::Control, cx)
+    let colors = theme::colors(cx);
+    div()
         .id(id)
-        .h(height)
+        .h(size.height())
         .px(tokens::spacing::XS)
         .flex_shrink_0()
         .flex()
         .items_center()
         .justify_center()
+        .overflow_hidden()
+        .whitespace_nowrap()
         .occlude()
-        .text_color(theme::colors(cx).text_secondary)
+        .rounded(tokens::radius::CONTROL)
+        .border_1()
+        .border_color(gpui::rgba(0x00000000))
+        .bg(gpui::rgba(0x00000000))
+        .text_size(size.font_size())
+        .text_color(colors.text_secondary)
+        .hover(move |style| {
+            style
+                .bg(colors.surface_hover)
+                .text_color(colors.text_primary)
+        })
+        .child(content)
+}
+
+pub fn bar_button(
+    id: impl Into<ElementId>,
+    content: impl IntoElement,
+    size: ButtonSize,
+    cx: &gpui::App,
+) -> Stateful<gpui::Div> {
+    let colors = theme::colors(cx);
+    div()
+        .id(id)
+        .h(size.height())
+        .px(tokens::spacing::XS)
+        .flex_shrink_0()
+        .flex()
+        .items_center()
+        .justify_center()
+        .overflow_hidden()
+        .whitespace_nowrap()
+        .occlude()
+        .rounded(tokens::radius::CONTROL)
+        .border_1()
+        .border_color(gpui::rgba(0x00000000))
+        .bg(gpui::rgba(0x00000000))
+        .text_size(size.font_size())
+        .text_color(colors.text_primary)
+        .hover(move |style| style.bg(colors.surface_hover))
         .child(content)
 }
 
@@ -40,7 +94,7 @@ pub fn header_button(
     content: impl IntoElement,
     cx: &gpui::App,
 ) -> Stateful<gpui::Div> {
-    button(id, content, ButtonSize::Md, cx)
+    bar_button(id, content, ButtonSize::Md, cx)
 }
 
 pub fn icon_button(
@@ -48,7 +102,9 @@ pub fn icon_button(
     icon: IconName,
     cx: &gpui::App,
 ) -> Stateful<gpui::Div> {
-    header_button(id, Icon::new(icon), cx).w(tokens::size::HEADER_BUTTON)
+    header_button(id, Icon::new(icon).size(tokens::size::HEADER_ICON), cx)
+        .w(tokens::size::HEADER_BUTTON)
+        .px(px(0.))
 }
 
 pub fn action_button(
@@ -60,7 +116,7 @@ pub fn action_button(
     action_button_with_id(label.clone(), label, primary, cx)
 }
 
-/// 表示ラベルと要素 ID を分けられる `action_button`。
+/// 表示ラベルと要素 ID を分ける `action_button`。
 ///
 /// 宣言ツリーのように同じラベルのボタンを複数並べる画面では、ノード ID を
 /// 要素 ID に使い、クリック対象を一意にする。
@@ -70,29 +126,41 @@ pub fn action_button_with_id(
     primary: bool,
     cx: &gpui::App,
 ) -> gpui::Stateful<gpui::Div> {
+    let colors = theme::colors(cx);
     let label = label.into();
-    button(id, label, ButtonSize::Sm, cx)
-        .px_2()
-        .rounded(tokens::radius::BUTTON)
-        .border_1()
-        .border_color(if primary {
-            theme::colors(cx).button_border_focused
-        } else {
-            theme::colors(cx).border_default
-        })
-        .bg(if primary {
-            theme::colors(cx).button_background_selected
-        } else {
-            theme::colors(cx).background_tertiary
-        })
-        .text_size(tokens::typography::FONT_XS)
-        .text_color(if primary {
-            theme::colors(cx).text_primary
-        } else {
-            theme::colors(cx).text_secondary
-        })
+    div()
+        .id(id)
+        .h(tokens::size::BUTTON_SM)
+        .px(tokens::spacing::SM)
+        .flex_shrink_0()
         .flex()
         .items_center()
+        .justify_center()
+        .overflow_hidden()
+        .whitespace_nowrap()
+        .occlude()
+        .rounded(tokens::radius::BUTTON)
+        .border_1()
+        .text_size(tokens::typography::FONT_XS)
+        .map(|button| {
+            if primary {
+                button
+                    .border_color(colors.accent_base)
+                    .bg(colors.surface_pressed)
+                    .text_color(colors.text_primary)
+            } else {
+                button
+                    .border_color(colors.border_default)
+                    .bg(colors.surface_raised)
+                    .text_color(colors.text_secondary)
+                    .hover(move |style| {
+                        style
+                            .bg(colors.surface_hover)
+                            .text_color(colors.text_primary)
+                    })
+            }
+        })
+        .child(label)
 }
 
 #[cfg(test)]

@@ -77,24 +77,18 @@ fn selected_menu_uses_tab_focus_colors_and_separator_contrasts_in_both_themes(
                 separator_before: false,
             };
             let mut selected = menu_item(spec.clone(), cx);
-            assert_eq!(
-                selected.style().background,
-                Some(colors.button_background_focused.into())
-            );
+            assert_eq!(selected.style().background, Some(colors.accent_base.into()));
             assert_eq!(
                 selected.style().border_color,
-                Some(colors.button_border_focused.into())
+                Some(gpui::rgba(0x00000000).into())
             );
-            assert_ne!(
-                colors.button_background_focused,
-                colors.button_background_hover
-            );
+            assert_ne!(colors.accent_base, colors.surface_hover);
             let mut separator = crate::view::components::separator(cx);
             assert_eq!(
                 separator.style().background,
-                Some(colors.floating_border.into())
+                Some(colors.border_floating.into())
             );
-            assert_ne!(colors.floating_border, colors.floating_background);
+            assert_ne!(colors.border_floating, colors.surface_floating);
             spec.enabled = false;
             assert!(menu_item(spec, cx).style().background.is_none());
         }

@@ -7,6 +7,7 @@ mod content;
 #[cfg(test)]
 mod coordinator_tests;
 mod extensions;
+mod extensions_view;
 mod fields;
 mod navigation;
 mod search;
@@ -16,7 +17,7 @@ mod web;
 
 use super::settings_coordinator::SettingsCoordinator;
 use crate::view::client_adapter::ClientWorker;
-use crate::view::components::{ScrollState, TextStyle, outlined_card, text};
+use crate::view::components::{ScrollState, TextStyle, card, text};
 use gpui::{Context, Render, Window, div, px};
 use sf_app_core::state::{ResolvedSettings, WebAccessControl};
 use sf_protocol::settings::{SettingKey, SettingValue, SettingsScope};
@@ -37,11 +38,19 @@ pub(super) struct NavMotion {
 }
 
 /// 左ナビのツリーと、定義データから組み立てる設定ページ。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum SettingsMode {
+    Settings,
+    Extensions,
+}
+
 pub(crate) struct SettingsFeature {
     coordinator: gpui::Entity<SettingsCoordinator>,
     _subscription: gpui::Subscription,
+    _focus_scope: gpui::Subscription,
     _catalogs: Vec<gpui::Subscription>,
     values: ResolvedSettings,
+    mode: SettingsMode,
     root: Option<PathBuf>,
     locale: Localizer,
     message: String,
@@ -92,6 +101,12 @@ pub(crate) struct SettingsFeature {
     capability_busy: bool,
     #[cfg(not(target_family = "wasm"))]
     capability_manager: Option<ClientWorker<crate::view::app::ExtensionCapabilityManager>>,
+    extensions_search: Option<gpui::Entity<crate::view::components::SearchInput>>,
+    extensions_query: String,
+    extensions_search_subscription: Option<gpui::Subscription>,
+    extensions_selected: Option<String>,
+    extensions_list_scroll: ScrollState,
+    extensions_detail_scroll: ScrollState,
 }
 
 struct ExtensionTextEdit {
@@ -180,11 +195,15 @@ impl SettingsFeature {
             message: String::new(),
         });
         let content_scroll = ScrollState::new();
+        let focus_scope =
+            cx.observe_global::<sf_ui_kit::focus_scope::FocusScope>(|_, cx| cx.notify());
         Self {
             coordinator,
             _subscription: subscription,
+            _focus_scope: focus_scope,
             _catalogs: catalogs,
             values,
+            mode: SettingsMode::Settings,
             root: None,
             locale,
             message: String::new(),
@@ -222,7 +241,30 @@ impl SettingsFeature {
             capability_busy: false,
             #[cfg(not(target_family = "wasm"))]
             capability_manager: None,
+            extensions_search: None,
+            extensions_query: String::new(),
+            extensions_search_subscription: None,
+            extensions_selected: None,
+            extensions_list_scroll: ScrollState::new(),
+            extensions_detail_scroll: ScrollState::new(),
         }
+    }
+
+    pub(crate) fn extensions_view(cx: &mut Context<Self>) -> Self {
+        let mut feature = Self::with_web_access(cx, None);
+        feature.mode = SettingsMode::Extensions;
+        let placeholder = feature.t("extensions.search.placeholder");
+        let search = cx.new(|cx| crate::view::components::SearchInput::new(&placeholder, cx));
+        let subscription = cx.subscribe(&search, |this, _, event, cx| {
+            let crate::view::components::SearchInputEvent::Changed(text) = event else {
+                return;
+            };
+            this.extensions_query = text.clone();
+            cx.notify();
+        });
+        feature.extensions_search = Some(search);
+        feature.extensions_search_subscription = Some(subscription);
+        feature
     }
 
     #[cfg(not(target_family = "wasm"))]
@@ -277,12 +319,11 @@ impl SettingsFeature {
             .as_deref()
             .map(|path| path.display().to_string())
             .unwrap_or_else(|| self.t("settings.no-workspace"));
-        outlined_card(cx)
-            .w(px(Self::INFO_WIDTH))
-            .max_w_full()
-            .gap_2()
+        card(cx)
+            .w_full()
+            .gap_3()
             .child(text(
-                TextStyle::Muted,
+                TextStyle::Heading,
                 self.t("settings.workspace-info"),
                 cx,
             ))

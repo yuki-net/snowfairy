@@ -2,6 +2,12 @@ use super::*;
 
 impl Render for SettingsFeature {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if self.mode == SettingsMode::Extensions {
+            return div()
+                .size_full()
+                .min_h(px(0.0))
+                .child(self.render_extensions_view(cx));
+        }
         let handle = self.content_scroll.handle();
         let offset = handle.offset().y;
         if self.pending_scroll {
@@ -29,7 +35,15 @@ impl Render for SettingsFeature {
             .min_h(px(0.0))
             .flex()
             .flex_col()
-            .child(self.message.clone())
+            .child(
+                div()
+                    .id("settings-message-row")
+                    .debug_selector(|| "settings-message-row".into())
+                    .h(sf_ui_kit::tokens::size::TAB_HEIGHT)
+                    .w_full()
+                    .flex_shrink_0()
+                    .child(self.message.clone()),
+            )
             .child(self.render_settings_content(cx))
     }
 }

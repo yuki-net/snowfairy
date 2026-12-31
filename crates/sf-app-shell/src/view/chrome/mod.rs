@@ -26,7 +26,7 @@ pub fn title_bar(
         .flex_shrink_0()
         .flex()
         .items_center()
-        .bg(theme::colors(cx).background_primary);
+        .bg(theme::colors(cx).surface_canvas);
     // 左・content・右の組み立ては共通に保ち、両端への追加と属性付けだけをプラットフォーム別関数へ分ける。
     platform_title_bar(region, content, close, cx)
 }
@@ -39,7 +39,7 @@ pub fn bare_title_bar(content: impl IntoElement, cx: &gpui::App) -> Div {
         .flex_shrink_0()
         .flex()
         .items_center()
-        .bg(theme::colors(cx).background_primary);
+        .bg(theme::colors(cx).surface_canvas);
     bare_platform_title_bar(region, content, cx)
 }
 
@@ -317,15 +317,15 @@ mod controls {
             .hover(move |style| {
                 if close {
                     style
-                        .bg(theme::colors(cx).danger_background)
+                        .bg(theme::colors(cx).status_danger_background)
                         .text_color(theme::colors(cx).text_primary)
                 } else {
                     style
-                        .bg(theme::colors(cx).button_background_hover)
+                        .bg(theme::colors(cx).surface_hover)
                         .text_color(theme::colors(cx).text_primary)
                 }
             })
-            .active(|style| style.bg(theme::colors(cx).button_background_selected))
+            .active(|style| style.bg(theme::colors(cx).selection_row))
             .child(WindowControlIcon::new(icon))
     }
 }

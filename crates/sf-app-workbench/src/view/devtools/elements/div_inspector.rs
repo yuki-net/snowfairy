@@ -90,7 +90,7 @@ pub(super) fn render_box_model(state: &DivInspectorState, cx: &gpui::App) -> Div
         .rounded(px(6.0))
         .border_1()
         .border_color(theme::colors(cx).border_default)
-        .bg(theme::colors(cx).background_secondary)
+        .bg(theme::colors(cx).surface_panel)
         .flex()
         .flex_col()
         .items_center()
@@ -236,7 +236,7 @@ fn section_title(title: &str, cx: &gpui::App) -> Div {
     div()
         .pt_2()
         .pb_1()
-        .text_color(theme::colors(cx).text_accent)
+        .text_color(theme::colors(cx).accent_text)
         .child(title.to_owned())
 }
 

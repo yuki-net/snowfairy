@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 
 use sf_protocol::extension_ui::ThemeId;
 
+use super::accents::{AccentPreset, DEFAULT_ACCENT_ID, apply_accent, builtin_accents};
 use super::definition::{ThemeAppearance, ThemeColors, ThemeDefinition};
 
 struct ThemeRegistry {
@@ -116,6 +117,8 @@ pub fn replace_source(
 pub(super) struct ThemeState {
     registry: ThemeRegistry,
     pub(super) syntax_theme: Option<SyntaxTheme>,
+    accent: String,
+    accents: Vec<AccentPreset>,
 }
 impl Global for ThemeState {}
 
@@ -123,8 +126,47 @@ pub fn init(theme: &ThemeId, syntax: Option<SyntaxTheme>, cx: &mut App) {
     cx.set_global(ThemeState {
         registry: ThemeRegistry::bundled(),
         syntax_theme: syntax,
+        accent: DEFAULT_ACCENT_ID.to_owned(),
+        accents: builtin_accents(),
     });
     set_active(theme, cx);
+}
+
+pub fn set_accent(id: &str, cx: &mut App) -> bool {
+    let state = cx.global_mut::<ThemeState>();
+    if !state.accents.iter().any(|accent| accent.id == id) {
+        return false;
+    }
+    state.accent = id.to_owned();
+    true
+}
+
+pub fn active_accent(cx: &App) -> String {
+    cx.global::<ThemeState>().accent.clone()
+}
+
+pub fn accent_presets(cx: &App) -> Vec<(String, String)> {
+    cx.global::<ThemeState>()
+        .accents
+        .iter()
+        .map(|accent| (accent.id.clone(), accent.label.clone()))
+        .collect()
+}
+
+pub fn accent_swatches(cx: &App) -> Vec<(String, String, gpui::Rgba)> {
+    let state = cx.global::<ThemeState>();
+    let appearance = state.registry.active_definition().appearance;
+    state
+        .accents
+        .iter()
+        .map(|accent| {
+            (
+                accent.id.clone(),
+                accent.label.clone(),
+                accent.slots(appearance).base,
+            )
+        })
+        .collect()
 }
 
 /// テーマを登録する。同一 ID が既存の場合は `Err(id)` を返す。
@@ -150,11 +192,19 @@ pub fn set_active(theme: &ThemeId, cx: &mut App) -> bool {
 }
 
 pub fn active_colors(cx: &App) -> ThemeColors {
-    cx.global::<ThemeState>()
-        .registry
-        .active_definition()
-        .colors
-        .clone()
+    let state = cx.global::<ThemeState>();
+    let definition = state.registry.active_definition();
+    let mut colors = definition.colors.clone();
+    let bundled = matches!(definition.id.as_str(), "snowfairy.dark" | "snowfairy.white");
+    if bundled
+        && let Some(preset) = state
+            .accents
+            .iter()
+            .find(|accent| accent.id == state.accent)
+    {
+        apply_accent(&mut colors, preset, definition.appearance);
+    }
+    colors
 }
 
 pub fn active_id(cx: &App) -> ThemeId {

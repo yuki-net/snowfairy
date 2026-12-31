@@ -39,10 +39,7 @@ pub struct ChromeMetrics {
 impl Default for ChromeMetrics {
     fn default() -> Self {
         Self {
-            frame_top: (f32::from(sf_ui_kit::tokens::size::TITLE_BAR_HEIGHT)
-                + f32::from(sf_ui_kit::tokens::size::HEADER_BUTTON))
-                / 2.0
-                + f32::from(sf_ui_kit::tokens::spacing::XS),
+            frame_top: f32::from(sf_ui_kit::tokens::size::TITLE_BAR_HEIGHT),
             top_height: f32::from(sf_ui_kit::tokens::size::TITLE_BAR_HEIGHT),
             footer_height: f32::from(sf_ui_kit::tokens::size::STATUS_BAR_HEIGHT),
             padding: f32::from(sf_ui_kit::tokens::spacing::GAP),

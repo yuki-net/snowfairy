@@ -69,7 +69,7 @@ fn layout_defaults_keep_icons_and_clamps_bottom_height() {
 fn display_modes_map_to_icon_and_label() {
     assert!(TabDisplay::Default.shows_icon());
     assert!(TabDisplay::Default.shows_label(false));
-    assert!(!TabDisplay::Default.shows_label(true));
+    assert!(TabDisplay::Default.shows_label(true));
     assert!(!TabDisplay::Text.shows_icon());
     assert!(TabDisplay::Text.shows_label(false));
     assert!(TabDisplay::Text.shows_label(true));

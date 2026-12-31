@@ -100,6 +100,74 @@ impl SettingsFeature {
     ) -> gpui::Div {
         let key = definition.key;
         let current = self.effective_value(definition, cx);
+        if key == sf_protocol::settings::UI_ACCENT {
+            let row = div()
+                .flex()
+                .flex_wrap()
+                .items_center()
+                .gap(px(6.0))
+                .children(theme::accent_swatches(cx).into_iter().map(
+                    |(accent_id, _label, fill)| {
+                        let selected = current
+                            .as_ref()
+                            .and_then(SettingValue::as_text)
+                            .is_some_and(|current| current == accent_id);
+                        let colors = theme::colors(cx);
+                        div()
+                            .id(gpui::SharedString::from(format!(
+                                "settings-accent-{accent_id}"
+                            )))
+                            .debug_selector({
+                                let accent_id = accent_id.clone();
+                                move || format!("settings-accent-{accent_id}")
+                            })
+                            .size(tokens::size::SWATCH_RING)
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .rounded(tokens::radius::SURFACE)
+                            .border_1()
+                            .border_color(if selected {
+                                colors.text_primary
+                            } else {
+                                gpui::rgba(0x00000000)
+                            })
+                            .hover(move |style| {
+                                if !selected {
+                                    style.border_color(colors.text_tertiary)
+                                } else {
+                                    style
+                                }
+                            })
+                            .cursor_pointer()
+                            .child(
+                                div()
+                                    .size(tokens::size::SWATCH_SIZE)
+                                    .rounded(tokens::radius::INSET)
+                                    .bg(fill)
+                                    .flex()
+                                    .items_center()
+                                    .justify_center()
+                                    .text_color(colors.accent_on_accent)
+                                    .when(selected, |swatch| {
+                                        swatch.child(
+                                            Icon::new(IconName::Check)
+                                                .size(px(11.0))
+                                                .color(colors.accent_on_accent),
+                                        )
+                                    }),
+                            )
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.choose(
+                                    sf_protocol::settings::UI_ACCENT,
+                                    SettingValue::text(accent_id.clone()),
+                                    cx,
+                                );
+                            }))
+                    },
+                ));
+            return form::field_row(form::field_label(self.t(definition.label), None, cx), row);
+        }
         let control = match &definition.control {
             // チェックボックスは見出しと横並びにするため、行ごと別に組む。
             SettingControl::Toggle => {

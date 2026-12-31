@@ -237,6 +237,9 @@ impl SettingsCoordinator {
             change.apply(&mut self.values);
         }
         theme::set_active(&ThemeId::new(self.values.theme().to_owned()), cx);
+        if !theme::set_accent(self.values.accent(), cx) {
+            theme::set_accent(sf_protocol::settings::DEFAULT_ACCENT, cx);
+        }
         theme::syntax::set_active(self.values.syntax_theme(), cx);
         cx.refresh_windows();
         cx.notify();

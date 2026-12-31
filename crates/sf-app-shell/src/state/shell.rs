@@ -135,6 +135,9 @@ impl ShellState {
                     .is_some_and(|panel| matches!(panel.active, Some(PanelTab::Tool { .. })));
                 if active_changed || !tool_active {
                     self.layout.activate_existing_tab(&tab);
+                    if active_changed {
+                        self.focused_panel = self.layout.panel_for_tab(&tab);
+                    }
                 }
             }
         }

@@ -98,7 +98,7 @@ impl RenderOnce for Popup {
             let (slot, offset) = match self.placement {
                 PopupPlacement::BelowStart => (
                     div().absolute().left_0().top_full(),
-                    point(px(0.), crate::view::tokens::spacing::XS),
+                    point(px(0.), crate::view::tokens::popup_gap::ATTACHED),
                 ),
                 PopupPlacement::Right => {
                     (div().absolute().left_full().top_0(), point(px(4.), px(-4.)))

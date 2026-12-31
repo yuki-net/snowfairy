@@ -153,25 +153,10 @@ impl Shell {
                 .is_none_or(|zone| zone != position)
         }) {
             root = root.child(
-                div()
+                sf_ui_kit::components::panel_surface(cx)
                     .id(ElementId::Name(format!("empty-zone-{position:?}").into()))
                     .size_full()
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .bg(theme::colors(cx).background_secondary)
-                    .child(
-                        div()
-                            .id(ElementId::Name(
-                                format!("empty-zone-add-{position:?}").into(),
-                            ))
-                            .px_2()
-                            .py_1()
-                            .child(self.t("panel.open-tool"))
-                            .on_click(cx.listener(move |this, event: &ClickEvent, window, cx| {
-                                this.open_empty_zone_picker(position, event.position(), window, cx);
-                            })),
-                    ),
+                    .child(self.render_empty_zone(position, cx)),
             );
         }
         if let Some(preview) = self
@@ -187,7 +172,7 @@ impl Shell {
                     .top(px(y))
                     .w(px(width))
                     .h(px(height))
-                    .bg(theme::colors(cx).button_background_selected)
+                    .bg(theme::colors(cx).selection_row)
                     .opacity(0.55),
             );
         } else if self.drop_target.as_ref().is_some_and(
@@ -197,7 +182,7 @@ impl Shell {
                 div()
                     .absolute()
                     .inset_0()
-                    .bg(theme::colors(cx).button_background_selected)
+                    .bg(theme::colors(cx).selection_row)
                     .opacity(0.55),
             );
         }
@@ -213,7 +198,7 @@ impl Shell {
         let handle = div()
             .min_w(px(0.0))
             .min_h(px(0.0))
-            .hover(|style| style.bg(theme::colors(cx).button_background_selected))
+            .hover(|style| style.bg(theme::colors(cx).selection_row))
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(move |this, event: &MouseDownEvent, window, cx| {

@@ -17,8 +17,19 @@ impl ResourceManagerFeature {
             scheduled: false,
             refresh_generation: 0,
             visible: false,
+            _focus_scope: None,
         }
-        // 初回取得はパネルが表示されたときに行う。非表示のまま要求を出さない。
+    }
+
+    pub(crate) fn new_in(
+        cx: &mut Context<Self>,
+        worker: ClientWorker<ProcessWorker>,
+        workspace: Option<WorkspaceId>,
+    ) -> Self {
+        let mut feature = Self::new(worker, workspace);
+        feature._focus_scope =
+            Some(cx.observe_global::<sf_ui_kit::focus_scope::FocusScope>(|_, cx| cx.notify()));
+        feature
     }
 
     /// パネルの表示状態を Shell から受け取る。表示中だけ取得を続ける。

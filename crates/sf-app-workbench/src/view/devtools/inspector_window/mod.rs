@@ -40,7 +40,7 @@ pub(super) fn render_inspector(
         .px(tokens::spacing::SM)
         .py(px(4.))
         .gap(px(2.))
-        .bg(theme::colors(cx).background_secondary)
+        .bg(theme::colors(cx).surface_panel)
         .border_b_1()
         .border_color(theme::colors(cx).border_default)
         .children(DevToolTab::all().iter().enumerate().map(|(index, tab)| {
@@ -59,15 +59,13 @@ pub(super) fn render_inspector(
                     gpui::FontWeight::NORMAL
                 })
                 .when(is_active, |el| {
-                    el.bg(theme::colors(cx).button_background_selected)
+                    el.bg(theme::colors(cx).selection_row)
                         .text_color(theme::colors(cx).text_primary)
                 })
                 .when(!is_active, |el| {
                     el.text_color(theme::colors(cx).text_secondary)
                 })
-                .when(!is_active, |el| {
-                    el.bg(theme::colors(cx).button_background_hover)
-                })
+                .when(!is_active, |el| el.bg(theme::colors(cx).surface_hover))
                 .child(tab_label)
                 .on_click(cx.listener(move |_, _, _, cx| {
                     InspectorController::set_active_tab(*tab, entity, cx);
@@ -88,7 +86,7 @@ pub(super) fn render_inspector(
         .size_full()
         .flex()
         .flex_col()
-        .bg(theme::colors(cx).background_primary)
+        .bg(theme::colors(cx).surface_canvas)
         .text_color(theme::colors(cx).text_primary)
         .child(crate::view::window_host::chrome::title_bar(
             div()

@@ -83,7 +83,7 @@ impl SettingsFeature {
                     .rounded(tokens::radius::CONTROL)
                     .cursor_pointer()
                     .text_color(theme::colors(cx).text_secondary)
-                    .hover(|style| style.bg(theme::colors(cx).button_background_hover))
+                    .hover(|style| style.bg(theme::colors(cx).surface_hover))
                     .child(Icon::new(IconName::PanelLeft).size(tokens::size::ICON_MD))
                     .on_click(cx.listener(|this, _, _, cx| {
                         this.nav_open = !this.nav_open;
@@ -110,6 +110,7 @@ impl SettingsFeature {
         let content_pane = div()
             .debug_selector(|| "settings-content".into())
             .h_full()
+            .max_w(px(Self::BODY_MAX_WIDTH))
             .child(content);
         // 狭いタブでは、トグルでナビと内容を入れ替える。
         let body = if narrow && self.nav_open {
@@ -156,8 +157,6 @@ impl SettingsFeature {
             .flex_col()
             .items_center()
             .pt_8()
-            .when(narrow, |root| root.px_2())
-            .when(!narrow, |root| root.px_4())
             .gap_4()
             .child(search_row)
             .child(
@@ -214,7 +213,7 @@ impl SettingsFeature {
             .min_w(px(0.0))
             .px_4()
             .py_3()
-            .bg(theme::colors(cx).background_tertiary)
+            .bg(theme::colors(cx).surface_raised)
             .when(first, |section| section.rounded_t(tokens::radius::PANEL))
             .when(last, |section| section.rounded_b(tokens::radius::PANEL))
             .child(self.render_page(page, cx))

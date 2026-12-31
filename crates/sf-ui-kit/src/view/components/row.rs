@@ -10,7 +10,7 @@ pub fn hover_row(id: impl Into<ElementId>, cx: &App) -> Stateful<Div> {
     div()
         .id(id)
         .rounded(tokens::radius::CONTROL)
-        .hover(move |style| style.bg(colors.button_background_hover))
+        .hover(move |style| style.bg(colors.surface_hover))
 }
 
 /// 選択状態を持つ一覧行。選択中は hover で背景を変えない。
@@ -20,11 +20,11 @@ pub fn selectable_row(id: impl Into<ElementId>, selected: bool, cx: &App) -> Sta
         div()
             .id(id)
             .rounded(tokens::radius::CONTROL)
-            .bg(colors.button_background_selected)
+            .bg(colors.selection_row)
     } else {
         div()
             .id(id)
             .rounded(tokens::radius::CONTROL)
-            .hover(move |style| style.bg(colors.button_background_hover))
+            .hover(move |style| style.bg(colors.surface_hover))
     }
 }

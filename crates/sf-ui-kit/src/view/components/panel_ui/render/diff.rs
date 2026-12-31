@@ -39,12 +39,12 @@ impl Renderer<'_> {
                         .flex_row()
                         .items_center()
                         .gap(px(6.0))
-                        .bg(colors.background_tertiary)
+                        .bg(colors.surface_raised)
                         .child(
                             div()
                                 .flex_1()
                                 .min_w(px(0.0))
-                                .text_color(colors.info_text)
+                                .text_color(colors.status_info_text)
                                 .child(header.to_owned()),
                         );
                     if let Some(action) = &diff.action {
@@ -78,9 +78,9 @@ impl Renderer<'_> {
                 }
                 DiffRow::Line { old, new, text } => {
                     let color = if text.starts_with('+') {
-                        colors.positive_text
+                        colors.status_positive_text
                     } else if text.starts_with('-') {
-                        colors.danger_text
+                        colors.status_danger_text
                     } else {
                         colors.text_secondary
                     };

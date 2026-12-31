@@ -137,7 +137,7 @@ impl Shell {
             icon_button("header-menu", IconName::Menu, cx)
                 .debug_selector(|| "header-menu-trigger".into())
                 .when(self.shell.header_menu_open, |button| {
-                    button.bg(theme::colors(cx).button_background_selected)
+                    button.bg(theme::colors(cx).surface_selected)
                 })
                 .on_click(cx.listener(|this, _, window, cx| {
                     sf_ui_kit::gpui_compat::focus(window, &this.focus_handle, cx);
@@ -166,7 +166,7 @@ impl Shell {
             icon_button("open-settings-menu", IconName::Settings, cx)
                 .debug_selector(|| "settings-menu-trigger".into())
                 .when(self.shell.settings_menu_open, |button| {
-                    button.bg(theme::colors(cx).button_background_selected)
+                    button.bg(theme::colors(cx).surface_selected)
                 })
                 .on_click(cx.listener(|this, _, window, cx| {
                     sf_ui_kit::gpui_compat::focus(window, &this.focus_handle, cx);

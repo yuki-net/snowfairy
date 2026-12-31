@@ -128,9 +128,9 @@ fn render_tree_row(
         .pr_2()
         .cursor_pointer()
         .when(selected, |element| {
-            element.bg(theme::colors(cx).button_background_selected)
+            element.bg(theme::colors(cx).selection_row)
         })
-        .hover(|style| style.bg(theme::colors(cx).button_background_hover))
+        .hover(|style| style.bg(theme::colors(cx).surface_hover))
         .child(
             div()
                 .id(("inspector-tree-toggle", index))
@@ -161,7 +161,7 @@ fn render_tree_row(
                 .text_color(if selected {
                     theme::colors(cx).text_primary
                 } else {
-                    theme::colors(cx).text_accent
+                    theme::colors(cx).accent_text
                 })
                 .child(short_type_name(row.node.element_type)),
         )
@@ -219,7 +219,7 @@ fn section_title(title: &str, cx: &gpui::App) -> Div {
     div()
         .pt_2()
         .pb_1()
-        .text_color(theme::colors(cx).text_accent)
+        .text_color(theme::colors(cx).accent_text)
         .child(title.to_owned())
 }
 

@@ -1,6 +1,6 @@
 use super::*;
 use sf_protocol::extension_ui::{ChromeRegion, ChromeSurface, ChromeWidget};
-use sf_ui_kit::components::{ButtonSize, button};
+use sf_ui_kit::components::{ButtonSize, bar_button};
 
 impl Shell {
     pub(super) fn render_footer(&self, height: f32, cx: &mut Context<Self>) -> impl IntoElement {
@@ -17,10 +17,25 @@ impl Shell {
                 self.render_chrome_region(ChromeSurface::BottomBar, ChromeRegion::Start, cx)
                     .flex_1()
                     .min_w(px(0.0))
+                    .min_w(px(0.0))
                     .overflow_hidden(),
             )
-            .child(self.render_chrome_region(ChromeSurface::BottomBar, ChromeRegion::Center, cx))
-            .child(self.render_chrome_region(ChromeSurface::BottomBar, ChromeRegion::End, cx))
+            .child(
+                self.render_chrome_region(ChromeSurface::BottomBar, ChromeRegion::Center, cx)
+                    .flex_1()
+                    .min_w(px(0.0))
+                    .flex()
+                    .items_center()
+                    .justify_center(),
+            )
+            .child(
+                self.render_chrome_region(ChromeSurface::BottomBar, ChromeRegion::End, cx)
+                    .flex_1()
+                    .min_w(px(0.0))
+                    .flex()
+                    .items_center()
+                    .justify_end(),
+            )
             .on_mouse_down(
                 MouseButton::Right,
                 cx.listener(|this, _, _, cx| {
@@ -66,10 +81,12 @@ impl Shell {
                         .child("/"),
                 );
             }
-            path = path.child(
-                button(("footer-path", index), part.clone(), ButtonSize::Xs, cx)
-                    .text_size(tokens::typography::FONT_SM),
-            );
+            path = path.child(bar_button(
+                ("footer-path", index),
+                part.clone(),
+                ButtonSize::Xs,
+                cx,
+            ));
         }
         path.into_any_element()
     }
@@ -85,7 +102,7 @@ impl Shell {
             .when(!self.warning.is_empty(), |row| {
                 row.child(
                     div()
-                        .text_color(theme::colors(cx).text_warning)
+                        .text_color(theme::colors(cx).status_warning_text)
                         .child(self.warning.clone()),
                 )
             })
@@ -121,7 +138,7 @@ impl Shell {
         label: impl Into<SharedString>,
         cx: &gpui::App,
     ) -> gpui::Stateful<gpui::Div> {
-        button(id, label.into(), ButtonSize::Xs, cx).text_size(tokens::typography::FONT_SM)
+        bar_button(id, label.into(), ButtonSize::Xs, cx)
     }
 
     fn footer_line_ending(&self) -> &'static str {

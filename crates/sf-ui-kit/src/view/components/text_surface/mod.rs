@@ -1,12 +1,12 @@
-//! テキスト編集面の canvas。文書の行を shape し、選択・検索一致・カーソルを描く。
+//! テキスト編集の canvas。文書の行を shape し、選択・検索一致・カーソルを描く。
 //!
-//! 状態は持たず、`TextSurfaceSource` を実装する Entity から読む。IME と Host 同期は
-//! 利用側（feature）が持つ。
+//! 状態を持たず、`TextSurfaceSource` を実装する Entity から読む。IME と Host 同期は
+//! 利用側（Feature）が持つ。
 
 use gpui::{
     App, Bounds, Element, ElementId, ElementInputHandler, Entity, EntityInputHandler, FocusHandle,
     GlobalElementId, IntoElement, LayoutId, PaintQuad, Pixels, Point, ShapedLine, SharedString,
-    Style, TextRun, Window, fill, point, px, size,
+    Style, TextRun, Window, fill, font, point, px, size,
 };
 use sf_protocol::document::Document;
 use std::ops::Range;
@@ -16,8 +16,11 @@ use crate::view::components::ScrollState;
 use crate::view::theme;
 
 mod position;
+mod quads;
 
 pub use position::{caret_bounds, index_for_position, line_start_char};
+pub use quads::byte_for_char;
+use quads::push_range_quad;
 
 /// 1 行の描画結果。マウス位置の変換と IME の位置計算に使う。
 #[derive(Clone)]
@@ -28,7 +31,7 @@ pub struct LineLayout {
     pub origin: Point<Pixels>,
 }
 
-/// `TextSurface` が読む編集面の状態。
+/// `TextSurface` が読む編集領域の状態。
 pub trait TextSurfaceSource: EntityInputHandler + Sized + 'static {
     fn document(&self) -> &Document;
     fn selected_range(&self) -> &Range<usize>;
@@ -47,7 +50,10 @@ pub trait TextSurfaceSource: EntityInputHandler + Sized + 'static {
     fn record_layout(&mut self, bounds: Bounds<Pixels>, lines: Vec<LineLayout>);
 }
 
-pub const LINE_HEIGHT: f32 = 24.0;
+pub const LINE_HEIGHT: f32 = 18.0;
+pub const FONT_SIZE: f32 = 12.0;
+pub const GUTTER_WIDTH: f32 = 56.0;
+const GUTTER_PADDING_RIGHT: f32 = 8.0;
 
 pub struct TextSurface<S: TextSurfaceSource> {
     pub source: Entity<S>,
@@ -55,6 +61,8 @@ pub struct TextSurface<S: TextSurfaceSource> {
 
 pub struct Prepaint {
     lines: Vec<LineLayout>,
+    line_numbers: Vec<ShapedLine>,
+    current_line_highlight: Option<PaintQuad>,
     search_highlights: Vec<PaintQuad>,
     selection: Vec<PaintQuad>,
     cursor: Option<PaintQuad>,
@@ -90,8 +98,8 @@ impl<S: TextSurfaceSource> Element for TextSurface<S> {
         let editor = self.source.read(cx);
         let line_count = editor.document().len_lines().max(1);
         let mut style = Style::default();
-        style.size.width = px(editor.content_width()).into();
-        style.size.height = px(24.0 * line_count as f32).into();
+        style.size.width = px(editor.content_width() + GUTTER_WIDTH).into();
+        style.size.height = px(LINE_HEIGHT * line_count as f32).into();
         (window.request_layout(style, [], cx), ())
     }
 
@@ -105,18 +113,22 @@ impl<S: TextSurfaceSource> Element for TextSurface<S> {
         cx: &mut App,
     ) -> Self::PrepaintState {
         let editor = self.source.read(cx);
-        let text_style = window.text_style();
         let syntax_theme = theme::syntax::active(cx);
+        let colors = theme::colors(cx);
+        let focused = editor.surface_focus().is_focused(window);
+        let mono_font = font(crate::model::bundled_font::FAMILY);
         let mut lines = Vec::new();
+        let mut line_numbers = Vec::new();
         let mut selection = Vec::new();
         let mut search_highlights = Vec::new();
-        let line_height = px(24.0);
+        let line_height = px(LINE_HEIGHT);
+        let font_size = px(FONT_SIZE);
         let line_count = editor.document().len_lines().max(1);
         let viewport_height = editor.scroll().handle().bounds().size.height;
         let (first_line, last_line) = if viewport_height > px(0.0) {
             let scroll_top = (-editor.scroll().handle().offset().y).max(px(0.0));
-            let first = (f32::from(scroll_top) / 24.0).floor().max(0.0) as usize;
-            let last = (f32::from(scroll_top + viewport_height) / 24.0)
+            let first = (f32::from(scroll_top) / LINE_HEIGHT).floor().max(0.0) as usize;
+            let last = (f32::from(scroll_top + viewport_height) / LINE_HEIGHT)
                 .ceil()
                 .max(0.0) as usize;
             (
@@ -134,8 +146,8 @@ impl<S: TextSurfaceSource> Element for TextSurface<S> {
             .map(|position| position.line as usize)
             .unwrap_or(0)
             .min(line_count.saturating_sub(1));
-        let selection_color = theme::colors(cx).editor_selection;
-        let search_match_color = theme::colors(cx).editor_search_match;
+        let selection_color = colors.selection_editor;
+        let search_match_color = colors.selection_search;
 
         for line_index in first_line..last_line {
             let raw = editor.document().line(line_index).unwrap_or_default();
@@ -144,7 +156,7 @@ impl<S: TextSurfaceSource> Element for TextSurface<S> {
             let visible_chars = text.chars().count();
             let run = TextRun {
                 len: text.len(),
-                font: text_style.font(),
+                font: mono_font.clone(),
                 color: syntax_theme.foreground(),
                 background_color: None,
                 underline: None,
@@ -167,11 +179,14 @@ impl<S: TextSurfaceSource> Element for TextSurface<S> {
             }
             let shaped = window.text_system().shape_line(
                 SharedString::from(text.to_owned()),
-                px(16.0),
+                font_size,
                 &runs,
                 None,
             );
-            let origin = point(bounds.left(), bounds.top() + line_height * line_index);
+            let origin = point(
+                bounds.left() + px(GUTTER_WIDTH),
+                bounds.top() + line_height * line_index,
+            );
             push_range_quad(
                 &mut selection,
                 &shaped,
@@ -192,6 +207,27 @@ impl<S: TextSurfaceSource> Element for TextSurface<S> {
                     search_match_color,
                 );
             }
+            let number_text = SharedString::from((line_index + 1).to_string());
+            let number_color = if line_index == cursor_line {
+                colors.text_secondary
+            } else {
+                colors.text_tertiary
+            };
+            let number_run = TextRun {
+                len: number_text.len(),
+                font: mono_font.clone(),
+                color: number_color.into(),
+                background_color: None,
+                underline: None,
+                strikethrough: None,
+            };
+            let number_line = window.text_system().shape_line(
+                number_text.clone(),
+                font_size,
+                &[number_run],
+                None,
+            );
+            line_numbers.push(number_line);
             lines.push(LineLayout {
                 line_index,
                 start_char: offset,
@@ -201,6 +237,20 @@ impl<S: TextSurfaceSource> Element for TextSurface<S> {
             offset += full_char_len;
         }
 
+        let current_line_highlight =
+            (cursor_line >= first_line && cursor_line < last_line).then(|| {
+                fill(
+                    Bounds::new(
+                        point(bounds.left(), bounds.top() + line_height * cursor_line),
+                        size(bounds.size.width, line_height),
+                    ),
+                    if focused {
+                        colors.accent_subtle
+                    } else {
+                        colors.selection_row
+                    },
+                )
+            });
         let cursor = lines
             .iter()
             .find(|layout| layout.line_index == cursor_line)
@@ -214,11 +264,13 @@ impl<S: TextSurfaceSource> Element for TextSurface<S> {
                         point(layout.origin.x + cursor_x, layout.origin.y),
                         size(px(2.0), line_height),
                     ),
-                    theme::colors(cx).editor_caret,
+                    colors.accent_base,
                 )
             });
         Prepaint {
             lines,
+            line_numbers,
+            current_line_highlight,
             search_highlights,
             selection,
             cursor,
@@ -241,14 +293,34 @@ impl<S: TextSurfaceSource> Element for TextSurface<S> {
             ElementInputHandler::new(bounds, self.source.clone()),
             cx,
         );
+        if let Some(highlight) = prepaint.current_line_highlight.take() {
+            window.paint_quad(highlight);
+        }
         for highlight in prepaint.search_highlights.drain(..) {
             window.paint_quad(highlight);
         }
         for selection in prepaint.selection.drain(..) {
             window.paint_quad(selection);
         }
+        let line_height = px(LINE_HEIGHT);
+        for (number, layout) in prepaint.line_numbers.iter().zip(prepaint.lines.iter()) {
+            let x = bounds.left() + px(GUTTER_WIDTH) - px(GUTTER_PADDING_RIGHT) - number.width;
+            crate::view::gpui_compat::paint_line(
+                number,
+                point(x, layout.origin.y),
+                line_height,
+                window,
+                cx,
+            );
+        }
         for layout in &prepaint.lines {
-            crate::view::gpui_compat::paint_line(&layout.line, layout.origin, px(24.0), window, cx);
+            crate::view::gpui_compat::paint_line(
+                &layout.line,
+                layout.origin,
+                line_height,
+                window,
+                cx,
+            );
         }
         if focus_handle.is_focused(window)
             && let Some(cursor) = prepaint.cursor.clone()
@@ -259,38 +331,4 @@ impl<S: TextSurfaceSource> Element for TextSurface<S> {
         self.source
             .update(cx, |editor, _| editor.record_layout(bounds, layouts));
     }
-}
-
-pub fn byte_for_char(text: &str, char_index: usize) -> usize {
-    text.char_indices()
-        .nth(char_index)
-        .map(|(byte, _)| byte)
-        .unwrap_or(text.len())
-}
-
-fn push_range_quad(
-    output: &mut Vec<PaintQuad>,
-    shaped: &ShapedLine,
-    origin: Point<Pixels>,
-    line_start: usize,
-    visible_chars: usize,
-    range: &Range<usize>,
-    color: gpui::Rgba,
-) {
-    let start = range.start.max(line_start);
-    let end = range.end.min(line_start + visible_chars);
-    if start >= end {
-        return;
-    }
-    let start_byte = byte_for_char(&shaped.text, start - line_start);
-    let end_byte = byte_for_char(&shaped.text, end - line_start);
-    let start_x = shaped.x_for_index(start_byte);
-    let end_x = shaped.x_for_index(end_byte);
-    output.push(fill(
-        Bounds::new(
-            point(origin.x + start_x, origin.y),
-            size((end_x - start_x).max(px(2.0)), px(24.0)),
-        ),
-        color,
-    ));
 }

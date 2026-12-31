@@ -215,16 +215,16 @@ mod tests {
             let original = crate::view::theme::active_id(cx);
             for (family, _) in FAMILIES {
                 let previous_ui = crate::view::theme::active_id(cx);
-                let previous_background = crate::view::theme::colors(cx).background_primary;
+                let previous_background = crate::view::theme::colors(cx).surface_canvas;
                 set_active(Some(family), cx);
                 assert_eq!(crate::view::theme::active_id(cx), previous_ui);
                 assert_eq!(
-                    crate::view::theme::colors(cx).background_primary,
+                    crate::view::theme::colors(cx).surface_canvas,
                     previous_background
                 );
                 for ui in ["snowfairy.dark", "snowfairy.white", "snowfairy.dark"] {
                     assert!(crate::view::theme::set_active(&ThemeId::new(ui), cx));
-                    let background = crate::view::theme::colors(cx).background_primary;
+                    let background = crate::view::theme::colors(cx).surface_canvas;
                     let appearance = crate::view::theme::active_appearance(cx);
                     assert_eq!(active_family(cx), family);
                     assert_eq!(
@@ -232,10 +232,7 @@ mod tests {
                         resolve(Some(family), appearance).foreground()
                     );
                     assert_eq!(crate::view::theme::active_id(cx).as_str(), ui);
-                    assert_eq!(
-                        crate::view::theme::colors(cx).background_primary,
-                        background
-                    );
+                    assert_eq!(crate::view::theme::colors(cx).surface_canvas, background);
                 }
             }
             set_active(None, cx);

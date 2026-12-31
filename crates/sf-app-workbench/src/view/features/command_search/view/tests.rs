@@ -5,6 +5,7 @@ fn search_item(command: &str) -> SearchItem {
         command: CommandId::new(command),
         title: command.to_owned(),
         shortcut: String::new(),
+        icon: String::new(),
     }
 }
 
