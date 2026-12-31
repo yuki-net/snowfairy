@@ -1,4 +1,4 @@
-use super::*;
+﻿use super::*;
 use crate::model::chrome::{
     self as declaration, TabContextAction, TabContextEnabled, TabContextVisibility,
 };
@@ -70,50 +70,6 @@ impl Shell {
                                     TabContextAction::SplitHorizontal
                                     | TabContextAction::SplitVertical => {
                                         this.split_tab_in_panel(panel_id.clone(), tab.clone(), cx);
-                                    }
-                                    TabContextAction::Customize => {
-                                        let surface = this
-                                            .shell
-                                            .layout
-                                            .zone_for_panel(&panel_id)
-                                            .map(|position| match position {
-                                                ZonePosition::Left => {
-                                                    sf_protocol::extension_ui::ChromeSurface::LeftBar
-                                                }
-                                                ZonePosition::Right => {
-                                                    sf_protocol::extension_ui::ChromeSurface::RightBar
-                                                }
-                                                ZonePosition::Bottom => {
-                                                    sf_protocol::extension_ui::ChromeSurface::BottomBar
-                                                }
-                                                ZonePosition::Main => {
-                                                    sf_protocol::extension_ui::ChromeSurface::TopBar
-                                                }
-                                            })
-                                            .unwrap_or(sf_protocol::extension_ui::ChromeSurface::TopBar);
-                                        this.open_chrome_customizer(surface, cx);
-                                    }
-                                    TabContextAction::CustomShortcut => {
-                                        let surface = this
-                                            .shell
-                                            .layout
-                                            .zone_for_panel(&panel_id)
-                                            .map(|position| match position {
-                                                ZonePosition::Left => {
-                                                    sf_protocol::extension_ui::ChromeSurface::LeftBar
-                                                }
-                                                ZonePosition::Right => {
-                                                    sf_protocol::extension_ui::ChromeSurface::RightBar
-                                                }
-                                                ZonePosition::Bottom => {
-                                                    sf_protocol::extension_ui::ChromeSurface::BottomBar
-                                                }
-                                                ZonePosition::Main => {
-                                                    sf_protocol::extension_ui::ChromeSurface::TopBar
-                                                }
-                                            })
-                                            .unwrap_or(sf_protocol::extension_ui::ChromeSurface::TopBar);
-                                        this.open_custom_shortcut_picker(surface, cx);
                                     }
                                     _ => {
                                         let tabs = this
