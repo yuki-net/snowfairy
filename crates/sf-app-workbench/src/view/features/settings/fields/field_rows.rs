@@ -181,14 +181,16 @@ impl SettingsFeature {
         div().w_full().pr(px(36.0)).child(
             form::checkbox_row(
                 gpui::SharedString::from(id),
-                checked,
-                false,
-                true,
+                form::CheckboxRowOptions {
+                    checked,
+                    align_top: true,
+                    description: definition
+                        .description
+                        .map(|description| gpui::SharedString::from(self.t(description))),
+                    leading: None,
+                    ..form::CheckboxRowOptions::default()
+                },
                 self.t(definition.label),
-                definition
-                    .description
-                    .map(|description| gpui::SharedString::from(self.t(description))),
-                None,
                 on_click,
                 cx,
             )

@@ -85,7 +85,6 @@ impl Render for SearchInput {
         if let Some((size, color)) = icon {
             root = root.child(Icon::new(IconName::Search).size(px(size)).color(color));
         }
-        let placeholder_color = placeholder_color;
         root.child(
             canvas(
                 move |bounds, window, cx| {
