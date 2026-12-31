@@ -203,3 +203,14 @@ impl Shell {
         )
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rail_width_matches_column_metrics() {
+        assert_eq!(Shell::rail_width(1), 40.0);
+        assert_eq!(Shell::rail_width(2), 72.0);
+    }
+}

@@ -292,3 +292,25 @@ impl DockLayout {
         changed
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn empty_panel_is_added_beside_a_side_panel() {
+        let mut layout = DockLayout::default();
+        let first = layout
+            .open_tab(ZonePosition::Left, PanelTab::tool("files"))
+            .unwrap();
+        let added = layout
+            .add_empty_panel_below(&first)
+            .expect("empty panel added");
+        assert!(
+            layout
+                .panel(&added)
+                .is_some_and(|panel| panel.tabs.is_empty())
+        );
+        assert_eq!(layout.zone_for_panel(&added), Some(ZonePosition::Left));
+    }
+}
