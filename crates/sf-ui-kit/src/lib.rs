@@ -13,6 +13,7 @@ pub use model::time;
 pub use view::components;
 pub use view::focus_scope;
 pub use view::gpui_compat;
+pub use view::markdown;
 pub use view::notification;
 pub use view::quota;
 pub use view::theme;

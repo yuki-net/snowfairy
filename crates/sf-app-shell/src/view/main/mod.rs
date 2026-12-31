@@ -1,4 +1,4 @@
-use crate::ShellState;
+﻿use crate::ShellState;
 use crate::ViewInstanceId;
 use crate::{
     DraggedPanelTab, PanelDrop, PanelEdge, PanelHost, PanelId, PanelSpanTransition, PanelTab,
@@ -88,6 +88,13 @@ pub struct Shell {
     notification_center: gpui::Entity<sf_ui_kit::notification::Center>,
     hovered_notification: Option<u64>,
     quota_open: Option<sf_ui_kit::quota::QuotaProviderId>,
+    status_popup: footer::StatusPopup,
+    encoding_others_open: bool,
+    encoding_confirm: Option<String>,
+    goto_line_draft: String,
+    goto_line_input: Option<gpui::Entity<sf_ui_kit::components::SearchInput>>,
+    _goto_line_subscription: Option<gpui::Subscription>,
+    goto_line_focus_pending: bool,
     _quota: gpui::Subscription,
     tool_picker_trigger_bounds: std::rc::Rc<RefCell<HashMap<String, gpui::Bounds<gpui::Pixels>>>>,
     branch_open: bool,

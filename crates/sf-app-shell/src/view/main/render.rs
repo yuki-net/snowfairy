@@ -171,5 +171,6 @@ impl Shell {
             .when_some(self.shell.tool_picker.clone(), |root, target| {
                 root.child(self.render_tool_picker(target, cx))
             })
+            .children(self.render_status_overlays(window, cx))
     }
 }

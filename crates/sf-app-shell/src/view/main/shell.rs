@@ -1,4 +1,4 @@
-use super::*;
+﻿use super::*;
 
 impl Shell {
     /// Creates a shell around supplied feature views and intercepts Escape to cancel tab drags.
@@ -24,6 +24,18 @@ impl Shell {
                     }
                     if shell.customize_open {
                         shell.customize_open = false;
+                        cx.stop_propagation();
+                        cx.notify();
+                        return;
+                    }
+                    if shell.status_popup != footer::StatusPopup::None {
+                        shell.close_status_popups(cx);
+                        cx.stop_propagation();
+                        cx.notify();
+                        return;
+                    }
+                    if shell.encoding_confirm.is_some() {
+                        shell.close_encoding_confirm(cx);
                         cx.stop_propagation();
                         cx.notify();
                         return;
@@ -79,6 +91,13 @@ impl Shell {
             notification_center: center,
             hovered_notification: None,
             quota_open: None,
+            status_popup: footer::StatusPopup::None,
+            encoding_others_open: false,
+            encoding_confirm: None,
+            goto_line_draft: String::new(),
+            goto_line_input: None,
+            _goto_line_subscription: None,
+            goto_line_focus_pending: false,
             _quota: quota,
             branch_open: false,
             branch_local_open: false,

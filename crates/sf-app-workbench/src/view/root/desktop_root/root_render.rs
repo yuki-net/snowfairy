@@ -31,8 +31,20 @@ impl Render for DesktopRoot {
                     }
                 },
             ))
-            .on_key_down(cx.listener(|root, event: &gpui::KeyDownEvent, _, _| {
-                if event.keystroke.key != "shift" {
+            .on_key_down(cx.listener(|root, event: &gpui::KeyDownEvent, _, cx| {
+                let keys = &event.keystroke;
+                if keys.modifiers.alt
+                    && !keys.modifiers.control
+                    && !keys.modifiers.platform
+                    && !keys.modifiers.shift
+                    && keys.key.eq_ignore_ascii_case("p")
+                {
+                    root.editor
+                        .update(cx, |editor, cx| editor.toggle_markdown_split(cx));
+                    cx.stop_propagation();
+                    return;
+                }
+                if keys.key != "shift" {
                     root.double_shift.normal_key_pressed();
                 }
             }))

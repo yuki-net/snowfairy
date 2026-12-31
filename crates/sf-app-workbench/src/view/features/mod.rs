@@ -1,8 +1,9 @@
-//! 本体が持つ Feature のうち、機能 crate へ分けないもの。
+﻿//! 本体が持つ Feature のうち、機能 crate へ分けないもの。
 
 pub(crate) mod command_search;
 pub(crate) mod conversation;
 pub(crate) mod editor;
+pub(crate) mod extensions_fixtures;
 pub(crate) mod file_tree;
 pub(crate) mod keymap;
 pub(crate) mod quota;

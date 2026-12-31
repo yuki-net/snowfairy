@@ -53,6 +53,16 @@ pub fn dialog_header(
     on_close: impl Fn(&gpui::ClickEvent, &mut gpui::Window, &mut App) + 'static,
     cx: &App,
 ) -> Div {
+    dialog_header_with_icon(title, None, on_close, cx)
+}
+
+/// 見出しの先頭にアイコンを添えたダイアログ上部。
+pub fn dialog_header_with_icon(
+    title: impl Into<SharedString>,
+    icon: Option<IconName>,
+    on_close: impl Fn(&gpui::ClickEvent, &mut gpui::Window, &mut App) + 'static,
+    cx: &App,
+) -> Div {
     let colors = theme::colors(cx);
     let mut options = ButtonOptions::new(ButtonSize::Xs);
     options.variant = ButtonVariant::Ghost;
@@ -78,6 +88,9 @@ pub fn dialog_header(
                 .text_size(tokens::typography::FONT_TITLE)
                 .line_height(tokens::typography::LINE_HEIGHT_TITLE)
                 .text_color(colors.text_primary)
+                .when_some(icon, |title_row, icon| {
+                    title_row.child(Icon::new(icon).size(px(16.0)).color(colors.text_primary))
+                })
                 .child(div().min_w(px(0.0)).flex_1().truncate().child(title.into())),
         )
         .child(close)

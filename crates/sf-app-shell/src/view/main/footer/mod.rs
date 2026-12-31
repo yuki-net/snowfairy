@@ -1,4 +1,8 @@
+﻿mod encoding_menu;
 mod quota;
+mod status;
+
+pub(in crate::view::main) use status::StatusPopup;
 
 use super::*;
 use sf_protocol::extension_ui::{ChromeRegion, ChromeSurface, ChromeWidget};
@@ -55,17 +59,9 @@ impl Shell {
         match widget {
             ChromeWidget::Breadcrumb => self.render_breadcrumb(cx),
             ChromeWidget::Status => self.render_status_widget(cx),
-            ChromeWidget::CursorPosition => {
-                let (line, column) = self.session.cursor;
-                self.footer_button("footer-position", format!("{line}:{column}"), cx)
-                    .into_any_element()
-            }
-            ChromeWidget::LineEnding => self
-                .footer_button("footer-line-ending", self.footer_line_ending(), cx)
-                .into_any_element(),
-            ChromeWidget::Encoding => self
-                .footer_button("footer-encoding", self.footer_encoding(), cx)
-                .into_any_element(),
+            ChromeWidget::CursorPosition => self.render_cursor_widget(cx),
+            ChromeWidget::LineEnding => self.render_line_ending_widget(cx),
+            ChromeWidget::Encoding => self.render_encoding_widget(cx),
             ChromeWidget::Quota => self.render_quota_widget(cx),
         }
     }
@@ -133,15 +129,6 @@ impl Shell {
         } else {
             parts
         }
-    }
-
-    fn footer_button(
-        &self,
-        id: &'static str,
-        label: impl Into<SharedString>,
-        cx: &gpui::App,
-    ) -> gpui::Stateful<gpui::Div> {
-        bar_button(id, label.into(), ButtonSize::Xs, cx)
     }
 
     fn footer_line_ending(&self) -> &'static str {
