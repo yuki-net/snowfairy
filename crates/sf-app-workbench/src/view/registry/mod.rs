@@ -51,6 +51,17 @@ pub fn registry(extensions: impl IntoIterator<Item = FeatureDescriptor>) -> Feat
             )
             .hidden_in_picker()
             .feature_owned_scroll(),
+        )
+        .contributes(
+            sf_protocol::extension_ui::UiContribution::view(
+                id::VIEW_KEYMAP,
+                sf_protocol::extension_ui::UiSlot::ToolDock,
+                "view.keymap",
+                "keyboard",
+                65,
+            )
+            .hidden_in_picker()
+            .feature_owned_scroll(),
         );
     let builtin = sf_app_shell::chrome::declaration::builtin_chrome();
     let shell = builtin

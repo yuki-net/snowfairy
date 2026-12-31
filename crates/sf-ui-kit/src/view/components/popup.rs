@@ -39,6 +39,7 @@ impl PopupScope {
 #[derive(Clone, Copy)]
 pub enum PopupPlacement {
     BelowStart,
+    BelowEnd,
     AboveEnd,
     Right,
 }
@@ -107,6 +108,11 @@ impl RenderOnce for Popup {
                 PopupPlacement::BelowStart => (
                     div().absolute().left_0().top_full(),
                     crate::view::gpui_compat::POPUP_ANCHOR_TOP_LEFT,
+                    point(px(0.), self.offset_y),
+                ),
+                PopupPlacement::BelowEnd => (
+                    div().absolute().right_0().top_full(),
+                    crate::view::gpui_compat::POPUP_ANCHOR_TOP_RIGHT,
                     point(px(0.), self.offset_y),
                 ),
                 PopupPlacement::AboveEnd => (

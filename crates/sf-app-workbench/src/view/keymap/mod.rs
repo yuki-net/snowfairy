@@ -226,6 +226,32 @@ impl KeymapRegistry {
         self.bindings_for(command).first()
     }
 
+    pub(crate) fn set_override_bindings(&mut self, command: &CommandId, keystrokes: Vec<String>) {
+        let shortcuts = keystrokes
+            .into_iter()
+            .map(|keystroke| Shortcut {
+                label: keystroke.clone(),
+                keystroke,
+            })
+            .collect();
+        self.overrides
+            .insert(command.clone(), KeymapEntry::Bindings(shortcuts));
+    }
+
+    pub(crate) fn reset_override(&mut self, command: &CommandId) {
+        self.overrides.remove(command);
+    }
+
+    pub(crate) fn override_keystrokes(&self, command: &CommandId) -> Option<Vec<String>> {
+        self.overrides.get(command).map(|entry| match entry {
+            KeymapEntry::Bindings(shortcuts) => shortcuts
+                .iter()
+                .map(|shortcut| shortcut.keystroke.clone())
+                .collect(),
+            KeymapEntry::Unbind => Vec::new(),
+        })
+    }
+
     /// 未登録の Preset は既定に戻し、override は保持する。
     pub(crate) fn apply_settings(&mut self, settings: &KeymapSettings) {
         self.active = settings

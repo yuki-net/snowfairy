@@ -76,6 +76,7 @@ pub(crate) struct DesktopRoot {
     files: Entity<FilesFeature>,
     resources: Entity<ResourceManagerFeature>,
     v2_panels: Entity<V2PanelsFeature>,
+    keymap: Entity<crate::view::features::keymap::KeymapFeature>,
     conversation: Entity<ConversationFeature>,
     line_ending_cache: Option<(
         (

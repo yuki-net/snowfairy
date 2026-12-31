@@ -39,6 +39,10 @@ impl Render for DesktopRoot {
             .child(self.shell.clone())
             .children(self.update.clone())
             .children(self.v2_panels.read(cx).dialog())
+            .children(
+                self.keymap
+                    .update(cx, |keymap, cx| keymap.render_dialog(window, cx)),
+            )
             .when(self.universal_search_open, |root| {
                 root.child(
                     div()

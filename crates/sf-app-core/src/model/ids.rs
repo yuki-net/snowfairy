@@ -51,6 +51,7 @@ pub const COMMAND_CYCLE_TAB_DISPLAY: &str = "snowfairy.command.cycle-tab-display
 pub const COMMAND_TOGGLE_SIDEBAR_COLUMNS: &str = "snowfairy.command.toggle-sidebar-columns";
 pub const COMMAND_OPEN_SETTINGS_PAGE: &str = "snowfairy.command.open-settings-page";
 pub const COMMAND_OPEN_EXTENSIONS: &str = "snowfairy.command.open-extensions";
+pub const COMMAND_OPEN_KEYMAP_PAGE: &str = "snowfairy.command.open-keymap-page";
 pub const COMMAND_TOGGLE_DEVTOOL: &str = "snowfairy.command.dev.toggle-devtool";
 
 pub const VIEW_FILES: &str = "snowfairy.view.files";
@@ -63,5 +64,6 @@ pub const VIEW_V2_PANELS: &str = "snowfairy.view.v2-panels";
 pub const VIEW_COMMAND_SEARCH: &str = "snowfairy.view.command-search";
 pub const VIEW_SETTINGS: &str = "snowfairy.view.settings";
 pub const VIEW_EXTENSIONS: &str = "snowfairy.view.extensions";
+pub const VIEW_KEYMAP: &str = "snowfairy.view.keymap";
 pub const VIEW_NOTIFICATIONS: &str = "snowfairy.view.notifications";
 pub const VIEW_QUOTA: &str = "snowfairy.view.quota";

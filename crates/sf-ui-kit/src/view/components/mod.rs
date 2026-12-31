@@ -1,6 +1,7 @@
 mod cell_grid;
 mod content;
 mod control;
+mod dialog;
 mod empty_state;
 mod floating;
 pub mod form;
@@ -30,6 +31,7 @@ pub use content::{
 pub use control::{
     ControlPaint, ControlRadius, ControlState, ControlVariant, paint_control, visual_state,
 };
+pub use dialog::{DialogWidth, dialog_backdrop, dialog_footer, dialog_header, dialog_panel};
 pub use empty_state::{empty_state, text_empty_state};
 pub use floating::{floating_panel, floating_tree};
 pub use icon::{FileIcon, FileIconId, Icon, IconAssets, IconName};

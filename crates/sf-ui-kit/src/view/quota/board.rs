@@ -1,12 +1,10 @@
-﻿use gpui::{App, Div, ScrollWheelEvent, Window, div, prelude::*, px};
+use gpui::{App, Div, ScrollWheelEvent, Window, div, prelude::*, px};
 
 use crate::model::localization::Localizer;
 use crate::view::components::{ScrollState, scroll_items_viewport};
 use crate::view::{theme, tokens};
 
-use super::data::{
-    QuotaDisplayMode, QuotaProvider, QuotaWindow, format_reset_minutes, quota_pace,
-};
+use super::data::{QuotaDisplayMode, QuotaProvider, QuotaWindow, format_reset_minutes, quota_pace};
 use super::widgets::{all_quota_providers, quota_brand_mark, quota_track};
 
 fn resolve(locale: &Localizer, key: &str) -> String {

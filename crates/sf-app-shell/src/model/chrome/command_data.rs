@@ -240,12 +240,19 @@ pub const BUILTIN_COMMANDS: &[BuiltinCommand] = &[
         &[],
     ),
     command(
-        crate::model::ids::COMMAND_OPEN_EXTENSIONS,
-        "view.extensions",
-        "blocks",
+        crate::model::ids::COMMAND_OPEN_KEYMAP_PAGE,
+        "settings.menu.keymap",
+        "keyboard",
         38,
         &[],
     ),
+    invoke(command(
+        crate::model::ids::COMMAND_OPEN_EXTENSIONS,
+        "view.extensions",
+        "blocks",
+        39,
+        &[],
+    )),
     command(
         crate::model::ids::COMMAND_OPEN_QUICK_SEARCH,
         "command.open-quick-search",

@@ -82,6 +82,7 @@ impl DesktopRoot {
             cx.new(|cx| SettingsFeature::with_web_access(cx, services.web_access_control.clone()));
         let extensions = cx.new(SettingsFeature::extensions_view);
         let quota = cx.new(crate::view::features::quota::QuotaFeature::new);
+        let keymap = cx.new(crate::view::features::keymap::KeymapFeature::new);
         if let Some(coordinator) =
             sf_app_shell::runtime::settings_coordinator::SettingsCoordinator::try_shared(cx)
         {
@@ -158,6 +159,7 @@ impl DesktopRoot {
             (id::VIEW_SETTINGS.into(), settings.clone().into()),
             (id::VIEW_EXTENSIONS.into(), extensions.clone().into()),
             (id::VIEW_QUOTA.into(), quota.clone().into()),
+            (id::VIEW_KEYMAP.into(), keymap.clone().into()),
             (id::VIEW_COMMAND_SEARCH.into(), quick_search.clone().into()),
         ]);
         let shell = cx.new(|cx| {
@@ -287,6 +289,7 @@ impl DesktopRoot {
             files,
             resources,
             v2_panels,
+            keymap,
             conversation,
             line_ending_cache: None,
             settings,
