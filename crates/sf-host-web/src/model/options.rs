@@ -1,6 +1,7 @@
 use std::{net::SocketAddr, path::PathBuf};
 
-const DEFAULT_LISTEN: &str = "127.0.0.1:4747";
+use sf_protocol::wire::WEB_PAGE_PORT;
+
 const DEFAULT_DIST: &str = "web/dist";
 
 pub(crate) struct Options {
@@ -13,9 +14,7 @@ pub(crate) struct Options {
 impl Options {
     pub(crate) fn parse(arguments: &[String]) -> Result<Self, String> {
         let mut options = Self {
-            listen: DEFAULT_LISTEN
-                .parse()
-                .map_err(|error| format!("invalid listen: {error}"))?,
+            listen: SocketAddr::from(([127, 0, 0, 1], WEB_PAGE_PORT)),
             dist: PathBuf::from(DEFAULT_DIST),
             root: PathBuf::from("."),
             dev: false,

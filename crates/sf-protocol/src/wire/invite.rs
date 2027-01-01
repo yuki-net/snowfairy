@@ -186,7 +186,7 @@ mod tests {
     use super::*;
 
     fn sample() -> InviteFragment {
-        InviteFragment::new("100.64.1.2:4787", "ab".repeat(32), "cd".repeat(32)).unwrap()
+        InviteFragment::new("100.64.1.2:4773", "ab".repeat(32), "cd".repeat(32)).unwrap()
     }
 
     #[test]
@@ -195,7 +195,7 @@ mod tests {
         assert_eq!(
             invite.url(),
             format!(
-                "snowfairy://connect?host=100.64.1.2:4787&token={}&sha256={}",
+                "snowfairy://connect?host=100.64.1.2:4773&token={}&sha256={}",
                 "ab".repeat(32),
                 "cd".repeat(32)
             )
@@ -203,7 +203,7 @@ mod tests {
         assert_eq!(
             invite.fragment(),
             format!(
-                "#/connect?host=100.64.1.2:4787&token={}&sha256={}",
+                "#/connect?host=100.64.1.2:4773&token={}&sha256={}",
                 "ab".repeat(32),
                 "cd".repeat(32)
             )
@@ -220,18 +220,18 @@ mod tests {
     fn only_a_link_with_all_fields_is_accepted() {
         let token = "ab".repeat(32);
         let sha256 = "cd".repeat(32);
-        let full = format!("snowfairy://connect?host=127.0.0.1:4787&token={token}&sha256={sha256}");
+        let full = format!("snowfairy://connect?host=127.0.0.1:4773&token={token}&sha256={sha256}");
         assert!(InviteFragment::parse(&full).is_ok());
         assert!(
             InviteFragment::parse(&format!(
-                "#/connect?host=127.0.0.1:4787&token={token}&sha256={sha256}"
+                "#/connect?host=127.0.0.1:4773&token={token}&sha256={sha256}"
             ))
             .is_ok()
         );
         // scheme の無い query と旧形式は受け付けない。
         assert!(
             InviteFragment::parse(&format!(
-                "connect?host=127.0.0.1:4787&token={token}&sha256={sha256}"
+                "connect?host=127.0.0.1:4773&token={token}&sha256={sha256}"
             ))
             .is_err()
         );
@@ -239,7 +239,7 @@ mod tests {
         // 欠落・重複・未知項目。
         assert!(
             InviteFragment::parse(&format!(
-                "snowfairy://connect?host=127.0.0.1:4787&token={token}"
+                "snowfairy://connect?host=127.0.0.1:4773&token={token}"
             ))
             .is_err()
         );
@@ -251,13 +251,13 @@ mod tests {
         );
         assert!(
             InviteFragment::parse(&format!(
-                "snowfairy://connect?host=127.0.0.1:4787&host=127.0.0.1:4788&token={token}&sha256={sha256}"
+                "snowfairy://connect?host=127.0.0.1:4773&host=127.0.0.1:4788&token={token}&sha256={sha256}"
             ))
             .is_err()
         );
         assert!(
             InviteFragment::parse(&format!(
-                "snowfairy://connect?host=127.0.0.1:4787&name=snowfairy-host&token={token}&sha256={sha256}"
+                "snowfairy://connect?host=127.0.0.1:4773&name=snowfairy-host&token={token}&sha256={sha256}"
             ))
             .is_err()
         );
@@ -268,20 +268,20 @@ mod tests {
         let token = "ab".repeat(32);
         let sha256 = "cd".repeat(32);
         for host in [
-            "0.0.0.0:4787",
-            "[::]:4787",
+            "0.0.0.0:4773",
+            "[::]:4773",
             "127.0.0.1",
             "127.0.0.1:0",
             "example.com:65536",
-            "bad name:4787",
+            "bad name:4773",
         ] {
             assert!(
                 InviteFragment::new(host, token.clone(), sha256.clone()).is_err(),
                 "{host}"
             );
         }
-        assert!(InviteFragment::new("127.0.0.1:4787", "short", sha256.clone()).is_err());
-        assert!(InviteFragment::new("127.0.0.1:4787", token.clone(), "short").is_err());
+        assert!(InviteFragment::new("127.0.0.1:4773", "short", sha256.clone()).is_err());
+        assert!(InviteFragment::new("127.0.0.1:4773", token.clone(), "short").is_err());
         let debug = format!("{:?}", sample());
         assert!(!debug.contains(&"ab".repeat(32)));
         assert!(debug.contains(&"cd".repeat(32)));

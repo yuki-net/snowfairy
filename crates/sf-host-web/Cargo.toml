@@ -17,6 +17,7 @@ path = "src/main.rs"
 axum.workspace = true
 futures-util.workspace = true
 notify.workspace = true
+sf-protocol = { path = "../../crates/sf-protocol" }
 sysinfo.workspace = true
 tokio = { workspace = true, features = ["fs", "macros", "net", "process", "sync"] }
 tower-http.workspace = true

@@ -1,7 +1,11 @@
 //! ClientとHostが共用する接続識別子。
 
 /// Web ページ配信（`snowfairy-web`）の既定ポート。待受の既定値と一致させる。
-pub const WEB_PAGE_PORT: u16 = 4747;
+pub const WEB_PAGE_PORT: u16 = 4733;
+
+/// Host（`snowfairy-host`）の既定ポート。待受の既定値と一致させる。
+pub const HOST_PORT: u16 = 4773;
+
 pub const REMOTE_QUIC_PROTOCOL: &[u8] = b"snowfairy.v0";
 
 /// Web の接続先の scheme と path。Host は TLS 終端を持たないため `ws` を使う。

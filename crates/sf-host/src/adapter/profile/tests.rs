@@ -129,9 +129,9 @@ fn invite_link_requires_the_scheme_and_every_field() {
     let directory = tempfile::tempdir().unwrap();
     // 形式の不正はネットワークへ出る前に弾く。
     for link in [
-        format!("connect?host=127.0.0.1:4787&token={token}&sha256={sha256}"),
-        format!("snowfairy://connect?host=127.0.0.1:4787&token={token}"),
-        "#/connect?host=127.0.0.1:4787&token=short&sha256=cd".to_owned(),
+        format!("connect?host=127.0.0.1:4773&token={token}&sha256={sha256}"),
+        format!("snowfairy://connect?host=127.0.0.1:4773&token={token}"),
+        "#/connect?host=127.0.0.1:4773&token=short&sha256=cd".to_owned(),
     ] {
         assert!(
             super::open_invite_link(&link, directory.path()).is_err(),

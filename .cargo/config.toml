@@ -6,6 +6,10 @@ ide-build = "build --locked --target-dir target/dev-build -p sf-app-desktop -p s
 host-build = "build --locked --target-dir target/dev-build -p sf-host -p sf-extension-worker --bins"
 # Hot Reload 付き開発起動。Windows x64 で Subsecond devserver を使用する。
 dev-hot-reload = "run --locked --manifest-path tools/dev-session/Cargo.toml --target-dir target/dev-launcher -- --hot-reload --state-directory target/dev-state --local-host-directory target/dev-state/hosts"
+# Web ページ配信。既定ポート 4733。先に web で npm run build が必要。
+web = "run --locked -p sf-host-web -- --dist web/dist"
+# Web ページ配信。起動時と保存時に Wasm をビルドし直す。
+web-dev = "run --locked -p sf-host-web -- --dev --dist web/dist"
 
 # web-sys の unstable API はブラウザー向けの wasm ビルドでだけ有効にする。
 # native ビルドへは影響させない。

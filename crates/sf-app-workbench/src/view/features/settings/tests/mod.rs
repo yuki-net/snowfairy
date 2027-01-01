@@ -41,8 +41,8 @@ struct TestWeb(std::sync::Mutex<Vec<String>>);
 impl WebAccessControl for TestWeb {
     fn addresses(&self, _: &std::path::Path) -> Result<Vec<String>, String> {
         Ok(vec![
-            "100.64.1.2:4787".to_owned(),
-            "127.0.0.1:4787".to_owned(),
+            "100.64.1.2:4773".to_owned(),
+            "127.0.0.1:4773".to_owned(),
         ])
     }
     fn invite(

@@ -29,7 +29,7 @@ Desktop と同じ Rust/GPUI の UI を WebAssembly でブラウザーに表示�
 Host なしのデモ:
 
 ```text
-http://127.0.0.1:4747/?demo=1
+http://127.0.0.1:4733/?demo=1
 ```
 
 接続は Desktop が発行した招待リンクだけで行います。初回は招待の pairing token で credential を取得し、以後は `localStorage` に保存した credential で再接続します。
@@ -96,7 +96,7 @@ WebGPU が使えない環境では `?backend=webgl` を付けてください。
 
 ## Tailscaleで開く
 
-`snowfairy-web --host` で `0.0.0.0:4747` に待ち受け、ブラウザーで Tailscale のアドレス（例: `http://100.64.1.23:4747/`）のページを開き、コピーした招待リンクの query を `#/connect` の fragment として貼り付けます。ページ URL は Desktop の設定にも発行する URL にも持ちません。Tailscale ACL で到達できる端末を制限してください。
+`snowfairy-web --host` で `0.0.0.0:4733` に待ち受け、ブラウザーで Tailscale のアドレス（例: `http://100.64.1.23:4733/`）のページを開き、コピーした招待リンクの query を `#/connect` の fragment として貼り付けます。ページ URL は Desktop の設定にも発行する URL にも持ちません。Tailscale ACL で到達できる端末を制限してください。
 
 ## 結合検証
 

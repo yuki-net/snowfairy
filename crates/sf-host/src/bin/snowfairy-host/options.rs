@@ -1,4 +1,6 @@
-use std::path::PathBuf;
+use std::{net::SocketAddr, path::PathBuf};
+
+use sf_protocol::wire::HOST_PORT;
 
 use crate::Error;
 
@@ -22,7 +24,7 @@ impl Options {
         let mut arguments = arguments;
         let mut workspace = None;
         let mut certificate = None;
-        let mut listen = "127.0.0.1:4787".parse()?;
+        let mut listen = SocketAddr::from(([127, 0, 0, 1], HOST_PORT));
         let mut advertise = None;
         let mut state_directory = None;
         let mut invite_url = None;
