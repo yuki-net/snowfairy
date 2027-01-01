@@ -175,9 +175,13 @@ def failure_lines(entries: list[dict], states: dict[str, dict], palette: Palette
         reason = found.get("failure") or found.get("last_line")
         if reason:
             lines.append(f"    {reason[:160]}")
-        logs = ROOT / ".ci" / "logs" / entry["job"]
-        if logs.exists():
-            lines.append(palette.paint(f"    logs: {logs}", DIM))
+        log_dirs = [
+            ROOT / ".ci" / "logs" / check
+            for check in entry.get("checks", [entry["job"]])
+        ]
+        for logs in log_dirs:
+            if logs.exists():
+                lines.append(palette.paint(f"    logs: {logs}", DIM))
     return lines
 
 

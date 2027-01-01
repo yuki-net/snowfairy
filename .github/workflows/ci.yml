@@ -155,8 +155,7 @@ jobs:
         env:
           RUNNER_TEMP: ${{ runner.temp }}
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
-          CI_CHANGED_PATHS_FILE: .ci/plan/changed-paths.json
-        run: python -m tools.ci.run --job ${{ matrix.route.job }} --checks "${{ join(matrix.route.checks, ',') }}" --no-prerequisite-check --os ${{ matrix.route.os }}
+        run: python -m tools.ci.run --job ${{ matrix.route.job }} --checks "${{ join(matrix.route.checks, ',') }}" --changed-paths-file .ci/plan/changed-paths.json --no-prerequisite-check --os ${{ matrix.route.os }}
 
   # 保護パス（CI 定義・lint 水準）の変更を検出する。path routing ではなく PR 全体の
   # 性質なので route にせず、PR のときだけ独立した job として走らせる。

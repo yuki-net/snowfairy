@@ -25,8 +25,7 @@ def route_with(*steps, **kwargs) -> Route:
 
 
 def invoke(argv) -> int:
-    with patch.object(sys, "argv", ["run", *argv]), \
-         patch.dict(os.environ, {"CI_CHANGED_PATHS_FILE": ""}):
+    with patch.object(sys, "argv", ["run", *argv]):
         return run.main()
 
 
@@ -409,7 +408,9 @@ class JobExecutionTests(unittest.TestCase):
             ),
         }
         profile = Profile(key="native", name="Native Rust", checks=("host", "desktop"), timeout_minutes=30)
-        with patch.object(run, "profile_for_key", return_value=profile), \
+        with tempfile.TemporaryDirectory() as directory, \
+             patch.dict(os.environ, {state.ENV: directory}), \
+             patch.object(run, "profile_for_key", return_value=profile), \
              patch.object(run, "route_for", side_effect=lambda key: routes[key]), \
              patch.object(report, "on_github", return_value=False):
             payload = run.execute_job("native", ["host", "desktop"], quiet=True, os_name="windows")
@@ -433,7 +434,9 @@ class JobExecutionTests(unittest.TestCase):
             ),
         }
         profile = Profile(key="native", name="Native Rust", checks=("host",), timeout_minutes=30)
-        with patch.object(run, "profile_for_key", return_value=profile), \
+        with tempfile.TemporaryDirectory() as directory, \
+             patch.dict(os.environ, {state.ENV: directory}), \
+             patch.object(run, "profile_for_key", return_value=profile), \
              patch.object(run, "route_for", side_effect=lambda key: routes[key]), \
              patch.object(report, "on_github", return_value=False):
             payload = run.execute_job(
@@ -443,6 +446,17 @@ class JobExecutionTests(unittest.TestCase):
         self.assertTrue(payload["ok"])
         self.assertTrue(payload["steps"][0]["skipped"])
         self.assertNotIn("skipped", payload["steps"][1])
+
+    def test_execute_job_rejects_unknown_check_names(self):
+        from tools.ci.profiles import Profile
+
+        profile = Profile(key="native", name="Native Rust", checks=("host",), timeout_minutes=30)
+        with patch.object(run, "profile_for_key", return_value=profile), \
+             tempfile.TemporaryDirectory() as directory, \
+             patch.dict(os.environ, {state.ENV: directory}):
+            with self.assertRaises(SystemExit) as raised:
+                run.execute_job("native", ["host", "typo"], quiet=True, os_name="windows")
+        self.assertIn("typo", str(raised.exception))
 
 
 def cargo_message(level="warning", file="src/lib.rs", line=1, column=1):

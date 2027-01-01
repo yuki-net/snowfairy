@@ -490,6 +490,9 @@ def execute_job(
 ) -> dict:
     """実行プロファイルの job を、選択された検証スイートごとに順に実行する。"""
     profile = profile_for_key(profile_key)
+    unknown = [key for key in checks if key not in ORDER]
+    if unknown:
+        raise SystemExit(f"job {profile_key}: unknown check {', '.join(unknown)}")
     ordered = check_order(checks)
     if not ordered:
         raise SystemExit(f"job {profile_key}: checks が空")
@@ -575,9 +578,13 @@ def execute_job(
         "ok": ok,
         "steps": [{key: value for key, value in result.items() if key != "output"} for result in results],
     }
-    log_path = ROOT / ".ci" / "logs" / profile.key
-    if log_path.exists():
-        payload["logs"] = str(log_path)
+    logs = {
+        key: str(ROOT / ".ci" / "logs" / key)
+        for key in ordered
+        if (ROOT / ".ci" / "logs" / key).exists()
+    }
+    if logs:
+        payload["logs"] = logs
     if not report.on_github():
         print()
     report.write_summary(f"### {name}")
@@ -695,7 +702,7 @@ def main() -> int:
     )
     parser.add_argument(
         "--changed-paths-file",
-        default=os.environ.get("CI_CHANGED_PATHS_FILE") or None,
+        default=None,
         help="plan が書いた変更 path JSON（null は全 step 実行）",
     )
     args = parser.parse_args()

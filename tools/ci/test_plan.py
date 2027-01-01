@@ -227,7 +227,8 @@ class PlanTests(unittest.TestCase):
         workflow = WORKFLOW.read_text(encoding="utf-8")
         self.assertIn("python -m tools.ci.run --job ${{ matrix.route.job }}", workflow)
         self.assertIn("--checks \"${{ join(matrix.route.checks, ',') }}\"", workflow)
-        self.assertIn("CI_CHANGED_PATHS_FILE: .ci/plan/changed-paths.json", workflow)
+        self.assertIn("--changed-paths-file .ci/plan/changed-paths.json", workflow)
+        self.assertNotIn("CI_CHANGED_PATHS_FILE", workflow)
         for step in ("python tools/check.py", "cargo test", "npm run build"):
             self.assertNotIn(step, workflow)
 
