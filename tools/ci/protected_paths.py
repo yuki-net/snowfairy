@@ -1,32 +1,29 @@
-"""保護パス（CI と検査の仕組みそのもの）の変更検出。
+"""保護パスの変更検出。
 
-保護パスは「どの変更 path でどの検証を走らせるか」ではなく PR 全体の性質なので route には
-しない。`tools/ci/policy.py` が notice と job summary で知らせるだけで、このチェックは
-失敗しない（CI の赤を本物の失敗だけにする）。**マージのゲートは CODEOWNERS**
-（`@yuki-net/reviews`）。
+保護パスは PR 全体の性質なので route にせず、`tools/ci/policy.py` が notice と
+job summary で通知する。このチェックは失敗せず、現在はレビュー承認もマージ条件に
+しない。マージには CI の `Gate` が必須で、強制マージ用の bypass は GitHub
+rulesets で管理する。
 
-直し方:
-1. 何のために検査・CI を変えるのか、抜け道を作っていないかを人間が差分で確認する
-2. 問題なければ `@yuki-net/reviews` の承認を得てマージする（bootstrap も同じ扱い）
-3. ラベル・コメントによる免除は作らない。AI と人間が同じアカウントで動くため、
-   AI が自分で免除できてしまう
+保護範囲を変えるときは `.github/CODEOWNERS` と同期する。レビュー必須に戻すときも
+rulesets を同時に更新する。
 """
 
 import fnmatch
 
-# 変更されると「lint / CI の仕組み」自体が変わる path。fnmatch なので
-# `tools/ci/*` は配下のすべてに一致する。
+# Policy が通知する path。fnmatch なので `*` は子ディレクトリにも一致する。
 PROTECTED = (
     "AGENTS.md",
-    # workspace の lint 水準（[workspace.lints]）はここで決まる。緩める変更を
-    # CI と同じ承認ゲートに載せる。
+    "*/AGENTS.md",
     "Cargo.toml",
-    ".github/*",
+    ".github/workflows/*",
+    ".github/CODEOWNERS",
     "tools/check*.py",
     "tools/ci/*",
+    "tools/release/*",
 )
 
-GUIDE = "保護パスの変更は CODEOWNERS の承認（@yuki-net/reviews）が必要"
+GUIDE = "保護パスの変更を通知。マージには CI の Gate が必須"
 
 
 def pattern_for(path):

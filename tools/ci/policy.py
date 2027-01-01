@@ -1,12 +1,11 @@
-"""保護パス（CI 定義・lint 水準）の変更を検出して通知する。
+"""保護パスの変更を検出して通知する。
 
-保護パスは「どの変更 path でどの検証を走らせるか」ではなく、PR 全体の性質な
-ので route にはしない。GitHub では pull_request のときだけ job として走らせ、
-変更があれば notice と job summary で知らせる。**マージのゲートは CODEOWNERS
-（@yuki-net/reviews）**で、このチェックは失敗させない（CI の赤を本物の失敗だけ
-にするため）。
+保護パスは PR 全体の性質なので route にせず、pull_request のときだけ job として
+走らせる。notice と job summary で通知するだけで、このチェックは失敗しない。
+現在はレビュー承認をマージ条件にせず、CI の `Gate` が必須。強制マージ用の bypass
+は GitHub rulesets で管理する。
 
-保護パスの規則と直し方は `tools/ci/protected_paths.py` が持つ。
+保護パスの規則は `tools/ci/protected_paths.py` が持つ。
 """
 
 import argparse
@@ -65,7 +64,8 @@ def main() -> int:
     table += [
         "",
         f"- base: `{base}`",
-        "- merge gate: CODEOWNERS (`@yuki-net/reviews`)",
+        "- merge gate: CI (`Gate`)",
+        "- 強制マージ: GitHub rulesets の bypass",
         f"- {GUIDE}",
     ]
     report.write_summary("\n".join(table))
