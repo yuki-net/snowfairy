@@ -1,5 +1,7 @@
 use super::*;
 
+mod resize_handle;
+
 struct Empty;
 impl Render for Empty {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {

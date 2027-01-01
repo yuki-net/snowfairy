@@ -10,7 +10,7 @@ use sf_protocol::document::{Document, DocumentConnection, DocumentError};
 use sf_protocol::ids::DocumentId;
 use sf_ui_kit::components::ScrollState;
 use sf_ui_kit::timer::Timer;
-use std::{cell::RefCell, collections::HashMap, ops::Range, rc::Rc, time::Duration};
+use std::{cell::Cell, cell::RefCell, collections::HashMap, ops::Range, rc::Rc, time::Duration};
 mod actions;
 mod ime;
 mod interactions;
@@ -77,6 +77,8 @@ pub struct Editor {
     markdown_preview_scroll: ScrollState,
     markdown_split_ratio: f32,
     markdown_split_bounds: Rc<RefCell<Option<Bounds<Pixels>>>>,
+    markdown_split_handle: sf_ui_kit::components::ResizeHandle,
+    markdown_split_dragging: Rc<Cell<bool>>,
     markdown_controls_hovered: bool,
     markdown_hovered_option: Option<MarkdownViewMode>,
 }

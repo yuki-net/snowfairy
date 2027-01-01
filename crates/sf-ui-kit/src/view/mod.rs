@@ -2,6 +2,7 @@ pub mod components;
 pub mod focus_scope;
 pub mod gpui_compat;
 pub mod markdown;
+pub mod motion;
 pub mod notification;
 pub mod quota;
 pub mod theme;

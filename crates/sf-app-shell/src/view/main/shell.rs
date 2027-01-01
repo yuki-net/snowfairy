@@ -95,6 +95,8 @@ impl Shell {
             zone_bounds: Default::default(),
             drop_target: None,
             dock_geometry: RefCell::new(None),
+            resize_handles: Default::default(),
+            icon_motions: Default::default(),
             session: ShellPresentation::default(),
             document_view,
             focus_handle: cx.focus_handle(),

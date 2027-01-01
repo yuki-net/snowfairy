@@ -87,6 +87,16 @@ impl Shell {
         let controls_mounted = self.shell.chrome.controls_mounted(now, controls_visible);
         let full_top = crate::state::chrome::ChromeState::full_top_height();
         let full_bottom = self.shell.chrome.layout().bottom_bar_height;
+        let resize_cursor = self
+            .shell
+            .resizing
+            .map(|target| resize_handles::zone_axis(target).cursor())
+            .or_else(|| {
+                self.shell
+                    .panel_resize
+                    .as_ref()
+                    .map(|resize| resize_handles::panel_axis(resize.boundary.axis).cursor())
+            });
         div()
             .size_full()
             .relative()
@@ -223,6 +233,7 @@ impl Shell {
                 root.child(self.render_tool_picker(target, cx))
             })
             .children(self.render_status_overlays(window, cx))
+            .when_some(resize_cursor, |root, cursor| root.cursor(cursor))
             .into_any_element()
     }
 }

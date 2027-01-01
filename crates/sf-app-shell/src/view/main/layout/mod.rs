@@ -1,6 +1,7 @@
 use super::*;
 mod rails;
-use crate::model::panel_layout::Axis;
+mod zone_handles;
+use sf_ui_kit::components::{ResizeHandleOptions, ResizeStart};
 
 impl Shell {
     /// 全Zoneを同じPanel配置Rendererで描画する。
@@ -29,6 +30,7 @@ impl Shell {
                 .metrics(now, &self.shell.layout, self.customize_open),
             now,
         );
+        self.prune_resize_handles(&geometry);
         let mut frame = div()
             .debug_selector(|| "dock-frame".into())
             .relative()
@@ -67,40 +69,10 @@ impl Shell {
                     .or_insert(bounds);
             }
         }
-        let gap = geometry.gap;
-        if let Some(left) = geometry.zones.get(&ZonePosition::Left) {
-            frame = frame.child(
-                self.render_resize_handle(ResizeTarget::Left, false, cx)
-                    .absolute()
-                    .left(px(left.x + left.width))
-                    .top(px(left.y - geometry.frame.y))
-                    .w(px(gap))
-                    .h(px(left.height)),
-            );
-        }
-        if let Some(right) = geometry.zones.get(&ZonePosition::Right) {
-            frame = frame.child(
-                self.render_resize_handle(ResizeTarget::Right, false, cx)
-                    .absolute()
-                    .left(px((right.x - gap).max(0.0)))
-                    .top(px(right.y - geometry.frame.y))
-                    .w(px(gap))
-                    .h(px(right.height)),
-            );
-        }
-        if let Some(bottom) = geometry.zones.get(&ZonePosition::Bottom) {
-            frame = frame.child(
-                self.render_resize_handle(ResizeTarget::Bottom, true, cx)
-                    .absolute()
-                    .left(px(bottom.x))
-                    .top(px((bottom.y - geometry.frame.y - gap).max(0.0)))
-                    .w(px(bottom.width))
-                    .h(px(gap)),
-            );
-        }
         if let Some(rails) = self.render_frame_chrome(&geometry, cx) {
             frame = frame.child(rails);
         }
+        frame = frame.child(self.render_zone_handles(&geometry, now, cx));
         *self.dock_geometry.borrow_mut() = Some(geometry);
         frame
     }
@@ -199,47 +171,38 @@ impl Shell {
         &self,
         boundary: crate::model::dock_geometry::PanelBoundary,
         cx: &mut Context<Self>,
-    ) -> gpui::Stateful<gpui::Div> {
-        let axis = boundary.axis;
-        let colors = theme::colors(cx);
-        let group = format!(
-            "panel-boundary-{:?}-{}-{}",
-            boundary.zone,
-            boundary.first.as_str(),
-            boundary.second.as_str()
+    ) -> gpui::Div {
+        let selector = resize_handles::panel_selector(&boundary);
+        let axis = resize_handles::panel_axis(boundary.axis);
+        let active = self.shell.panel_resize.as_ref().is_some_and(|resize| {
+            let target = &resize.boundary;
+            target.zone == boundary.zone
+                && target.first == boundary.first
+                && target.second == boundary.second
+                && target.axis == boundary.axis
+        });
+        let shell = cx.entity().downgrade();
+        let on_start: ResizeStart = Rc::new(move |position, window, cx| {
+            let boundary = boundary.clone();
+            let _ = shell.update(cx, |this, cx| {
+                this.start_panel_resize(boundary, position, window.viewport_size(), cx);
+            });
+        });
+        let handle = self.resize_handle_component(
+            &selector,
+            axis,
+            ResizeHandleOptions::default().active(active),
+            on_start,
+            cx,
         );
-        let line = match axis {
-            Axis::Horizontal => div().w(px(2.0)).h_full(),
-            Axis::Vertical => div().w_full().h(px(2.0)),
-        }
-        .bg(colors.accent_base)
-        .opacity(0.0)
-        .group_hover(group.clone(), |style| style.opacity(0.3));
-        let handle = div()
-            .id(ElementId::Name(group.clone().into()))
+        div()
             .relative()
             .flex()
             .items_center()
             .justify_center()
-            .group(group)
             .min_w(px(0.0))
             .min_h(px(0.0))
-            .child(line)
-            .on_mouse_down(
-                MouseButton::Left,
-                cx.listener(move |this, event: &MouseDownEvent, window, cx| {
-                    this.start_panel_resize(
-                        boundary.clone(),
-                        event.position,
-                        window.viewport_size(),
-                        cx,
-                    );
-                }),
-            );
-        match axis {
-            Axis::Horizontal => handle.cursor(CursorStyle::ResizeLeftRight),
-            Axis::Vertical => handle.cursor(CursorStyle::ResizeUpDown),
-        }
+            .child(handle)
     }
 }
 

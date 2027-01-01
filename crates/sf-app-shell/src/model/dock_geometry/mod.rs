@@ -318,30 +318,10 @@ impl DockGeometry {
         geometry.frame_margin = self.frame_margin;
         geometry
     }
-
-    pub fn zone_resize(&self, position: ZonePosition, x: f32, y: f32) -> Option<(f32, f32)> {
-        let main = self.zones.get(&ZonePosition::Main)?;
-        let left = self.zones.get(&ZonePosition::Left);
-        let right = self.zones.get(&ZonePosition::Right);
-        let bottom = self.zones.get(&ZonePosition::Bottom);
-        let available_width =
-            main.width + left.map_or(0.0, |r| r.width) + right.map_or(0.0, |r| r.width);
-        match position {
-            ZonePosition::Left => Some((x - left?.x - self.gap / 2.0, available_width)),
-            ZonePosition::Right => Some((
-                right?.x + right?.width - x - self.gap / 2.0,
-                available_width,
-            )),
-            ZonePosition::Bottom => Some((
-                bottom?.y + bottom?.height - y - self.gap / 2.0,
-                main.height + bottom?.height,
-            )),
-            ZonePosition::Main => None,
-        }
-    }
 }
 
 mod construct;
+mod resize;
 
 #[cfg(test)]
 mod tests;

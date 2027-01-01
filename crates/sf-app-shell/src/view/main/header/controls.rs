@@ -15,25 +15,34 @@ pub enum PanelState {
     Close,
 }
 
-/// Reuses the Lucide PanelLeft pair for every dock by rotating the SVG.
+/// パネル開閉の面を表す PanelToggle アイコン。アイコンを回転して各ドックへ流用する。
 #[derive(IntoElement)]
 pub struct PanelToggleIcon {
     position: ZonePosition,
     state: PanelState,
+    motion: sf_ui_kit::components::IconMotion,
 }
 
 impl PanelToggleIcon {
-    pub const fn new(position: ZonePosition, state: PanelState) -> Self {
-        Self { position, state }
+    pub fn new(
+        position: ZonePosition,
+        state: PanelState,
+        motion: sf_ui_kit::components::IconMotion,
+    ) -> Self {
+        Self {
+            position,
+            state,
+            motion,
+        }
     }
 }
 
 impl gpui::RenderOnce for PanelToggleIcon {
     fn render(self, _: &mut Window, cx: &mut gpui::App) -> impl IntoElement {
         let colors = theme::colors(cx);
-        let name = match self.state {
-            PanelState::Open => sf_ui_kit::components::IconName::PanelToggleOpen,
-            PanelState::Close => sf_ui_kit::components::IconName::PanelToggle,
+        let state = match self.state {
+            PanelState::Open => sf_ui_kit::components::IconState::Open,
+            PanelState::Close => sf_ui_kit::components::IconState::Closed,
         };
         let rotation = match self.position {
             ZonePosition::Left => 0.0,
@@ -46,12 +55,15 @@ impl gpui::RenderOnce for PanelToggleIcon {
             .flex()
             .items_center()
             .justify_center()
-            .text_color(colors.text_primary)
             .child(
-                sf_ui_kit::components::Icon::new(name)
-                    .size(tokens::size::HEADER_ICON)
-                    .color(colors.text_primary)
-                    .with_rotation(rotation),
+                sf_ui_kit::components::AnimatedIcon::new(
+                    sf_ui_kit::components::IconName::PanelToggle,
+                    state,
+                    self.motion,
+                )
+                .size(tokens::size::HEADER_ICON)
+                .color(colors.text_primary)
+                .with_rotation(rotation),
             )
     }
 }

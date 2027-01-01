@@ -1,7 +1,7 @@
 ﻿use super::*;
 use crate::state::chrome::{RAIL_CELL, RAIL_GAP, RAIL_PAD};
 use crate::view::main::customize::DraggedChromeItem;
-use sf_protocol::extension_ui::{ChromeRegion, ChromeSurface, ZonePosition};
+use sf_protocol::extension_ui::{ChromeRegion, ChromeSurface};
 
 impl Shell {
     fn render_toolbar_rail(
@@ -149,78 +149,7 @@ impl Shell {
                 cx,
             ));
         }
-        for position in [
-            ZonePosition::Left,
-            ZonePosition::Right,
-            ZonePosition::Bottom,
-        ] {
-            if !self.shell.layout.zone_open(position) {
-                any = true;
-                layer = layer.child(self.zone_reveal_handle(position, cx));
-            }
-        }
         any.then_some(layer)
-    }
-
-    fn zone_reveal_handle(
-        &self,
-        position: ZonePosition,
-        cx: &mut Context<Self>,
-    ) -> gpui::Stateful<gpui::Div> {
-        let colors = theme::colors(cx);
-        let horizontal = position == ZonePosition::Bottom;
-        let id = match position {
-            ZonePosition::Left => "zone-reveal-left",
-            ZonePosition::Right => "zone-reveal-right",
-            ZonePosition::Bottom => "zone-reveal-bottom",
-            ZonePosition::Main => "zone-reveal-main",
-        };
-        let mut handle = div()
-            .id(id)
-            .debug_selector(move || id.into())
-            .absolute()
-            .group(id)
-            .on_click(cx.listener(move |this, _, _, cx| this.toggle_zone(position, cx)));
-        let line = if horizontal {
-            handle = handle
-                .left_0()
-                .bottom_0()
-                .w_full()
-                .h(px(5.0))
-                .cursor(CursorStyle::ResizeUpDown);
-            div()
-                .absolute()
-                .bottom(px(2.0))
-                .left_0()
-                .right_0()
-                .h(px(1.0))
-        } else if position == ZonePosition::Left {
-            handle = handle
-                .left_0()
-                .top_0()
-                .w(px(5.0))
-                .h_full()
-                .cursor(CursorStyle::ResizeLeftRight);
-            div().absolute().top_0().bottom_0().w(px(1.0)).left(px(2.0))
-        } else {
-            handle = handle
-                .right_0()
-                .top_0()
-                .w(px(5.0))
-                .h_full()
-                .cursor(CursorStyle::ResizeLeftRight);
-            div()
-                .absolute()
-                .top_0()
-                .bottom_0()
-                .w(px(1.0))
-                .right(px(2.0))
-        };
-        handle.child(
-            line.opacity(0.0)
-                .group_hover(id, |style| style.opacity(0.3))
-                .bg(colors.accent_base),
-        )
     }
 }
 

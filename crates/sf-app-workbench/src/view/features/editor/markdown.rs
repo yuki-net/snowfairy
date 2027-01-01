@@ -1,8 +1,9 @@
 ﻿use super::*;
 use gpui::{AnyElement, canvas, relative};
-use sf_ui_kit::components::{ScrollAxis, scroll_items_viewport, scroll_viewport};
+use sf_ui_kit::components::{
+    ResizeHandleOptions, ResizeStart, ScrollAxis, scroll_items_viewport, scroll_viewport,
+};
 use sf_ui_kit::{markdown::markdown_document, theme, tokens};
-use std::cell::Cell;
 
 const SPLIT_MIN_RATIO: f32 = 0.25;
 const SPLIT_MAX_RATIO: f32 = 0.75;
@@ -82,46 +83,45 @@ impl Editor {
             )
     }
 
-    fn render_split_handle(
-        ratio: f32,
-        bounds_slot: Rc<RefCell<Option<Bounds<Pixels>>>>,
-        cx: &mut Context<Self>,
-    ) -> gpui::Div {
-        let colors = theme::colors(cx);
-        let dragging = Rc::new(Cell::new(false));
+    fn render_split_handle(&self, ratio: f32, cx: &mut Context<Self>) -> gpui::Div {
+        let bounds_slot = self.markdown_split_bounds.clone();
+        let dragging = self.markdown_split_dragging.clone();
         let entity = cx.entity();
         let handle_dragging = dragging.clone();
-        let handle = canvas(
+        let entity_move = entity.clone();
+        let bounds_move = bounds_slot.clone();
+        let dragging_up = dragging.clone();
+        let events = canvas(
             move |_, _, _| (),
-            move |bounds, _, window, _cx| {
-                let dragging_down = handle_dragging.clone();
-                let bounds_down = bounds_slot.clone();
-                let entity_down = entity.clone();
-                window.on_mouse_event(move |event: &MouseDownEvent, _, window, cx| {
-                    if event.button != MouseButton::Left || !bounds.contains(&event.position) {
-                        return;
-                    }
-                    window.prevent_default();
-                    cx.stop_propagation();
-                    dragging_down.set(true);
-                    update_split_ratio(&entity_down, &bounds_down, event.position.x, cx);
-                });
-                let dragging_move = handle_dragging.clone();
-                let bounds_slot_move = bounds_slot.clone();
-                let entity_move = entity.clone();
+            move |_, _, window, _| {
                 window.on_mouse_event(move |event: &MouseMoveEvent, _, _, cx| {
-                    if dragging_move.get() {
-                        update_split_ratio(&entity_move, &bounds_slot_move, event.position.x, cx);
+                    if handle_dragging.get() && event.dragging() {
+                        update_split_ratio(&entity_move, &bounds_move, event.position.x, cx);
                     }
                 });
-                let dragging_up = handle_dragging.clone();
                 window.on_mouse_event(move |_: &MouseUpEvent, _, _, _| {
                     dragging_up.set(false);
                 });
             },
         )
+        .absolute()
         .size_full();
-        let group = gpui::SharedString::from("markdown-split-handle");
+        let start_entity = entity;
+        let start_bounds = bounds_slot;
+        let start_dragging = dragging;
+        let on_start: ResizeStart = Rc::new(move |position, _window, cx| {
+            start_dragging.set(true);
+            update_split_ratio(&start_entity, &start_bounds, position.x, cx);
+        });
+        let handle = self
+            .markdown_split_handle
+            .clone()
+            .render(
+                ResizeHandleOptions::default().hovered_opacity(1.0),
+                on_start,
+                cx,
+            )
+            .child(events);
         div()
             .absolute()
             .top_0()
@@ -129,16 +129,6 @@ impl Editor {
             .left(relative(ratio))
             .ml(px(-2.5))
             .w(px(5.0))
-            .cursor(CursorStyle::ResizeLeftRight)
-            .group(group.clone())
-            .child(
-                div()
-                    .w(px(1.0))
-                    .h_full()
-                    .mx_auto()
-                    .rounded_full()
-                    .group_hover(group, |style| style.bg(colors.accent_base)),
-            )
             .child(handle)
     }
 
@@ -182,8 +172,7 @@ impl Editor {
             MarkdownViewMode::Preview => self.render_markdown_preview(cx),
             MarkdownViewMode::Split => {
                 let ratio = self.markdown_split_ratio;
-                let bounds_slot = self.markdown_split_bounds.clone();
-                let captured = bounds_slot.clone();
+                let captured = self.markdown_split_bounds.clone();
                 let measure = canvas(
                     move |bounds, _, _| {
                         captured.replace(Some(bounds));
@@ -194,6 +183,7 @@ impl Editor {
                 .top_0()
                 .left_0()
                 .size_full();
+                let dragging = self.markdown_split_dragging.get();
                 div()
                     .relative()
                     .flex()
@@ -201,6 +191,7 @@ impl Editor {
                     .w_full()
                     .min_h(px(0.0))
                     .min_w(px(0.0))
+                    .when(dragging, |root| root.cursor(CursorStyle::ResizeRight))
                     .child(measure)
                     .child(
                         div()
@@ -224,7 +215,7 @@ impl Editor {
                             .w(px(1.0))
                             .bg(colors.surface_canvas),
                     )
-                    .child(Self::render_split_handle(ratio, bounds_slot, cx))
+                    .child(self.render_split_handle(ratio, cx))
             }
         };
         div()
