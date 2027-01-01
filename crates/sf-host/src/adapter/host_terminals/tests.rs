@@ -93,7 +93,6 @@ fn embedded_host_terminals_start_and_read_a_session_through_the_wire() {
     let host = BackendHost::start().unwrap();
     let workspace = host.register_workspace(&root).unwrap();
     let session = SessionId::try_new("terminal-test-session").unwrap();
-    // 購読を先に始め、start 直後の出力を取りこぼさない。
     let events = crate::BackendClient::from(host.clone())
         .subscribe_workspace(workspace.clone())
         .unwrap();

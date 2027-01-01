@@ -447,6 +447,32 @@ class JobExecutionTests(unittest.TestCase):
         self.assertTrue(payload["steps"][0]["skipped"])
         self.assertNotIn("skipped", payload["steps"][1])
 
+    def test_execute_job_filters_steps_with_step_option(self):
+        from tools.ci.profiles import Profile
+
+        routes = {
+            "host": Route(
+                key="host", name="Host", runs_on=("windows",), timeout_minutes=5,
+                steps=(
+                    Step("first", [sys.executable, "-c", "print('first')"]),
+                    Step("second", [sys.executable, "-c", "print('second')"]),
+                ),
+            ),
+        }
+        profile = Profile(key="native", name="Native Rust", checks=("host",), timeout_minutes=30)
+        with tempfile.TemporaryDirectory() as directory, \
+             patch.dict(os.environ, {state.ENV: directory}), \
+             patch.object(run, "profile_for_key", return_value=profile), \
+             patch.object(run, "route_for", side_effect=lambda key: routes[key]), \
+             patch.object(report, "on_github", return_value=False):
+            payload = run.execute_job(
+                "native", ["host"], quiet=True, os_name="windows", only=["second"]
+            )
+            with self.assertRaises(SystemExit):
+                run.execute_job("native", ["host"], quiet=True, os_name="windows", only=["missing"])
+        self.assertTrue(payload["ok"])
+        self.assertEqual([step["name"] for step in payload["steps"]], ["second"])
+
     def test_execute_job_rejects_unknown_check_names(self):
         from tools.ci.profiles import Profile
 

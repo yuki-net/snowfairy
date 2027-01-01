@@ -1,5 +1,5 @@
 use super::*;
-use sf_protocol::terminal::TerminalScreen;
+use sf_protocol::terminal::{TerminalProfile, TerminalProfiles, TerminalScreen};
 use std::time::{Duration, Instant};
 
 #[test]
@@ -108,7 +108,16 @@ fn change_receiver_is_only_handed_out_once() {
 
 #[test]
 fn terminal_pty_accepts_input_and_returns_output() {
-    let backend = LocalTerminalBackend::default();
+    let profile = if cfg!(windows) {
+        TerminalProfile::new("test-shell", "test shell", "cmd.exe")
+            .with_args(["/D", "/Q"])
+            .with_env([("PROMPT", "snowfairy-ready>")])
+    } else {
+        TerminalProfile::new("test-shell", "test shell", "/bin/sh")
+            .with_env([("PS1", "snowfairy-ready$ ")])
+    };
+    let profiles = TerminalProfiles::new(vec![profile.clone()], Some(profile.id.clone()));
+    let backend = LocalTerminalBackend::with_profiles(profiles);
     let mut changes = backend
         .changes()
         .expect("local terminal must publish change notifications");
@@ -117,13 +126,12 @@ fn terminal_pty_accepts_input_and_returns_output() {
     let mut screen = TerminalScreen::empty(resize.size);
     screen.apply_delta(&resize).unwrap();
     let command = if cfg!(windows) {
-        "Write-Output ('snowfairy-terminal-' + 'smoke')\r"
+        "echo snowfairy-terminal-smoke\r"
     } else {
         "printf 'snowfairy-terminal-%s\\n' smoke\n"
     };
     let mut output = String::new();
     let mut sequences = Vec::new();
-    // シェルの初期プロンプトが届く前にコマンドを送ると入力を取りこぼす。
     let ready = Instant::now() + Duration::from_secs(10);
     while Instant::now() < ready {
         for event in backend.drain(&id).unwrap() {

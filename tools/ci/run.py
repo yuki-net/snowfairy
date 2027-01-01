@@ -487,6 +487,7 @@ def execute_job(
     os_name: str | None = None,
     temp: Path | None = None,
     changed: list[str] | None = None,
+    only: list[str] | None = None,
 ) -> dict:
     """実行プロファイルの job を、選択された検証スイートごとに順に実行する。"""
     profile = profile_for_key(profile_key)
@@ -504,10 +505,21 @@ def execute_job(
     os_name = os_name or local_os()
     name = profile_name(profile, os_name)
     routes = {key: route_for(key) for key in ordered}
-    total_steps = sum(
-        len(route.steps) + len(route.platform_steps.get(os_name, ()))
-        for route in routes.values()
-    )
+    steps_by_key: dict[str, list] = {}
+    for key, route in routes.items():
+        all_steps = [*route.steps, *route.platform_steps.get(os_name, ())]
+        if only:
+            wanted = {step_name.lower() for step_name in only}
+            all_steps = [step for step in all_steps if step.name.lower() in wanted]
+        steps_by_key[key] = all_steps
+    if only and not any(steps_by_key.values()):
+        available = ", ".join(
+            step.name
+            for key, route in routes.items()
+            for step in [*route.steps, *route.platform_steps.get(os_name, ())]
+        ) or "none"
+        raise SystemExit(f"no step matched {only}\navailable: {available}")
+    total_steps = sum(len(steps) for steps in steps_by_key.values())
     log = None if report.on_github() else report.LocalLog(ROOT / ".ci" / "logs")
     writer = state.Writer(state.directory(), profile.key, name, os_name, total_steps)
     work_temp = temp
@@ -521,7 +533,7 @@ def execute_job(
         for key in ordered:
             route = routes[key]
             route_results: list[dict] = []
-            all_steps = [*route.steps, *route.platform_steps.get(os_name, ())]
+            all_steps = steps_by_key[key]
             for step in all_steps:
                 if not step_paths_match(step, changed):
                     report.notice(f"skip {step.name} (no matching path)")
@@ -555,7 +567,8 @@ def execute_job(
                     continue
                 results.append(result)
                 route_results.append(result)
-            tables.append((route.name, route_results))
+            if route_results:
+                tables.append((route.name, route_results))
         ok = all(result["ok"] for result in results)
         writer.finish(ok)
     except KeyboardInterrupt:
@@ -739,7 +752,9 @@ def main() -> int:
                 return 0
         if not loaded:
             changed = select_changed(args.base)
-        payload = execute_job(profile.key, checks, args.quiet, target_os, changed=changed)
+        payload = execute_job(
+            profile.key, checks, args.quiet, target_os, changed=changed, only=args.step
+        )
         if args.json:
             report.emit_json(payload)
         return 0 if payload["ok"] else 1
