@@ -111,7 +111,7 @@ fn terminal_pty_accepts_input_and_returns_output() {
     let profile = if cfg!(windows) {
         TerminalProfile::new("test-shell", "test shell", "cmd.exe")
             .with_args(["/D", "/Q"])
-            .with_env([("PROMPT", "snowfairy-ready>")])
+            .with_env([("PROMPT", "snowfairy-ready>"), ("SMOKE", "smoke")])
     } else {
         TerminalProfile::new("test-shell", "test shell", "/bin/sh")
             .with_env([("PS1", "snowfairy-ready$ ")])
@@ -126,7 +126,7 @@ fn terminal_pty_accepts_input_and_returns_output() {
     let mut screen = TerminalScreen::empty(resize.size);
     screen.apply_delta(&resize).unwrap();
     let command = if cfg!(windows) {
-        "echo snowfairy-terminal-smoke\r"
+        "echo snowfairy-terminal-%SMOKE%\r"
     } else {
         "printf 'snowfairy-terminal-%s\\n' smoke\n"
     };
