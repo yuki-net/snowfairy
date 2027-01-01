@@ -7480,6 +7480,7 @@ dependencies = [
  "gpui-pre-platform",
  "gpui-pre-web",
  "js-sys",
+ "log",
  "serde",
  "serde_json",
  "sf-app-core",

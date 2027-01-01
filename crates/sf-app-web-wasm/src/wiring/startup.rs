@@ -13,6 +13,7 @@ pub fn run_web(
     on_ready: fn(),
 ) -> gpui::ApplicationHandle {
     gpui_platform::web_init();
+    log::set_max_level(log::LevelFilter::Info);
     let preference = match backend {
         "webgl" => gpui_web::WebBackendPreference::WebGl,
         "webgpu" => gpui_web::WebBackendPreference::WebGpu,
