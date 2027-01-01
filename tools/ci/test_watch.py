@@ -77,11 +77,11 @@ class LineTests(unittest.TestCase):
         self.assertEqual(watch.activity_of({}), "")
 
     def test_left_name_is_the_github_job_name(self):
-        """左は GitHub に出る job 名（Host / Windows など）。"""
+        """左は GitHub に出る job 名（<検証内容> / <OS>）。"""
         target = plan.local_entries(["host"])[0]
         line = watch.line_for(target, running_state("host", status=state.PASSED), now=200.0, palette=NO_COLOR)
         self.assertIn(target["name"], line)
-        self.assertTrue(target["name"].startswith("Host / "))
+        self.assertTrue(target["name"].startswith("Native Rust / "))
 
     def test_pending_line_shows_total_steps_before_it_starts(self):
         target = entry("host")
@@ -150,23 +150,25 @@ class ScreenTests(unittest.TestCase):
 class SummaryTests(unittest.TestCase):
     def test_exit_code_is_zero_only_when_every_job_passed(self):
         entries = [entry("host"), entry("web")]
+        native, web = (found["job"] for found in entries)
         states = {
-            "host": {"job": "host", "status": state.PASSED},
-            "web": {"job": "web", "status": state.PASSED},
+            native: {"job": native, "status": state.PASSED},
+            web: {"job": web, "status": state.PASSED},
         }
         self.assertEqual(watch.exit_code(entries, states), 0)
 
-        states["web"] = {"job": "web", "status": state.FAILED}
+        states[web] = {"job": web, "status": state.FAILED}
         self.assertEqual(watch.exit_code(entries, states), 1)
 
-        states["web"] = {"job": "web", "status": state.CANCELLED}
+        states[web] = {"job": web, "status": state.CANCELLED}
         self.assertEqual(watch.exit_code(entries, states), 1)
 
     def test_summary_lists_passed_and_failed(self):
         entries = [entry("host"), entry("web")]
+        native, web = (found["job"] for found in entries)
         states = {
-            "host": {"job": "host", "status": state.PASSED},
-            "web": {"job": "web", "status": state.FAILED},
+            native: {"job": native, "status": state.PASSED},
+            web: {"job": web, "status": state.FAILED},
         }
         text = "\n".join(watch.summary_lines(entries, states, NO_COLOR))
         self.assertIn("1 passed", text)
@@ -175,32 +177,34 @@ class SummaryTests(unittest.TestCase):
     def test_failure_lines_explain_why_each_job_failed(self):
         """終了後に、どの job がどの step で何を出して落ちたかを出す。"""
         entries = [entry("host"), entry("web")]
+        native, web = (found["job"] for found in entries)
         states = {
-            "host": {
-                "job": "host",
-                "name": "Host / Windows",
+            native: {
+                "job": native,
+                "name": "Native Rust / Windows",
                 "status": state.FAILED,
                 "failed_step": "Test Host",
                 "failure": "error[E0433]: failed to resolve",
             },
-            "web": {"job": "web", "name": "Web / Linux", "status": state.PASSED},
+            web: {"job": web, "name": "Web / Linux", "status": state.PASSED},
         }
         text = "\n".join(watch.failure_lines(entries, states, NO_COLOR))
-        self.assertIn("Host / Windows", text)
+        self.assertIn("Native Rust / Windows", text)
         self.assertIn("Test Host", text)
         self.assertIn("error[E0433]", text)
         self.assertNotIn("Web / Linux", text)
 
     def test_failure_lines_are_empty_when_nothing_failed(self):
         entries = [entry("host")]
-        states = {"host": {"job": "host", "status": state.PASSED}}
+        native = entries[0]["job"]
+        states = {native: {"job": native, "status": state.PASSED}}
         self.assertEqual(watch.failure_lines(entries, states, NO_COLOR), [])
 
     def test_finished_process_without_final_state_is_reported_by_exit_code(self):
         """状態を書けずに落ちても、実行中のまま見せない。"""
         target = entry("host")
-        states = {"host": running_state("host")}
-        found = watch.status_of(target, states, codes={"host": 1})
+        states = {target["job"]: running_state("host")}
+        found = watch.status_of(target, states, codes={target["job"]: 1})
         self.assertEqual(found["status"], state.FAILED)
         self.assertIn("code 1", found["failure"])
 

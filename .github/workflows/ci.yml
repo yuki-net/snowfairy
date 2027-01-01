@@ -21,12 +21,13 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # job 定義は tools/ci/routes/ が正本。ここは実行の器だけ。
+  # 検証スイートは tools/ci/routes/、実行プロファイルは tools/ci/profiles.py が正本。
+  # ここは matrix を展開して run.py に委譲するだけ。
   PYTHON_VERSION: "3.12"
 
 jobs:
-  # 変更 path から実行すべき route を決める。routing の判定は
-  # tools/ci/plan.py -> tools/ci/paths.py。
+  # 変更 path から実行すべき検証スイートと実行 job を決める。
+  # 判定は tools/ci/plan.py -> paths.py -> verification.py。
   plan:
     name: Plan
     runs-on: ubuntu-latest
@@ -58,11 +59,19 @@ jobs:
           fi
           # base が解決できない場合 plan.py が全 route を選び、理由を stderr に出す。
           python -m tools.ci.plan --github-outputs --reason \
+            --write-paths .ci/plan/changed-paths.json \
             --base "${BASE_SHA:-invalid}" "${scope[@]}" >> "$GITHUB_OUTPUT"
           echo "### Selected routes" >> "$GITHUB_STEP_SUMMARY"
           echo '`'"$(python -m tools.ci.plan --selected --base "${BASE_SHA:-invalid}" "${scope[@]}")"'`' >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload changed paths
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-paths
+          path: .ci/plan/changed-paths.json
+          if-no-files-found: error
+          retention-days: 7
 
-  # 実際の検証。step 列は tools/ci/routes/ が持ち、ここは matrix を
+  # 実際の検証。step 列は検証スイートが持ち、ここは matrix を
   # 展開して run.py に委譲するだけ。
   ci:
     name: ${{ matrix.route.name }}
@@ -79,6 +88,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: ${{ matrix.route.checkout_depth }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: ci-paths
+          path: .ci/plan
 
       # run.py 自体が Python なので、route の python 設定に関わらず必ず入れる。
       - uses: actions/setup-python@v5
@@ -104,19 +118,19 @@ jobs:
         with:
           tool: wasm-bindgen@${{ matrix.route.wasm_bindgen }}
 
-      # rust-cache のキーは OS と route の組で決める。キーと保存の可否は
-      # route が持ち（tools/ci/model.py の cache_key / cache_save_os）、
-      # ここは matrix の値を渡すだけ。
+      # rust-cache のキーは OS と実行プロファイルの組で決める。
+      # キーと保存の可否は profile が持ち（tools/ci/profiles.py）、ここは
+      # matrix の値を渡すだけ。
       #
-      # 同じキーを複数の route が保存すると、GitHub は先に予約した方だけを
-      # 残し、後続は "Unable to reserve cache" で捨てる。先に終わるのは
-      # たいてい軽い route なので、重い route が毎回 cold になる。
-      # そのため 1 キーにつき保存者は 1 route に固定する（Windows の build は
-      # Host、Linux は Rust Core、Desktop と dylint は独立キーの所有者）。
+      # Cargo.toml / .cargo/config.toml の変更で全依存キャッシュを捨てないよう、
+      # 環境ハッシュは無効にし、Cargo.lock のハッシュだけを追加キーにする。
       - uses: Swatinem/rust-cache@v2
         if: matrix.route.cache
         with:
           shared-key: rust-${{ matrix.route.os }}${{ matrix.route.cache_key }}
+          key: ${{ hashFiles('Cargo.lock') }}
+          add-rust-environment-hash-key: false
+          cache-workspace-crates: ${{ matrix.route.cache_workspace_crates }}
           # PR では保存しない。develop / main のキャッシュを全 PR が読む。
           save-if: ${{ github.event_name != 'pull_request' && matrix.route.cache_save }}
 
@@ -131,8 +145,7 @@ jobs:
           echo "- rlib: $(find target -name '*.rlib' 2>/dev/null | wc -l)" >> "$GITHUB_STEP_SUMMARY"
 
       # dylint は cargo の subcommand なので、版を揃えた 2 つを入れる。版は
-      # route（tools/ci/routes/dylint.py）が持ち、ここには書かない。cargo-dylint は
-      # 1.98 以降を要求するため、route の toolchain（nightly）で入れる。
+      # 検証スイート（tools/ci/routes/dylint.py）が持ち、ここには書かない。
       - name: Install dylint
         if: matrix.route.dylint
         run: cargo install --locked cargo-dylint@${{ matrix.route.dylint }} dylint-link@${{ matrix.route.dylint }}
@@ -141,14 +154,13 @@ jobs:
         working-directory: ${{ github.workspace }}
         env:
           RUNNER_TEMP: ${{ runner.temp }}
-          # run.py の Step.paths 判定に使う。workflow_dispatch では空になり、
-          # 全 step を実行する（full と同じ挙動）。
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: python -m tools.ci.run ${{ matrix.route.job }} --no-prerequisite-check --os ${{ matrix.route.os }}
+          CI_CHANGED_PATHS_FILE: .ci/plan/changed-paths.json
+        run: python -m tools.ci.run --job ${{ matrix.route.job }} --checks "${{ join(matrix.route.checks, ',') }}" --no-prerequisite-check --os ${{ matrix.route.os }}
 
   # 保護パス（CI 定義・lint 水準）の変更を検出する。path routing ではなく PR 全体の
   # 性質なので route にせず、PR のときだけ独立した job として走らせる。
-  # 変更があれば無条件で失敗し、人間が admin でマージする（ラベル免除は無い）。
+  # 変更があれば notice と job summary で通知する。マージのゲートは CODEOWNERS。
   policy:
     name: Policy
     runs-on: ubuntu-latest

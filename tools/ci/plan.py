@@ -1,31 +1,30 @@
-"""変更 path から実行すべき route を決め、GitHub の matrix 形式に変換する。
+"""変更 path から実行すべき検証スイートと実行 job の matrix を決める。
 
-routing の判定は `tools/ci/paths.py`、route の検証内容は
-`tools/ci/routes/` が正本で、この script は両者を繋いで matrix を作る。
-matrix は route × `runs_on` の OS ごとに 1 エントリを出す。
+検証スイートは「何を保証するか」、実行プロファイルは「どうコンパイル・実行するか」。
+同じプロファイルのスイートは 1 job にまとめ、1 つの target dir を共有する。
 """
 
 import argparse
 import json
 import sys
+from pathlib import Path
 
 from tools.ci.console import configure
-from tools.ci.model import RUNNERS, local_os, requirements
+from tools.ci.model import ROOT, RUNNERS, local_os, requirements
 from tools.ci.paths import ALL_JOBS, changed_paths, jobs_for_paths, worktree_paths
-from tools.ci.routes import ORDER, ROUTES, job_name, route_for
+from tools.ci.profiles import PROFILES, check_order, profile_for, profile_name
+from tools.ci.routes import ORDER, ROUTES, route_for
 
 DEFAULT_BASE = "origin/develop"
 
 
 def route_keys(paths: list[str] | None) -> list[str]:
-    """変更 path から実行すべき route key を ORDER 順で返す。
+    """変更 path から実行すべきスイート key を ORDER 順で返す。
 
-    Rust のコードが変わるなら、対象 route に加えて `format`・`lint`・`dylint`
+    Rust のコードが変わるなら、対象スイートに加えて `format`・`lint`・`dylint`
     を足す（整形・静的検査は全体に掛けるものなので、path 規則に書かない）。
-    dylint は本体 workspace 全体を解析するため、ルールを触っていない PR でも
-    本体コードの違反を検出する。
 
-    paths が None（base が見つからない）場合は全 route を返す。
+    paths が None（base が見つからない）場合は全スイートを返す。
     """
     selected = ALL_JOBS if paths is None else jobs_for_paths(paths)
     # repository の rust は `cargo metadata` のためだけ。workspace の
@@ -35,46 +34,60 @@ def route_keys(paths: list[str] | None) -> list[str]:
     return [key for key in ORDER if key in selected]
 
 
-def entry_for(route, os_name: str) -> dict:
-    """1 job 分の matrix エントリ。CI とローカルで同じ形を使う。"""
+def _single_nonempty(values, field: str, profile_key: str) -> str:
+    found = {value for value in values if value}
+    if len(found) > 1:
+        raise ValueError(
+            f"{profile_key}: 1 job に異なる {field} を混ぜない ({', '.join(sorted(found))})"
+        )
+    return next(iter(found), "")
+
+
+def _joined_unique(values) -> str:
+    items = [part.strip() for value in values for part in value.split(",") if part.strip()]
+    return ", ".join(sorted(set(items)))
+
+
+def entry_for_job(profile, checks: list[str], os_name: str) -> dict:
+    """プロファイル × OS の 1 job 分の matrix エントリ。"""
+    routes = [route_for(key) for key in check_order(checks)]
+    profile_key = profile.key
+    toolchains = {route.toolchain for route in routes}
+    if len(toolchains) != 1:
+        raise ValueError(f"{profile_key}: toolchain が揃っていない")
+    steps = sum(
+        len(route.steps) + len(route.platform_steps.get(os_name, ()))
+        for route in routes
+    )
     return {
-        "job": route.key,
-        "name": job_name(route, os_name),
+        "job": profile_key,
+        "name": profile_name(profile, os_name),
         "os": os_name,
-        # matrix の値は runner 名。Route.runs_on（OS の集合）とは別物。
         "runner": RUNNERS[os_name],
-        "timeout": route.timeout_minutes,
-        # watch.py が待機中の job の総 step 数を出すのに使う。
-        "steps": len(route.steps) + len(route.platform_steps.get(os_name, ())),
-        # 以降は ci.yml のセットアップ step の条件に使う。
-        "checkout_depth": route.checkout_depth,
-        "toolchain": route.toolchain,
-        "python": route.python,
-        "node": route.node,
-        "node_cache": route.node_cache,
-        "node_cache_path": route.node_cache_path,
-        "rust": route.rust,
-        "rust_components": route.rust_components,
-        "rust_targets": route.rust_targets,
-        "wasm_bindgen": route.wasm_bindgen,
-        "dylint": route.dylint,
-        "cache": route.cache,
-        # rust-cache のキーと保存の可否。どちらも route が持ち、YAML は
-        # matrix を渡すだけにする。
-        "cache_key": route.cache_key,
-        "cache_save": os_name in route.cache_save_os,
+        "timeout": profile.timeout_minutes,
+        "steps": steps,
+        "checks": [route.key for route in routes],
+        "checkout_depth": 0 if any(route.checkout_depth == 0 for route in routes) else 1,
+        "toolchain": next(iter(toolchains)),
+        "python": _single_nonempty((route.python for route in routes), "python", profile_key),
+        "node": _single_nonempty((route.node for route in routes), "node", profile_key),
+        "node_cache": _single_nonempty((route.node_cache for route in routes), "node_cache", profile_key),
+        "node_cache_path": _single_nonempty((route.node_cache_path for route in routes), "node_cache_path", profile_key),
+        "rust": any(route.rust for route in routes),
+        "rust_components": _joined_unique(route.rust_components for route in routes),
+        "rust_targets": _joined_unique(route.rust_targets for route in routes),
+        "wasm_bindgen": _single_nonempty((route.wasm_bindgen for route in routes), "wasm_bindgen", profile_key),
+        "dylint": _single_nonempty((route.dylint for route in routes), "dylint", profile_key),
+        "cache": profile.cache,
+        "cache_key": profile.cache_key,
+        "cache_save": os_name in profile.cache_save_os,
+        "cache_workspace_crates": profile.cache_workspace_crates,
     }
 
 
 def matrix(keys: list[str], only_os: str | None = None, prefer_os: str | None = None) -> list[dict]:
-    """GitHub Actions の matrix に渡す配列。1 エントリ = route × OS。
-
-    - `only_os`: その OS で走るエントリだけに絞る
-    - `prefer_os`: route が対応しているならその OS だけにする（無ければ全 OS）。
-      develop を Windows に寄せるときに使う。Windows 実装が無い route は
-      Linux のまま残るので、Linux 専用の検証が消えない。
-    """
-    entries = []
+    """GitHub Actions の matrix に渡す配列。1 エントリ = 実行プロファイル × OS。"""
+    grouped: dict[tuple[str, str], list[str]] = {}
     for key in keys:
         route = route_for(key)
         if prefer_os is not None and prefer_os in route.runs_on and not route.always_all_os:
@@ -85,20 +98,30 @@ def matrix(keys: list[str], only_os: str | None = None, prefer_os: str | None = 
                 for os_name in route.runs_on
                 if only_os is None or os_name == only_os
             )
+        profile = profile_for(key)
         for os_name in os_names:
-            entries.append(entry_for(route, os_name))
+            grouped.setdefault((profile.key, os_name), []).append(key)
+    entries = []
+    for profile in PROFILES:
+        for os_name in RUNNERS:
+            checks = grouped.get((profile.key, os_name))
+            if checks:
+                entries.append(entry_for_job(profile, checks, os_name))
     return entries
 
 
 def local_entries(keys: list[str]) -> list[dict]:
-    """手元の OS で走らせる job の一覧。
-
-    CI の matrix は route が走る OS ごとに job を作るが、手元は 1 台しか
-    ない。他 OS のふりはせず、この機械の OS の step を実行して、その OS 名
-    で出す（`runs_on` に無くても実行し、run.py が警告する）。
-    """
+    """手元の OS で走らせる job の一覧。手元は 1 台なので OS は local_os()。"""
     os_name = local_os()
-    return [entry_for(route_for(key), os_name) for key in keys]
+    grouped: dict[str, list[str]] = {}
+    for key in keys:
+        grouped.setdefault(profile_for(key).key, []).append(key)
+    entries = []
+    for profile in PROFILES:
+        checks = grouped.get(profile.key)
+        if checks:
+            entries.append(entry_for_job(profile, checks, os_name))
+    return entries
 
 
 def select_paths(args) -> tuple[str, list[str] | None]:
@@ -127,6 +150,7 @@ def main() -> int:
         action="store_true",
         help="GITHUB_OUTPUT へ書く selected/matrix/count を 1 つの JSON で出す",
     )
+    parser.add_argument("--write-paths", help="変更 path の JSON（null は全スイート）をファイルへ書く")
     parser.add_argument("--reason", action="store_true", help="判定理由を stderr に出す")
     parser.add_argument("--list", action="store_true", help="全 route と前提を表示する")
     parser.add_argument(
@@ -163,6 +187,12 @@ def main() -> int:
         return 0
 
     scope, paths = select_paths(args)
+    if args.write_paths:
+        destination = Path(args.write_paths)
+        if not destination.is_absolute():
+            destination = ROOT / destination
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_text(json.dumps(paths, ensure_ascii=False), encoding="utf-8")
     keys = route_keys(paths)
     entries = matrix(keys, args.only_os, args.prefer_os)
     if args.reason:
@@ -174,7 +204,6 @@ def main() -> int:
         print(f"{scope}: {detail} select {len(keys)} route(s){suffix}", file=sys.stderr)
 
     if args.github_outputs:
-        # git diff を 1 回で済ませ、GITHUB_OUTPUT 用の key=value を出す。
         print(f"selected={json.dumps(keys)}")
         print(f"matrix={json.dumps(entries)}")
         print(f"count={len(keys)}")

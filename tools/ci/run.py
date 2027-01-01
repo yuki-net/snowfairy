@@ -19,6 +19,7 @@ from pathlib import Path
 from tools.ci import diagnostics, paths, report, state
 from tools.ci.console import configure
 from tools.ci.model import ROOT, local_os, requirements
+from tools.ci.profiles import check_order, profile_for_key, profile_name
 from tools.ci.routes import ORDER, route_for
 from tools.ci.model import RUNNERS
 
@@ -439,7 +440,9 @@ def execute(
                 if not quiet and not report.on_github():
                     print(tail(result["output"]), file=sys.stderr, flush=True)
                 results.append(result)
-                break
+                if not route.continue_on_failure:
+                    break
+                continue
             results.append(result)
 
         ok = all(result["ok"] for result in results)
@@ -474,6 +477,114 @@ def execute(
     # CI のログからも step 別の所要時間を拾えるようにする（サマリは HTML のみで grep できない）。
     print(table, flush=True)
     report.write_summary(table)
+    return payload
+
+
+def execute_job(
+    profile_key: str,
+    checks: list[str],
+    quiet: bool,
+    os_name: str | None = None,
+    temp: Path | None = None,
+    changed: list[str] | None = None,
+) -> dict:
+    """実行プロファイルの job を、選択された検証スイートごとに順に実行する。"""
+    profile = profile_for_key(profile_key)
+    ordered = check_order(checks)
+    if not ordered:
+        raise SystemExit(f"job {profile_key}: checks が空")
+    outside = [key for key in ordered if key not in profile.checks]
+    if outside:
+        raise SystemExit(
+            f"job {profile_key}: profile に属さない check {', '.join(outside)}"
+        )
+    os_name = os_name or local_os()
+    name = profile_name(profile, os_name)
+    routes = {key: route_for(key) for key in ordered}
+    total_steps = sum(
+        len(route.steps) + len(route.platform_steps.get(os_name, ()))
+        for route in routes.values()
+    )
+    log = None if report.on_github() else report.LocalLog(ROOT / ".ci" / "logs")
+    writer = state.Writer(state.directory(), profile.key, name, os_name, total_steps)
+    work_temp = temp
+    created_temp = False
+    if work_temp is None and not report.on_github():
+        work_temp = Path(tempfile.mkdtemp(prefix=f"lapis-ci-{profile.key}-"))
+        created_temp = True
+    results: list[dict] = []
+    tables: list[tuple[str, list[dict]]] = []
+    try:
+        for key in ordered:
+            route = routes[key]
+            route_results: list[dict] = []
+            all_steps = [*route.steps, *route.platform_steps.get(os_name, ())]
+            for step in all_steps:
+                if not step_paths_match(step, changed):
+                    report.notice(f"skip {step.name} (no matching path)")
+                    writer.begin(step.name)
+                    writer.end(step.name, True)
+                    skipped = {"name": step.name, "ok": True, "skipped": True, "seconds": 0.0, "output": ""}
+                    results.append(skipped)
+                    route_results.append(skipped)
+                    continue
+                if step.requires and missing_prerequisites_for_step(step):
+                    report.notice(f"skip {step.name} (requires {', '.join(step.requires)})")
+                    writer.begin(step.name)
+                    writer.end(step.name, True)
+                    skipped = {"name": step.name, "ok": True, "skipped": True, "seconds": 0.0, "output": ""}
+                    results.append(skipped)
+                    route_results.append(skipped)
+                    continue
+                report.notice(f"run {step.name}: {' '.join(step.command)}")
+                writer.begin(step.name)
+                result = run_step(route, step, log, writer, os_name, work_temp)
+                writer.end(step.name, result["ok"])
+                if not result["ok"]:
+                    writer.note_failure(error_excerpt(result["output"]))
+                    report.error(f"{route.name}: {step.name} failed")
+                    if not quiet and not report.on_github():
+                        print(tail(result["output"]), file=sys.stderr, flush=True)
+                    results.append(result)
+                    route_results.append(result)
+                    if not route.continue_on_failure:
+                        break
+                    continue
+                results.append(result)
+                route_results.append(result)
+            tables.append((route.name, route_results))
+        ok = all(result["ok"] for result in results)
+        writer.finish(ok)
+    except KeyboardInterrupt:
+        writer.data["status"] = state.CANCELLED
+        writer.flush()
+        raise
+    except BaseException as error:
+        writer.data["status"] = state.FAILED
+        writer.data["failure"] = f"{type(error).__name__}: {error}"[:300]
+        writer.flush()
+        raise
+    finally:
+        if created_temp and work_temp is not None:
+            shutil.rmtree(work_temp, ignore_errors=True)
+
+    payload = {
+        "job": profile.key,
+        "name": name,
+        "checks": list(ordered),
+        "ok": ok,
+        "steps": [{key: value for key, value in result.items() if key != "output"} for result in results],
+    }
+    log_path = ROOT / ".ci" / "logs" / profile.key
+    if log_path.exists():
+        payload["logs"] = str(log_path)
+    if not report.on_github():
+        print()
+    report.write_summary(f"### {name}")
+    for route_name, route_results in tables:
+        table = report.summary_table(route_name, route_results)
+        print(table, flush=True)
+        report.write_summary(table)
     return payload
 
 
@@ -540,10 +651,27 @@ def select_changed(base: str | None) -> list[str] | None:
     return changed
 
 
+def load_changed_paths_file(path: str | None) -> tuple[bool, list[str] | None]:
+    """plan が置いた変更 path の JSON を読む。無ければ (False, None)。"""
+    if not path:
+        return False, None
+    target = Path(path)
+    if not target.is_file():
+        return False, None
+    data = json.loads(target.read_text(encoding="utf-8"))
+    if data is None:
+        return True, None
+    if not isinstance(data, list) or any(not isinstance(item, str) for item in data):
+        raise ValueError(f"{path}: 変更 path の JSON は文字列配列か null であること")
+    return True, data
+
+
 def main() -> int:
     configure_output()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("route", nargs="?", help="実行する route（--list で一覧）")
+    parser.add_argument("--job", help="実行プロファイルを 1 job として実行する（CI の matrix 用）")
+    parser.add_argument("--checks", help="--job で実行する検証スイートをカンマ区切りで指定する")
     parser.add_argument("--list", action="store_true", help="route 一覧と前提を表示する")
     parser.add_argument("--step", action="append", help="指定した step だけ実行する（複数可）")
     parser.add_argument(
@@ -565,17 +693,54 @@ def main() -> int:
         default=os.environ.get("BASE_SHA") or None,
         help="Step.paths の判定に使う差分の基準 ref（既定は BASE_SHA）",
     )
+    parser.add_argument(
+        "--changed-paths-file",
+        default=os.environ.get("CI_CHANGED_PATHS_FILE") or None,
+        help="plan が書いた変更 path JSON（null は全 step 実行）",
+    )
     args = parser.parse_args()
 
-    if args.list or not args.route:
+    if args.list or (not args.route and not args.job):
         list_routes()
         return 0 if args.list else 2
+
+    loaded, changed = load_changed_paths_file(args.changed_paths_file)
+    target_os = args.os or local_os()
+
+    if args.job:
+        if args.route:
+            raise SystemExit("route と --job は同時に指定できない")
+        profile = profile_for_key(args.job)
+        raw_checks = args.checks or ",".join(profile.checks)
+        checks = [part.strip() for part in raw_checks.split(",") if part.strip()]
+        if not report.on_github() and not args.no_prerequisite_check:
+            missing: list[str] = []
+            for key in check_order(checks):
+                for name in missing_prerequisites(route_for(key)):
+                    if name not in missing:
+                        missing.append(name)
+            if missing:
+                message = f"{profile.key} needs {', '.join(missing)} on this machine"
+                report.warning(message)
+                if args.strict:
+                    report.error(message)
+                    return 1
+                state.Writer(
+                    state.directory(), profile.key, profile_name(profile, target_os), target_os, 0
+                ).skip(f"missing {', '.join(missing)}")
+                print(json.dumps({"job": profile.key, "ok": True, "skipped": True, "reason": f"missing {missing}"}))
+                return 0
+        if not loaded:
+            changed = select_changed(args.base)
+        payload = execute_job(profile.key, checks, args.quiet, target_os, changed=changed)
+        if args.json:
+            report.emit_json(payload)
+        return 0 if payload["ok"] else 1
 
     route = route_for(args.route)
 
     # 手元では手元の OS で、その OS 用の step を実行する（他 OS のふりは
     # しない）。CI の matrix が別 OS しか含まない場合は、その旨を伝える。
-    target_os = args.os or local_os()
     if not report.on_github() and args.os is None and local_os() not in route.runs_on:
         runs_on = ", ".join(route.runs_on)
         report.warning(
@@ -597,7 +762,7 @@ def main() -> int:
             print(json.dumps({"route": route.key, "ok": True, "skipped": True, "reason": f"missing {missing}"}))
             return 0
 
-    payload = execute(route, args.step, args.quiet, target_os, changed=select_changed(args.base))
+    payload = execute(route, args.step, args.quiet, target_os, changed=changed if loaded else select_changed(args.base))
     if args.json:
         report.emit_json(payload)
     return 0 if payload["ok"] else 1
