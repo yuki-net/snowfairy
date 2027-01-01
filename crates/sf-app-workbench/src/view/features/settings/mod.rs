@@ -61,8 +61,6 @@ pub(crate) struct SettingsFeature {
     /// 折りたたんでいるナビ項目。既定はすべて開く。
     collapsed: BTreeSet<&'static str>,
     open_choice: Option<SettingKey>,
-    /// 選択枠の実測幅。候補パネルの幅を枠に合わせるために使う。
-    choice_width: Rc<Cell<gpui::Pixels>>,
     /// 本文の行の実測幅。狭いタブの判定に使う。
     body_width: Rc<Cell<gpui::Pixels>>,
     /// 狭いタブでナビを開いているか。
@@ -213,7 +211,6 @@ impl SettingsFeature {
             query: String::new(),
             collapsed: BTreeSet::new(),
             open_choice: None,
-            choice_width: Rc::new(Cell::new(px(0.0))),
             body_width: Rc::new(Cell::new(px(0.0))),
             nav_open: false,
             nav_selected: None,

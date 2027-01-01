@@ -43,6 +43,7 @@ pub fn panel_menu_entries<T: 'static>(
                 tree: None,
                 submenu: false,
                 separator_before: item.separator_before,
+                ..MenuItemSpec::default()
             };
             let handler = on_command.clone();
             MenuEntry::new(spec, cx, |row| {

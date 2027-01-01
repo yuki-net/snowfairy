@@ -1,5 +1,5 @@
 use super::*;
-use sf_ui_kit::components::{FileIcon, Icon, IconName, selectable_row};
+use sf_ui_kit::components::{FileIcon, Icon, IconName, ListRowSize, list_row};
 use sf_ui_kit::tokens;
 
 impl FilesFeature {
@@ -11,19 +11,17 @@ impl FilesFeature {
         let active_path = self.active_path.as_deref();
 
         let mut content = div().id("files-scroll").flex().flex_col().flex_1().child(
-            div()
-                .h(tokens::size::COMPACT_ROW_HEIGHT)
-                .pl(px(6.0))
-                .pr(tokens::spacing::XS)
-                .rounded(tokens::radius::CONTROL)
-                .flex()
-                .items_center()
-                .gap(tokens::spacing::XS)
-                .bg(theme::colors(cx).selection_row)
-                .text_size(tokens::typography::FONT_SM)
-                .font_weight(gpui::FontWeight::SEMIBOLD)
-                .text_color(theme::colors(cx).text_primary)
-                .child(div().min_w(px(0.0)).truncate().child(workspace_name)),
+            list_row(
+                ("workspace-root", 0usize),
+                ListRowSize::Tree,
+                false,
+                false,
+                0,
+                cx,
+            )
+            .debug_selector(|| "files-workspace-row".into())
+            .font_weight(gpui::FontWeight::SEMIBOLD)
+            .child(div().min_w(px(0.0)).truncate().child(workspace_name)),
         );
 
         for (index, file_row) in self.files.iter().enumerate() {
@@ -33,7 +31,6 @@ impl FilesFeature {
             let is_selected_file =
                 is_file && active_path.map(|p| p == path.as_path()).unwrap_or(false);
             let selected_focused = is_selected_file && scope_focused;
-            let colors = theme::colors(cx);
             let file_info = crate::view::features::file_tree::display_info(
                 &entry.path,
                 entry.kind,
@@ -47,54 +44,37 @@ impl FilesFeature {
             let directory_path = entry.relative_path.clone();
             let file_path = path.clone();
 
-            let row = selectable_row(("workspace-entry", index), is_selected_file, cx)
-                .h(tokens::size::COMPACT_ROW_HEIGHT)
-                .flex_shrink_0()
-                .pl(px(
-                    6.0 + entry.depth as f32 * f32::from(tokens::size::TREE_INDENT)
-                ))
-                .pr(tokens::spacing::XS)
-                .flex()
-                .items_center()
-                .gap(tokens::spacing::XS)
-                .text_size(tokens::typography::FONT_SM)
-                .when(selected_focused, |row| {
-                    row.bg(colors.accent_base)
-                        .text_color(colors.accent_on_accent)
-                })
-                .when(!selected_focused, |row| row.text_color(colors.text_primary))
-                .child(
-                    div()
-                        .size(px(14.0))
-                        .flex_shrink_0()
-                        .flex()
-                        .items_center()
-                        .justify_center()
-                        .text_color(if selected_focused {
-                            colors.accent_on_accent
-                        } else {
-                            colors.text_secondary
-                        })
-                        .when(is_file, |slot| {
-                            slot.child(FileIcon::new(file_info.icon).size(px(14.0)))
-                        })
-                        .when(!is_file, |slot| {
-                            slot.child(
-                                Icon::new(if file_row.expanded {
-                                    IconName::ChevronDown
-                                } else {
-                                    IconName::ChevronRight
-                                })
-                                .size(tokens::size::ICON_SM)
-                                .color(if selected_focused {
-                                    colors.accent_on_accent
-                                } else {
-                                    colors.text_secondary
-                                }),
-                            )
-                        }),
-                )
-                .child(div().min_w(px(0.0)).truncate().child(label));
+            let row = list_row(
+                ("workspace-entry", index),
+                ListRowSize::Tree,
+                is_selected_file,
+                selected_focused,
+                entry.depth,
+                cx,
+            )
+            .child(
+                div()
+                    .size(px(14.0))
+                    .flex_shrink_0()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .when(is_file, |slot| {
+                        slot.child(FileIcon::new(file_info.icon).size(px(14.0)))
+                    })
+                    .when(!is_file, |slot| {
+                        slot.child(
+                            Icon::new(if file_row.expanded {
+                                IconName::ChevronDown
+                            } else {
+                                IconName::ChevronRight
+                            })
+                            .size(tokens::size::ICON_SM)
+                            .color(theme::colors(cx).text_secondary),
+                        )
+                    }),
+            )
+            .child(div().min_w(px(0.0)).truncate().child(label));
 
             content = if is_file {
                 content.child(row.on_click(cx.listener(move |_, _, window, cx| {

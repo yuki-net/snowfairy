@@ -16,8 +16,10 @@ use sf_protocol::extension_ui::{
 };
 
 use super::{PanelInputKey, PanelUiInputs, panel_ui_with_inputs};
-use crate::view::components::{SearchInput, SurfaceVariant, floating_panel, modal_backdrop};
-use crate::view::theme;
+use crate::view::components::{
+    SearchInput, SurfaceVariant, TextFieldSize, floating_panel, modal_backdrop,
+};
+use crate::view::{theme, tokens};
 
 pub struct PanelDialog {
     request: DialogRequest,
@@ -42,7 +44,7 @@ impl PanelDialog {
         let mut inputs = BTreeMap::new();
         for field in &request.fields {
             let placeholder = field.placeholder.clone().unwrap_or_default();
-            let input = cx.new(|cx| SearchInput::new(&placeholder, cx));
+            let input = cx.new(|cx| SearchInput::input(&placeholder, TextFieldSize::Sm, cx));
             if !field.value.is_empty() {
                 let value = field.value.clone();
                 input.update(cx, |input, cx| input.set_text(value, cx));
@@ -185,12 +187,16 @@ impl Render for PanelDialog {
                 backdrop.update(cx, |dialog, cx| dialog.cancel(cx));
             })
             .child(
-                floating_panel(card_id, SurfaceVariant::Menu, cx)
+                floating_panel(card_id, SurfaceVariant::Popover, cx)
                     .track_focus(&self.focus)
                     .key_context("PanelDialog")
                     .on_key_down(cx.listener(Self::key_down))
                     .w(px(380.0))
                     .max_w(px(520.0))
+                    .p(tokens::spacing::XL)
+                    .flex()
+                    .flex_col()
+                    .gap(tokens::spacing::MD)
                     .text_color(theme::colors(cx).text_primary)
                     .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                     .child(body),

@@ -1,7 +1,8 @@
 use gpui::{ElementId, Pixels, Stateful, div, prelude::*, px};
 
+use super::control::{ControlRadius, ControlVariant, paint_control, visual_state};
 use super::{Icon, IconName};
-use crate::{view::theme, view::tokens};
+use crate::view::tokens;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ButtonSize {
@@ -23,10 +24,204 @@ impl ButtonSize {
 
     pub fn font_size(self) -> Pixels {
         match self {
-            ButtonSize::Md => tokens::typography::FONT_SM,
-            ButtonSize::TwoXs | ButtonSize::Xs | ButtonSize::Sm => tokens::typography::FONT_XS,
+            ButtonSize::Md => tokens::typography::FONT_MD,
+            ButtonSize::TwoXs | ButtonSize::Xs | ButtonSize::Sm => tokens::typography::FONT_SM,
         }
     }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ButtonHeight {
+    Size(ButtonSize),
+    Field,
+    Tab,
+}
+
+impl ButtonHeight {
+    fn pixels(self) -> Pixels {
+        match self {
+            Self::Size(size) => size.height(),
+            Self::Field => tokens::size::BUTTON_FIELD,
+            Self::Tab => tokens::size::TAB_HEIGHT,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ButtonVariant {
+    Ghost,
+    Outline,
+    Soft,
+    Bar,
+    Bare,
+    Row,
+    Field,
+    Danger,
+}
+
+impl From<ButtonVariant> for ControlVariant {
+    fn from(value: ButtonVariant) -> Self {
+        match value {
+            ButtonVariant::Ghost => ControlVariant::Ghost,
+            ButtonVariant::Outline => ControlVariant::Outline,
+            ButtonVariant::Soft => ControlVariant::Soft,
+            ButtonVariant::Bar => ControlVariant::Bar,
+            ButtonVariant::Bare => ControlVariant::Bare,
+            ButtonVariant::Row => ControlVariant::Row,
+            ButtonVariant::Field => ControlVariant::Field,
+            ButtonVariant::Danger => ControlVariant::Danger,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ButtonAlign {
+    Start,
+    Center,
+    End,
+    Between,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ButtonPadding {
+    Default,
+    Wide,
+}
+
+#[derive(Clone, Debug)]
+pub struct ButtonOptions {
+    pub size: ButtonSize,
+    pub height: Option<ButtonHeight>,
+    pub variant: ButtonVariant,
+    pub primary: bool,
+    pub selected: bool,
+    pub focused: bool,
+    pub disabled: bool,
+    pub full_width: bool,
+    pub align: ButtonAlign,
+    pub icon_only: bool,
+    pub gap: Option<Pixels>,
+    pub padding: ButtonPadding,
+    pub radius: Option<ControlRadius>,
+    pub truncate: bool,
+}
+
+impl ButtonOptions {
+    pub fn new(size: ButtonSize) -> Self {
+        Self {
+            size,
+            height: None,
+            variant: ButtonVariant::Ghost,
+            primary: false,
+            selected: false,
+            focused: false,
+            disabled: false,
+            full_width: false,
+            align: ButtonAlign::Center,
+            icon_only: false,
+            gap: None,
+            padding: ButtonPadding::Default,
+            radius: None,
+            truncate: false,
+        }
+    }
+}
+
+fn is_action(options: &ButtonOptions) -> bool {
+    options.primary
+        || matches!(
+            options.variant,
+            ButtonVariant::Outline | ButtonVariant::Soft | ButtonVariant::Danger
+        )
+}
+
+pub fn button_with(
+    id: impl Into<ElementId>,
+    content: impl IntoElement,
+    options: ButtonOptions,
+    cx: &gpui::App,
+) -> Stateful<gpui::Div> {
+    let disabled = options.disabled;
+    let focused = options.focused || options.primary;
+    let state = visual_state(options.selected, focused, disabled);
+    let paint = paint_control(options.variant.into(), state, cx);
+    let radius = options.radius.unwrap_or_else(|| {
+        if is_action(&options) {
+            ControlRadius::Button
+        } else {
+            ControlRadius::Control
+        }
+    });
+    let height = options
+        .height
+        .unwrap_or(ButtonHeight::Size(options.size))
+        .pixels();
+    let font_size = options.size.font_size();
+    let width = if options.full_width {
+        Some(tokens::spacing::NONE)
+    } else if options.icon_only {
+        Some(options.size.height())
+    } else {
+        None
+    };
+    let padding = if options.icon_only {
+        px(0.0)
+    } else if options.padding == ButtonPadding::Wide {
+        tokens::spacing::MD
+    } else if is_action(&options) {
+        tokens::spacing::SM
+    } else {
+        tokens::spacing::XS
+    };
+    let mut button = div()
+        .id(id)
+        .h(height)
+        .flex_shrink_0()
+        .flex()
+        .items_center()
+        .overflow_hidden()
+        .whitespace_nowrap()
+        .occlude()
+        .rounded(radius.pixels())
+        .border_1()
+        .border_color(paint.border)
+        .bg(paint.background)
+        .text_size(font_size)
+        .line_height(font_size)
+        .text_color(paint.text)
+        .map(|button| match options.align {
+            ButtonAlign::Start => button.justify_start(),
+            ButtonAlign::Center => button.justify_center(),
+            ButtonAlign::End => button.justify_end(),
+            ButtonAlign::Between => button.justify_between(),
+        });
+    match width {
+        Some(_) if options.full_width => button = button.w_full(),
+        Some(value) => button = button.w(value),
+        None => button = button.px(padding),
+    }
+    if let Some(gap) = options.gap {
+        button = button.gap(gap);
+    }
+    if options.truncate {
+        button = button.truncate();
+    }
+    if !disabled {
+        let hover_background = paint.hover_background;
+        let hover_text = paint.hover_text;
+        if hover_background.is_some() || hover_text.is_some() {
+            button = button.hover(move |mut style| {
+                if let Some(background) = hover_background {
+                    style = style.bg(background);
+                }
+                if let Some(text) = hover_text {
+                    style = style.text_color(text);
+                }
+                style
+            });
+        }
+    }
+    button.child(content)
 }
 
 pub fn button(
@@ -35,30 +230,7 @@ pub fn button(
     size: ButtonSize,
     cx: &gpui::App,
 ) -> Stateful<gpui::Div> {
-    let colors = theme::colors(cx);
-    div()
-        .id(id)
-        .h(size.height())
-        .px(tokens::spacing::XS)
-        .flex_shrink_0()
-        .flex()
-        .items_center()
-        .justify_center()
-        .overflow_hidden()
-        .whitespace_nowrap()
-        .occlude()
-        .rounded(tokens::radius::CONTROL)
-        .border_1()
-        .border_color(gpui::rgba(0x00000000))
-        .bg(gpui::rgba(0x00000000))
-        .text_size(size.font_size())
-        .text_color(colors.text_secondary)
-        .hover(move |style| {
-            style
-                .bg(colors.surface_hover)
-                .text_color(colors.text_primary)
-        })
-        .child(content)
+    button_with(id, content, ButtonOptions::new(size), cx)
 }
 
 pub fn bar_button(
@@ -67,26 +239,9 @@ pub fn bar_button(
     size: ButtonSize,
     cx: &gpui::App,
 ) -> Stateful<gpui::Div> {
-    let colors = theme::colors(cx);
-    div()
-        .id(id)
-        .h(size.height())
-        .px(tokens::spacing::XS)
-        .flex_shrink_0()
-        .flex()
-        .items_center()
-        .justify_center()
-        .overflow_hidden()
-        .whitespace_nowrap()
-        .occlude()
-        .rounded(tokens::radius::CONTROL)
-        .border_1()
-        .border_color(gpui::rgba(0x00000000))
-        .bg(gpui::rgba(0x00000000))
-        .text_size(size.font_size())
-        .text_color(colors.text_primary)
-        .hover(move |style| style.bg(colors.surface_hover))
-        .child(content)
+    let mut options = ButtonOptions::new(size);
+    options.variant = ButtonVariant::Bar;
+    button_with(id, content, options, cx)
 }
 
 pub fn header_button(
@@ -102,9 +257,15 @@ pub fn icon_button(
     icon: IconName,
     cx: &gpui::App,
 ) -> Stateful<gpui::Div> {
-    header_button(id, Icon::new(icon).size(tokens::size::HEADER_ICON), cx)
-        .w(tokens::size::HEADER_BUTTON)
-        .px(px(0.))
+    let mut options = ButtonOptions::new(ButtonSize::Md);
+    options.variant = ButtonVariant::Bar;
+    options.icon_only = true;
+    button_with(
+        id,
+        Icon::new(icon).size(tokens::size::HEADER_ICON),
+        options,
+        cx,
+    )
 }
 
 pub fn action_button(
@@ -126,41 +287,10 @@ pub fn action_button_with_id(
     primary: bool,
     cx: &gpui::App,
 ) -> gpui::Stateful<gpui::Div> {
-    let colors = theme::colors(cx);
-    let label = label.into();
-    div()
-        .id(id)
-        .h(tokens::size::BUTTON_SM)
-        .px(tokens::spacing::SM)
-        .flex_shrink_0()
-        .flex()
-        .items_center()
-        .justify_center()
-        .overflow_hidden()
-        .whitespace_nowrap()
-        .occlude()
-        .rounded(tokens::radius::BUTTON)
-        .border_1()
-        .text_size(tokens::typography::FONT_XS)
-        .map(|button| {
-            if primary {
-                button
-                    .border_color(colors.accent_base)
-                    .bg(colors.surface_pressed)
-                    .text_color(colors.text_primary)
-            } else {
-                button
-                    .border_color(colors.border_default)
-                    .bg(colors.surface_raised)
-                    .text_color(colors.text_secondary)
-                    .hover(move |style| {
-                        style
-                            .bg(colors.surface_hover)
-                            .text_color(colors.text_primary)
-                    })
-            }
-        })
-        .child(label)
+    let mut options = ButtonOptions::new(ButtonSize::Sm);
+    options.variant = ButtonVariant::Outline;
+    options.primary = primary;
+    button_with(id, label.into(), options, cx)
 }
 
 #[cfg(test)]
@@ -177,6 +307,9 @@ mod tests {
             );
             let _ = action_button("primary", true, cx);
             let _ = action_button("secondary", false, cx);
+            let _ = button("ghost", "Ghost", ButtonSize::Md, cx);
+            let _ = bar_button("bar", "Bar", ButtonSize::Xs, cx);
+            let _ = crate::view::theme::colors(cx).surface_hover;
         });
     }
 }

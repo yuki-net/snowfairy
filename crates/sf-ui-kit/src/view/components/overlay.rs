@@ -3,7 +3,7 @@
 use gpui::{App, Div, ElementId, Stateful, div, prelude::*, px, relative};
 
 use super::{SurfaceVariant, surface};
-use crate::{view::theme, view::tokens};
+use crate::view::tokens;
 
 /// 確認ダイアログの幅。
 const DIALOG_WIDTH: f32 = 440.0;
@@ -36,18 +36,13 @@ pub fn dialog_card(cx: &App) -> Div {
 
 /// 右下に浮かべる短い通知。
 pub fn toast(id: impl Into<ElementId>, cx: &App) -> Stateful<Div> {
-    let colors = theme::colors(cx);
-    div()
+    surface(SurfaceVariant::Toast, cx)
         .id(id)
         .absolute()
         .bottom(tokens::spacing::LG)
         .right(tokens::spacing::LG)
         .max_w(px(TOAST_MAX_WIDTH))
         .p(tokens::spacing::MD)
-        .rounded(tokens::radius::MENU)
-        .border_1()
-        .border_color(colors.border_floating)
-        .bg(colors.surface_floating)
         .flex()
         .flex_col()
         .gap_1()

@@ -65,6 +65,7 @@ impl Shell {
             tree: None,
             submenu: true,
             separator_before: false,
+            ..MenuItemSpec::default()
         }
     }
 
@@ -97,6 +98,7 @@ impl Shell {
                             tree: None,
                             submenu: false,
                             separator_before: index == 0,
+                            ..MenuItemSpec::default()
                         },
                         cx,
                         |row| {
@@ -145,6 +147,7 @@ impl Shell {
                 tree: None,
                 submenu: false,
                 separator_before: item.separator_before,
+                ..MenuItemSpec::default()
             },
             cx,
             |row| {

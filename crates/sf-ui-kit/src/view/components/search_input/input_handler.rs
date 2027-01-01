@@ -1,4 +1,5 @@
 use super::*;
+use gpui::{Context, EntityInputHandler, Point, UTF16Selection, Window, point};
 
 impl EntityInputHandler for SearchInput {
     fn text_for_range(

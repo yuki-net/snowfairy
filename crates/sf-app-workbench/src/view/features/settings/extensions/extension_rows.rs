@@ -106,7 +106,13 @@ impl SettingsFeature {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let input = cx.new(|cx| crate::view::components::SearchInput::new("", cx));
+        let input = cx.new(|cx| {
+            crate::view::components::SearchInput::input(
+                "",
+                crate::view::components::TextFieldSize::Sm,
+                cx,
+            )
+        });
         input.update(cx, |input, cx| input.set_text(value.clone(), cx));
         crate::view::gpui_compat::focus(window, &input.read(cx).focus_handle(cx), cx);
         let subscription = cx.subscribe(&input, |this, _, event, cx| {

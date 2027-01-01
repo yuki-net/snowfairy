@@ -23,7 +23,6 @@ pub(super) fn scrollbar_track(
         })
         .absolute()
         .opacity(if visible { 1.0 } else { 0.0 })
-        .bg(theme::colors(cx).border_default)
         .rounded(tokens::radius::FULL)
         .cursor(CursorStyle::Arrow)
         .occlude()
@@ -31,22 +30,12 @@ pub(super) fn scrollbar_track(
             window.prevent_default();
             cx.stop_propagation();
         })
-        .hover(move |style| match axis {
-            ScrollAxis::Vertical => {
-                if has_overflow {
-                    style.opacity(1.0).w(tokens::size::PANEL_SCROLLBAR)
-                } else {
-                    style.opacity(0.0)
-                }
+        .hover(move |style| {
+            if has_overflow {
+                style.opacity(1.0).bg(theme::colors(cx).border_default)
+            } else {
+                style.opacity(0.0)
             }
-            ScrollAxis::Horizontal => {
-                if has_overflow {
-                    style.opacity(1.0).h(tokens::size::PANEL_SCROLLBAR)
-                } else {
-                    style.opacity(0.0)
-                }
-            }
-            ScrollAxis::Both => style,
         })
         .child(
             canvas(
@@ -111,12 +100,7 @@ fn scrollbar_thumb(
                 .right(px(1.0))
                 .w(THUMB_SIZE)
                 .h(metrics.length)
-                .hover(|style| {
-                    style
-                        .right_0()
-                        .w(tokens::size::SCROLLBAR)
-                        .bg(theme::colors(cx).scrollbar_thumb_hover)
-                })
+                .hover(|style| style.bg(theme::colors(cx).scrollbar_thumb_hover))
         })
         .when(axis == ScrollAxis::Horizontal, |thumb| {
             thumb
@@ -124,12 +108,7 @@ fn scrollbar_thumb(
                 .bottom(px(1.0))
                 .w(metrics.length)
                 .h(THUMB_SIZE)
-                .hover(|style| {
-                    style
-                        .bottom_0()
-                        .h(tokens::size::SCROLLBAR)
-                        .bg(theme::colors(cx).scrollbar_thumb_hover)
-                })
+                .hover(|style| style.bg(theme::colors(cx).scrollbar_thumb_hover))
         })
         .child(
             canvas(

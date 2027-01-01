@@ -179,7 +179,7 @@ impl Renderer<'_> {
         if let Some(entity) = self.inputs.get(&PanelInputKey::of(&node.id, item)) {
             let element_id = self.element_id(node, item);
             let debug_id = element_id.to_string();
-            return div()
+            return crate::view::components::form::text_field_frame(self.cx)
                 .debug_selector(move || debug_id)
                 .flex_1()
                 .min_w(px(0.0))
@@ -198,14 +198,14 @@ impl Renderer<'_> {
         let mut field = div()
             .debug_selector(move || debug_id)
             .id(element_id)
-            .h(px(24.0))
-            .px_2()
+            .h(crate::view::tokens::size::BUTTON_FIELD)
+            .px(crate::view::tokens::spacing::MD)
             .flex()
             .items_center()
-            .rounded(px(4.0))
+            .rounded(crate::view::tokens::radius::CONTROL)
             .border_1()
-            .border_color(theme::colors(self.cx).border_default)
-            .bg(theme::colors(self.cx).surface_canvas)
+            .border_color(theme::colors(self.cx).focus_outline)
+            .bg(theme::colors(self.cx).surface_floating)
             .text_size(px(12.0))
             .text_color(if empty {
                 theme::colors(self.cx).text_secondary

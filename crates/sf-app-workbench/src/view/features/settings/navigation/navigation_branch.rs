@@ -59,11 +59,6 @@ impl SettingsFeature {
         let chevron_open = format!("{id}-chevron-open");
         let chevron_close = format!("{id}-chevron-close");
         let selected = self.nav_selected == Some(id);
-        let selected_focused = selected
-            && sf_ui_kit::focus_scope::is_view_focused(
-                crate::view::features::id::VIEW_SETTINGS,
-                cx,
-            );
         self.nav_row(id, depth, selected, cx)
             .debug_selector(move || format!("settings-nav-branch-{id}"))
             .child(
@@ -77,6 +72,7 @@ impl SettingsFeature {
                     .items_center()
                     .justify_center()
                     .rounded(tokens::radius::CONTROL)
+                    .text_color(colors.text_primary)
                     .hover(move |style| style.bg(colors.surface_hover))
                     .child(if expanded {
                         Self::rotated_icon(
@@ -110,13 +106,7 @@ impl SettingsFeature {
                     .items_center()
                     .justify_center()
                     .when_some(IconName::for_settings(icon), |slot, icon| {
-                        slot.child(Icon::new(icon).size(tokens::size::ICON_MD).color(
-                            if selected_focused {
-                                colors.accent_on_accent
-                            } else {
-                                colors.text_secondary
-                            },
-                        ))
+                        slot.child(Icon::new(icon).size(tokens::size::ICON_MD))
                     }),
             )
             .child(div().whitespace_nowrap().child(label))

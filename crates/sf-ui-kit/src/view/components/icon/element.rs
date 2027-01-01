@@ -37,11 +37,11 @@ impl Icon {
 }
 
 impl RenderOnce for Icon {
-    fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let color = self
-            .color
-            .unwrap_or_else(|| crate::view::theme::colors(cx).text_secondary);
-        let mut icon = svg().path(assets::path(self.name)).text_color(color);
+    fn render(self, _window: &mut Window, _cx: &mut App) -> impl IntoElement {
+        let mut icon = svg().path(assets::path(self.name));
+        if let Some(color) = self.color {
+            icon = icon.text_color(color);
+        }
 
         if let Some(size) = self.size {
             icon = icon.size(size);

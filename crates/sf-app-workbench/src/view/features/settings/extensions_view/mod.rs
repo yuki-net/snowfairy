@@ -57,12 +57,12 @@ impl SettingsFeature {
                             .flex()
                             .flex_col()
                             .gap_4()
-                            .child(
-                                div()
-                                    .w_full()
-                                    .flex_shrink_0()
-                                    .when_some(search, |row, search| row.child(search)),
-                            )
+                            .child(crate::view::components::form::search_header(
+                                None,
+                                search
+                                    .map(|search| search.into_any_element())
+                                    .unwrap_or_else(|| div().into_any_element()),
+                            ))
                             .child(
                                 div()
                                     .w_full()

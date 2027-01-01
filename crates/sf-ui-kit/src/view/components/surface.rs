@@ -42,18 +42,21 @@ pub enum SurfaceVariant {
     Panel,
     Popover,
     Control,
+    Toast,
 }
 
 pub fn surface(variant: SurfaceVariant, cx: &gpui::App) -> gpui::Div {
     let colors = theme::colors(cx);
     let mut surface = div().bg(match variant {
-        SurfaceVariant::Menu | SurfaceVariant::Popover => colors.surface_floating,
+        SurfaceVariant::Menu | SurfaceVariant::Popover | SurfaceVariant::Toast => {
+            colors.surface_floating
+        }
         SurfaceVariant::Panel => colors.surface_panel,
         SurfaceVariant::Control => colors.surface_floating,
     });
 
     surface = match variant {
-        SurfaceVariant::Menu | SurfaceVariant::Popover => surface
+        SurfaceVariant::Menu | SurfaceVariant::Popover | SurfaceVariant::Toast => surface
             .rounded(tokens::radius::MENU)
             .border_1()
             .border_color(colors.border_floating)

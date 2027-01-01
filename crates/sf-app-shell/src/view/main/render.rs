@@ -110,7 +110,7 @@ impl Shell {
                 div()
                     .absolute()
                     .right(px(16.0))
-                    .bottom(px(32.0))
+                    .bottom(px(16.0))
                     .flex()
                     .flex_col()
                     .gap(tokens::spacing::SM)
@@ -120,85 +120,39 @@ impl Shell {
                             .into_iter()
                             .map(|event| {
                                 let id = event.id;
-                                let icon = match event.severity {
-                                    sf_ui_kit::notification::Severity::Info => IconName::Info,
-                                    sf_ui_kit::notification::Severity::Warning => {
-                                        IconName::CircleAlert
-                                    }
-                                    sf_ui_kit::notification::Severity::Error => IconName::Problems,
-                                };
-                                let colors = theme::colors(cx);
-                                div()
-                                    .w(tokens::size::TOAST_WIDTH)
-                                    .max_w_full()
-                                    .p(tokens::spacing::MD)
-                                    .rounded(tokens::radius::MENU)
-                                    .border_1()
-                                    .border_color(colors.border_floating)
-                                    .bg(colors.surface_floating)
-                                    .text_color(colors.text_primary)
-                                    .flex()
-                                    .items_start()
-                                    .gap(tokens::spacing::SM)
-                                    .child(
-                                        div()
-                                            .mt(px(2.0))
-                                            .flex_shrink_0()
-                                            .text_color(colors.text_secondary)
-                                            .child(Icon::new(icon).size(tokens::size::ICON_MD)),
+                                let hovered = self.hovered_notification == Some(id);
+                                let item = sf_ui_kit::notification::notification_item(
+                                    id,
+                                    event.severity,
+                                    event.title.clone(),
+                                    event.message.clone(),
+                                    None,
+                                    true,
+                                    hovered,
+                                    sf_ui_kit::notification::NotificationPlacement::Toast,
+                                    cx,
+                                )
+                                .on_hover(cx.listener(
+                                    move |this, hovered: &bool, _, cx| {
+                                        if *hovered {
+                                            if this.hovered_notification != Some(id) {
+                                                this.hovered_notification = Some(id);
+                                                cx.notify();
+                                            }
+                                        } else if this.hovered_notification == Some(id) {
+                                            this.hovered_notification = None;
+                                            cx.notify();
+                                        }
+                                    },
+                                ));
+                                div().w(tokens::size::TOAST_WIDTH).max_w_full().child(
+                                    sf_ui_kit::components::surface(
+                                        sf_ui_kit::components::SurfaceVariant::Toast,
+                                        cx,
                                     )
-                                    .child(
-                                        div()
-                                            .flex()
-                                            .min_w(px(0.0))
-                                            .flex_1()
-                                            .flex_col()
-                                            .gap(tokens::spacing::XS)
-                                            .child(
-                                                div()
-                                                    .text_size(tokens::typography::FONT_MENU)
-                                                    .line_height(
-                                                        tokens::typography::LINE_HEIGHT_MENU,
-                                                    )
-                                                    .font_weight(gpui::FontWeight::SEMIBOLD)
-                                                    .child(event.title.clone()),
-                                            )
-                                            .child(
-                                                div()
-                                                    .text_size(tokens::typography::FONT_MENU)
-                                                    .line_height(
-                                                        tokens::typography::LINE_HEIGHT_MENU,
-                                                    )
-                                                    .text_color(colors.text_secondary)
-                                                    .child(event.message.clone()),
-                                            ),
-                                    )
-                                    .child(
-                                        div()
-                                            .id(("notification-popup-dismiss", id))
-                                            .size(px(14.0))
-                                            .flex_shrink_0()
-                                            .flex()
-                                            .items_center()
-                                            .justify_center()
-                                            .rounded_full()
-                                            .border_1()
-                                            .border_color(colors.border_default)
-                                            .bg(colors.surface_raised)
-                                            .cursor_pointer()
-                                            .text_size(tokens::typography::FONT_XS)
-                                            .text_color(colors.text_secondary)
-                                            .hover(move |style| {
-                                                style
-                                                    .border_color(colors.status_danger_text)
-                                                    .text_color(colors.status_danger_text)
-                                            })
-                                            .child("×")
-                                            .on_click(cx.listener(move |_, _, _, cx| {
-                                                cx.global_mut::<sf_ui_kit::notification::Store>()
-                                                    .dismiss_popup(id)
-                                            })),
-                                    )
+                                    .w_full()
+                                    .child(item),
+                                )
                             }),
                     ),
             )

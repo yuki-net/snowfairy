@@ -3,37 +3,12 @@ use gpui::{
     div, prelude::*, px,
 };
 
-use super::{Icon, IconName, SurfaceVariant, floating_panel};
-use crate::{view::theme, view::tokens};
+use super::{ScrollAxis, ScrollState, SurfaceVariant, floating_panel, scroll_viewport};
+use crate::view::tokens;
 
-const FONT_SIZE: Pixels = tokens::typography::FONT_MENU;
-const ICON_SIZE: Pixels = px(16.);
-const CHEVRON_SIZE: Pixels = px(14.);
-const LABEL_GAP: Pixels = px(16.);
-/// Popup と画面端のあいだに残す余白。
-const VIEWPORT_MARGIN: Pixels = px(56.);
-/// viewport が極端に低いときでも操作できる最小の高さ。
-const MIN_VIEWPORT_HEIGHT: Pixels = px(80.);
-
-#[derive(Clone, Copy)]
-pub enum TreeItem {
-    Group { expanded: bool },
-    Leaf,
-}
-
-#[derive(Clone)]
-pub struct MenuItemSpec {
-    pub id: SharedString,
-    pub label: SharedString,
-    pub shortcut: Option<SharedString>,
-    pub icon: Option<IconName>,
-    pub enabled: bool,
-    pub selected: bool,
-    pub indent: usize,
-    pub tree: Option<TreeItem>,
-    pub submenu: bool,
-    pub separator_before: bool,
-}
+mod spec;
+use spec::{MIN_VIEWPORT_HEIGHT, VIEWPORT_MARGIN, menu_item, row_width};
+pub use spec::{MenuIconTone, MenuItemSpec, MenuRowSize, TreeItem, menu_row};
 
 /// 項目データと、その行固有のクリック処理・サブメニューを保持する。
 pub struct MenuEntry {
@@ -47,7 +22,16 @@ impl MenuEntry {
         cx: &App,
         decorate: impl FnOnce(Stateful<gpui::Div>) -> AnyElement,
     ) -> Self {
-        let row = menu_item(spec.clone(), cx);
+        Self::new_with_icon_slot(spec, true, cx, decorate)
+    }
+
+    pub fn new_with_icon_slot(
+        spec: MenuItemSpec,
+        show_icon_slot: bool,
+        cx: &App,
+        decorate: impl FnOnce(Stateful<gpui::Div>) -> AnyElement,
+    ) -> Self {
+        let row = menu_item(spec.clone(), show_icon_slot, cx);
         Self {
             spec,
             element: decorate(row),
@@ -113,45 +97,13 @@ impl Menu {
     }
 }
 
-fn row_lead_padding(indent: usize) -> Pixels {
-    if indent > 0 {
-        px(24.)
-    } else {
-        tokens::spacing::SM
-    }
-}
-
-fn row_width(spec: &MenuItemSpec, measure: impl Fn(&SharedString) -> Pixels) -> Pixels {
-    let trailing = spec
-        .shortcut
-        .as_ref()
-        .map_or(px(0.), |text| LABEL_GAP + measure(text))
-        + if spec.submenu {
-            LABEL_GAP + CHEVRON_SIZE
-        } else {
-            px(0.)
-        };
-    row_lead_padding(spec.indent)
-        + px(2.)
-        + ICON_SIZE
-        + tokens::spacing::SM
-        + measure(&spec.label)
-        + trailing
-        + tokens::spacing::SM
-        + if spec.tree.is_some() {
-            ICON_SIZE
-        } else {
-            px(0.)
-        }
-}
-
 impl RenderOnce for Menu {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let style = window.text_style();
-        let measure = |text: &SharedString| {
+        let measure = |text: &SharedString, font_size: Pixels| {
             window
                 .text_system()
-                .shape_line(text.clone(), FONT_SIZE, &[style.to_run(text.len())], None)
+                .shape_line(text.clone(), font_size, &[style.to_run(text.len())], None)
                 .width
         };
         let content_width = self
@@ -163,109 +115,48 @@ impl RenderOnce for Menu {
             .ceil()
             .max(self.min_width)
             .min((window.viewport_size().width - tokens::spacing::SM * 2.).max(px(0.)));
-        floating_panel(self.id, SurfaceVariant::Menu, cx)
+        let mut panel = floating_panel(self.id, SurfaceVariant::Menu, cx)
             .debug_selector(move || self.debug_selector)
             .flex()
             .flex_col()
             .w(width)
-            .p(self.padding)
-            .when_some(self.header, |menu, header| menu.child(header))
-            .when_some(self.max_height, |menu, height| {
-                menu.max_h(height).overflow_y_scroll()
-            })
-            .children(self.entries.into_iter().flat_map(|entry| {
+            .p(self.padding);
+        if let Some(header) = self.header {
+            panel = panel.child(header);
+        }
+        if let Some(height) = self.max_height {
+            let mut list = div()
+                .id("menu-list-scroll")
+                .flex()
+                .flex_col()
+                .gap(px(0.))
+                .flex_shrink_0();
+            for entry in self.entries {
+                if entry.spec.separator_before {
+                    list = list.child(super::separator(cx));
+                }
+                list = list.child(entry.element);
+            }
+            panel.child(
+                scroll_viewport(
+                    "menu-scroll",
+                    ScrollAxis::Vertical,
+                    &ScrollState::new(),
+                    list,
+                    cx,
+                )
+                .max_h(height),
+            )
+        } else {
+            panel.children(self.entries.into_iter().flat_map(|entry| {
                 let separator = entry
                     .spec
                     .separator_before
                     .then(|| super::separator(cx).into_any_element());
                 separator.into_iter().chain(std::iter::once(entry.element))
             }))
+        }
     }
-}
-
-fn menu_item(spec: MenuItemSpec, cx: &gpui::App) -> Stateful<gpui::Div> {
-    let id = spec.id.clone();
-    let enabled = spec.enabled;
-    let selected = enabled && spec.selected;
-    let colors = theme::colors(cx);
-    let shortcut_and_submenu = spec.shortcut.is_some() && spec.submenu;
-    div()
-        .id(ElementId::Name(id))
-        .h(tokens::size::MENU_ROW_HEIGHT)
-        .flex_shrink_0()
-        .w_full()
-        .pr(tokens::spacing::SM)
-        .pl(row_lead_padding(spec.indent))
-        .rounded(tokens::radius::MENU_ITEM)
-        .border_1()
-        .border_color(gpui::rgba(0x00000000))
-        .when(selected, |item| item.bg(colors.accent_base))
-        .flex()
-        .items_center()
-        .text_size(FONT_SIZE)
-        .whitespace_nowrap()
-        .text_color(if !enabled {
-            colors.text_tertiary
-        } else if selected {
-            colors.accent_on_accent
-        } else {
-            colors.text_primary
-        })
-        .when(enabled && !selected, |item| {
-            item.hover(|style| style.bg(colors.surface_hover))
-        })
-        .when_some(spec.tree, |item, tree| {
-            item.child(
-                div()
-                    .size(ICON_SIZE)
-                    .flex_shrink_0()
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .when_some(
-                        match tree {
-                            TreeItem::Group { expanded: true } => Some(IconName::ChevronDown),
-                            TreeItem::Group { expanded: false } => Some(IconName::ChevronRight),
-                            TreeItem::Leaf => None,
-                        },
-                        |slot, icon| slot.child(Icon::new(icon).size(CHEVRON_SIZE)),
-                    ),
-            )
-        })
-        .child(
-            div()
-                .size(ICON_SIZE)
-                .mr(tokens::spacing::SM)
-                .flex_shrink_0()
-                .when_some(spec.icon, |slot, icon| slot.child(Icon::new(icon))),
-        )
-        .child(div().min_w(px(0.)).truncate().child(spec.label))
-        .child(
-            div()
-                .flex_1()
-                .when(spec.shortcut.is_some() || spec.submenu, |gap| {
-                    gap.min_w(LABEL_GAP)
-                }),
-        )
-        .when_some(spec.shortcut, |item, shortcut| {
-            item.child(
-                div()
-                    .min_w(px(0.))
-                    .truncate()
-                    .text_color(if selected {
-                        colors.accent_on_accent
-                    } else {
-                        colors.text_secondary
-                    })
-                    .child(shortcut),
-            )
-        })
-        .when(shortcut_and_submenu, |row| {
-            row.child(div().w(LABEL_GAP).flex_shrink_0())
-        })
-        .when(spec.submenu, |row| {
-            row.child(Icon::new(IconName::ChevronRight).size(CHEVRON_SIZE))
-        })
 }
 
 #[cfg(all(test, debug_assertions))]

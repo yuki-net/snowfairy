@@ -62,7 +62,12 @@ impl Shell {
         if self.session.active_document_id() == Some(document) {
             div().size_full().child(self.document_view.clone())
         } else {
-            panel_empty_state("F", "Document", "Select the document tab to edit", cx)
+            text_empty_state(
+                IconName::Files,
+                "Document",
+                Some("Select the document tab to edit".into()),
+                cx,
+            )
         }
     }
     pub(super) fn render_tool_content(
@@ -79,16 +84,21 @@ impl Shell {
                 .min_w(px(0.0))
                 .min_h(px(0.0))
                 .child(entity.clone()),
-            None => panel_empty_state("?", "Unknown view", view.as_str().to_owned(), cx),
+            None => text_empty_state(
+                IconName::HelpCircle,
+                "Unknown view",
+                Some(view.as_str().to_owned().into()),
+                cx,
+            ),
         }
     }
     /// Renders a no-tabs placeholder for detached windows, or workspace actions and recent roots.
     pub(super) fn render_main_empty_panel(&self, cx: &mut Context<Self>) -> gpui::Div {
         if self.detached {
-            return div().size_full().child(panel_empty_state(
-                "",
+            return div().size_full().child(text_empty_state(
+                IconName::AppWindow,
                 sf_protocol::app_identity::DESKTOP.display_name,
-                "タブがありません",
+                Some("タブがありません".into()),
                 cx,
             ));
         }
