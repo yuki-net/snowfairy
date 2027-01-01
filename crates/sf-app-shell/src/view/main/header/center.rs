@@ -1,7 +1,8 @@
 use super::*;
 use sf_protocol::extension_ui::ChromeRegion;
 use sf_ui_kit::components::{
-    Menu, MenuEntry, MenuItemSpec, Popup, PopupPlacement, PopupScope, header_button,
+    ButtonOptions, ButtonSize, ButtonVariant, Icon, IconName, Menu, MenuEntry, MenuItemSpec, Popup,
+    PopupPlacement, PopupScope, button_with,
 };
 
 impl Shell {
@@ -10,29 +11,6 @@ impl Shell {
         window: &Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
-        let trigger = header_button(
-            "header-workspace",
-            sf_app_core::state::short_workspace_label(
-                Some(self.session.workspace_name()),
-                self.session.workspace_id.as_deref(),
-            ),
-            cx,
-        )
-        .debug_selector(|| "workspace-menu-trigger".into())
-        .when(self.shell.workspace_menu_open, |button| {
-            button.bg(theme::colors(cx).surface_selected)
-        })
-        .on_click(cx.listener(|this, _, window, cx| {
-            this.toggle_header_popup(super::HeaderPopup::Workspace, cx);
-            if this.shell.workspace_menu_open {
-                sf_ui_kit::gpui_compat::focus(window, &this.focus_handle, cx);
-            }
-        }));
-        let popup = Popup::new(trigger, PopupPlacement::BelowStart, PopupScope::default())
-            .on_dismiss(cx.listener(|this, _: &(), _, cx| this.close_workspace_menu(cx)))
-            .when(self.shell.workspace_menu_open, |popup| {
-                popup.content(self.render_workspace_menu(window, cx))
-            });
         div()
             .w(px(0.0))
             .min_w(px(0.0))
@@ -41,14 +19,63 @@ impl Shell {
             .flex()
             .items_center()
             .justify_center()
-            .gap(tokens::spacing::XS)
-            .text_size(tokens::typography::FONT_SM)
-            .child(popup)
-            .child(Icon::new(IconName::ChevronRight).size(px(12.)))
+            .child(self.render_workspace_widget(window, cx))
             .child(self.render_top_bar_region(ChromeRegion::Center, window, cx))
             .when_some(self.header_panels.clone(), |header, picker| {
                 header.child(picker)
             })
+    }
+
+    fn render_workspace_widget(&self, window: &Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let colors = theme::colors(cx);
+        let workspace_open = self.shell.workspace_menu_open;
+        let branch_open = self.branch_open;
+        let active = workspace_open || branch_open;
+        let mut options = ButtonOptions::new(ButtonSize::Md);
+        options.variant = ButtonVariant::Bare;
+        let trigger = button_with(
+            "header-workspace",
+            sf_app_core::state::short_workspace_label(
+                Some(self.session.workspace_name()),
+                self.session.workspace_id.as_deref(),
+            ),
+            options,
+            cx,
+        )
+        .debug_selector(|| "workspace-menu-trigger".into())
+        .on_click(cx.listener(|this, _, window, cx| {
+            this.toggle_header_popup(super::HeaderPopup::Workspace, cx);
+            if this.shell.workspace_menu_open {
+                sf_ui_kit::gpui_compat::focus(window, &this.focus_handle, cx);
+            }
+        }));
+        let popup = Popup::new(trigger, PopupPlacement::BelowStart, PopupScope::default())
+            .offset_y(px(6.0))
+            .on_dismiss(cx.listener(|this, _: &(), _, cx| this.close_workspace_menu(cx)))
+            .when(workspace_open, |popup| {
+                popup.content(self.render_workspace_menu(window, cx))
+            });
+        div()
+            .flex()
+            .min_w(px(0.0))
+            .items_center()
+            .gap(tokens::spacing::XS)
+            .rounded(tokens::radius::CONTROL)
+            .border_1()
+            .border_color(gpui::rgba(0x00000000))
+            .px(px(2.0))
+            .text_size(tokens::typography::FONT_SM)
+            .when(active, |pill| pill.bg(colors.surface_selected))
+            .when(!active, |pill| {
+                pill.hover(move |style| style.bg(colors.surface_hover))
+            })
+            .child(popup)
+            .child(
+                Icon::new(IconName::ChevronRight)
+                    .size(px(12.0))
+                    .color(colors.text_secondary),
+            )
+            .child(self.render_branch_picker(window, cx))
     }
 
     fn close_workspace_menu(&mut self, cx: &mut Context<Self>) {

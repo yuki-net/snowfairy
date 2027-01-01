@@ -48,8 +48,6 @@ impl Shell {
                 })
             })
             .collect();
-        Menu::new("settings-menu", entries)
-            .debug_selector("settings-menu-panel")
-            .padding(tokens::spacing::SM)
+        Menu::new("settings-menu", entries).debug_selector("settings-menu-panel")
     }
 }

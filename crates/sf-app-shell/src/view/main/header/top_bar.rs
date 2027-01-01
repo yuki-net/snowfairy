@@ -146,6 +146,7 @@ impl Shell {
             PopupPlacement::BelowStart,
             scope.clone(),
         )
+        .offset_y(px(6.0))
         .on_dismiss(cx.listener(|this, _: &(), window, cx| {
             this.close_header_menu(cx);
             sf_ui_kit::gpui_compat::focus(window, &this.focus_handle, cx);
@@ -175,6 +176,7 @@ impl Shell {
             PopupPlacement::BelowStart,
             scope,
         )
+        .offset_y(px(6.0))
         .on_dismiss(cx.listener(|this, _: &(), window, cx| {
             this.close_settings_menu(cx);
             sf_ui_kit::gpui_compat::focus(window, &this.focus_handle, cx);

@@ -1,3 +1,4 @@
+mod branch;
 mod center;
 pub(super) mod controls;
 mod left;
@@ -37,13 +38,14 @@ impl Shell {
     /// Renders the application header sections, or only the workspace title in detached windows.
     fn render_app_header(&self, window: &Window, cx: &mut Context<Self>) -> gpui::Div {
         let header = div()
-            .flex_1()
+            .min_w(px(0.0))
             .h_full()
+            .w_full()
             .flex()
             .flex_row()
             .items_center()
             .justify_between()
-            .p(tokens::spacing::GAP)
+            .px(tokens::spacing::GAP)
             .when(self.detached, |header| {
                 header.child(format!(
                     "{} — {}",

@@ -1,4 +1,4 @@
-use super::*;
+﻿use super::*;
 use gpui::{AppContext, Modifiers, TestAppContext, VisualTestContext};
 
 struct Empty;
@@ -45,7 +45,7 @@ fn header_popup_is_button_anchored_and_same_trigger_toggles_closed(cx: &mut Test
         draw(visual);
         let menu = visual.debug_bounds("header-menu-panel").unwrap();
         assert_eq!(menu.left(), trigger.left());
-        assert_eq!(menu.top(), trigger.bottom() + tokens::popup_gap::ATTACHED);
+        assert_eq!(menu.top(), trigger.bottom() + px(6.0));
         visual.simulate_click(click, Modifiers::none());
         shell.read_with(visual, |shell, _| assert!(!shell.shell.header_menu_open));
         draw(visual);
@@ -123,7 +123,7 @@ fn settings_uses_the_same_trigger_and_outside_dismissal(cx: &mut TestAppContext)
     );
     assert!(menu.right() <= viewport.width - px(8.));
     assert!(menu.left() >= px(8.));
-    assert_eq!(menu.top(), trigger.bottom() + tokens::popup_gap::ATTACHED);
+    assert_eq!(menu.top(), trigger.bottom() + px(6.0));
     assert_eq!(
         visual.debug_bounds("dock-frame").unwrap().top(),
         tokens::size::TITLE_BAR_HEIGHT
@@ -189,7 +189,7 @@ fn workspace_menu_opens_recent_and_dismisses(cx: &mut TestAppContext) {
     visual.simulate_click(trigger.center(), Modifiers::none());
     draw(visual);
     let menu = visual.debug_bounds("workspace-menu-panel").unwrap();
-    assert_eq!(menu.top(), trigger.bottom() + tokens::popup_gap::ATTACHED);
+    assert_eq!(menu.top(), trigger.bottom() + px(6.0));
     visual.simulate_click(trigger.center(), Modifiers::none());
     shell.read_with(visual, |shell, _| assert!(!shell.shell.workspace_menu_open));
     visual.simulate_click(trigger.center(), Modifiers::none());

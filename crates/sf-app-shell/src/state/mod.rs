@@ -124,6 +124,15 @@ pub enum PickerTarget {
     Zone(ZonePosition),
 }
 
+impl PickerTarget {
+    pub fn trigger_key(&self) -> String {
+        match self {
+            Self::Panel(id) => format!("panel:{}", id.as_str()),
+            Self::Zone(position) => format!("zone:{position:?}"),
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ResizeMode {
     PanelWidth,
@@ -175,7 +184,7 @@ pub struct ShellState {
     pub tool_picker: Option<PickerTarget>,
     pub tool_picker_anchor: PointerPosition,
     pub tool_picker_query: String,
-    pub tool_picker_selected: usize,
+    pub tool_picker_selected: i32,
     /// 最後にEditorの正本としたactive document。snapshot更新でToolタブを奪わないために使う。
     active_document: Option<sf_protocol::ids::DocumentId>,
     pub workspace_menu_open: bool,
@@ -209,7 +218,7 @@ impl Default for ShellState {
             tool_picker: None,
             tool_picker_anchor: PointerPosition::new(120.0, 82.0),
             tool_picker_query: String::new(),
-            tool_picker_selected: 0,
+            tool_picker_selected: -1,
             active_document: None,
             workspace_menu_open: false,
             settings_menu_open: false,

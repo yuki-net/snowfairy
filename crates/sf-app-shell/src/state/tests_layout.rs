@@ -11,10 +11,10 @@ fn editing_picker_query_resets_keyboard_selection() {
         ..Default::default()
     };
     shell.set_tool_picker_query("terminal");
-    assert_eq!(shell.tool_picker_selected, 0);
+    assert_eq!(shell.tool_picker_selected, -1);
     shell.tool_picker_selected = 4;
     shell.set_tool_picker_query("termina");
-    assert_eq!(shell.tool_picker_selected, 0);
+    assert_eq!(shell.tool_picker_selected, -1);
 }
 
 #[test]

@@ -21,10 +21,12 @@ impl Shell {
             .as_ref()
             .is_some_and(|target| *target == PickerTarget::Panel(panel_id.clone()));
         let target = panel_id.clone();
+        let trigger_key = PickerTarget::Panel(panel_id.clone()).trigger_key();
         self.render_placeholder(
             position,
             picker_open,
             format!("open-tool-{}", panel_id.as_str()),
+            trigger_key,
             move |this, event, window, cx| {
                 this.open_tool_picker(target.clone(), event.position(), window, cx);
             },
@@ -43,10 +45,12 @@ impl Shell {
             .as_ref()
             .is_some_and(|target| *target == PickerTarget::Zone(position));
         let debug_id = format!("empty-zone-{position:?}");
+        let trigger_key = PickerTarget::Zone(position).trigger_key();
         self.render_placeholder(
             position,
             picker_open,
             debug_id,
+            trigger_key,
             move |this, event, window, cx| {
                 this.open_empty_zone_picker(position, event.position(), window, cx);
             },
