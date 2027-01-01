@@ -1,8 +1,8 @@
 """実行プロファイル（GitHub Actions の job 単位）。
 
 検証スイート（route）は「何を保証するか」、プロファイルは「どう実行するか」。
-同じコンパイラ・target・cache を共有できるスイートを 1 job にまとめ、
-1 つの target dir で順に実行する。matrix の job 名は `<検証内容> / <OS>`。
+独立した並列 lane として定義し、cache を共有できる lane は同じキーを読む。
+matrix の job 名は `<検証内容> / <OS>`。
 """
 
 from __future__ import annotations
@@ -39,14 +39,14 @@ PROFILES: tuple[Profile, ...] = (
         timeout_minutes=10,
     ),
     # clippy は RUSTC_WRAPPER が変わるため native と成果物を共有できない。
-    # 依存キャッシュだけは native の -native を読み、保存は native に任せる。
+    # 依存キャッシュだけは Rust Core の -core を読み、保存は core に任せる。
     Profile(
         key="lint",
         name="Lint",
         checks=("lint",),
         timeout_minutes=60,
         cache=True,
-        cache_key="-native",
+        cache_key="-core",
     ),
     Profile(
         key="dylint",
@@ -58,13 +58,41 @@ PROFILES: tuple[Profile, ...] = (
         cache_save_os=("windows",),
     ),
     Profile(
-        key="native",
-        name="Native Rust",
-        checks=("rust_core", "host", "extensions", "desktop"),
-        timeout_minutes=180,
+        key="core",
+        name="Rust Core",
+        checks=("rust_core",),
+        timeout_minutes=60,
         cache=True,
-        cache_key="-native",
+        cache_key="-core",
         cache_save_os=("windows", "linux"),
+        cache_workspace_crates=True,
+    ),
+    Profile(
+        key="host",
+        name="Host",
+        checks=("host",),
+        timeout_minutes=45,
+        cache=True,
+        cache_key="-core",
+        cache_workspace_crates=True,
+    ),
+    Profile(
+        key="extensions",
+        name="Extensions",
+        checks=("extensions",),
+        timeout_minutes=60,
+        cache=True,
+        cache_key="-core",
+        cache_workspace_crates=True,
+    ),
+    Profile(
+        key="desktop",
+        name="Desktop",
+        checks=("desktop",),
+        timeout_minutes=90,
+        cache=True,
+        cache_key="-desktop",
+        cache_save_os=("windows",),
         cache_workspace_crates=True,
     ),
     Profile(

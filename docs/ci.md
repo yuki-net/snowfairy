@@ -9,7 +9,7 @@ CI で走る検証は、ローカルでも同じものが同じコマンドで�
 - crate の検証スコープ: `tools/ci/verification.py` の `SCOPE_PACKAGES`。`tools/check.py` の cargo scope と lint の backend scope もここから引く。
 - workspace の crate 名・種別・path 依存: `tools/ci/workspace.py` が各 `crates/*/Cargo.toml` から読む。
 - path → 検証スイート: `tools/ci/paths.py`。crate 配下の通常ファイルは workspace の依存グラフと `SCOPE_PACKAGES` から導出し、`OVERRIDE_RULES` は crate に当てはまらない path と明示的な追加だけを持つ。
-- 実行プロファイル（どう実行するか）: `tools/ci/profiles.py`。同じコンパイラ・target・toolchain・cache を共有できる検証スイートを 1 job にまとめる。matrix の job 名は `<検証内容> / <OS>`。
+- 実行プロファイル（どう実行するか）: `tools/ci/profiles.py`。検証スイートを独立に並列実行する lane として定義し、cache を共有できる lane は同じキーを読む。matrix の job 名は `<検証内容> / <OS>`。
 - `tools/ci/plan.py` が選択された検証スイートを実行プロファイル × OS の matrix にし、`tools/ci/run.py` が 1 job をローカル / GitHub 共通で実行する。
 - `tools/ci/routes/platforms/<route>_<os>.py` は OS 固有の追加 step を置く場所。ファイルを置くだけで効く。
 
@@ -17,7 +17,7 @@ CI で走る検証は、ローカルでも同じものが同じコマンドで�
 
 - 開発機は Windows。develop 向け PR は `--prefer-os windows` で、Windows 実装がある検証スイートは Windows だけで走らせる。Linux の実行は現状 Format のみで、意図的に最小にしている（将来の Linux 対応で増やす）。
 - `main` 向け PR・手動の full 実行は全 OS。`--only-os` で runner を絞れる。
-- 実行プロファイルは `repository`・`format`・`lint`・`dylint`・`native`・`web`。`native` は Rust Core / Host / Extensions / Desktop のうち選択されたものを 1 job の共有 target dir で順に実行する。
+- 実行プロファイルは `repository`・`format`・`lint`・`dylint`・`core`（Rust Core）・`host`・`extensions`・`desktop`・`web`。native の4スイートは独立した lane で並列に走らせ、wall time が合計にならないようにする。
 - job の中の検証スイート名（Rust Core / Host / Desktop / Web / Extensions など）は従来の論理名を残す。
 - `runs_on` に無い OS の job は生まれない（skip で緑にならない）。
 
@@ -63,9 +63,9 @@ route が選ばれても、その中の step が変更 path に無関係なこ�
 - `pull_request`、`push`（`develop` / `main`）、`workflow_dispatch`（`full` 入力）で起動する。
 - 保護パス `AGENTS.md`・`Cargo.toml`・`.github/`・`tools/check*.py`・`tools/ci/` の変更は `Policy` が notice で通知する。マージゲートは CODEOWNERS（`@yuki-net/reviews`）。
 - Rust キャッシュは `Swatinem/rust-cache@v2`。キーは `rust-<os><cache_key>`（profile ごと）で、追加キーは `Cargo.lock` のハッシュ、環境ハッシュは無効にする。`Cargo.toml` / `.cargo/config.toml` の小さな変更で全依存キャッシュを捨てないため。
-- 保存者は 1 キーにつき 1 profile。`native` は Windows / Linux の `-native` を保存し、`lint` はそれを読むだけ、`dylint` は `-dylint`、`web` は `-web` を保存する。PR では保存しない。
-- `native` は workspace crate キャッシュを試す（`cache-workspace-crates: true`）。効果と容量は `.ci` の計測と Actions の cache 容量で確認しながら調整する（リポジトリ上限は 10 GiB）。
-- `native` は dylint 以外の native 実行を 1 job にまとめるため、従来の route 別 cache（build / desktop）より重複を減らす。容量が上限に近づいたら `cache-workspace-crates` や保存対象を見直す。
+- 保存者は 1 キーにつき 1 profile。`core` は Windows / Linux の `-core` を保存し、`host` / `extensions` / `lint` はそれを読むだけ、`dylint` は `-dylint`、`desktop` は `-desktop`、`web` は `-web` を保存する。保存は push（develop / main）のときだけで、PR と workflow_dispatch では保存しない。
+- `core` と `desktop` は workspace crate キャッシュを試す（`cache-workspace-crates: true`）。効果と容量は `.ci` の計測と Actions の cache 容量で確認しながら調整する（リポジトリ上限は 10 GiB）。
+- 独立 lane を並列に走らせるので、native の wall time は各 lane の最大値になる。1 job に直列化すると合計時間になり開発速度を落とすため、重いスイートは並列を保つ。
 
 ## 保護パス（policy）とマージゲート
 

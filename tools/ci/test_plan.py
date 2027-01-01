@@ -56,8 +56,11 @@ class PlanTests(unittest.TestCase):
                 ("lint", "linux", ("lint",)),
                 ("lint", "windows", ("lint",)),
                 ("dylint", "windows", ("dylint",)),
-                ("native", "linux", ("rust_core",)),
-                ("native", "windows", ("rust_core", "host", "extensions", "desktop")),
+                ("core", "linux", ("rust_core",)),
+                ("core", "windows", ("rust_core",)),
+                ("host", "windows", ("host",)),
+                ("extensions", "windows", ("extensions",)),
+                ("desktop", "windows", ("desktop",)),
                 ("web", "linux", ("web",)),
                 ("web", "windows", ("web",)),
             ],
@@ -94,13 +97,13 @@ class PlanTests(unittest.TestCase):
         self.assertEqual({entry["os"] for entry in entries}, {"linux"})
         self.assertEqual(
             {entry["job"] for entry in entries},
-            {"repository", "format", "lint", "native", "web"},
+            {"repository", "format", "lint", "core", "web"},
         )
         windows = plan.matrix(list(ORDER), only_os="windows")
         self.assertEqual({entry["os"] for entry in windows}, {"windows"})
         self.assertEqual(
             {entry["job"] for entry in windows},
-            {"repository", "lint", "dylint", "native", "web"},
+            {"repository", "lint", "dylint", "core", "host", "extensions", "desktop", "web"},
         )
         self.assertEqual(plan.matrix([], only_os="linux"), [])
 
@@ -113,19 +116,29 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(by_job["format"], ["linux"])
         self.assertEqual(by_job["lint"], ["windows"])
         self.assertEqual(by_job["dylint"], ["windows"])
-        self.assertEqual(by_job["native"], ["windows"])
+        self.assertEqual(by_job["core"], ["windows"])
+        self.assertEqual(by_job["host"], ["windows"])
+        self.assertEqual(by_job["extensions"], ["windows"])
+        self.assertEqual(by_job["desktop"], ["windows"])
         self.assertEqual(by_job["web"], ["windows"])
 
     def test_develop_plan_prefers_windows_but_keeps_linux_only_routes(self):
         entries = plan.matrix(list(ORDER), prefer_os="windows")
         repository = next(entry for entry in entries if entry["job"] == "repository")
         self.assertEqual(repository["checks"], ["repository", "dev_commands"])
-        native = next(entry for entry in entries if entry["job"] == "native")
-        self.assertEqual(native["checks"], ["rust_core", "host", "extensions", "desktop"])
+        self.assertEqual(
+            next(entry for entry in entries if entry["job"] == "core")["checks"],
+            ["rust_core"],
+        )
+        for key in ("host", "extensions", "desktop"):
+            self.assertEqual(
+                next(entry for entry in entries if entry["job"] == key)["checks"],
+                [key],
+            )
 
     def test_full_plan_keeps_every_os(self):
         entries = plan.matrix(list(ORDER))
-        for key in ("repository", "lint", "native", "web"):
+        for key in ("repository", "lint", "core", "web"):
             self.assertEqual(
                 sorted(entry["os"] for entry in entries if entry["job"] == key),
                 ["linux", "windows"],
@@ -134,7 +147,7 @@ class PlanTests(unittest.TestCase):
 
     def test_job_name_appends_the_runner_os(self):
         host = plan.matrix(["host"])[0]
-        self.assertEqual(host["name"], "Native Rust / Windows")
+        self.assertEqual(host["name"], "Host / Windows")
         self.assertEqual(host["checks"], ["host"])
         repository = plan.matrix(["repository"])[0]
         self.assertEqual(repository["name"], "Repository / Linux")
@@ -151,22 +164,21 @@ class PlanTests(unittest.TestCase):
             validate({"empty": replace(route, runs_on=())})
 
     def test_profile_validation_rejects_two_writers_of_one_cache_key(self):
-        native = next(profile for profile in PROFILES if profile.key == "native")
-        copy = replace(native, key="copy", checks=("host",), timeout_minutes=10)
-        original = replace(native, checks=("rust_core", "extensions", "desktop"))
+        core = next(profile for profile in PROFILES if profile.key == "core")
+        copy = replace(core, key="copy", checks=("host",), timeout_minutes=10)
         profiles = tuple(
-            original if profile.key == "native" else profile for profile in PROFILES
+            profile for profile in PROFILES if profile.key != "host"
         ) + (copy,)
         with self.assertRaises(ValueError) as raised:
             validate_profiles(profiles)
-        self.assertIn("native", str(raised.exception))
+        self.assertIn("core", str(raised.exception))
 
     def test_profile_validation_rejects_a_cache_key_without_saver(self):
         with self.assertRaises(ValueError) as raised:
             validate_profiles((
-                *[replace(p, cache=False, cache_save_os=()) if p.key == "native" else p for p in PROFILES],
+                *[replace(p, cache=False, cache_save_os=()) if p.key == "core" else p for p in PROFILES],
             ))
-        self.assertIn("native", str(raised.exception))
+        self.assertIn("-core", str(raised.exception))
 
     def test_verification_scopes_cover_workspace_crates(self):
         covered = {name for packages in SCOPE_PACKAGES.values() for name in packages}
@@ -243,6 +255,7 @@ class PlanTests(unittest.TestCase):
         self.assertIn("shared-key: rust-${{ matrix.route.os }}${{ matrix.route.cache_key }}", workflow)
         self.assertIn("add-rust-environment-hash-key: false", workflow)
         self.assertIn("cache-workspace-crates: ${{ matrix.route.cache_workspace_crates }}", workflow)
+        self.assertIn("save-if: ${{ github.event_name == 'push' && matrix.route.cache_save }}", workflow)
         self.assertIn("name: Report restored cache", workflow)
         self.assertIn("shell: bash", workflow)
         self.assertNotIn("matrix.route.runs_on", workflow)
@@ -287,7 +300,7 @@ class PlanTests(unittest.TestCase):
         with patch("sys.argv", ["plan", "--selected", "--no-diff"]), redirect_stdout(buffer):
             self.assertEqual(plan.main(), 0)
         self.assertEqual(json.loads(buffer.getvalue()), list(ORDER))
-        self.assertEqual(plan.matrix(["desktop"])[0]["job"], "native")
+        self.assertEqual(plan.matrix(["desktop"])[0]["job"], "desktop")
 
     def test_full_mode_selects_every_route_without_touching_git(self):
         import io

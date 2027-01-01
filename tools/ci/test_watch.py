@@ -81,7 +81,7 @@ class LineTests(unittest.TestCase):
         target = plan.local_entries(["host"])[0]
         line = watch.line_for(target, running_state("host", status=state.PASSED), now=200.0, palette=NO_COLOR)
         self.assertIn(target["name"], line)
-        self.assertTrue(target["name"].startswith("Native Rust / "))
+        self.assertTrue(target["name"].startswith("Host / "))
 
     def test_pending_line_shows_total_steps_before_it_starts(self):
         target = entry("host")
@@ -181,7 +181,7 @@ class SummaryTests(unittest.TestCase):
         states = {
             native: {
                 "job": native,
-                "name": "Native Rust / Windows",
+                "name": "Host / Windows",
                 "status": state.FAILED,
                 "failed_step": "Test Host",
                 "failure": "error[E0433]: failed to resolve",
@@ -189,7 +189,7 @@ class SummaryTests(unittest.TestCase):
             web: {"job": web, "name": "Web / Linux", "status": state.PASSED},
         }
         text = "\n".join(watch.failure_lines(entries, states, NO_COLOR))
-        self.assertIn("Native Rust / Windows", text)
+        self.assertIn("Host / Windows", text)
         self.assertIn("Test Host", text)
         self.assertIn("error[E0433]", text)
         self.assertNotIn("Web / Linux", text)
