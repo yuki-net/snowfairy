@@ -100,10 +100,10 @@ mod tests {
             HostInviteRequest::default()
         );
         let request = HostInviteRequest {
-            address: Some("100.64.1.23:4787".into()),
+            address: Some("100.64.1.23:4773".into()),
         };
         let encoded = serde_json::to_string(&request).unwrap();
-        assert_eq!(encoded, r#"{"address":"100.64.1.23:4787"}"#);
+        assert_eq!(encoded, r#"{"address":"100.64.1.23:4773"}"#);
         assert_eq!(
             serde_json::from_str::<HostInviteRequest>(&encoded).unwrap(),
             request
@@ -113,7 +113,7 @@ mod tests {
     fn sample() -> HostInviteResponse {
         HostInviteResponse {
             url: format!(
-                "snowfairy://connect?host=100.64.1.23:4787&token=secret-token&sha256={}",
+                "snowfairy://connect?host=100.64.1.23:4773&token=secret-token&sha256={}",
                 "cd".repeat(32)
             ),
             expires_at: 1_700_000_000,
@@ -123,7 +123,7 @@ mod tests {
     #[test]
     fn address_list_round_trips() {
         let response = HostAddressListResponse {
-            addresses: vec!["100.64.1.23:4787".into(), "127.0.0.1:4787".into()],
+            addresses: vec!["100.64.1.23:4773".into(), "127.0.0.1:4773".into()],
         };
         let encoded = serde_json::to_string(&response).unwrap();
         assert_eq!(

@@ -125,7 +125,7 @@ mod tests {
             host_name_from_url("wss://user@example.com/snowfairy?workspace=1"),
             "example.com"
         );
-        assert_eq!(host_name_from_url("  localhost:4787  "), "localhost:4787");
+        assert_eq!(host_name_from_url("  localhost:4773  "), "localhost:4773");
         assert_eq!(host_name_from_url(""), "Host");
     }
 

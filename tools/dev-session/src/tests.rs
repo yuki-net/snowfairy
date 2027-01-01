@@ -48,7 +48,7 @@ fn host_file_is_detected_from_the_arguments() {
 fn invite_url_file_is_replaced_by_the_open_invite_argument() {
     let base = env::temp_dir().join("snowfairy-dev-session-invite-url-tests");
     fs::create_dir_all(&base).unwrap();
-    let url = "snowfairy://connect?host=127.0.0.1:4787&token=aa&sha256=bb";
+    let url = "snowfairy://connect?host=127.0.0.1:4773&token=aa&sha256=bb";
     fs::write(base.join("desktop.url"), format!("{url}\r\n")).unwrap();
     let arguments = vec![
         OsString::from("--invite-url"),

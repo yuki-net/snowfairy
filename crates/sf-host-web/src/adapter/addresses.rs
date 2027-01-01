@@ -82,26 +82,26 @@ mod tests {
     #[test]
     fn loopback_listen_only_announces_the_local_url() {
         let candidates = candidates(
-            "127.0.0.1:4747".parse().unwrap(),
+            "127.0.0.1:4733".parse().unwrap(),
             Some("workstation"),
             &[("network", IpAddr::V4(Ipv4Addr::new(192, 168, 1, 20)))],
         );
         assert_eq!(
             candidates,
-            vec![("open", "http://127.0.0.1:4747/".to_owned())]
+            vec![("open", "http://127.0.0.1:4733/".to_owned())]
         );
     }
 
     #[test]
     fn ipv6_loopback_listen_announces_the_listen_address() {
-        let candidates = candidates("[::1]:4747".parse().unwrap(), Some("workstation"), &[]);
-        assert_eq!(candidates, vec![("open", "http://[::1]:4747/".to_owned())]);
+        let candidates = candidates("[::1]:4733".parse().unwrap(), Some("workstation"), &[]);
+        assert_eq!(candidates, vec![("open", "http://[::1]:4733/".to_owned())]);
     }
 
     #[test]
     fn specific_address_listen_only_announces_that_address() {
         let candidates = candidates(
-            "192.168.1.20:4747".parse().unwrap(),
+            "192.168.1.20:4733".parse().unwrap(),
             Some("workstation"),
             &[
                 ("network", IpAddr::V4(Ipv4Addr::new(192, 168, 1, 20))),
@@ -110,14 +110,14 @@ mod tests {
         );
         assert_eq!(
             candidates,
-            vec![("open", "http://192.168.1.20:4747/".to_owned())]
+            vec![("open", "http://192.168.1.20:4733/".to_owned())]
         );
     }
 
     #[test]
     fn all_interface_listen_announces_host_name_and_interfaces() {
         let candidates = candidates(
-            "0.0.0.0:4747".parse().unwrap(),
+            "0.0.0.0:4733".parse().unwrap(),
             Some("workstation"),
             &[
                 ("network", IpAddr::V4(Ipv4Addr::new(192, 168, 1, 20))),
@@ -127,10 +127,10 @@ mod tests {
         assert_eq!(
             candidates,
             vec![
-                ("open", "http://127.0.0.1:4747/".to_owned()),
-                ("hostname", "http://workstation:4747/".to_owned()),
-                ("network", "http://192.168.1.20:4747/".to_owned()),
-                ("tailscale", "http://100.64.1.23:4747/".to_owned()),
+                ("open", "http://127.0.0.1:4733/".to_owned()),
+                ("hostname", "http://workstation:4733/".to_owned()),
+                ("network", "http://192.168.1.20:4733/".to_owned()),
+                ("tailscale", "http://100.64.1.23:4733/".to_owned()),
             ]
         );
     }

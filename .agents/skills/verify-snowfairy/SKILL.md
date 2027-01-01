@@ -53,10 +53,10 @@ npm run build
 `Run Web` を起動するか、次を実行する。
 
 ```powershell
-cargo run -p sf-host-web -- --listen 127.0.0.1:4747 --dist web/dist
+cargo web
 ```
 
-Playwright で `http://127.0.0.1:4747/?demo=1` を開く。`?demo=1` はメモリー上のサンプル Workspace で UI を起動する。
+Playwright で `http://127.0.0.1:4733/?demo=1` を開く。`?demo=1` はメモリー上のサンプル Workspace で UI を起動する。
 
 ### Host 接続を含む場合
 
@@ -113,7 +113,7 @@ PR 本文の `## 検証エビデンス` に、次を書く。`run-ci` の結果�
 
 ```text
 - `python -m tools.ci.run repository` → pass
-- Playwright: `http://127.0.0.1:4747/?demo=1` を開き、パネル divider をドラッグ
+- Playwright: `http://127.0.0.1:4733/?demo=1` を開き、パネル divider をドラッグ
   → 幅が変わり、リロード後も保持。コンソールエラーなし。`after-panel-resize.png` を添付
 - `cargo test --locked -p sf-app-shell gpui_panels_fit_after_window_shrink_and_restore` → pass
 - `./tools/test_window_host.ps1` → WINDOW_HOST_SMOKE_PASS、exit 0

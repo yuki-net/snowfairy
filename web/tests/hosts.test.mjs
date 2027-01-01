@@ -25,7 +25,7 @@ function registryWith(hostId, hostName, address, credential = null) {
       client_id: `${hostId}-client`,
       host_name: hostName,
       address,
-      endpoint: endpoint(`${hostId}.example:4787`),
+      endpoint: endpoint(`${hostId}.example:4773`),
       credential,
       workspaces: [{ id: "workspace-1", name: "project" }],
     },
@@ -35,15 +35,15 @@ function registryWith(hostId, hostName, address, credential = null) {
 }
 
 test("同じ host_id へ別アドレスで接続すると接続先とトークンを更新する", () => {
-  const registry = registryWith("host-1", "workstation", "http://100.64.1.1:4747/", "old-token");
+  const registry = registryWith("host-1", "workstation", "http://100.64.1.1:4733/", "old-token");
   upsertHost(
     registry,
     {
       host_id: "host-1",
       client_id: "host-1-client",
       host_name: "workstation",
-      address: "http://100.64.2.2:4747/",
-      endpoint: endpoint("100.64.2.2:4787"),
+      address: "http://100.64.2.2:4733/",
+      endpoint: endpoint("100.64.2.2:4773"),
       credential: "new-token",
       workspaces: [{ id: "workspace-2", name: "project" }],
     },
@@ -52,22 +52,22 @@ test("同じ host_id へ別アドレスで接続すると接続先とトーク�
 
   assert.equal(registry.hosts.length, 1);
   const [host] = registry.hosts;
-  assert.equal(host.address, "http://100.64.2.2:4747/");
-  assert.equal(host.endpoint.host, "100.64.2.2:4787");
+  assert.equal(host.address, "http://100.64.2.2:4733/");
+  assert.equal(host.endpoint.host, "100.64.2.2:4773");
   assert.equal(host.credential, "new-token");
   assert.equal(host.updated_at, 2_000);
 });
 
 test("別の host_id は別の Host として残る", () => {
-  const registry = registryWith("host-1", "workstation", "http://100.64.1.1:4747/");
+  const registry = registryWith("host-1", "workstation", "http://100.64.1.1:4733/");
   upsertHost(
     registry,
     {
       host_id: "host-2",
       client_id: "host-2-client",
       host_name: "laptop",
-      address: "http://100.64.1.1:4747/",
-      endpoint: endpoint("100.64.1.2:4787"),
+      address: "http://100.64.1.1:4733/",
+      endpoint: endpoint("100.64.1.2:4773"),
       credential: "token-2",
       workspaces: [{ id: "workspace-1", name: "project" }],
     },
@@ -81,15 +81,15 @@ test("別の host_id は別の Host として残る", () => {
 });
 
 test("新しいトークンを渡さない更新では保存済みのトークンを残す", () => {
-  const registry = registryWith("host-1", "workstation", "http://127.0.0.1:4747/", "kept");
+  const registry = registryWith("host-1", "workstation", "http://127.0.0.1:4733/", "kept");
   upsertHost(
     registry,
     {
       host_id: "host-1",
       client_id: "host-1-client",
       host_name: "workstation",
-      address: "http://127.0.0.1:4747/",
-      endpoint: endpoint("127.0.0.1:4787"),
+      address: "http://127.0.0.1:4733/",
+      endpoint: endpoint("127.0.0.1:4773"),
       credential: null,
       workspaces: [{ id: "workspace-1", name: "project" }],
     },
@@ -103,15 +103,15 @@ test("新しいトークンを渡さない更新では保存済みのトーク�
 });
 
 test("表示名の変更は旧名を alias として残す", () => {
-  const registry = registryWith("host-1", "old-name", "http://127.0.0.1:4747/");
+  const registry = registryWith("host-1", "old-name", "http://127.0.0.1:4733/");
   upsertHost(
     registry,
     {
       host_id: "host-1",
       client_id: "host-1-client",
       host_name: "new-name",
-      address: "http://127.0.0.1:4747/",
-      endpoint: endpoint("127.0.0.1:4787"),
+      address: "http://127.0.0.1:4733/",
+      endpoint: endpoint("127.0.0.1:4773"),
       credential: null,
       workspaces: [{ id: "workspace-1", name: "project" }],
     },
@@ -124,7 +124,7 @@ test("表示名の変更は旧名を alias として残す", () => {
 });
 
 test("パスの選択は host_id 単位で引く", () => {
-  const registry = registryWith("host-1", "workstation", "http://127.0.0.1:4747/");
+  const registry = registryWith("host-1", "workstation", "http://127.0.0.1:4733/");
   rememberSelection(registry, "/workstation/project", "host-1", "workspace-1");
 
   const resolved = resolveSavedPath([], registry, "/workstation/project/");
@@ -190,20 +190,20 @@ test("仮の識別子で保存した Host を実際の host_id へ統合する",
   upsertHost(
     registry,
     {
-      host_id: "http://127.0.0.1:4747/",
+      host_id: "http://127.0.0.1:4733/",
       host_name: "workstation",
-      address: "http://127.0.0.1:4747/",
-      endpoint: endpoint("127.0.0.1:4787"),
+      address: "http://127.0.0.1:4733/",
+      endpoint: endpoint("127.0.0.1:4773"),
       credential: "legacy-token",
       client_id: "client-1",
       workspaces: [{ id: "workspace-1", name: "project" }],
     },
     1_000,
   );
-  rememberSelection(registry, "/workstation/project", "http://127.0.0.1:4747/", "workspace-1");
-  addAlias(registry, "host", "http://127.0.0.1:4747/", undefined, "old-name", 1_000);
+  rememberSelection(registry, "/workstation/project", "http://127.0.0.1:4733/", "workspace-1");
+  addAlias(registry, "host", "http://127.0.0.1:4733/", undefined, "old-name", 1_000);
 
-  adoptHostId(registry, "http://127.0.0.1:4747/", "host-1");
+  adoptHostId(registry, "http://127.0.0.1:4733/", "host-1");
 
   assert.deepEqual(
     registry.hosts.map((host) => host.host_id),
@@ -219,30 +219,30 @@ test("旧 registry を host_id 単位へ移し、選択と alias を引き継ぐ
     {
       hosts: [
         {
-          url: "http://100.64.1.1:4747/",
+          url: "http://100.64.1.1:4733/",
           host_name: "workstation",
           host_id: "host-1",
           workspaces: [{ id: "workspace-1", name: "project" }],
           updated_at: 500,
         },
         {
-          url: "http://100.64.1.9:4747/",
+          url: "http://100.64.1.9:4733/",
           host_name: "no-endpoint",
           workspaces: [],
           updated_at: 600,
         },
       ],
       aliases: [
-        { kind: "host", host_url: "http://100.64.1.1:4747/", label: "old-name", created_at: Date.now() },
-        { kind: "host", host_url: "http://100.64.1.9:4747/", label: "dropped", created_at: Date.now() },
+        { kind: "host", host_url: "http://100.64.1.1:4733/", label: "old-name", created_at: Date.now() },
+        { kind: "host", host_url: "http://100.64.1.9:4733/", label: "dropped", created_at: Date.now() },
       ],
       selections: [
-        { path: "/workstation/project", host_url: "http://100.64.1.1:4747/", workspace_id: "workspace-1" },
+        { path: "/workstation/project", host_url: "http://100.64.1.1:4733/", workspace_id: "workspace-1" },
       ],
     },
     (url) =>
-      url === "http://100.64.1.1:4747/"
-        ? { endpoint: endpoint("100.64.1.1:4787"), credential: "legacy-token", client_id: "legacy-client" }
+      url === "http://100.64.1.1:4733/"
+        ? { endpoint: endpoint("100.64.1.1:4773"), credential: "legacy-token", client_id: "legacy-client" }
         : null,
   );
 
@@ -252,7 +252,7 @@ test("旧 registry を host_id 単位へ移し、選択と alias を引き継ぐ
   );
   assert.equal(migrated.hosts[0].credential, "legacy-token");
   assert.equal(migrated.hosts[0].client_id, "legacy-client");
-  assert.equal(migrated.hosts[0].endpoint.host, "100.64.1.1:4787");
+  assert.equal(migrated.hosts[0].endpoint.host, "100.64.1.1:4773");
   assert.deepEqual(
     migrated.aliases.map((alias) => alias.label),
     ["old-name"],

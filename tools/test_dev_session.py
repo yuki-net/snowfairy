@@ -532,7 +532,7 @@ fn main() {
         self.assertEqual((self.root / "desktop-started").read_text(), "dev/desktop.json")
 
     def test_desktop_receives_the_invite_url_from_the_file(self):
-        url = "snowfairy://connect?host=127.0.0.1:4787&token=" + "ab" * 32 + "&sha256=" + "cd" * 32
+        url = "snowfairy://connect?host=127.0.0.1:4773&token=" + "ab" * 32 + "&sha256=" + "cd" * 32
         threading.Timer(1.0, (self.hosts / "desktop.url").write_text, args=(url + "\n",)).start()
         started = time.monotonic()
         result = subprocess.run(

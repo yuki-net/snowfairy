@@ -8,7 +8,7 @@ use crate::{
 #[test]
 fn defaults_match_the_documented_port_and_dist() {
     let options = Options::parse(&[]).unwrap();
-    assert_eq!(options.listen.to_string(), "127.0.0.1:4747");
+    assert_eq!(options.listen.to_string(), "127.0.0.1:4733");
     assert_eq!(options.dist, PathBuf::from("web/dist"));
     assert!(!options.dev);
 }
@@ -53,5 +53,5 @@ fn reload_script_is_only_injected_while_developing() {
 #[test]
 fn host_flag_binds_all_interfaces_on_the_same_port() {
     let options = Options::parse(&["--host".to_owned()]).unwrap();
-    assert_eq!(options.listen.to_string(), "0.0.0.0:4747");
+    assert_eq!(options.listen.to_string(), "0.0.0.0:4733");
 }

@@ -194,8 +194,8 @@ mod tests {
     fn settled() -> InvitationMaterial {
         let material = InvitationMaterial::new(b"certificate");
         material.settle(vec![
-            "100.64.1.23:4787".parse().unwrap(),
-            "192.168.1.5:4787".parse().unwrap(),
+            "100.64.1.23:4773".parse().unwrap(),
+            "192.168.1.5:4773".parse().unwrap(),
         ]);
         material
     }
@@ -205,11 +205,11 @@ mod tests {
         let material = InvitationMaterial::new(b"certificate");
         assert_eq!(material.addresses(), None);
         assert_eq!(material.address(), None);
-        material.settle(vec!["100.64.1.23:4787".parse().unwrap()]);
+        material.settle(vec!["100.64.1.23:4773".parse().unwrap()]);
         material.settle(vec!["127.0.0.1:1".parse().unwrap()]);
         assert_eq!(
             material.addresses().unwrap(),
-            ["100.64.1.23:4787".parse::<SocketAddr>().unwrap()]
+            ["100.64.1.23:4773".parse::<SocketAddr>().unwrap()]
         );
         assert_eq!(
             material.certificate_sha256(),
@@ -224,7 +224,7 @@ mod tests {
     fn invite_url_file_is_one_line_and_replaced() {
         let state = tempfile::tempdir().unwrap();
         let path = state.path().join("dev").join("desktop.url");
-        let first = "snowfairy://connect?host=127.0.0.1:4787&token=aa&sha256=bb";
+        let first = "snowfairy://connect?host=127.0.0.1:4773&token=aa&sha256=bb";
         write_invite_url_replacing(&path, first).unwrap();
         assert_eq!(
             std::fs::read_to_string(&path).unwrap(),
@@ -236,7 +236,7 @@ mod tests {
             let mode = std::fs::metadata(&path).unwrap().permissions().mode();
             assert_eq!(mode & 0o777, 0o600, "token を含むので所有者だけが読める");
         }
-        let second = "snowfairy://connect?host=127.0.0.1:4787&token=cc&sha256=bb";
+        let second = "snowfairy://connect?host=127.0.0.1:4773&token=cc&sha256=bb";
         write_invite_url_replacing(&path, second).unwrap();
         assert_eq!(
             std::fs::read_to_string(&path).unwrap(),
@@ -264,7 +264,7 @@ mod tests {
         assert_eq!(material.addresses().unwrap(), base);
         assert_eq!(
             material.resolve_address(None).unwrap(),
-            "100.64.1.23:4787".parse::<SocketAddr>().unwrap()
+            "100.64.1.23:4773".parse::<SocketAddr>().unwrap()
         );
         // 候補が空なら招待は組めない。
         material.publish_invite(Vec::new());
@@ -273,7 +273,7 @@ mod tests {
             Err(InviteUrlError::NotListening)
         );
         assert_eq!(
-            material.resolve_address(Some("100.64.1.23:4787")),
+            material.resolve_address(Some("100.64.1.23:4773")),
             Err(InviteUrlError::UnknownAddress)
         );
     }
@@ -288,24 +288,24 @@ mod tests {
         assert_eq!(
             url,
             format!(
-                "snowfairy://connect?host=100.64.1.23:4787&token={}&sha256={}",
+                "snowfairy://connect?host=100.64.1.23:4773&token={}&sha256={}",
                 "07".repeat(32),
                 material.certificate_sha256()
             )
         );
         let parsed = InviteFragment::parse(&url).unwrap();
-        assert_eq!(parsed.host(), "100.64.1.23:4787");
+        assert_eq!(parsed.host(), "100.64.1.23:4773");
         assert_eq!(parsed.sha256(), material.certificate_sha256());
         // 候補の 2 番目も指定できる。
         assert!(
             material
-                .invite_url(Some("192.168.1.5:4787"), &token)
+                .invite_url(Some("192.168.1.5:4773"), &token)
                 .unwrap()
-                .contains("host=192.168.1.5:4787&")
+                .contains("host=192.168.1.5:4773&")
         );
         // 候補に無い接続先は拒否する。
         assert_eq!(
-            material.invite_url(Some("10.0.0.1:4787"), &token),
+            material.invite_url(Some("10.0.0.1:4773"), &token),
             Err(InviteUrlError::UnknownAddress)
         );
         // 待受開始前は接続先が決まらない。

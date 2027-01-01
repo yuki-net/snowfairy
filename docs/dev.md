@@ -8,13 +8,13 @@ Windows で Desktop と Web を起動して確認する手順の正本です。�
 | --- | --- |
 | `Run Host` | Host だけ。Desktop と Web の両方がここへ繋がる |
 | `Run Desktop` | Desktop だけ。Host の招待を待って接続する |
-| `Run Web` | ページ配信だけ。TCP `4747`。`web` の `npm run build` が先に必要 |
+| `Run Web`（`cargo web`） | ページ配信だけ。TCP `4733`。`web` の `npm run build` が先に必要 |
 
 通常の Web 接続は `cargo dev` の Local Host と Desktop の設定から利用します。招待の発行と端末の失効は接続中の Host の設定ページ（「この Host 接続」）1 箇所で行い、別起動 Host へ接続した Desktop でも同じページを使います。
 
 `Run Desktop (Hot Reload)` は `Run Desktop` の起動方法だけを変えたもので、Host の招待待ちと `target/dev-desktop/state` は共通です。
 
-`.run` のその他は `Build Web` です。Host なしで UI だけを確認するときは `Run Web` を起動して `http://127.0.0.1:4747/?demo=1` を開きます。
+`.run` のその他は `Build Web` です。Host なしで UI だけを確認するときは `Run Web` を起動して `http://127.0.0.1:4733/?demo=1` を開きます。
 
 ## Host と Desktop の接続
 
@@ -64,7 +64,7 @@ Hot Reload は次を守ります。
 通常の初回接続は、Desktop が管理する Local Host を使います。招待の発行と端末管理は、接続中の Host の設定ページで行います。
 
 1. `web` で `npm ci` と `npm run build` を実行します。Node.js 24、`wasm32-unknown-unknown`、`wasm-bindgen-cli` 0.2.129 が必要です。
- 2. Web ページサーバーを別プロセスで起動します。`Run Web`（`snowfairy-web --listen 127.0.0.1:4747 --dist web/dist`）が既定で `http://127.0.0.1:4747/` を配信します。
+ 2. Web ページサーバーを別プロセスで起動します。`Run Web`（`cargo web`）が既定で `http://127.0.0.1:4733/` を配信します。
  3. `cargo dev` で Desktop と Local Host を起動し、設定の「この Host 接続」を開きます。
  4. 「この Host 接続」ページで接続先を選び「作成してコピー」を押します。コピーされるのは Host が組み立てた `snowfairy://connect?host=…&token=…&sha256=…` です。ブラウザーでは、配信ページの URL に同じ query を `#/connect?…` として付けて開きます。ページ URL は Desktop も Host も保存しません。
  5. 同じ PC またはページへ到達できる端末のブラウザーで、`#/connect?…` を付けた URL を開きます。リンクは5分間有効で一回限りです。
@@ -75,8 +75,8 @@ Hot Reload は次を守ります。
 Tailscale アドレスの `http://` はブラウザー上では secure context ではなく、Clipboard API や WebGPU などが利用できない場合があります。WebGPU が使えない場合は `?backend=webgl` を指定してください（例: `http://<host>/?backend=webgl#/connect?...`）。`#` より後ろに足すと接続情報が壊れるため、必ず `#` の前のクエリ部分へ追加します。通信は Tailscale の経路で保護されますが、Web サーバー自体は TLS を提供しません。localhost はブラウザー上の扱いが異なります。
 
 1. `Run Host` を起動し、コンソールで `pair-user` を実行して token を控えます（1時間・1回限り）。
-2. `Run Web` を起動すると、`open http://127.0.0.1:4747/` が標準エラーへ出ます。その URL を開きます。接続先と token は URL に含まれません。
-3. ブラウザーの入力欄は招待リンクだけです。`http://127.0.0.1:4747/#/connect?host=<host:port>&token=<token>` の形で、Host の接続先と一回限りの token を 1 つの URL にまとめて貼り付けます。Host URL・Workspace ID・pairing token を個別に入力する欄はありません。Web は URL の接続先へ WebSocket で直接接続し、Workspace は Host が決めます。
+2. `Run Web` を起動すると、`open http://127.0.0.1:4733/` が標準エラーへ出ます。その URL を開きます。接続先と token は URL に含まれません。
+3. ブラウザーの入力欄は招待リンクだけです。`http://127.0.0.1:4733/#/connect?host=<host:port>&token=<token>` の形で、Host の接続先と一回限りの token を 1 つの URL にまとめて貼り付けます。Host URL・Workspace ID・pairing token を個別に入力する欄はありません。Web は URL の接続先へ WebSocket で直接接続し、Workspace は Host が決めます。
 4. token は読み取り後に URL から消えます。接続すると `/<host>/<workspace>` のパスで Workspace が開き、credential がブラウザーの `localStorage` に保存されます。次回は一覧から選ぶか、同じ URL を開くだけで接続できます。
 
 `?demo=1` を付けると Host なしのサンプル Workspace で UI だけを確認できます。
@@ -87,40 +87,42 @@ Desktop からは設定ナビ末尾の「この Host 接続」（`host.web`）�
 
 ブラウザーは Host の WebSocket エンドポイントへ直接接続します。中継プロセスはありません。
 
-- ページ配信は `snowfairy-web`（TCP `4747`）が行います。接続先はページへ配信せず、Desktop が発行する invite v2 の fragment が持ちます。
+- ページ配信は `snowfairy-web`（TCP `4733`）が行います。接続先はページへ配信せず、Desktop が発行する invite v2 の fragment が持ちます。
 - 接続は同じ Host の TCP ポートへ直接張ります。QUIC（UDP）と同じポート番号です。Host は TLS 終端を持たず、招待の fragment から組み立てる接続先も `ws://` だけです。`wss://` は前段の reverse proxy で終端する想定ですが、現行の Web クライアントは scheme を選ばないため、使うにはクライアント側の対応が別途必要です。
 - 遠隔接続は Tailscale の tailnet 内に限定します。`http://100.x` のページからそのまま `ws://` へ接続できます。証明書の pin は行わないため、secure context も `https` 配信も要りません。
 
 ### ポートの決め方
 
-| 用途 | 値 | 理由 |
+| 用途 | 既定 | ルール |
 | --- | --- | --- |
-| ページ配信 | `4747` 固定 | `Run Web` は `--listen 127.0.0.1:4747 --dist web/dist` で配信する。ブラウザーはこの URL だけを開く |
-| Host（QUIC / WebSocket） | `4787` 固定 | Desktop の保存済み profile と Workspace ID が変わらないようにする。UDP を QUIC、TCP を WebSocket が使う |
+| ページ配信（Web） | `4733` | `473x`。末尾の `x` がインスタンス番号（既定は `3`） |
+| Host（QUIC / WebSocket） | `4773` | `477x`。Web と同じ `x` をペアにする。UDP を QUIC、TCP を WebSocket が使う |
+
+既定値は `crates/sf-protocol` の `WEB_PAGE_PORT` / `HOST_PORT` が正本です。追加インスタンスは末尾を +1 します（例: `4734` / `4774`）。
 
 外部公開は `--host`（ページ）で行います。
 
-- `snowfairy-web --host` は `0.0.0.0:4747` で待ち受けます。
+- `snowfairy-web --host` は `0.0.0.0:4733` で待ち受けます。
 - WebSocket の接続先は Host の TCP 待受で、ページと同じ端末から到達できる必要があります。
 
 外部公開時は起動ログに接続候補が出ます。
 
 ```
-open http://127.0.0.1:4747/
-hostname http://workstation:4747/
-network http://192.168.1.20:4747/
-tailscale http://100.64.1.23:4747/
+open http://127.0.0.1:4733/
+hostname http://workstation:4733/
+network http://192.168.1.20:4733/
+tailscale http://100.64.1.23:4733/
 ```
 
-loopback で待ち受けているときは `open` の 1 行だけです。`hostname` は OS のホスト名です。Tailscale の MagicDNS 名で開く場合は、その名前を解決できる端末から `http://<name>:4747/` を開いてください。
+loopback で待ち受けているときは `open` の 1 行だけです。`hostname` は OS のホスト名です。Tailscale の MagicDNS 名で開く場合は、その名前を解決できる端末から `http://<name>:4733/` を開いてください。
 
-`4787` が他の用途で埋まっているときは `Run Host` の `--listen` を変えてください。その場合、Desktop は招待を作り直せば接続できます。
+`4773` が他の用途で埋まっているときは `Run Host` の `--listen` を変えてください。その場合、Desktop は招待を作り直せば接続できます。
 
-`Run Web` はページ配信だけを行う構成で、事前に `npm run build` が必要です。製品の招待発行には `cargo dev` の Local Host を使用してください。
+`Run Web`（`cargo web`）はページ配信だけを行う構成で、事前に `npm run build` が必要です。製品の招待発行には `cargo dev` の Local Host を使用してください。
 
 ## Web の UI を確認する
 
-変更のたびに Web を再ビルドするときは、`Run Web` の代わりに `cargo run -p sf-host-web -- --dev --dist web/dist` で起動します（`--dev` は起動時にも `npm run build` を実行します）。Host に接続する場合は `npm run build` を実行し、`snowfairy-web` を別プロセスで起動してから、Desktop の設定の「この Host 接続」で招待リンクをコピーします。
+変更のたびに Web を再ビルドするときは、`Run Web` の代わりに `cargo web-dev` で起動します（`--dev` は起動時にも `npm run build` を実行します）。Host に接続する場合は `npm run build` を実行し、`snowfairy-web` を別プロセスで起動してから、Desktop の設定の「この Host 接続」で招待リンクをコピーします。
 
 - 反映は再読み込みで行います。Desktop の Hot Reload のように State を保ったまま差し替えるものではありません。
 - 初回と依存 crate を変えたときは数十秒かかります。2回目以降は cargo の増分ビルドで数秒です。
@@ -155,7 +157,7 @@ Task Manager などの表示名には exe に埋め込んだ Windows リソー�
 | Desktop | `python tools/check.py desktop` |
 | Host | `python tools/check.py host` |
 | 全体とアーキテクチャ | `python tools/check.py repository architecture` |
-| Web のビルド | `cd apps\web; npm run build` |
+| Web のビルド | `cd web; npm run build` |
 | Host と Web の結合 | `cargo build -p sf-host -p snowfairy-web` → `cargo test -p sf-host --test quic` |
 | launcher と Hot Reload | `python -m unittest discover -s tools -p test_dev_session.py` |
 | 更新 launcher の適用と起動 | `cargo test -p sf-app-launcher` |
