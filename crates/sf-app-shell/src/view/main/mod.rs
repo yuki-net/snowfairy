@@ -1,4 +1,4 @@
-﻿use crate::ShellState;
+use crate::ShellState;
 use crate::ViewInstanceId;
 use crate::{
     DraggedPanelTab, PanelDrop, PanelEdge, PanelHost, PanelId, PanelSpanTransition, PanelTab,
@@ -27,7 +27,7 @@ use sf_ui_kit::{
     },
     theme,
 };
-use std::{cell::RefCell, collections::HashMap, time::Duration};
+use std::{cell::RefCell, collections::HashMap, rc::Rc, time::Duration};
 
 mod actions;
 mod command_palette;
@@ -43,6 +43,7 @@ mod panel_tabs;
 mod panel_tabs_items;
 mod render;
 mod resize;
+mod resize_handles;
 mod shell_more;
 mod shell_status;
 mod tab_context;
@@ -74,6 +75,8 @@ pub struct Shell {
     drop_target: Option<DropPreview>,
     pub zone_bounds: RefCell<HashMap<ZonePosition, gpui::Bounds<Pixels>>>,
     dock_geometry: RefCell<Option<crate::model::dock_geometry::DockGeometry>>,
+    resize_handles: RefCell<HashMap<String, sf_ui_kit::components::ResizeHandle>>,
+    icon_motions: RefCell<HashMap<String, sf_ui_kit::components::IconMotion>>,
     pub session: ShellPresentation,
     document_view: AnyView,
     focus_handle: FocusHandle,

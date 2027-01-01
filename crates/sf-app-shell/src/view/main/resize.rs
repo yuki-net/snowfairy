@@ -33,9 +33,18 @@ impl Shell {
         target: ResizeTarget,
         start: Point<Pixels>,
         viewport: gpui::Size<Pixels>,
+        force_reveal: bool,
         cx: &mut Context<Self>,
     ) {
         if !panel_resize_enabled(viewport) {
+            if force_reveal {
+                let position = match target {
+                    ResizeTarget::Left => ZonePosition::Left,
+                    ResizeTarget::Right => ZonePosition::Right,
+                    ResizeTarget::Bottom => ZonePosition::Bottom,
+                };
+                self.toggle_zone(position, cx);
+            }
             return;
         }
         let gap = f32::from(tokens::spacing::GAP);
@@ -53,29 +62,36 @@ impl Shell {
             .as_ref()
             .and_then(|geometry| geometry.zones.get(&ZonePosition::Right))
             .map_or(0.0, |rect| rect.width);
-        let mode = match target {
-            ResizeTarget::Left | ResizeTarget::Right
-                if bottom.open && f32::from(start.y) >= bottom_y - gap * 2.0 =>
-            {
-                ResizeMode::BottomSpan
+        let mode = if force_reveal {
+            match target {
+                ResizeTarget::Left | ResizeTarget::Right => ResizeMode::PanelWidth,
+                ResizeTarget::Bottom => ResizeMode::BottomHeight,
             }
-            ResizeTarget::Left | ResizeTarget::Right => ResizeMode::PanelWidth,
-            ResizeTarget::Bottom
-                if self.shell.layout.bottom_span_left
-                    && self.shell.layout.zone_open(ZonePosition::Left)
-                    && f32::from(start.x) <= left_width + gap * 2.0 =>
-            {
-                ResizeMode::RestoreLeft
+        } else {
+            match target {
+                ResizeTarget::Left | ResizeTarget::Right
+                    if bottom.open && f32::from(start.y) >= bottom_y - gap * 2.0 =>
+                {
+                    ResizeMode::BottomSpan
+                }
+                ResizeTarget::Left | ResizeTarget::Right => ResizeMode::PanelWidth,
+                ResizeTarget::Bottom
+                    if self.shell.layout.bottom_span_left
+                        && self.shell.layout.zone_open(ZonePosition::Left)
+                        && f32::from(start.x) <= left_width + gap * 2.0 =>
+                {
+                    ResizeMode::RestoreLeft
+                }
+                ResizeTarget::Bottom
+                    if self.shell.layout.bottom_span_right
+                        && self.shell.layout.zone_open(ZonePosition::Right)
+                        && f32::from(start.x)
+                            >= f32::from(viewport.width) - right_width - gap * 2.0 =>
+                {
+                    ResizeMode::RestoreRight
+                }
+                ResizeTarget::Bottom => ResizeMode::BottomHeight,
             }
-            ResizeTarget::Bottom
-                if self.shell.layout.bottom_span_right
-                    && self.shell.layout.zone_open(ZonePosition::Right)
-                    && f32::from(start.x)
-                        >= f32::from(viewport.width) - right_width - gap * 2.0 =>
-            {
-                ResizeMode::RestoreRight
-            }
-            ResizeTarget::Bottom => ResizeMode::BottomHeight,
         };
         self.shell.resizing = Some(target);
         self.shell.resize_start_pos = Some(PointerPosition::new(start.x.into(), start.y.into()));

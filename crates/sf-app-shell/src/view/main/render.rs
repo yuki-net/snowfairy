@@ -87,6 +87,26 @@ impl Shell {
         let controls_mounted = self.shell.chrome.controls_mounted(now, controls_visible);
         let full_top = crate::state::chrome::ChromeState::full_top_height();
         let full_bottom = self.shell.chrome.layout().bottom_bar_height;
+        let resize_cursor = self
+            .shell
+            .resizing
+            .map(|target| resize_handles::zone_axis(target).cursor())
+            .or_else(|| {
+                self.shell
+                    .panel_resize
+                    .as_ref()
+                    .map(|resize| resize_handles::panel_axis(resize.boundary.axis).cursor())
+            });
+        let main_content = self.render_main(window, cx);
+        let zone_handles = {
+            let geometry = self.dock_geometry.borrow().clone();
+            match geometry {
+                Some(geometry) => {
+                    self.render_zone_handles(&geometry, sf_ui_kit::time::Instant::now(), cx)
+                }
+                None => div().absolute().left_0().top_0().size_full(),
+            }
+        };
         div()
             .size_full()
             .relative()
@@ -132,7 +152,7 @@ impl Shell {
                         ),
                 )
             })
-            .child(self.render_main(window, cx))
+            .child(main_content)
             .when(bottom_mounted, |root| {
                 root.child(
                     div()
@@ -143,6 +163,7 @@ impl Shell {
                         .child(self.render_footer(full_bottom, cx)),
                 )
             })
+            .child(zone_handles)
             .child(crate::view::chrome::window_controls_overlay(
                 cx.listener(|_, _, _, cx| cx.emit(UiCommand::CloseWindow)),
                 controls_visible,
@@ -223,6 +244,7 @@ impl Shell {
                 root.child(self.render_tool_picker(target, cx))
             })
             .children(self.render_status_overlays(window, cx))
+            .when_some(resize_cursor, |root, cursor| root.cursor(cursor))
             .into_any_element()
     }
 }

@@ -240,3 +240,19 @@ fn zone_and_panel_visibility_restore_independently() {
     assert_eq!(restored.find_tab(&first_tab), Some(source));
     assert_eq!(restored.find_tab(&second_tab), Some(second));
 }
+
+#[test]
+fn rejected_zone_resize_keeps_the_closed_zone_closed() {
+    let mut layout = DockLayout::default();
+    layout.set_zone_open(ZonePosition::Left, false);
+    layout.set_zone_open(ZonePosition::Right, true);
+    layout
+        .zones
+        .get_mut(&ZonePosition::Right)
+        .unwrap()
+        .extent_ratio = 1.0;
+    let before = layout.capture();
+    assert!(!layout.resize_zone(ZonePosition::Left, 240.0, 1200.0, false));
+    assert!(!layout.zone_open(ZonePosition::Left));
+    assert_eq!(layout.capture(), before);
+}
