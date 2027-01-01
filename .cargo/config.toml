@@ -6,7 +6,7 @@ dev-desktop-hot-reload = "run --locked --manifest-path tools/dev-session/Cargo.t
 # Host 単体の開発起動。
 dev-host = "run --locked --manifest-path tools/dev-session/Cargo.toml --target-dir target/dev-launcher -- host --invite-url target/dev-desktop/desktop.url --state-directory target/dev-web/state"
 # Web ページ配信。起動時に npm run build を1回実行する。--watch で監視ビルドする。
-dev-web = "run --locked -p sf-host-web -- --build --dist web/dist"
+dev-web = "run --locked -p sf-host-web -- --build"
 
 # web-sys の unstable API はブラウザー向けの wasm ビルドでだけ有効にする。
 # native ビルドへは影響させない。

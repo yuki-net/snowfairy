@@ -15,11 +15,14 @@ use std::{
 /// Host の起動を待てる程度にし、無いまま固まらない。
 const HOST_FILE_TIMEOUT: Duration = Duration::from_secs(15);
 const HOST_FILE_POLL: Duration = Duration::from_millis(100);
+pub(super) const ARG_HOST: &str = "--host";
+pub(super) const ARG_INVITE_URL: &str = "--invite-url";
+pub(super) const ENV_HOST_FILE: &str = "SNOWFAIRY_HOST_FILE";
 
 /// `--host` または SNOWFAIRY_HOST_FILE で Host に接続するかを返す。
 pub(super) fn uses_host_file(arguments: &[OsString]) -> bool {
-    has_flag(arguments, "--host")
-        || env::var_os("SNOWFAIRY_HOST_FILE").is_some_and(|value| !value.is_empty())
+    has_flag(arguments, ARG_HOST)
+        || env::var_os(ENV_HOST_FILE).is_some_and(|value| !value.is_empty())
 }
 
 /// 指定したフラグが引数に含まれるかを返す。
@@ -71,11 +74,11 @@ pub(super) fn wait_for_host_file(
     let mut path = None;
     let mut values = arguments.iter();
     while let Some(argument) = values.next() {
-        if argument == "--host" {
+        if argument == ARG_HOST {
             path = values.next().map(PathBuf::from);
         }
     }
-    let path = match path.or_else(|| env::var_os("SNOWFAIRY_HOST_FILE").map(PathBuf::from)) {
+    let path = match path.or_else(|| env::var_os(ENV_HOST_FILE).map(PathBuf::from)) {
         Some(path) if !path.as_os_str().is_empty() => path,
         _ => return Ok(()),
     };
@@ -95,7 +98,7 @@ pub(super) fn wait_for_invite_url(
     root: &Path,
     arguments: &[OsString],
 ) -> Result<Option<String>, Box<dyn std::error::Error>> {
-    let Some(path) = argument_value(arguments, "--invite-url")? else {
+    let Some(path) = argument_value(arguments, ARG_INVITE_URL)? else {
         return Ok(None);
     };
     if path.is_empty() {
