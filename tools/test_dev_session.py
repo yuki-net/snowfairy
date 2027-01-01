@@ -13,6 +13,41 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
+DEV_SESSION_DIR = Path("tools") / "dev-session"
+DEV_BUILD_BIN_DIR = Path("target") / "dev-build" / "debug"
+DEV_SESSIONS_DIR = Path("target") / "dev-sessions"
+LAUNCHER_TARGET_DIR = "launcher-target"
+LAUNCHER_EXE = Path("launcher-target") / "debug" / "snowfairy-dev-session.exe"
+FIXTURE_DESKTOP_BINARY = "snowfairy.exe"
+FIXTURE_HOST_BINARY = "snowfairy-host.exe"
+FIXTURE_EXTENSION_HOST_BINARY = "lapis-extension-host.exe"
+FIXTURE_BINARIES = (FIXTURE_DESKTOP_BINARY, FIXTURE_HOST_BINARY, FIXTURE_EXTENSION_HOST_BINARY)
+MODE_DESKTOP = "desktop"
+MODE_HOST = "host"
+MODE_DESKTOP_HOT_RELOAD = "desktop-hot-reload"
+CARGO_ARGS_FILE = "cargo-args.txt"
+DESKTOP_JSON = "target/dev-desktop/desktop.json"
+DEV_DESKTOP_JSON = "dev/desktop.json"
+DEV_DESKTOP_URL = "dev/desktop.url"
+DEV_DESKTOP_HOST = "dev/desktop.host"
+SESSION_BIN_DIR = "bin"
+
+
+def prepare_launcher(root: Path) -> Path:
+    launcher = root / DEV_SESSION_DIR
+    launcher.mkdir(parents=True)
+    shutil.copytree(ROOT / DEV_SESSION_DIR / "src", launcher / "src")
+    for name in ("Cargo.toml", "Cargo.lock"):
+        shutil.copyfile(ROOT / DEV_SESSION_DIR / name, launcher / name)
+    return launcher
+
+
+def build_launcher(root: Path, launcher: Path) -> Path:
+    subprocess.run([
+        "cargo", "build", "--locked", "--manifest-path", str(launcher / "Cargo.toml"),
+        "--target-dir", str(root / LAUNCHER_TARGET_DIR), "--quiet",
+    ], cwd=root, check=True, capture_output=True)
+    return root / LAUNCHER_EXE
 
 
 def cargo_stub(root: Path) -> Path:
@@ -35,55 +70,45 @@ class DevSessionProcessTests(unittest.TestCase):
     def test_startup_failures_report_error_without_killing_launcher(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            launcher = root / "tools" / "dev-session"
-            launcher.mkdir(parents=True)
-            shutil.copytree(ROOT / "tools" / "dev-session" / "src", launcher / "src")
-            for name in ("Cargo.toml", "Cargo.lock"):
-                shutil.copyfile(ROOT / "tools" / "dev-session" / name, launcher / name)
+            launcher = prepare_launcher(root)
             cargo = cargo_stub(root)
             env = dict(os.environ, CARGO=str(cargo))
-            build_dir = root / "target" / "dev-build" / "debug"
+            build_dir = root / DEV_BUILD_BIN_DIR
             build_dir.mkdir(parents=True)
             source = root / "fixture.rs"
             source.write_text('fn main() {}', encoding="utf-8")
             valid = root / "valid.exe"
             subprocess.run(["rustc", str(source), "-o", str(valid)], check=True, capture_output=True)
-            subprocess.run(["cargo", "build", "--locked", "--manifest-path", str(launcher / "Cargo.toml"), "--target-dir", str(root / "launcher-target"), "--quiet"], cwd=root, check=True, capture_output=True)
-            executable = root / "launcher-target" / "debug" / "snowfairy-dev-session.exe"
-            sessions = root / "target" / "dev-sessions"
+            executable = build_launcher(root, launcher)
+            sessions = root / DEV_SESSIONS_DIR
             for scenario in ("session", "missing_host", "copy", "spawn"):
                 with self.subTest(scenario=scenario):
-                    shutil.copyfile(valid, build_dir / "snowfairy.exe")
-                    shutil.copyfile(valid, build_dir / "snowfairy-host.exe")
-                    shutil.copyfile(valid, build_dir / "lapis-extension-host.exe")
+                    for name in FIXTURE_BINARIES:
+                        shutil.copyfile(valid, build_dir / name)
                     if scenario == "session":
                         sessions.write_text("not a directory")
                     elif scenario == "missing_host":
-                        (build_dir / "snowfairy-host.exe").unlink()
+                        (build_dir / FIXTURE_HOST_BINARY).unlink()
                     elif scenario == "copy":
-                        (build_dir / "snowfairy-host.exe").unlink()
-                        (build_dir / "snowfairy-host.exe").mkdir()
+                        (build_dir / FIXTURE_HOST_BINARY).unlink()
+                        (build_dir / FIXTURE_HOST_BINARY).mkdir()
                     elif scenario == "spawn":
-                        (build_dir / "snowfairy.exe").write_bytes(b"invalid executable")
-                    result = subprocess.run([str(executable), "desktop"], cwd=root, env=env, capture_output=True, timeout=20)
+                        (build_dir / FIXTURE_DESKTOP_BINARY).write_bytes(b"invalid executable")
+                    result = subprocess.run([str(executable), MODE_DESKTOP], cwd=root, env=env, capture_output=True, timeout=20)
                     self.assertEqual(result.returncode, 1, result.stderr.decode("utf-8", errors="replace"))
                     self.assertIn("開発sessionを開始できません", result.stderr.decode("utf-8", errors="replace"))
                     if scenario == "session":
                         sessions.unlink()
                     if scenario == "copy":
-                        (build_dir / "snowfairy-host.exe").rmdir()
+                        (build_dir / FIXTURE_HOST_BINARY).rmdir()
 
     def test_normal_close_and_stop_do_not_cross_session_boundaries(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            launcher = root / "tools" / "dev-session"
-            launcher.mkdir(parents=True)
-            shutil.copytree(ROOT / "tools" / "dev-session" / "src", launcher / "src")
-            for filename in ("Cargo.toml", "Cargo.lock"):
-                shutil.copyfile(ROOT / "tools" / "dev-session" / filename, launcher / filename)
+            launcher = prepare_launcher(root)
             cargo = cargo_stub(root)
             env = dict(os.environ, CARGO=str(cargo))
-            binary_dir = root / "target" / "dev-build" / "debug"
+            binary_dir = root / DEV_BUILD_BIN_DIR
             binary_dir.mkdir(parents=True)
             source = root / "fixture.rs"
             source.write_text(r'''
@@ -111,15 +136,10 @@ fn main() {
     while !hosts.join("finish").exists() { thread::sleep(Duration::from_millis(50)); }
 }
 ''', encoding="utf-8")
-            for name in ("snowfairy.exe", "snowfairy-host.exe", "lapis-extension-host.exe"):
+            for name in FIXTURE_BINARIES:
                 subprocess.run(["rustc", str(source), "-o", str(binary_dir / name)], check=True, capture_output=True)
+            launcher_executable = build_launcher(root, launcher)
             # 起動待ちの期限には初回buildや依存取得を含めない。
-            subprocess.run(
-                ["cargo", "build", "--locked", "--manifest-path", str(launcher / "Cargo.toml"), "--target-dir", str(root / "launcher-target"), "--quiet"],
-                cwd=root, check=True, capture_output=True,
-            )
-
-            launcher_executable = root / "launcher-target" / "debug" / "snowfairy-dev-session.exe"
             kernel = ctypes.WinDLL("kernel32", use_last_error=True)
             kernel.OpenProcess.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_uint32]
             kernel.OpenProcess.restype = ctypes.c_void_p
@@ -141,7 +161,7 @@ fn main() {
                 self.assertTrue(handle)
                 image = ctypes.create_unicode_buffer(32768)
                 size = ctypes.c_uint32(len(image))
-                if not kernel.QueryFullProcessImageNameW(handle, 0, image, ctypes.byref(size)) or Path(image.value).resolve() != (root / "launcher-target" / "debug" / "snowfairy-dev-session.exe").resolve():
+                if not kernel.QueryFullProcessImageNameW(handle, 0, image, ctypes.byref(size)) or Path(image.value).resolve() != (root / LAUNCHER_EXE).resolve():
                     kernel.CloseHandle(handle)
                     self.fail("unexpected launcher process identity")
                 launcher_handles[session] = handle
@@ -152,9 +172,9 @@ fn main() {
                 self.assertTrue(kernel.TerminateProcess(handle, 1))
                 self.assertEqual(kernel.WaitForSingleObject(handle, 10000), 0)
 
-            other_binary = root / "other-worktree" / "target" / "debug" / "snowfairy-host.exe"
+            other_binary = root / "other-worktree" / "target" / "debug" / FIXTURE_HOST_BINARY
             other_binary.parent.mkdir(parents=True)
-            shutil.copyfile(binary_dir / "snowfairy-host.exe", other_binary)
+            shutil.copyfile(binary_dir / FIXTURE_HOST_BINARY, other_binary)
             remote = subprocess.Popen(
                 [str(other_binary), "--fixture-host"],
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
@@ -162,16 +182,16 @@ fn main() {
             )
 
             def start():
-                before = set((root / "target" / "dev-sessions").glob("*")) if (root / "target" / "dev-sessions").exists() else set()
+                before = set((root / DEV_SESSIONS_DIR).glob("*")) if (root / DEV_SESSIONS_DIR).exists() else set()
                 process = subprocess.Popen(
-                    [str(launcher_executable), "desktop"],
+                    [str(launcher_executable), MODE_DESKTOP],
                     cwd=root, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
                     creationflags=subprocess.CREATE_NO_WINDOW,
                 )
                 launchers.append(process)
                 deadline = time.monotonic() + 40
                 while time.monotonic() < deadline:
-                    sessions = set((root / "target" / "dev-sessions").glob("*")) - before
+                    sessions = set((root / DEV_SESSIONS_DIR).glob("*")) - before
                     if len(sessions) == 1:
                         hosts = sessions.pop() / "hosts"
                         launcher_handle_for(hosts.parent)
@@ -181,7 +201,7 @@ fn main() {
                             if handle:
                                 image = ctypes.create_unicode_buffer(32768)
                                 size = ctypes.c_uint32(len(image))
-                                if not kernel.QueryFullProcessImageNameW(handle, 0, image, ctypes.byref(size)) or Path(image.value).resolve() != (hosts.parent / "bin" / "snowfairy-host.exe").resolve():
+                                if not kernel.QueryFullProcessImageNameW(handle, 0, image, ctypes.byref(size)) or Path(image.value).resolve() != (hosts.parent / SESSION_BIN_DIR / FIXTURE_HOST_BINARY).resolve():
                                     kernel.CloseHandle(handle)
                                     self.fail("unexpected host process identity")
                                 handles.append(handle)
@@ -200,9 +220,9 @@ fn main() {
                 existing_hosts = root / "existing-hosts"
                 existing_hosts.mkdir()
                 (existing_hosts / "existing").touch()
-                before_existing = set((root / "target" / "dev-sessions").glob("*"))
+                before_existing = set((root / DEV_SESSIONS_DIR).glob("*"))
                 existing_client = subprocess.Popen(
-                    [str(launcher_executable), "desktop", "--local-host-directory", str(existing_hosts)],
+                    [str(launcher_executable), MODE_DESKTOP, "--local-host-directory", str(existing_hosts)],
                     cwd=root, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                     creationflags=subprocess.CREATE_NO_WINDOW,
                 )
@@ -213,14 +233,14 @@ fn main() {
                         self.fail("existing-host client exited before connecting")
                     time.sleep(0.05)
                 self.assertTrue((existing_hosts / "connected").exists())
-                existing_sessions = set((root / "target" / "dev-sessions").glob("*")) - before_existing
+                existing_sessions = set((root / DEV_SESSIONS_DIR).glob("*")) - before_existing
                 self.assertEqual(len(existing_sessions), 1)
                 stop_launcher(existing_sessions.pop())
                 existing_client.wait(timeout=10)
                 self.assertIsNone(remote.poll())
-                before = set((root / "target" / "dev-sessions").glob("*"))
+                before = set((root / DEV_SESSIONS_DIR).glob("*"))
                 standalone = subprocess.Popen(
-                    [str(launcher_executable), "host"],
+                    [str(launcher_executable), MODE_HOST],
                     cwd=root, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                     creationflags=subprocess.CREATE_NO_WINDOW,
                 )
@@ -228,7 +248,7 @@ fn main() {
                 deadline = time.monotonic() + 40
                 standalone_handle = None
                 while time.monotonic() < deadline:
-                    sessions = set((root / "target" / "dev-sessions").glob("*")) - before
+                    sessions = set((root / DEV_SESSIONS_DIR).glob("*")) - before
                     if len(sessions) == 1:
                         session = sessions.pop()
                         launcher_handle_for(session)
@@ -238,7 +258,7 @@ fn main() {
                             if standalone_handle:
                                 image = ctypes.create_unicode_buffer(32768)
                                 size = ctypes.c_uint32(len(image))
-                                if not kernel.QueryFullProcessImageNameW(standalone_handle, 0, image, ctypes.byref(size)) or Path(image.value).resolve() != (session / "bin" / "snowfairy-host.exe").resolve():
+                                if not kernel.QueryFullProcessImageNameW(standalone_handle, 0, image, ctypes.byref(size)) or Path(image.value).resolve() != (session / SESSION_BIN_DIR / FIXTURE_HOST_BINARY).resolve():
                                     kernel.CloseHandle(standalone_handle)
                                     self.fail("unexpected standalone host identity")
                                 handles.append(standalone_handle)
@@ -269,7 +289,7 @@ fn main() {
                 self.assertEqual(kernel.WaitForSingleObject(second_handle, 0), 0x102)
             finally:
                 # 起動待ちの途中で失敗しても、このfixtureのlauncherだけ回収する。
-                for session in (root / "target" / "dev-sessions").glob("*"):
+                for session in (root / DEV_SESSIONS_DIR).glob("*"):
                     if session in launcher_handles:
                         continue
                     try:
@@ -280,7 +300,7 @@ fn main() {
                     if handle:
                         image = ctypes.create_unicode_buffer(32768)
                         size = ctypes.c_uint32(len(image))
-                        if kernel.QueryFullProcessImageNameW(handle, 0, image, ctypes.byref(size)) and Path(image.value).resolve() == (root / "launcher-target" / "debug" / "snowfairy-dev-session.exe").resolve():
+                        if kernel.QueryFullProcessImageNameW(handle, 0, image, ctypes.byref(size)) and Path(image.value).resolve() == (root / LAUNCHER_EXE).resolve():
                             launcher_handles[session] = handle
                         else:
                             kernel.CloseHandle(handle)
@@ -314,16 +334,8 @@ class HotReloadTests(unittest.TestCase):
         cls.directory = tempfile.TemporaryDirectory(prefix="snowfairy hot reload ")
         cls.addClassCleanup(cls.directory.cleanup)
         cls.root = Path(cls.directory.name)
-        launcher = cls.root / "tools" / "dev-session"
-        launcher.mkdir(parents=True)
-        shutil.copytree(ROOT / "tools" / "dev-session" / "src", launcher / "src")
-        for name in ("Cargo.toml", "Cargo.lock"):
-            shutil.copyfile(ROOT / "tools" / "dev-session" / name, launcher / name)
-        subprocess.run([
-            "cargo", "build", "--locked", "--manifest-path", str(launcher / "Cargo.toml"),
-            "--target-dir", str(cls.root / "launcher-target"),
-        ], check=True, capture_output=True)
-        cls.launcher = cls.root / "launcher-target/debug/snowfairy-dev-session.exe"
+        launcher = prepare_launcher(cls.root)
+        cls.launcher = build_launcher(cls.root, launcher)
         source = cls.root / "fixture.rs"
         source.write_text(r'''
 use std::{env, fs, path::Path, process, thread, time::Duration};
@@ -375,7 +387,7 @@ fn main() {
     def run_launcher(self):
         # 起動元cwdが異なってもlauncherがworktreeルートを使う。
         return subprocess.run(
-            [str(self.launcher), "desktop-hot-reload"], cwd=self.root.parent, env=self.env,
+            [str(self.launcher), MODE_DESKTOP_HOT_RELOAD], cwd=self.root.parent, env=self.env,
             capture_output=True, timeout=20,
         )
 
@@ -410,11 +422,11 @@ fn main() {
     def test_hot_reload_waits_for_host_invitation_before_dx(self):
         """Desktopと同じく、Hostの招待が現れるまでdxを起動しないことを検証する。"""
         # Desktopと同じく、Hostを別のRunで起動している場合は招待が現れるまで待つ。
-        invitation = self.root / "target/dev-desktop/desktop.json"
+        invitation = self.root / DESKTOP_JSON
         invitation.parent.mkdir(parents=True, exist_ok=True)
         invitation.unlink(missing_ok=True)
         process = subprocess.Popen(
-            [str(self.launcher), "desktop-hot-reload", "--host", "target/dev-desktop/desktop.json"],
+            [str(self.launcher), MODE_DESKTOP_HOT_RELOAD, "--host", DESKTOP_JSON],
             cwd=self.root.parent, env=self.env,
             stdout=subprocess.PIPE, stderr=subprocess.PIPE,
         )
@@ -443,11 +455,11 @@ fn main() {
         self.assertEqual(result.returncode, 17, result.stderr.decode(errors="replace"))
 
     def test_hot_reload_with_host_leaves_the_workspace_to_the_host(self):
-        invitation = self.root / "target/dev-desktop/desktop.json"
+        invitation = self.root / DESKTOP_JSON
         invitation.parent.mkdir(parents=True, exist_ok=True)
         invitation.write_text("{}", encoding="utf-8")
         result = subprocess.run(
-            [str(self.launcher), "desktop-hot-reload", "--host", "target/dev-desktop/desktop.json"],
+            [str(self.launcher), MODE_DESKTOP_HOT_RELOAD, "--host", DESKTOP_JSON],
             cwd=self.root.parent, env=self.env, capture_output=True, timeout=20,
         )
         self.assertEqual(result.returncode, 17, result.stderr.decode(errors="replace"))
@@ -456,7 +468,7 @@ fn main() {
     def test_argument_with_whitespace_is_rejected_before_building(self):
         # dx は --args= を空白で分割するため、空白入りの引数は渡す前に拒否する。
         result = subprocess.run(
-            [str(self.launcher), "desktop-hot-reload", "C:\\my dir"], cwd=self.root.parent,
+            [str(self.launcher), MODE_DESKTOP_HOT_RELOAD, "C:\\my dir"], cwd=self.root.parent,
             env=self.env, capture_output=True, timeout=20,
         )
         self.assertEqual(result.returncode, 1, result.stderr.decode(errors="replace"))
@@ -467,7 +479,7 @@ fn main() {
     def test_second_launcher_cannot_rebuild_host_while_first_is_running(self):
         self.env["SNOWFAIRY_TEST_SCENARIO"] = "hold"
         first = subprocess.Popen(
-            [str(self.launcher), "desktop-hot-reload"], cwd=self.root, env=self.env,
+            [str(self.launcher), MODE_DESKTOP_HOT_RELOAD], cwd=self.root, env=self.env,
             stdout=subprocess.PIPE, stderr=subprocess.PIPE,
         )
         try:
@@ -495,13 +507,9 @@ class HostFileWaitTests(unittest.TestCase):
         cls.directory = tempfile.TemporaryDirectory(prefix="snowfairy host file wait ")
         cls.addClassCleanup(cls.directory.cleanup)
         cls.root = Path(cls.directory.name)
-        launcher = cls.root / "tools" / "dev-session"
-        launcher.mkdir(parents=True)
-        shutil.copytree(ROOT / "tools" / "dev-session" / "src", launcher / "src")
-        for name in ("Cargo.toml", "Cargo.lock"):
-            shutil.copyfile(ROOT / "tools" / "dev-session" / name, launcher / name)
+        launcher = prepare_launcher(cls.root)
         cls.cargo = cargo_stub(cls.root)
-        binary_dir = cls.root / "target" / "dev-build" / "debug"
+        binary_dir = cls.root / DEV_BUILD_BIN_DIR
         binary_dir.mkdir(parents=True)
         source = cls.root / "fixture.rs"
         source.write_text(r'''
@@ -514,13 +522,9 @@ fn main() {
     fs::write("desktop-invite", invite.unwrap_or_default()).unwrap();
 }
 ''', encoding="utf-8")
-        for name in ("snowfairy.exe", "snowfairy-host.exe", "lapis-extension-host.exe"):
+        for name in FIXTURE_BINARIES:
             subprocess.run(["rustc", str(source), "-o", str(binary_dir / name)], check=True, capture_output=True)
-        subprocess.run([
-            "cargo", "build", "--locked", "--manifest-path", str(launcher / "Cargo.toml"),
-            "--target-dir", str(cls.root / "launcher-target"), "--quiet",
-        ], cwd=cls.root, check=True, capture_output=True)
-        cls.launcher = cls.root / "launcher-target" / "debug" / "snowfairy-dev-session.exe"
+        cls.launcher = build_launcher(cls.root, launcher)
 
     def setUp(self):
         self.hosts = self.root / "dev"
@@ -536,7 +540,7 @@ fn main() {
         threading.Timer(1.0, (self.hosts / "desktop.json").write_text, args=("{}",)).start()
         started = time.monotonic()
         result = subprocess.run(
-            [str(self.launcher), "desktop", "--host", "dev/desktop.json"], cwd=self.root,
+            [str(self.launcher), MODE_DESKTOP, "--host", DEV_DESKTOP_JSON], cwd=self.root,
             env=self.env, capture_output=True, timeout=30,
         )
         waited = time.monotonic() - started
@@ -544,14 +548,14 @@ fn main() {
         self.assertEqual(result.returncode, 0, stderr)
         self.assertIn("Host の接続情報を待っています", stderr)
         self.assertGreater(waited, 0.8)
-        self.assertEqual((self.root / "desktop-started").read_text(), "dev/desktop.json")
+        self.assertEqual((self.root / "desktop-started").read_text(), DEV_DESKTOP_JSON)
 
     def test_desktop_receives_the_invite_url_from_the_file(self):
         url = "snowfairy://connect?host=127.0.0.1:4783&token=" + "ab" * 32 + "&sha256=" + "cd" * 32
         threading.Timer(1.0, (self.hosts / "desktop.url").write_text, args=(url + "\n",)).start()
         started = time.monotonic()
         result = subprocess.run(
-            [str(self.launcher), "desktop", "--invite-url", "dev/desktop.url"], cwd=self.root,
+            [str(self.launcher), MODE_DESKTOP, "--invite-url", DEV_DESKTOP_URL], cwd=self.root,
             env=self.env, capture_output=True, timeout=30,
         )
         waited = time.monotonic() - started
@@ -566,13 +570,13 @@ fn main() {
     def test_existing_host_file_starts_without_waiting(self):
         (self.hosts / "desktop.host").write_text("{}")
         result = subprocess.run(
-            [str(self.launcher), "desktop", "--host", "dev/desktop.host"], cwd=self.root,
+            [str(self.launcher), MODE_DESKTOP, "--host", DEV_DESKTOP_HOST], cwd=self.root,
             env=self.env, capture_output=True, timeout=30,
         )
         stderr = result.stderr.decode("utf-8", errors="replace")
         self.assertEqual(result.returncode, 0, stderr)
         self.assertNotIn("Host の接続情報を待っています", stderr)
-        self.assertEqual((self.root / "desktop-started").read_text(), "dev/desktop.host")
+        self.assertEqual((self.root / "desktop-started").read_text(), DEV_DESKTOP_HOST)
 
 
 @unittest.skipUnless(sys.platform == "win32", "Windows専用launcher")
@@ -584,26 +588,18 @@ class ModeBuildTests(unittest.TestCase):
         cls.directory = tempfile.TemporaryDirectory(prefix="snowfairy host only ")
         cls.addClassCleanup(cls.directory.cleanup)
         cls.root = Path(cls.directory.name)
-        launcher = cls.root / "tools" / "dev-session"
-        launcher.mkdir(parents=True)
-        shutil.copytree(ROOT / "tools" / "dev-session" / "src", launcher / "src")
-        for name in ("Cargo.toml", "Cargo.lock"):
-            shutil.copyfile(ROOT / "tools" / "dev-session" / name, launcher / name)
+        launcher = prepare_launcher(cls.root)
         cls.cargo = cargo_stub(cls.root)
-        binary_dir = cls.root / "target" / "dev-build" / "debug"
+        binary_dir = cls.root / DEV_BUILD_BIN_DIR
         binary_dir.mkdir(parents=True)
         source = cls.root / "fixture.rs"
         source.write_text("fn main() {}\n", encoding="utf-8")
-        for name in ("snowfairy.exe", "snowfairy-host.exe", "lapis-extension-host.exe"):
+        for name in FIXTURE_BINARIES:
             subprocess.run(["rustc", str(source), "-o", str(binary_dir / name)], check=True, capture_output=True)
-        subprocess.run([
-            "cargo", "build", "--locked", "--manifest-path", str(launcher / "Cargo.toml"),
-            "--target-dir", str(cls.root / "launcher-target"), "--quiet",
-        ], cwd=cls.root, check=True, capture_output=True)
-        cls.launcher = cls.root / "launcher-target" / "debug" / "snowfairy-dev-session.exe"
+        cls.launcher = build_launcher(cls.root, launcher)
 
     def cargo_arguments(self, mode):
-        arguments = self.root / "cargo-args.txt"
+        arguments = self.root / CARGO_ARGS_FILE
         arguments.unlink(missing_ok=True)
         env = dict(os.environ, CARGO=str(self.cargo), SNOWFAIRY_TEST_CARGO_ARGS=str(arguments))
         result = subprocess.run(
@@ -615,13 +611,13 @@ class ModeBuildTests(unittest.TestCase):
         return stderr, arguments.read_text(encoding="utf-8").splitlines()
 
     def test_host_mode_builds_without_desktop(self):
-        stderr, arguments = self.cargo_arguments("host")
+        stderr, arguments = self.cargo_arguments(MODE_HOST)
         self.assertIn("Host session:", stderr)
         self.assertIn("sf-host", arguments)
         self.assertNotIn("sf-app-desktop", arguments)
 
     def test_desktop_mode_builds_desktop(self):
-        stderr, arguments = self.cargo_arguments("desktop")
+        stderr, arguments = self.cargo_arguments(MODE_DESKTOP)
         self.assertIn("Desktop session:", stderr)
         self.assertIn("sf-app-desktop", arguments)
 

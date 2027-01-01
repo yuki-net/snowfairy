@@ -4,6 +4,8 @@ use sf_protocol::wire::HOST_PORT;
 
 use crate::Error;
 
+const INVALID_ADDRESS: &str = "invalid address";
+
 pub(super) struct Options {
     pub(super) workspace: PathBuf,
     pub(super) certificate: PathBuf,
@@ -43,9 +45,9 @@ impl Options {
             match argument.to_str() {
                 Some("--workspace") => workspace = Some(PathBuf::from(value)),
                 Some("--certificate") => certificate = Some(PathBuf::from(value)),
-                Some("--listen") => listen = value.to_str().ok_or("invalid address")?.parse()?,
+                Some("--listen") => listen = value.to_str().ok_or(INVALID_ADDRESS)?.parse()?,
                 Some("--advertise") => {
-                    advertise = Some(value.to_str().ok_or("invalid address")?.parse()?)
+                    advertise = Some(value.to_str().ok_or(INVALID_ADDRESS)?.parse()?)
                 }
                 Some("--state-directory") => state_directory = Some(PathBuf::from(value)),
                 Some("--invite-url") => invite_url = Some(PathBuf::from(value)),

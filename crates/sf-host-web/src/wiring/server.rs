@@ -26,7 +26,10 @@ use crate::{
         watcher::{rebuild_loop, watch},
     },
     model::{options::Options, watch_targets::WATCHED_DIRECTORIES},
-    service::reload::{RELOAD_SCRIPT, inject_reload},
+    service::reload::{
+        RELOAD_EVENT_NAME, RELOAD_EVENT_PATH, RELOAD_SCRIPT_PATH, inject_reload,
+        reload_script_source,
+    },
 };
 
 #[derive(Clone)]
@@ -65,8 +68,8 @@ pub(crate) async fn run(options: Options) -> Result<(), Box<dyn std::error::Erro
         // `/host/workspace` は SPA の状態を表すため、リロードでも index.html を返す。
         .route("/{host}/{workspace}", get(index))
         .route("/{host}/{workspace}/", get(index))
-        .route("/__reload", get(reload_events))
-        .route("/__reload.js", get(reload_script))
+        .route(RELOAD_EVENT_PATH, get(reload_events))
+        .route(RELOAD_SCRIPT_PATH, get(reload_script))
         .with_state(state)
         .fallback_service(ServeDir::new(&dist));
     let app = if options.watch {
@@ -112,7 +115,9 @@ async fn reload_events(
             match receiver.recv().await {
                 Ok(()) => {
                     return Some((
-                        Ok(Event::default().event("reload").data("reload")),
+                        Ok(Event::default()
+                            .event(RELOAD_EVENT_NAME)
+                            .data(RELOAD_EVENT_NAME)),
                         receiver,
                     ));
                 }
@@ -127,6 +132,6 @@ async fn reload_events(
 async fn reload_script() -> impl IntoResponse {
     (
         [(header::CONTENT_TYPE, "text/javascript; charset=utf-8")],
-        RELOAD_SCRIPT,
+        reload_script_source(),
     )
 }
