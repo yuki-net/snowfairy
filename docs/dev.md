@@ -1,16 +1,16 @@
 # 開発時の起動
 
-Windows で Desktop と Web を起動して確認する手順の正本です。押すボタン、ポート、保存先、ログイン手順はこのページにだけ書き、各領域の `README.md` はここを参照します。
+Windows で Desktop と Web を起動して確認する手順の正本です。押すボタン、保存先、ログイン手順はこのページにだけ書き、各領域の `README.md` はここを参照します。
 
 ## 入口は3つ
 
 | 押すもの | 起動するもの |
 | --- | --- |
-| `Run Host` | Host だけ。Desktop と Web の両方がここへ繋がる |
+| `Run Host`（`cargo dev-host`） | Host だけ。Desktop と Web の両方がここへ繋がる |
 | `Run Desktop` | Desktop だけ。Host の招待を待って接続する |
-| `Run Web`（`cargo web`） | ページ配信だけ。TCP `4733`。`web` の `npm run build` が先に必要 |
+| `Run Web`（`cargo dev-web`） | ページ配信だけ。起動時に `npm run build` を1回実行して配信する |
 
-通常の Web 接続は `cargo dev` の Local Host と Desktop の設定から利用します。招待の発行と端末の失効は接続中の Host の設定ページ（「この Host 接続」）1 箇所で行い、別起動 Host へ接続した Desktop でも同じページを使います。
+通常の Web 接続は `cargo dev-desktop` の Local Host と Desktop の設定から利用します。招待の発行と端末の失効は接続中の Host の設定ページ（「この Host 接続」）1 箇所で行い、別起動 Host へ接続した Desktop でも同じページを使います。
 
 `Run Desktop (Hot Reload)` は `Run Desktop` の起動方法だけを変えたもので、Host の招待待ちと `target/dev-desktop/state` は共通です。
 
@@ -34,21 +34,21 @@ Desktop の接続先は `--open-invite`、`--host`、環境変数 `SNOWFAIRY_HOS
 
 | 操作 | 手段 |
 | --- | --- |
-| ローカル Host を自動起動して起動 | `cargo dev` |
-| `Run Host` に繋いで起動 | `Run Desktop`、または `cargo dev --invite-url target/dev-desktop/desktop.url` |
-| ファイルを開いて起動 | `cargo dev --open-file README.md` |
-| Hot Reload で起動 | `Run Desktop (Hot Reload)` または `cargo dev-hot-reload` |
+| ローカル Host を自動起動して起動 | `cargo dev-desktop` |
+| `Run Host` に繋いで起動 | `Run Desktop`、または `cargo dev-desktop --invite-url target/dev-desktop/desktop.url` |
+| ファイルを開いて起動 | `cargo dev-desktop --open-file README.md` |
+| Hot Reload で起動 | `Run Desktop (Hot Reload)` または `cargo dev-desktop-hot-reload` |
 
 ```powershell
 # Run Host に繋ぎたいとき（Run Desktop と同じ動き）
-cargo dev --invite-url target/dev-desktop/desktop.url
+cargo dev-desktop --invite-url target/dev-desktop/desktop.url
 ```
 
-`cargo dev` も `Run Desktop` も Desktop と Host の両方をビルドします。2段階ビルドはありません。`Run Host` だけは Desktop を起動しないため Host だけをビルドし、Desktop のビルドが壊れていても Host は起動できます。`Run Desktop (Hot Reload)` は Host を Cargo で、Desktop を修正版 `dx` でビルドします。
+`cargo dev-desktop` も `Run Desktop` も Desktop と Host の両方をビルドします。2段階ビルドはありません。`Run Host` だけは Desktop を起動しないため Host だけをビルドし、Desktop のビルドが壊れていても Host は起動できます。`Run Desktop (Hot Reload)` は Host を Cargo で、Desktop を修正版 `dx` でビルドします。
 
-`cargo dev` と Hot Reload は、ローカル Host 用の同梱拡張をビルドし、開発専用鍵で署名します。公開鍵は指定した Host の信頼済み鍵一覧に追加し、既存の鍵は保持します。既に稼働中の Host はそのまま再利用するため、同梱拡張の変更は Host の再起動後に読み込まれます。開発時は同じ署名者の同一版も内容が変われば更新し、有効・無効の設定を維持します。Terminal が要求するプロセス権限は拡張の設定から許可します。
+`cargo dev-desktop` と Hot Reload は、ローカル Host 用の同梱拡張をビルドし、開発専用鍵で署名します。公開鍵は指定した Host の信頼済み鍵一覧に追加し、既存の鍵は保持します。既に稼働中の Host はそのまま再利用するため、同梱拡張の変更は Host の再起動後に読み込まれます。開発時は同じ署名者の同一版も内容が変われば更新し、有効・無効の設定を維持します。Terminal が要求するプロセス権限は拡張の設定から許可します。
 
-Run は Windows の Job Object で、その Run が起動した process をまとめて管理します。Stop は Run が起動した process だけを終了し、他の Run や既存の Host には影響しません。`cargo dev` や製品の通常起動では Desktop を閉じても Local Host は残るため、残した場合はログの `Desktop session:` の名前を使って `powershell -NoProfile -File tools/stop_dev_host.ps1 -Session <session名>` で停止します。
+Run は Windows の Job Object で、その Run が起動した process をまとめて管理します。Stop は Run が起動した process だけを終了し、他の Run や既存の Host には影響しません。`cargo dev-desktop` や製品の通常起動では Desktop を閉じても Local Host は残るため、残した場合はログの `Desktop session:` の名前を使って `powershell -NoProfile -File tools/stop_dev_host.ps1 -Session <session名>` で停止します。
 
 Hot Reload は次を守ります。
 
@@ -63,9 +63,9 @@ Hot Reload は次を守ります。
 
 通常の初回接続は、Desktop が管理する Local Host を使います。招待の発行と端末管理は、接続中の Host の設定ページで行います。
 
-1. `web` で `npm ci` と `npm run build` を実行します。Node.js 24、`wasm32-unknown-unknown`、`wasm-bindgen-cli` 0.2.129 が必要です。
- 2. Web ページサーバーを別プロセスで起動します。`Run Web`（`cargo web`）が既定で `http://127.0.0.1:4733/` を配信します。
- 3. `cargo dev` で Desktop と Local Host を起動し、設定の「この Host 接続」を開きます。
+1. `web` で `npm ci` を実行します。Node.js 24、`wasm32-unknown-unknown`、`wasm-bindgen-cli` 0.2.129 が必要です。
+ 2. Web ページサーバーを別プロセスで起動します。`Run Web`（`cargo dev-web`）が起動時に `npm run build` を実行し、配信します。
+ 3. `cargo dev-desktop` で Desktop と Local Host を起動し、設定の「この Host 接続」を開きます。
  4. 「この Host 接続」ページで接続先を選び「作成してコピー」を押します。コピーされるのは Host が組み立てた `snowfairy://connect?host=…&token=…&sha256=…` です。ブラウザーでは、配信ページの URL に同じ query を `#/connect?…` として付けて開きます。ページ URL は Desktop も Host も保存しません。
  5. 同じ PC またはページへ到達できる端末のブラウザーで、`#/connect?…` を付けた URL を開きます。リンクは5分間有効で一回限りです。
  6. 接続後は `/<host>/<workspace>` を使用し、同じブラウザーでは保存済み credential で再接続します。
@@ -91,15 +91,6 @@ Desktop からは設定ナビ末尾の「この Host 接続」（`host.web`）�
 - 接続は同じ Host の TCP ポートへ直接張ります。QUIC（UDP）と同じポート番号です。Host は TLS 終端を持たず、招待の fragment から組み立てる接続先も `ws://` だけです。`wss://` は前段の reverse proxy で終端する想定ですが、現行の Web クライアントは scheme を選ばないため、使うにはクライアント側の対応が別途必要です。
 - 遠隔接続は Tailscale の tailnet 内に限定します。`http://100.x` のページからそのまま `ws://` へ接続できます。証明書の pin は行わないため、secure context も `https` 配信も要りません。
 
-### ポートの決め方
-
-| 用途 | 既定 | ルール |
-| --- | --- | --- |
-| ページ配信（Web） | `4733` | `473x`。末尾の `x` がインスタンス番号（既定は `3`） |
-| Host（QUIC / WebSocket） | `4773` | `477x`。Web と同じ `x` をペアにする。UDP を QUIC、TCP を WebSocket が使う |
-
-既定値は `crates/sf-protocol` の `WEB_PAGE_PORT` / `HOST_PORT` が正本です。追加インスタンスは末尾を +1 します（例: `4734` / `4774`）。
-
 外部公開は `--host`（ページ）で行います。
 
 - `snowfairy-web --host` は `0.0.0.0:4733` で待ち受けます。
@@ -116,13 +107,11 @@ tailscale http://100.64.1.23:4733/
 
 loopback で待ち受けているときは `open` の 1 行だけです。`hostname` は OS のホスト名です。Tailscale の MagicDNS 名で開く場合は、その名前を解決できる端末から `http://<name>:4733/` を開いてください。
 
-`4773` が他の用途で埋まっているときは `Run Host` の `--listen` を変えてください。その場合、Desktop は招待を作り直せば接続できます。
-
-`Run Web`（`cargo web`）はページ配信だけを行う構成で、事前に `npm run build` が必要です。製品の招待発行には `cargo dev` の Local Host を使用してください。
+`Run Web`（`cargo dev-web`）はページ配信だけを行う構成です。製品の招待発行には `cargo dev-desktop` の Local Host を使用してください。
 
 ## Web の UI を確認する
 
-変更のたびに Web を再ビルドするときは、`Run Web` の代わりに `cargo web-dev` で起動します（`--dev` は起動時にも `npm run build` を実行します）。Host に接続する場合は `npm run build` を実行し、`snowfairy-web` を別プロセスで起動してから、Desktop の設定の「この Host 接続」で招待リンクをコピーします。
+変更のたびに Web を再ビルドするときは `cargo dev-web --watch` で起動します。`cargo dev-web` は起動時に1回ビルドして配信します。Host に接続する場合も `cargo dev-web` で配信し、`cargo dev-desktop` の設定の「この Host 接続」で招待リンクをコピーします。
 
 - 反映は再読み込みで行います。Desktop の Hot Reload のように State を保ったまま差し替えるものではありません。
 - 初回と依存 crate を変えたときは数十秒かかります。2回目以降は cargo の増分ビルドで数秒です。

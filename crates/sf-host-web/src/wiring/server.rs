@@ -32,26 +32,26 @@ use crate::{
 #[derive(Clone)]
 struct AppState {
     dist: PathBuf,
-    dev: bool,
+    watch: bool,
     reload: broadcast::Sender<()>,
 }
 
 pub(crate) async fn run(options: Options) -> Result<(), Box<dyn std::error::Error>> {
     let dist = absolute(&options.dist)?;
     let root = absolute(&options.root)?;
-    if options.dev {
+    if options.build || options.watch {
         build(&root).await?;
     }
 
     let (reload, _) = broadcast::channel(16);
     let state = AppState {
         dist: dist.clone(),
-        dev: options.dev,
+        watch: options.watch,
         reload: reload.clone(),
     };
 
     // 監視は配信の間ずっと生きている必要がある。
-    let _watcher = if options.dev {
+    let _watcher = if options.watch {
         let (changes, receiver) = mpsc::channel(64);
         let watcher = watch(&root, changes)?;
         tokio::spawn(rebuild_loop(root.clone(), receiver, reload));
@@ -69,7 +69,7 @@ pub(crate) async fn run(options: Options) -> Result<(), Box<dyn std::error::Erro
         .route("/__reload.js", get(reload_script))
         .with_state(state)
         .fallback_service(ServeDir::new(&dist));
-    let app = if options.dev {
+    let app = if options.watch {
         app.layer(SetResponseHeaderLayer::overriding(
             header::CACHE_CONTROL,
             HeaderValue::from_static("no-store"),
@@ -85,7 +85,7 @@ pub(crate) async fn run(options: Options) -> Result<(), Box<dyn std::error::Erro
     let listener = TcpListener::bind(options.listen).await?;
     let address = listener.local_addr()?;
     addresses::print(address);
-    if options.dev {
+    if options.watch {
         eprintln!("web: watching {}", WATCHED_DIRECTORIES.join(", "));
     }
     axum::serve(listener, app).await?;
@@ -94,7 +94,7 @@ pub(crate) async fn run(options: Options) -> Result<(), Box<dyn std::error::Erro
 
 async fn index(State(state): State<AppState>) -> Response {
     match tokio::fs::read_to_string(state.dist.join("index.html")).await {
-        Ok(html) => Html(inject_reload(&html, state.dev)).into_response(),
+        Ok(html) => Html(inject_reload(&html, state.watch)).into_response(),
         Err(error) => (
             StatusCode::NOT_FOUND,
             format!("index.html を読めません: {error}"),

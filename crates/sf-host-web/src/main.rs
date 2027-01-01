@@ -1,4 +1,4 @@
-//! ビルド済みの Web UI を配信する。`--dev` では `.rs` の変更で Wasm を作り直し、ブラウザーを再読み込みさせる。
+//! ビルド済みの Web UI を配信する。`--build` では起動時に `npm run build` を1回実行し、`--watch` では変更のたびに Wasm を作り直してブラウザーを再読み込みさせる。
 //! ページ配信だけを持ち、WebSocket の接続先はページの invite が持つ。
 
 mod adapter;

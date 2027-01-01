@@ -62,7 +62,7 @@ fn requires_explicit_workspace_and_new_certificate_path() {
             .into_iter(),
     )
     .unwrap();
-    assert_eq!(options.listen.to_string(), "127.0.0.1:4773");
+    assert_eq!(options.listen.to_string(), "127.0.0.1:4783");
     assert_eq!(options.workspace, std::path::PathBuf::from("repo"));
     assert!(options.state_directory.is_none());
     assert!(options.advertise.is_none());
@@ -75,7 +75,7 @@ fn requires_explicit_workspace_and_new_certificate_path() {
             "--state-directory",
             "state",
             "--advertise",
-            "100.64.1.2:4773",
+            "100.64.1.2:4783",
         ]
         .map(Into::into)
         .into_iter(),
@@ -85,8 +85,8 @@ fn requires_explicit_workspace_and_new_certificate_path() {
         options.state_directory,
         Some(std::path::PathBuf::from("state"))
     );
-    assert_eq!(options.advertise, Some("100.64.1.2:4773".parse().unwrap()));
-    for advertise in ["0.0.0.0:4773", "127.0.0.1:0"] {
+    assert_eq!(options.advertise, Some("100.64.1.2:4783".parse().unwrap()));
+    for advertise in ["0.0.0.0:4783", "127.0.0.1:0"] {
         let args = [
             "--workspace",
             "repo",
@@ -119,7 +119,7 @@ fn requires_explicit_workspace_and_new_certificate_path() {
         "--state-directory",
         "state",
         "--listen",
-        "0.0.0.0:4773",
+        "0.0.0.0:4783",
         "--development-extensions",
     ];
     assert!(Options::parse(remote_args.map(Into::into).into_iter()).is_err());
@@ -135,7 +135,7 @@ fn requires_explicit_workspace_and_new_certificate_path() {
 
 #[test]
 fn advertise_defaults_to_the_concrete_bind_address() {
-    let listening: SocketAddr = "127.0.0.1:4773".parse().unwrap();
+    let listening: SocketAddr = "127.0.0.1:4783".parse().unwrap();
     assert_eq!(resolve_advertise(listening, None).unwrap(), vec![listening]);
     let advertised: SocketAddr = "100.64.1.2:5000".parse().unwrap();
     assert_eq!(
@@ -146,7 +146,7 @@ fn advertise_defaults_to_the_concrete_bind_address() {
 
 #[test]
 fn wildcard_bind_never_advertises_itself() {
-    let listening: SocketAddr = "0.0.0.0:4773".parse().unwrap();
+    let listening: SocketAddr = "0.0.0.0:4783".parse().unwrap();
     assert!(resolve_advertise_with(listening, None, Vec::new()).is_err());
     let advertised = resolve_advertise_with(
         listening,
@@ -162,8 +162,8 @@ fn wildcard_bind_never_advertises_itself() {
     assert_eq!(
         advertised,
         vec![
-            "100.64.1.2:4773".parse::<SocketAddr>().unwrap(),
-            "192.168.1.5:4773".parse().unwrap()
+            "100.64.1.2:4783".parse::<SocketAddr>().unwrap(),
+            "192.168.1.5:4783".parse().unwrap()
         ]
     );
 }

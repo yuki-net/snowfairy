@@ -40,19 +40,19 @@ Desktop と Web の Terminal は本体機能で、Host の `TerminalService` と
 そのまま使う。外部拡張ではないため、導入も有効化も要らない。表示宣言（View ID・content type・
 見出し）は `crates/sf-app-workbench/src/view/features/terminal` が持ち、アプリはその定数を参照する。
 
-`.run` の入口は `Run Host`（Host）・`Run Desktop`（Desktop）・`Run Web`（ページ配信）の3つです。`Run Desktop (Hot Reload)` は `Run Desktop` の起動方法だけを変えたものです。Desktop と Web は同じ Host に同時に繋げます。`Run Desktop` は Host を起動しないため、「1つだけ起動して Local Host も自動」の経路は `cargo dev` です。`cargo dev` も `Run Desktop` も Desktop と Host の両方をビルドするため、2段階ビルドはありません。Snowfairy 内で作成した worktree の Terminal からも、その worktree ルートで同じコマンドを実行できます。単体の回帰テストは `cargo test -p <package> <filter>` で実行します。
+`.run` の入口は `Run Host`（Host）・`Run Desktop`（Desktop）・`Run Web`（ページ配信）の3つです。`Run Desktop (Hot Reload)` は `Run Desktop` の起動方法だけを変えたものです。Desktop と Web は同じ Host に同時に繋げます。`Run Desktop` は Host を起動しないため、「1つだけ起動して Local Host も自動」の経路は `cargo dev-desktop` です。`cargo dev-desktop` も `Run Desktop` も Desktop と Host の両方をビルドするため、2段階ビルドはありません。Snowfairy 内で作成した worktree の Terminal からも、その worktree ルートで同じコマンドを実行できます。単体の回帰テストは `cargo test -p <package> <filter>` で実行します。
 
 WindowsのRustRoverでは `Run Host` と `Run Desktop`、`Run Desktop (Hot Reload)` のRun Configurationを使用できます。Run用のビルド先は `target/dev-build/` に分け、実行中の通常開発用binaryと競合しないようにします。Runごとに `target/dev-sessions/` に状態とbinaryを分け、WindowsのJob ObjectでそのRunが起動したprocessを管理します。StopはそのRunが起動したprocessを終了し、既存Hostへの接続や別Runには影響しません。`Run Host` は自分で Host を止めるまで動き続けます。Desktop の設定は `--state-directory target/dev-desktop/state` を共有するため Run を跨いで残り、同じ state を同時に使うと設定とレイアウトは後勝ち、会話は保存時に競合を検出します。残ったsessionのLocal Hostは、Desktopを終了後、ログの `Desktop session:` に表示された名前を指定して `powershell -NoProfile -File tools/stop_dev_host.ps1 -Session <session名>` で停止できます。`--local-host-directory <directory>` を指定してそのRunがHostを起動した場合は、同じdirectoryを `-Session <session名> -LocalHostDirectory <directory>` に指定します。Hostを停止するとDocument・Terminalの実行状態は失われます。
 
 Web をブラウザーから使う手順は [開発時の起動](../../docs/dev.md) を参照してください。
 
-Web ページは Host とは別プロセスの `snowfairy-web` が配信します。開発ランチャーはページサーバーを Host の session には配置せず、`Run Web`（`cargo web`）で単独起動します。Desktop の設定の「この Host 接続」では接続先を選んで招待リンクのコピーと端末の失効を行います。ページ URL は設定値としても発行する URL にも持たず、Host も知りません。Web の利用前に `web` で `npm run build` が必要です。
+Web ページは Host とは別プロセスの `snowfairy-web` が配信します。開発ランチャーはページサーバーを Host の session には配置せず、`Run Web`（`cargo dev-web`）で単独起動します。Desktop の設定の「この Host 接続」では接続先を選んで招待リンクのコピーと端末の失効を行います。ページ URL は設定値としても発行する URL にも持たず、Host も知りません。Web の利用前に `web` で `npm ci` が必要です。
 
-`cargo dev` は `target/debug/` のbinaryを使い、開発用の設定・会話・復元状態・Host接続情報を `target/dev-state/` に保存します。他のworktreeや通常起動の保存先とは共有しません。アプリとHostの処理は通常版と同じで、起動引数だけが異なります。明示的に同じファイルやRemote Hostを開いた場合、その実体の共有まで防ぐ仕組みではありません。新しい保存先に既存の個人設定を自動コピーしません。
+`cargo dev-desktop` は `target/debug/` のbinaryを使い、開発用の設定・会話・復元状態・Host接続情報を `target/dev-state/` に保存します。他のworktreeや通常起動の保存先とは共有しません。アプリとHostの処理は通常版と同じで、起動引数だけが異なります。明示的に同じファイルやRemote Hostを開いた場合、その実体の共有まで防ぐ仕組みではありません。新しい保存先に既存の個人設定を自動コピーしません。
 
 生成物と開発用状態はGit管理外の `target/` 内に置くため、worktreeのディレクトリ削除と一緒に消えます。`cargo clean`でも開発用状態ごと削除されるため、残したいファイルは先に保存してください。worktree削除前に起動中のプロセスを終了し、復元用の下書きも必要なら保存します。以前の `target/run/` は自動移動・削除しません。不要なら停止後に削除できます。Cargoのダウンロードキャッシュはユーザー共通で再利用します。
 
-`snowfairy.exe`（Desktop）と `snowfairy-host.exe`（Host）は明確に分離されています。Local Workspaceを開くと `snowfairy-host.exe` がlazy startされ、loopback QUICで接続します。Remote接続のみではLocal Hostは起動しません。Desktopを終了してもLocal Hostは製品仕様どおり存続し、Host上の未保存Document・Terminalは残ります。IDEの強制停止では未保存状態の確定を保証しないため、編集がある場合は先に保存して画面を閉じてください。Windowsで残ったHostを明示停止する場合は、画面と作業プロセスを終了してから、`cargo dev` のHostには引数なしの `powershell -NoProfile -File tools/stop_dev_host.ps1`、それ以外で残ったHostには上記の `-Session <session名>` 付きコマンドを使います。`Run Host` はRustRoverのStopまたはコンソールの `quit` で停止します。この操作でHost上の実行状態は失われますが、他のworktreeのexeは停止しません。
+`snowfairy.exe`（Desktop）と `snowfairy-host.exe`（Host）は明確に分離されています。Local Workspaceを開くと `snowfairy-host.exe` がlazy startされ、loopback QUICで接続します。Remote接続のみではLocal Hostは起動しません。Desktopを終了してもLocal Hostは製品仕様どおり存続し、Host上の未保存Document・Terminalは残ります。IDEの強制停止では未保存状態の確定を保証しないため、編集がある場合は先に保存して画面を閉じてください。Windowsで残ったHostを明示停止する場合は、画面と作業プロセスを終了してから、`cargo dev-desktop` のHostには引数なしの `powershell -NoProfile -File tools/stop_dev_host.ps1`、それ以外で残ったHostには上記の `-Session <session名>` 付きコマンドを使います。`Run Host` はRustRoverのStopまたはコンソールの `quit` で停止します。この操作でHost上の実行状態は失われますが、他のworktreeのexeは停止しません。
 
 コミット時のhookはRustのfmtとworkspace全体の`cargo check`で、変更関連のテストは手元で実行します。全体の合否は `.github/workflows/ci.yml` のCIで確認します。Rustの検証内容は `tools/check.py` をCIとローカルで共有し、既存の対象・警告の扱いを維持しています。実画面の確認はCIとは別に行います。
 

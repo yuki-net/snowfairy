@@ -1,15 +1,12 @@
 [alias]
-# worktreeルートで実行する。製品起動と同じ実装に保存先だけを渡す。
-dev = "run --locked --manifest-path tools/dev-session/Cargo.toml --target-dir target/dev-launcher -- --state-directory target/dev-state --local-host-directory target/dev-state/hosts"
-ide-build = "build --locked --target-dir target/dev-build -p sf-app-desktop -p sf-host -p sf-host-web -p sf-extension-worker --bins"
-# Web 用 Host のみ。Desktop のビルド失敗に巻き込まれないようにする。
-host-build = "build --locked --target-dir target/dev-build -p sf-host -p sf-extension-worker --bins"
+# Desktop と Local Host の開発起動。インストール版の起動を再現する。
+dev-desktop = "run --locked --manifest-path tools/dev-session/Cargo.toml --target-dir target/dev-launcher -- desktop --state-directory target/dev-state --local-host-directory target/dev-state/hosts"
 # Hot Reload 付き開発起動。Windows x64 で Subsecond devserver を使用する。
-dev-hot-reload = "run --locked --manifest-path tools/dev-session/Cargo.toml --target-dir target/dev-launcher -- --hot-reload --state-directory target/dev-state --local-host-directory target/dev-state/hosts"
-# Web ページ配信。既定ポート 4733。先に web で npm run build が必要。
-web = "run --locked -p sf-host-web -- --dist web/dist"
-# Web ページ配信。起動時と保存時に Wasm をビルドし直す。
-web-dev = "run --locked -p sf-host-web -- --dev --dist web/dist"
+dev-desktop-hot-reload = "run --locked --manifest-path tools/dev-session/Cargo.toml --target-dir target/dev-launcher -- desktop-hot-reload --state-directory target/dev-state --local-host-directory target/dev-state/hosts"
+# Host 単体の開発起動。
+dev-host = "run --locked --manifest-path tools/dev-session/Cargo.toml --target-dir target/dev-launcher -- host --invite-url target/dev-desktop/desktop.url --state-directory target/dev-web/state"
+# Web ページ配信。起動時に npm run build を1回実行する。--watch で監視ビルドする。
+dev-web = "run --locked -p sf-host-web -- --build --dist web/dist"
 
 # web-sys の unstable API はブラウザー向けの wasm ビルドでだけ有効にする。
 # native ビルドへは影響させない。

@@ -119,7 +119,7 @@ fn owner_can_invite_and_manage_devices_but_cannot_revoke_itself() {
             &owner_grant,
             8,
             RequestBody::HostInvite(HostInviteRequest {
-                address: Some("10.0.0.1:4773".into())
+                address: Some("10.0.0.1:4783".into())
             })
         ),
         ResponseBody::Error(ref error) if error.code.as_str() == INVALID_REQUEST

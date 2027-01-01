@@ -89,7 +89,7 @@ function panelMarkup(options: HostSwitcherOptions): string {
         <form class="host-switcher-manual" id="host-switcher-manual">
           <label>
             <span>接続先（IP またはドメイン:ポート）</span>
-            <input name="host" type="text" autocomplete="off" placeholder="100.64.1.23:4773" />
+            <input name="host" type="text" autocomplete="off" placeholder="100.64.1.23:4783" />
           </label>
           <label>
             <span>招待トークン</span>

@@ -97,7 +97,7 @@ mod tests {
 
     #[test]
     fn an_explicit_port_is_not_retried() {
-        let address: SocketAddr = "127.0.0.1:4773".parse().unwrap();
+        let address: SocketAddr = "127.0.0.1:4783".parse().unwrap();
         assert!(!retry_port(address, 1));
     }
 }

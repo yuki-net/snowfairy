@@ -138,13 +138,13 @@ fn web_invitation_uses_the_selected_address(cx: &mut gpui::TestAppContext) {
     // 候補の先頭が既定で選ばれる。
     cx.update(|cx| {
         let web = feature.read(cx).web.as_ref().unwrap();
-        assert_eq!(web.addresses, ["100.64.1.2:4773", "127.0.0.1:4773"]);
-        assert_eq!(web.selected.as_deref(), Some("100.64.1.2:4773"));
+        assert_eq!(web.addresses, ["100.64.1.2:4783", "127.0.0.1:4783"]);
+        assert_eq!(web.selected.as_deref(), Some("100.64.1.2:4783"));
     });
     // 選び直した接続先で招待を発行する。
     feature.update(cx, |feature, cx| {
         if let Some(web) = &mut feature.web {
-            web.selected = Some("127.0.0.1:4773".to_owned());
+            web.selected = Some("127.0.0.1:4783".to_owned());
         }
         feature.web_request(WebOperation::Invite, cx);
     });
@@ -160,7 +160,7 @@ fn web_invitation_uses_the_selected_address(cx: &mut gpui::TestAppContext) {
                 .as_deref(),
             Some(
                 format!(
-                    "snowfairy://connect?host=127.0.0.1:4773&token={}&sha256={}",
+                    "snowfairy://connect?host=127.0.0.1:4783&token={}&sha256={}",
                     "ab".repeat(32),
                     "0".repeat(64)
                 )
@@ -169,7 +169,7 @@ fn web_invitation_uses_the_selected_address(cx: &mut gpui::TestAppContext) {
         );
         assert_eq!(
             control.0.lock().unwrap().as_slice(),
-            ["127.0.0.1:4773".to_owned()]
+            ["127.0.0.1:4783".to_owned()]
         );
     });
 }

@@ -15,6 +15,21 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def cargo_stub(root: Path) -> Path:
+    source = root / "cargo-stub.rs"
+    source.write_text(r'''
+use std::{env, fs};
+fn main() {
+    if let Ok(path) = env::var("SNOWFAIRY_TEST_CARGO_ARGS") {
+        fs::write(path, env::args().skip(1).collect::<Vec<_>>().join("\n")).unwrap();
+    }
+}
+''', encoding="utf-8")
+    executable = root / "cargo-stub.exe"
+    subprocess.run(["rustc", str(source), "-o", str(executable)], check=True, capture_output=True)
+    return executable
+
+
 @unittest.skipUnless(sys.platform == "win32", "WindowsのCargo Job Objectを検証")
 class DevSessionProcessTests(unittest.TestCase):
     def test_startup_failures_report_error_without_killing_launcher(self):
@@ -25,8 +40,8 @@ class DevSessionProcessTests(unittest.TestCase):
             shutil.copytree(ROOT / "tools" / "dev-session" / "src", launcher / "src")
             for name in ("Cargo.toml", "Cargo.lock"):
                 shutil.copyfile(ROOT / "tools" / "dev-session" / name, launcher / name)
-            (root / ".cargo").mkdir()
-            (root / ".cargo" / "config.toml").write_text('[alias]\nide-build = "version"\nhost-build = "version"\n', encoding="utf-8")
+            cargo = cargo_stub(root)
+            env = dict(os.environ, CARGO=str(cargo))
             build_dir = root / "target" / "dev-build" / "debug"
             build_dir.mkdir(parents=True)
             source = root / "fixture.rs"
@@ -50,7 +65,7 @@ class DevSessionProcessTests(unittest.TestCase):
                         (build_dir / "snowfairy-host.exe").mkdir()
                     elif scenario == "spawn":
                         (build_dir / "snowfairy.exe").write_bytes(b"invalid executable")
-                    result = subprocess.run([str(executable)], cwd=root, capture_output=True, timeout=20)
+                    result = subprocess.run([str(executable), "desktop"], cwd=root, env=env, capture_output=True, timeout=20)
                     self.assertEqual(result.returncode, 1, result.stderr.decode("utf-8", errors="replace"))
                     self.assertIn("開発sessionを開始できません", result.stderr.decode("utf-8", errors="replace"))
                     if scenario == "session":
@@ -66,8 +81,8 @@ class DevSessionProcessTests(unittest.TestCase):
             shutil.copytree(ROOT / "tools" / "dev-session" / "src", launcher / "src")
             for filename in ("Cargo.toml", "Cargo.lock"):
                 shutil.copyfile(ROOT / "tools" / "dev-session" / filename, launcher / filename)
-            (root / ".cargo").mkdir()
-            (root / ".cargo" / "config.toml").write_text('[alias]\nide-build = "version"\nhost-build = "version"\n', encoding="utf-8")
+            cargo = cargo_stub(root)
+            env = dict(os.environ, CARGO=str(cargo))
             binary_dir = root / "target" / "dev-build" / "debug"
             binary_dir.mkdir(parents=True)
             source = root / "fixture.rs"
@@ -104,6 +119,7 @@ fn main() {
                 cwd=root, check=True, capture_output=True,
             )
 
+            launcher_executable = root / "launcher-target" / "debug" / "snowfairy-dev-session.exe"
             kernel = ctypes.WinDLL("kernel32", use_last_error=True)
             kernel.OpenProcess.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_uint32]
             kernel.OpenProcess.restype = ctypes.c_void_p
@@ -148,8 +164,8 @@ fn main() {
             def start():
                 before = set((root / "target" / "dev-sessions").glob("*")) if (root / "target" / "dev-sessions").exists() else set()
                 process = subprocess.Popen(
-                    ["cargo", "run", "--locked", "--manifest-path", str(launcher / "Cargo.toml"), "--target-dir", str(root / "launcher-target"), "--quiet"],
-                    cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                    [str(launcher_executable), "desktop"],
+                    cwd=root, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
                     creationflags=subprocess.CREATE_NO_WINDOW,
                 )
                 launchers.append(process)
@@ -186,8 +202,8 @@ fn main() {
                 (existing_hosts / "existing").touch()
                 before_existing = set((root / "target" / "dev-sessions").glob("*"))
                 existing_client = subprocess.Popen(
-                    ["cargo", "run", "--locked", "--manifest-path", str(launcher / "Cargo.toml"), "--target-dir", str(root / "launcher-target"), "--quiet", "--", "--local-host-directory", str(existing_hosts)],
-                    cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                    [str(launcher_executable), "desktop", "--local-host-directory", str(existing_hosts)],
+                    cwd=root, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                     creationflags=subprocess.CREATE_NO_WINDOW,
                 )
                 launchers.append(existing_client)
@@ -204,8 +220,8 @@ fn main() {
                 self.assertIsNone(remote.poll())
                 before = set((root / "target" / "dev-sessions").glob("*"))
                 standalone = subprocess.Popen(
-                    ["cargo", "run", "--locked", "--manifest-path", str(launcher / "Cargo.toml"), "--target-dir", str(root / "launcher-target"), "--quiet", "--", "--host-only"],
-                    cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                    [str(launcher_executable), "host"],
+                    cwd=root, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                     creationflags=subprocess.CREATE_NO_WINDOW,
                 )
                 launchers.append(standalone)
@@ -359,7 +375,7 @@ fn main() {
     def run_launcher(self):
         # 起動元cwdが異なってもlauncherがworktreeルートを使う。
         return subprocess.run(
-            [str(self.launcher), "--hot-reload"], cwd=self.root.parent, env=self.env,
+            [str(self.launcher), "desktop-hot-reload"], cwd=self.root.parent, env=self.env,
             capture_output=True, timeout=20,
         )
 
@@ -398,7 +414,7 @@ fn main() {
         invitation.parent.mkdir(parents=True, exist_ok=True)
         invitation.unlink(missing_ok=True)
         process = subprocess.Popen(
-            [str(self.launcher), "--hot-reload", "--host", "target/dev-desktop/desktop.json"],
+            [str(self.launcher), "desktop-hot-reload", "--host", "target/dev-desktop/desktop.json"],
             cwd=self.root.parent, env=self.env,
             stdout=subprocess.PIPE, stderr=subprocess.PIPE,
         )
@@ -431,7 +447,7 @@ fn main() {
         invitation.parent.mkdir(parents=True, exist_ok=True)
         invitation.write_text("{}", encoding="utf-8")
         result = subprocess.run(
-            [str(self.launcher), "--hot-reload", "--host", "target/dev-desktop/desktop.json"],
+            [str(self.launcher), "desktop-hot-reload", "--host", "target/dev-desktop/desktop.json"],
             cwd=self.root.parent, env=self.env, capture_output=True, timeout=20,
         )
         self.assertEqual(result.returncode, 17, result.stderr.decode(errors="replace"))
@@ -440,7 +456,7 @@ fn main() {
     def test_argument_with_whitespace_is_rejected_before_building(self):
         # dx は --args= を空白で分割するため、空白入りの引数は渡す前に拒否する。
         result = subprocess.run(
-            [str(self.launcher), "--hot-reload", "C:\\my dir"], cwd=self.root.parent,
+            [str(self.launcher), "desktop-hot-reload", "C:\\my dir"], cwd=self.root.parent,
             env=self.env, capture_output=True, timeout=20,
         )
         self.assertEqual(result.returncode, 1, result.stderr.decode(errors="replace"))
@@ -451,7 +467,7 @@ fn main() {
     def test_second_launcher_cannot_rebuild_host_while_first_is_running(self):
         self.env["SNOWFAIRY_TEST_SCENARIO"] = "hold"
         first = subprocess.Popen(
-            [str(self.launcher), "--hot-reload"], cwd=self.root, env=self.env,
+            [str(self.launcher), "desktop-hot-reload"], cwd=self.root, env=self.env,
             stdout=subprocess.PIPE, stderr=subprocess.PIPE,
         )
         try:
@@ -484,8 +500,7 @@ class HostFileWaitTests(unittest.TestCase):
         shutil.copytree(ROOT / "tools" / "dev-session" / "src", launcher / "src")
         for name in ("Cargo.toml", "Cargo.lock"):
             shutil.copyfile(ROOT / "tools" / "dev-session" / name, launcher / name)
-        (cls.root / ".cargo").mkdir()
-        (cls.root / ".cargo" / "config.toml").write_text('[alias]\nide-build = "version"\n', encoding="utf-8")
+        cls.cargo = cargo_stub(cls.root)
         binary_dir = cls.root / "target" / "dev-build" / "debug"
         binary_dir.mkdir(parents=True)
         source = cls.root / "fixture.rs"
@@ -514,14 +529,14 @@ fn main() {
             path.unlink()
         (self.root / "desktop-started").unlink(missing_ok=True)
         (self.root / "desktop-invite").unlink(missing_ok=True)
-        self.env = dict(os.environ)
+        self.env = dict(os.environ, CARGO=str(self.cargo))
         self.env.pop("SNOWFAIRY_HOST_FILE", None)
 
     def test_desktop_starts_after_host_file_appears(self):
         threading.Timer(1.0, (self.hosts / "desktop.json").write_text, args=("{}",)).start()
         started = time.monotonic()
         result = subprocess.run(
-            [str(self.launcher), "--host", "dev/desktop.json"], cwd=self.root,
+            [str(self.launcher), "desktop", "--host", "dev/desktop.json"], cwd=self.root,
             env=self.env, capture_output=True, timeout=30,
         )
         waited = time.monotonic() - started
@@ -532,11 +547,11 @@ fn main() {
         self.assertEqual((self.root / "desktop-started").read_text(), "dev/desktop.json")
 
     def test_desktop_receives_the_invite_url_from_the_file(self):
-        url = "snowfairy://connect?host=127.0.0.1:4773&token=" + "ab" * 32 + "&sha256=" + "cd" * 32
+        url = "snowfairy://connect?host=127.0.0.1:4783&token=" + "ab" * 32 + "&sha256=" + "cd" * 32
         threading.Timer(1.0, (self.hosts / "desktop.url").write_text, args=(url + "\n",)).start()
         started = time.monotonic()
         result = subprocess.run(
-            [str(self.launcher), "--invite-url", "dev/desktop.url"], cwd=self.root,
+            [str(self.launcher), "desktop", "--invite-url", "dev/desktop.url"], cwd=self.root,
             env=self.env, capture_output=True, timeout=30,
         )
         waited = time.monotonic() - started
@@ -551,7 +566,7 @@ fn main() {
     def test_existing_host_file_starts_without_waiting(self):
         (self.hosts / "desktop.host").write_text("{}")
         result = subprocess.run(
-            [str(self.launcher), "--host", "dev/desktop.host"], cwd=self.root,
+            [str(self.launcher), "desktop", "--host", "dev/desktop.host"], cwd=self.root,
             env=self.env, capture_output=True, timeout=30,
         )
         stderr = result.stderr.decode("utf-8", errors="replace")
@@ -561,8 +576,8 @@ fn main() {
 
 
 @unittest.skipUnless(sys.platform == "win32", "Windows専用launcher")
-class HostOnlyBuildTests(unittest.TestCase):
-    """`--host-only` が Desktop をビルドせず、Host だけをビルドすることを検証する。"""
+class ModeBuildTests(unittest.TestCase):
+    """host モードが Desktop をビルドせず、desktop モードが Desktop をビルドすることを検証する。"""
 
     @classmethod
     def setUpClass(cls):
@@ -574,12 +589,7 @@ class HostOnlyBuildTests(unittest.TestCase):
         shutil.copytree(ROOT / "tools" / "dev-session" / "src", launcher / "src")
         for name in ("Cargo.toml", "Cargo.lock"):
             shutil.copyfile(ROOT / "tools" / "dev-session" / name, launcher / name)
-        # ide-build だけを失敗させ、--host-only が Desktop をビルドしないことを示す。
-        (cls.root / ".cargo").mkdir()
-        (cls.root / ".cargo" / "config.toml").write_text(
-            '[alias]\nide-build = "no-such-command-for-ide-build"\nhost-build = "version"\n',
-            encoding="utf-8",
-        )
+        cls.cargo = cargo_stub(cls.root)
         binary_dir = cls.root / "target" / "dev-build" / "debug"
         binary_dir.mkdir(parents=True)
         source = cls.root / "fixture.rs"
@@ -592,20 +602,28 @@ class HostOnlyBuildTests(unittest.TestCase):
         ], cwd=cls.root, check=True, capture_output=True)
         cls.launcher = cls.root / "launcher-target" / "debug" / "snowfairy-dev-session.exe"
 
-    def test_host_only_builds_without_desktop(self):
+    def cargo_arguments(self, mode):
+        arguments = self.root / "cargo-args.txt"
+        arguments.unlink(missing_ok=True)
+        env = dict(os.environ, CARGO=str(self.cargo), SNOWFAIRY_TEST_CARGO_ARGS=str(arguments))
         result = subprocess.run(
-            [str(self.launcher), "--host-only"], cwd=self.root,
+            [str(self.launcher), mode], cwd=self.root, env=env,
             capture_output=True, timeout=30,
         )
         stderr = result.stderr.decode("utf-8", errors="replace")
         self.assertEqual(result.returncode, 0, stderr)
-        self.assertIn("Host session:", stderr)
+        return stderr, arguments.read_text(encoding="utf-8").splitlines()
 
-    def test_default_build_keeps_building_desktop(self):
-        result = subprocess.run(
-            [str(self.launcher)], cwd=self.root, capture_output=True, timeout=30,
-        )
-        self.assertNotEqual(result.returncode, 0)
+    def test_host_mode_builds_without_desktop(self):
+        stderr, arguments = self.cargo_arguments("host")
+        self.assertIn("Host session:", stderr)
+        self.assertIn("sf-host", arguments)
+        self.assertNotIn("sf-app-desktop", arguments)
+
+    def test_desktop_mode_builds_desktop(self):
+        stderr, arguments = self.cargo_arguments("desktop")
+        self.assertIn("Desktop session:", stderr)
+        self.assertIn("sf-app-desktop", arguments)
 
 
 if __name__ == "__main__":
