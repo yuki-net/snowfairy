@@ -92,6 +92,28 @@ impl Shell {
         cx.notify();
     }
 
+    pub(in crate::view::main) fn close_empty_panel(
+        &mut self,
+        panel_id: PanelId,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(position) = self.shell.layout.zone_for_panel(&panel_id) else {
+            return;
+        };
+        if !self.shell.layout.remove_empty_panel(&panel_id) {
+            return;
+        }
+        if self.shell.focused_panel.as_ref() == Some(&panel_id) {
+            self.shell.focused_panel = self
+                .shell
+                .layout
+                .first_panel_in_zone(position)
+                .or_else(|| self.shell.layout.panel_ids().into_iter().next());
+        }
+        self.refresh_feature_activation(cx);
+        cx.notify();
+    }
+
     pub(in crate::view::main) fn execute_toggle_zone(
         &mut self,
         position: ZonePosition,

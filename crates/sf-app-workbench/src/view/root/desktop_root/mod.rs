@@ -81,6 +81,14 @@ impl DesktopRoot {
         let settings =
             cx.new(|cx| SettingsFeature::with_web_access(cx, services.web_access_control.clone()));
         let extensions = cx.new(SettingsFeature::extensions_view);
+        let quota = cx.new(crate::view::features::quota::QuotaFeature::new);
+        let keymap = cx.new(crate::view::features::keymap::KeymapFeature::new);
+        if let Some(coordinator) =
+            sf_app_shell::runtime::settings_coordinator::SettingsCoordinator::try_shared(cx)
+        {
+            let values = coordinator.read(cx).values.clone();
+            crate::view::features::quota::sync_quota_state(&values, cx);
+        }
         #[cfg(target_family = "wasm")]
         let extension_contributions = sf_app_core::state::web_host::extension_contributions();
         let locale_contributions = extension_contributions.clone();
@@ -150,6 +158,8 @@ impl DesktopRoot {
             (id::VIEW_PROJECT_TASKS.into(), conversation.clone().into()),
             (id::VIEW_SETTINGS.into(), settings.clone().into()),
             (id::VIEW_EXTENSIONS.into(), extensions.clone().into()),
+            (id::VIEW_QUOTA.into(), quota.clone().into()),
+            (id::VIEW_KEYMAP.into(), keymap.clone().into()),
             (id::VIEW_COMMAND_SEARCH.into(), quick_search.clone().into()),
         ]);
         let shell = cx.new(|cx| {
@@ -261,7 +271,7 @@ impl DesktopRoot {
                 }
             }
         }));
-        crate::view::gpui_compat::focus(window, &editor.focus_handle(cx), cx);
+        crate::view::gpui_compat::focus(window, &shell.read(cx).focus_handle(cx), cx);
         background::start_background(
             cx,
             &services.settings,
@@ -279,6 +289,7 @@ impl DesktopRoot {
             files,
             resources,
             v2_panels,
+            keymap,
             conversation,
             line_ending_cache: None,
             settings,

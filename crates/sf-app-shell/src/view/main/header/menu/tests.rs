@@ -283,7 +283,7 @@ fn settings_menu_lists_settings_keymap_plugins_and_the_connection_host(cx: &mut 
     draw(visual);
     let settings = visual.debug_bounds("settings-menu-settings").unwrap();
     let keymap = visual.debug_bounds("settings-menu-keymap").unwrap();
-    let plugins = visual.debug_bounds("settings-menu-plugins").unwrap();
+    let plugins = visual.debug_bounds("settings-menu-extensions").unwrap();
     let connection = visual.debug_bounds("settings-menu-connection").unwrap();
     assert!(settings.top() < keymap.top());
     assert!(keymap.top() < plugins.top());

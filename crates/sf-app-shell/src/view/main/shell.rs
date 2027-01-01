@@ -1,4 +1,4 @@
-use super::*;
+﻿use super::*;
 
 impl Shell {
     /// Creates a shell around supplied feature views and intercepts Escape to cancel tab drags.
@@ -16,14 +16,38 @@ impl Shell {
         let drag_keys = cx.intercept_keystrokes(move |event, window, cx| {
             if event.keystroke.key == "escape" {
                 let _ = shell.update(cx, |shell, cx| {
+                    if shell.cinema_panel.is_some() {
+                        shell.cinema_panel = None;
+                        cx.stop_propagation();
+                        cx.notify();
+                        return;
+                    }
                     if shell.custom_shortcut_picker.is_some() {
                         shell.custom_shortcut_picker = None;
                         cx.stop_propagation();
                         cx.notify();
                         return;
                     }
-                    if shell.customize_open {
-                        shell.customize_open = false;
+                    if shell.chrome_context_menu.is_some() {
+                        shell.close_chrome_context_menu(cx);
+                        cx.stop_propagation();
+                        cx.notify();
+                        return;
+                    }
+                    if shell.panel_context.is_some() {
+                        shell.close_panel_context(cx);
+                        cx.stop_propagation();
+                        cx.notify();
+                        return;
+                    }
+                    if shell.status_popup != footer::StatusPopup::None {
+                        shell.close_status_popups(cx);
+                        cx.stop_propagation();
+                        cx.notify();
+                        return;
+                    }
+                    if shell.encoding_confirm.is_some() {
+                        shell.close_encoding_confirm(cx);
                         cx.stop_propagation();
                         cx.notify();
                         return;
@@ -45,6 +69,8 @@ impl Shell {
         feature_registry.register_shared_view(id::VIEW_NOTIFICATIONS.into(), center.clone().into());
         let notifications =
             cx.observe_global::<sf_ui_kit::notification::Store>(|_, cx| cx.notify());
+        cx.default_global::<sf_ui_kit::quota::QuotaState>();
+        let quota = cx.observe_global::<sf_ui_kit::quota::QuotaState>(|_, cx| cx.notify());
         for (view, entity) in views {
             feature_registry.register_shared_view(view, entity);
         }
@@ -76,6 +102,18 @@ impl Shell {
             extension_view_titles: HashMap::new(),
             notification_center: center,
             hovered_notification: None,
+            quota_open: None,
+            chrome_context_menu: None,
+            cinema_panel: None,
+            panel_context: None,
+            status_popup: footer::StatusPopup::None,
+            encoding_others_open: false,
+            encoding_confirm: None,
+            goto_line_draft: String::new(),
+            goto_line_input: None,
+            _goto_line_subscription: None,
+            goto_line_focus_pending: false,
+            _quota: quota,
             branch_open: false,
             branch_local_open: false,
             tool_picker_trigger_bounds: Default::default(),

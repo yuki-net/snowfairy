@@ -3,21 +3,25 @@ use crate::settings::definition::{
     SettingPage, SettingPageContent,
 };
 
-const GENERAL_PAGES: &[SettingNode] = &[
+const APPEARANCE_PAGES: &[SettingNode] = &[
     SettingNode::leaf("appearance.theme"),
     SettingNode::leaf("appearance.syntax"),
-    SettingNode::leaf("language.locale"),
-    SettingNode::leaf("update.channel"),
 ];
 
-const EDITOR_PAGES: &[SettingNode] = &[
+const TERMINAL_PAGES: &[SettingNode] = &[
     SettingNode::leaf("terminal.font"),
     SettingNode::leaf("terminal.startup"),
 ];
 
-const CONNECTION_PAGES: &[SettingNode] = &[SettingNode::leaf("host.web")];
+const APP_PAGES: &[SettingNode] = &[
+    SettingNode::leaf("language.locale"),
+    SettingNode::leaf("update.channel"),
+    SettingNode::leaf("app.tabs"),
+];
 
-const EXTENSION_PAGES: &[SettingNode] = &[SettingNode::leaf("extensions.settings")];
+const AI_PAGES: &[SettingNode] = &[SettingNode::leaf("ai.quota")];
+
+const CONNECTION_PAGES: &[SettingNode] = &[SettingNode::leaf("host.web")];
 
 /// 設定ナビのツリー。
 ///
@@ -27,37 +31,46 @@ pub(super) fn nav() -> Vec<SettingNode> {
         SettingNode {
             separator_before: false,
             kind: SettingNodeKind::Branch {
-                id: "general",
-                label: "settings.category.general",
-                icon: "general",
-                children: GENERAL_PAGES,
+                id: "appearance",
+                label: "settings.category.appearance",
+                icon: "appearance",
+                children: APPEARANCE_PAGES,
             },
         },
         SettingNode {
             separator_before: true,
             kind: SettingNodeKind::Branch {
-                id: "editor",
-                label: "settings.category.editor",
-                icon: "appearance",
-                children: EDITOR_PAGES,
+                id: "terminal",
+                label: "settings.category.terminal",
+                icon: "terminal",
+                children: TERMINAL_PAGES,
             },
         },
         SettingNode {
-            separator_before: false,
+            separator_before: true,
+            kind: SettingNodeKind::Branch {
+                id: "app",
+                label: "settings.category.app",
+                icon: "app",
+                children: APP_PAGES,
+            },
+        },
+        SettingNode {
+            separator_before: true,
+            kind: SettingNodeKind::Branch {
+                id: "ai",
+                label: "settings.category.ai",
+                icon: "ai",
+                children: AI_PAGES,
+            },
+        },
+        SettingNode {
+            separator_before: true,
             kind: SettingNodeKind::Branch {
                 id: "connection",
                 label: "settings.category.connection",
                 icon: "connection",
                 children: CONNECTION_PAGES,
-            },
-        },
-        SettingNode {
-            separator_before: true,
-            kind: SettingNodeKind::Branch {
-                id: "extensions",
-                label: "settings.category.extensions",
-                icon: "extensions",
-                children: EXTENSION_PAGES,
             },
         },
     ]
@@ -81,7 +94,7 @@ pub(super) fn pages() -> Vec<SettingPage> {
         },
         SettingPage {
             id: "terminal.font",
-            label: "settings.page.terminal.font",
+            label: "settings.page.terminal.appearance",
             content: SettingPageContent::Settings,
             availability: PageAvailability::Always,
             on_open: None,
@@ -95,21 +108,35 @@ pub(super) fn pages() -> Vec<SettingPage> {
         },
         SettingPage {
             id: "language.locale",
-            label: "settings.page.language.locale",
+            label: "settings.page.app.locale",
             content: SettingPageContent::Settings,
             availability: PageAvailability::Always,
             on_open: None,
         },
         SettingPage {
             id: "update.channel",
-            label: "settings.page.update.channel",
+            label: "settings.page.app.update",
+            content: SettingPageContent::Settings,
+            availability: PageAvailability::Always,
+            on_open: None,
+        },
+        SettingPage {
+            id: "app.tabs",
+            label: "settings.page.tabs",
+            content: SettingPageContent::Settings,
+            availability: PageAvailability::Always,
+            on_open: None,
+        },
+        SettingPage {
+            id: "ai.quota",
+            label: "settings.page.ai.quota",
             content: SettingPageContent::Settings,
             availability: PageAvailability::Always,
             on_open: None,
         },
         SettingPage {
             id: "host.web",
-            label: "settings.web.title",
+            label: "settings.page.connection.host",
             content: SettingPageContent::Feature(FeaturePage::WebDevices),
             availability: PageAvailability::Provided {
                 provider: PageProvider::WebControl,

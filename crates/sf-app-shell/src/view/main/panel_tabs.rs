@@ -189,9 +189,7 @@ impl Shell {
             header = header.h(px(rows * 22.0 + (rows - 1.0) * 2.0 + 6.0));
         }
         if show_sidebar_chrome && let Some(surface) = sidebar_surface {
-            let has_slot = |region| {
-                self.customize_open || !self.shell.chrome.slots(surface, region).is_empty()
-            };
+            let has_slot = |region| !self.shell.chrome.slots(surface, region).is_empty();
             let regions = [
                 sf_protocol::extension_ui::ChromeRegion::Start,
                 sf_protocol::extension_ui::ChromeRegion::Center,
@@ -205,12 +203,11 @@ impl Shell {
         header = header.child(tab_container);
         if show_sidebar_chrome
             && let Some(surface) = sidebar_surface
-            && (self.customize_open
-                || !self
-                    .shell
-                    .chrome
-                    .slots(surface, sf_protocol::extension_ui::ChromeRegion::End)
-                    .is_empty())
+            && !self
+                .shell
+                .chrome
+                .slots(surface, sf_protocol::extension_ui::ChromeRegion::End)
+                .is_empty()
         {
             header = header.child(self.render_chrome_region(
                 surface,
@@ -218,14 +215,14 @@ impl Shell {
                 cx,
             ));
         }
-        if let Some(surface) = sidebar_surface {
-            header = header.on_mouse_down(
-                MouseButton::Right,
-                cx.listener(move |this, _, _, cx| {
-                    this.open_chrome_customizer(surface, cx);
-                }),
-            );
-        }
+        let context_panel = panel_id.clone();
+        header = header.on_mouse_down(
+            MouseButton::Right,
+            cx.listener(move |this, event: &MouseDownEvent, _, cx| {
+                cx.stop_propagation();
+                this.open_panel_context(context_panel.clone(), event.position, cx);
+            }),
+        );
         header.when(has_overflow && !self.detached && !two_columns, |bar| {
             bar.child(add_tool_button(
                 panel_id,

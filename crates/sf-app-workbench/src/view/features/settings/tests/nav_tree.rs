@@ -1,4 +1,4 @@
-use super::*;
+﻿use super::*;
 
 /// 見出しを閉じると、その子の行の高さが 0 になって下が詰まる。
 #[cfg(debug_assertions)]
@@ -27,8 +27,8 @@ fn closing_a_branch_hides_its_children(cx: &mut gpui::TestAppContext) {
         .height;
     visual.update(|_, cx| {
         feature.update(cx, |feature, cx| {
-            feature.collapsed.insert("general");
-            feature.nav_motion.borrow_mut().remove("general");
+            feature.collapsed.insert("appearance");
+            feature.nav_motion.borrow_mut().remove("appearance");
             cx.notify();
         });
     });
@@ -138,29 +138,29 @@ fn a_parent_row_can_be_selected_and_its_chevron_only_toggles(cx: &mut gpui::Test
     draw(&mut *visual);
 
     let parent = visual
-        .debug_bounds("settings-nav-branch-general")
+        .debug_bounds("settings-nav-branch-appearance")
         .expect("親の行");
     visual.simulate_click(parent.center(), gpui::Modifiers::none());
     draw(&mut *visual);
     feature.read_with(visual, |feature, _| {
-        assert_eq!(feature.nav_selected, Some("general"), "親を選ぶ");
+        assert_eq!(feature.nav_selected, Some("appearance"), "親を選ぶ");
         assert_eq!(feature.page, "appearance.theme", "子の先頭のページを開く");
     });
 
     let chevron = visual
-        .debug_bounds("settings-nav-branch-toggle-general")
+        .debug_bounds("settings-nav-branch-toggle-appearance")
         .expect("シェブロン");
     visual.simulate_click(chevron.center(), gpui::Modifiers::none());
     draw(&mut *visual);
     feature.read_with(visual, |feature, _| {
         assert!(
-            feature.collapsed.contains("general"),
+            feature.collapsed.contains("appearance"),
             "シェブロンは開閉する"
         );
         assert_eq!(feature.page, "appearance.theme", "開閉でページは動かさない");
         assert_eq!(
             feature.nav_selected,
-            Some("general"),
+            Some("appearance"),
             "開閉で選択は動かさない"
         );
     });
@@ -202,13 +202,13 @@ fn the_chevron_keeps_the_narrow_nav_open(cx: &mut gpui::TestAppContext) {
     draw(&mut *visual);
     let page = feature.read_with(visual, |feature, _| feature.page);
     let chevron = visual
-        .debug_bounds("settings-nav-branch-toggle-general")
+        .debug_bounds("settings-nav-branch-toggle-appearance")
         .expect("開いたナビのシェブロン");
     visual.simulate_click(chevron.center(), gpui::Modifiers::none());
     draw(&mut *visual);
     feature.read_with(visual, |feature, _| {
         assert!(
-            feature.collapsed.contains("general"),
+            feature.collapsed.contains("appearance"),
             "シェブロンは開閉する"
         );
         assert!(feature.nav_open, "開閉でナビを閉じない");

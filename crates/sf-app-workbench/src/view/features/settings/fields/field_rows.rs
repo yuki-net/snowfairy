@@ -153,6 +153,9 @@ impl SettingsFeature {
             SettingControl::Input => self
                 .render_value_field(key, current.as_ref(), cx)
                 .into_any_element(),
+            SettingControl::Range { min, max, step } => self
+                .render_range(key, current.as_ref(), *min, *max, *step, cx)
+                .into_any_element(),
         };
         let hint = definition.description.map(|description| {
             self.render_description_hint(key.as_str(), description, cx)
@@ -175,6 +178,16 @@ impl SettingsFeature {
         let checked = matches!(current, Some(SettingValue::Flag(true)));
         let id = format!("settings-toggle-{}", key.as_str());
         let debug_id = id.clone();
+        let leading = definition.mark.and_then(|mark| {
+            let provider = match mark {
+                "antigravity" => sf_ui_kit::quota::QuotaProviderId::Antigravity,
+                "claude" => sf_ui_kit::quota::QuotaProviderId::Claude,
+                "opencode" => sf_ui_kit::quota::QuotaProviderId::OpenCode,
+                "mistral" => sf_ui_kit::quota::QuotaProviderId::Mistral,
+                _ => return None,
+            };
+            Some(sf_ui_kit::quota::quota_brand_mark(provider, false, 14.0, cx).into_any_element())
+        });
         let on_click = cx.listener(move |this, _, _, cx| {
             this.choose(key, SettingValue::flag(!checked), cx);
         });
@@ -187,7 +200,7 @@ impl SettingsFeature {
                     description: definition
                         .description
                         .map(|description| gpui::SharedString::from(self.t(description))),
-                    leading: None,
+                    leading,
                     ..form::CheckboxRowOptions::default()
                 },
                 self.t(definition.label),
@@ -196,6 +209,56 @@ impl SettingsFeature {
             )
             .debug_selector(move || debug_id.clone()),
         )
+    }
+
+    pub(super) fn render_range(
+        &self,
+        key: SettingKey,
+        current: Option<&SettingValue>,
+        min: i64,
+        max: i64,
+        step: i64,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
+        let value = match current {
+            Some(SettingValue::Integer(value)) => *value,
+            _ => min,
+        };
+        let entity = cx.entity();
+        let on_change = move |value: i64, _: &mut Window, app: &mut gpui::App| {
+            entity.update(app, |this, cx| {
+                this.choose(key, SettingValue::integer(value), cx);
+            });
+        };
+        let id = format!("settings-range-{}", key.as_str());
+        let debug_id = id.clone();
+        let slider = crate::view::components::range_field(
+            gpui::SharedString::from(id),
+            min,
+            max,
+            step,
+            value,
+            on_change,
+            cx,
+        )
+        .debug_selector(move || debug_id.clone());
+        div()
+            .flex()
+            .min_w(px(0.0))
+            .items_center()
+            .gap(tokens::spacing::SM)
+            .child(slider)
+            .child(
+                div()
+                    .w(px(28.0))
+                    .flex_shrink_0()
+                    .text_right()
+                    .font_family("Cascadia Mono")
+                    .text_size(tokens::typography::FONT_CAPTION)
+                    .line_height(tokens::typography::LINE_HEIGHT_CAPTION)
+                    .text_color(theme::colors(cx).text_secondary)
+                    .child(value.to_string()),
+            )
     }
 
     /// 値を直接入力する欄。編集中だけ枠をテーマ色にする。
@@ -257,14 +320,17 @@ impl SettingsFeature {
             format!("settings-hint-{id}"),
             open,
             self.t(description),
-            cx.listener(move |this, _, _, cx| {
-                this.open_choice = None;
-                this.open_hint = if this.open_hint == Some(id) {
-                    None
-                } else {
-                    Some(id)
-                };
-                cx.notify();
+            cx.listener(move |this, hovered: &bool, _, cx| {
+                if *hovered {
+                    if this.open_hint != Some(id) {
+                        this.open_choice = None;
+                        this.open_hint = Some(id);
+                        cx.notify();
+                    }
+                } else if this.open_hint == Some(id) {
+                    this.open_hint = None;
+                    cx.notify();
+                }
             }),
             cx.listener(move |this, _: &(), _, cx| {
                 if this.open_hint == Some(id) {

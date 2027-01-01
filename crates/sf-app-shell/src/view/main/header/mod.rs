@@ -1,4 +1,4 @@
-mod branch;
+﻿mod branch;
 mod center;
 pub(super) mod controls;
 mod left;
@@ -28,9 +28,12 @@ impl Shell {
             .debug_selector(|| "app-header".into())
             .on_mouse_down(
                 MouseButton::Right,
-                cx.listener(|this, _, _, cx| {
-                    let surface = sf_protocol::extension_ui::ChromeSurface::TopBar;
-                    this.open_chrome_customizer(surface, cx);
+                cx.listener(|this, event: &MouseDownEvent, _, cx| {
+                    this.open_chrome_context_menu(
+                        sf_protocol::extension_ui::ChromeSurface::TopBar,
+                        event.position,
+                        cx,
+                    );
                 }),
             )
     }

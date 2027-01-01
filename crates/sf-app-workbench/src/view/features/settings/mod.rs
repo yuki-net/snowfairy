@@ -1,4 +1,4 @@
-use gpui::prelude::*;
+﻿use gpui::prelude::*;
 use web::{WebOperation, WebState};
 
 mod availability;
@@ -18,9 +18,10 @@ mod web;
 use super::settings_coordinator::SettingsCoordinator;
 use crate::view::client_adapter::ClientWorker;
 use crate::view::components::{ScrollState, TextStyle, card, text};
+use fields::{ExtensionTextEdit, TextEdit};
 use gpui::{Context, Render, Window, div, px};
 use sf_app_core::state::{ResolvedSettings, WebAccessControl};
-use sf_protocol::settings::{SettingKey, SettingValue, SettingsScope};
+use sf_protocol::settings::{SettingDefinition, SettingKey, SettingValue, SettingsScope};
 use sf_ui_kit::localization::Localizer;
 use sf_ui_kit::theme;
 use std::cell::{Cell, RefCell};
@@ -85,6 +86,7 @@ pub(crate) struct SettingsFeature {
     editing: Option<TextEdit>,
     /// Desktop からの Web 招待発行と端末管理。リモート接続や Web 構成では `None`。
     web: Option<WebState>,
+    web_revoke_pending: Option<(String, String)>,
     /// 接続中の Workspace ID。Web の初回接続で入力する値として表示する。
     workspace_id: Option<String>,
     extension: Option<sf_app_core::state::ExtensionContributionSession>,
@@ -105,14 +107,9 @@ pub(crate) struct SettingsFeature {
     extensions_selected: Option<String>,
     extensions_list_scroll: ScrollState,
     extensions_detail_scroll: ScrollState,
-}
-
-struct ExtensionTextEdit {
-    key: String,
-    kind: sf_protocol::settings::ValueKind,
-    input: gpui::Entity<crate::view::components::SearchInput>,
-    draft: String,
-    _subscription: gpui::Subscription,
+    extensions_enabled: Vec<String>,
+    extensions_list_open_narrow: bool,
+    extensions_body_width: Rc<Cell<gpui::Pixels>>,
 }
 
 type ExtensionRow = (
@@ -121,15 +118,6 @@ type ExtensionRow = (
     String,
     sf_protocol::settings::ExtensionSettingDefinition,
 );
-
-/// 単一行の値編集。IME 対応は共通の入力部品に任せる。
-struct TextEdit {
-    key: SettingKey,
-    input: gpui::Entity<crate::view::components::SearchInput>,
-    /// 入力中の値。確定するまで保存しない。
-    draft: String,
-    _subscription: gpui::Subscription,
-}
 
 impl gpui::EventEmitter<ResolvedSettings> for SettingsFeature {}
 
@@ -224,6 +212,7 @@ impl SettingsFeature {
             sync_page_on_scroll: false,
             last_scroll_offset: px(0.0),
             editing: None,
+            web_revoke_pending: None,
             web,
             workspace_id: None,
             extension: None,
@@ -244,6 +233,9 @@ impl SettingsFeature {
             extensions_selected: None,
             extensions_list_scroll: ScrollState::new(),
             extensions_detail_scroll: ScrollState::new(),
+            extensions_enabled: Vec::new(),
+            extensions_list_open_narrow: false,
+            extensions_body_width: Rc::new(Cell::new(px(0.0))),
         }
     }
 
@@ -261,6 +253,7 @@ impl SettingsFeature {
         });
         feature.extensions_search = Some(search);
         feature.extensions_search_subscription = Some(subscription);
+        feature.extensions_enabled = crate::view::features::extensions_fixtures::bundled_ids();
         feature
     }
 

@@ -1,12 +1,14 @@
-//! バー項目の配置解決と並び順。
+﻿//! バー項目の配置解決と並び順。
 
 use sf_protocol::extension_ui::{
     ChromeItemVisibility, ChromeRegion, ChromeSlotPlacement, ChromeSlotSource, ChromeSurface,
     CustomShortcut, SidebarColumns, TabDisplay,
 };
 
-use super::ChromeState;
+use super::{BAR_ANIMATION_DURATION, ChromeState, Transition};
+use sf_ui_kit::time::Instant;
 
+mod layout_ops;
 mod slot;
 pub use slot::ChromeSlot;
 
@@ -29,6 +31,14 @@ impl ChromeState {
 
     pub fn sidebar_columns(&self) -> SidebarColumns {
         self.layout.sidebar_columns
+    }
+
+    pub fn left_toolbar_columns(&self) -> u8 {
+        self.layout.left_toolbar_columns
+    }
+
+    pub fn right_toolbar_columns(&self) -> u8 {
+        self.layout.right_toolbar_columns
     }
 
     pub fn set_sidebar_columns(&mut self, columns: SidebarColumns) {
@@ -279,10 +289,6 @@ impl ChromeState {
         self.move_slot(id, surface, region, None)
     }
 
-    pub fn reset_slots(&mut self) {
-        self.layout.slots.clear();
-    }
-
     /// 登録済みコマンドへ結び付けたショートカットを作り、指定面の末尾へ置く。
     pub fn add_custom_shortcut(
         &mut self,
@@ -290,7 +296,7 @@ impl ChromeState {
         resolved_label: Option<String>,
         command: sf_protocol::extension_ui::CommandId,
         icon: sf_protocol::extension_ui::IconId,
-        surface: ChromeSurface,
+        _surface: ChromeSurface,
     ) -> Option<String> {
         self.ensure_materialized();
         let mut serial = 1;
@@ -315,14 +321,6 @@ impl ChromeState {
         };
         shortcut.validate().ok()?;
         self.layout.custom_shortcuts.push(shortcut);
-        self.layout.slots.push(ChromeSlotPlacement {
-            id: id.clone(),
-            surface,
-            region: ChromeRegion::End,
-            order: slot::SLOT_ORDER_STEP,
-            hidden: false,
-        });
-        self.reorder_region(surface, ChromeRegion::End, Some(&id), None);
         Some(id)
     }
 

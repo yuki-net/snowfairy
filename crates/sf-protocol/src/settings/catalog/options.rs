@@ -41,6 +41,16 @@ pub(super) fn syntax_options() -> Vec<SettingOption> {
     .collect()
 }
 
+pub(super) fn quota_mode_options() -> Vec<SettingOption> {
+    [
+        ("remaining", "quota.mode.remaining"),
+        ("used", "quota.mode.used"),
+    ]
+    .into_iter()
+    .map(|(value, key)| SettingOption::with_label(SettingValue::text(value), Label::Key(key)))
+    .collect()
+}
+
 pub(super) fn caret_options() -> Vec<SettingOption> {
     [
         (TerminalCaretShape::Block, "settings.terminal-caret.block"),

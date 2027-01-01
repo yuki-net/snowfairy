@@ -1,4 +1,5 @@
 use super::*;
+use sf_ui_kit::components::{ListRowSize, list_row};
 
 impl Shell {
     pub(in crate::view::main) fn render_custom_shortcut_picker(
@@ -17,32 +18,30 @@ impl Shell {
                     let row_label = label.clone();
                     let shortcut_label = label_key.clone();
                     let resolved_label = resolved_label.clone();
-                    div()
-                        .id(("chrome-shortcut-candidate", index))
-                        .debug_selector(move || format!("chrome-shortcut-candidate-{index}"))
-                        .h(px(28.0))
-                        .px_1()
-                        .rounded(tokens::radius::MENU_ITEM)
-                        .flex()
-                        .items_center()
-                        .gap_1()
-                        .text_size(tokens::typography::FONT_SM)
-                        .hover(|style| style.bg(theme::colors(cx).surface_hover))
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            let _ = this.shell.chrome.add_custom_shortcut(
-                                shortcut_label.clone(),
-                                resolved_label.clone(),
-                                command.clone(),
-                                icon_id.clone(),
-                                surface,
-                            );
-                            this.custom_shortcut_picker = None;
-                            this.customize_open = true;
-                            this.customize_surface = surface;
-                            cx.notify();
-                        }))
-                        .child(Icon::new(icon_name).size(px(12.0)))
-                        .child(row_label)
+                    list_row(
+                        ("chrome-shortcut-candidate", index),
+                        ListRowSize::Nav,
+                        false,
+                        false,
+                        0,
+                        cx,
+                    )
+                    .debug_selector(move || format!("chrome-shortcut-candidate-{index}"))
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        let _ = this.shell.chrome.add_custom_shortcut(
+                            shortcut_label.clone(),
+                            resolved_label.clone(),
+                            command.clone(),
+                            icon_id.clone(),
+                            surface,
+                        );
+                        this.custom_shortcut_picker = None;
+                        this.customize_open = true;
+                        this.customize_surface = surface;
+                        cx.notify();
+                    }))
+                    .child(Icon::new(icon_name).size(px(12.0)))
+                    .child(row_label)
                 },
             )
             .collect::<Vec<_>>();

@@ -423,5 +423,13 @@
   "processes.owned-roots": "0 owned roots",
   "processes.description": "Snowfairy が起動したプロセスとその子孫だけを表示します。",
   "processes.unavailable": "この接続では process registry を利用できません",
-  "processes.empty": "管理対象のプロセスはありません。実行中は Terminal とタスクの使用状況がここに表示されます。"
+  "processes.empty": "管理対象のプロセスはありません。実行中は Terminal とタスクの使用状況がここに表示されます。",
+  "git.branch.label": "ブランチ",
+  "git.branch.search-placeholder": "ブランチを検索…",
+  "git.branch.menu.create": "新規ブランチ…",
+  "git.branch.menu.local": "ローカル",
+  "git.branch.menu.unavailable": "ブランチを取得できません",
+  "git.branch.menu.remote": "リモート",
+  "git.branch.menu.remote-unavailable": "リモートブランチ一覧は未対応です",
+  "git.branch.menu.no-repo": "現在のフォルダにGit Repositoryがありません"
 }

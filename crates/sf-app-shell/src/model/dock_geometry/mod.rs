@@ -34,6 +34,12 @@ pub struct ChromeMetrics {
     pub top_height: f32,
     pub footer_height: f32,
     pub padding: f32,
+    pub left_rail_inset: f32,
+    pub right_rail_inset: f32,
+    pub left_rail_width: f32,
+    pub right_rail_width: f32,
+    pub left_rail_pad_weight: f32,
+    pub right_rail_pad_weight: f32,
 }
 
 impl Default for ChromeMetrics {
@@ -43,6 +49,12 @@ impl Default for ChromeMetrics {
             top_height: f32::from(sf_ui_kit::tokens::size::TITLE_BAR_HEIGHT),
             footer_height: f32::from(sf_ui_kit::tokens::size::STATUS_BAR_HEIGHT),
             padding: f32::from(sf_ui_kit::tokens::spacing::GAP),
+            left_rail_inset: 0.0,
+            right_rail_inset: 0.0,
+            left_rail_width: 0.0,
+            right_rail_width: 0.0,
+            left_rail_pad_weight: 1.0,
+            right_rail_pad_weight: 1.0,
         }
     }
 }
@@ -181,20 +193,22 @@ impl DockGeometry {
         };
         // ボタンはタイトルバーの中央。ボタン下のPopup間隔とアイランド上端を揃える。
         let header = chrome.frame_top.max(0.0).min(height);
-        let footer = chrome
-            .footer_height
-            .max(0.0)
-            .min((height - header).max(0.0));
+        // バーが表示される高さ、非表示ならフレーム余白を下辺の帯として残す。
+        let bottom_band = chrome.footer_height.max(0.0).max(chrome.padding.max(0.0));
+        let bottom_band = bottom_band.min((height - header).max(0.0));
         let frame = DockRect {
             x: 0.0,
             y: header,
             width,
-            height: (height - header - footer).max(0.0),
+            height: (height - header - bottom_band).max(0.0),
         };
         let padding = chrome.padding.max(0.0).min(width / 2.0);
         let gap = f32::from(sf_ui_kit::tokens::spacing::GAP);
-        let inner_x = padding;
-        let inner_width = (width - padding * 2.0).max(0.0);
+        let left_pad = padding * chrome.left_rail_pad_weight.clamp(0.0, 1.0);
+        let right_pad = padding * chrome.right_rail_pad_weight.clamp(0.0, 1.0);
+        let inner_x = (left_pad + chrome.left_rail_inset.max(0.0)).min(width);
+        let right_inset = right_pad + chrome.right_rail_inset.max(0.0);
+        let inner_width = (width - inner_x - right_inset).max(0.0);
         let factor = |position| {
             if crate::model::zone_policy::ZonePolicy::for_position(position).sizing
                 == crate::model::zone_policy::ZoneSizing::FillRemaining

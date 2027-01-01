@@ -1,7 +1,8 @@
-use crate::view::components::action_button;
+use crate::view::features::{localizer, translate as tr};
 use gpui::{Context, Render, Window, div, prelude::*, px};
-use sf_app_core::state::{ConversationRecord, Project, SourceRole};
+use sf_app_core::state::{ConversationRecord, Project};
 use sf_protocol::ids::{ConversationId, ProjectId};
+use sf_ui_kit::components::{ButtonAlign, ButtonOptions, ButtonSize, ButtonVariant, button_with};
 use sf_ui_kit::theme;
 use sf_ui_kit::tokens;
 use std::path::PathBuf;
@@ -16,7 +17,7 @@ pub(crate) enum ConversationEvent {
         sub: Option<PathBuf>,
     },
     Switch(ConversationId),
-    Source(SourceRole),
+    Source(sf_app_core::state::SourceRole),
 }
 
 pub(crate) struct ConversationFeature {
@@ -91,7 +92,6 @@ impl ConversationFeature {
     }
 }
 
-/// 会話が所属するProject。現在のrootまたは退避中のrootがProjectのソースに含まれる。
 fn project_of<'a>(projects: &'a [Project], record: &ConversationRecord) -> Option<&'a Project> {
     let current = record.workspace.root.as_deref();
     let parked = record
@@ -104,8 +104,20 @@ fn project_of<'a>(projects: &'a [Project], record: &ConversationRecord) -> Optio
             .any(|source| Some(source.as_path()) == current || Some(source.as_path()) == parked)
     })
 }
+
+fn action_options(primary: bool, full_width: bool, align: ButtonAlign) -> ButtonOptions {
+    let mut options = ButtonOptions::new(ButtonSize::Sm);
+    options.variant = ButtonVariant::Outline;
+    options.primary = primary;
+    options.full_width = full_width;
+    options.align = align;
+    options
+}
+
 impl Render for ConversationFeature {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let locale = localizer(cx);
+        let colors = theme::colors(cx);
         let sources = self
             .projects
             .iter()
@@ -115,231 +127,173 @@ impl Render for ConversationFeature {
         let mut view = div()
             .flex()
             .flex_col()
-            .gap_2()
+            .gap(tokens::spacing::SM)
             .min_w(px(0.0))
             .text_size(tokens::typography::FONT_BODY)
-            .text_color(theme::colors(cx).text_primary)
+            .line_height(tokens::typography::LINE_HEIGHT_BODY)
+            .text_color(colors.text_primary)
             .child(
-                action_button("Projectを登録…", false, cx)
-                    .w_full()
-                    .justify_start()
-                    .on_click(
-                        cx.listener(|_, _, _, cx| cx.emit(ConversationEvent::RegisterProject)),
-                    ),
-            )
-            .children(self.error.clone())
-            .children(self.projects.iter().enumerate().map(|(index, project)| {
-                let id = project.id().clone();
-                div().id(("project-selector", index)).child(
-                    action_button(
-                        project.display_name().to_owned(),
-                        Some(&id) == self.selected_project.as_ref(),
-                        cx,
-                    )
-                    .w_full()
-                    .justify_start()
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.select_project(id.clone());
-                        cx.notify();
-                    })),
+                button_with(
+                    "conversation-register-project",
+                    tr(&locale, "conversation.register-project"),
+                    action_options(false, true, ButtonAlign::Start),
+                    cx,
                 )
-            }));
-        if let Some(project) = self.selected_project.clone() {
+                .on_click(cx.listener(|_, _, _, cx| cx.emit(ConversationEvent::RegisterProject))),
+            )
+            .children(self.error.clone());
+        for (index, project) in self.projects.iter().enumerate() {
+            let id = project.id().clone();
+            let selected = Some(&id) == self.selected_project.as_ref();
             view = view.child(
-                action_button("既存Repository / フォルダを追加…", false, cx)
-                    .w_full()
-                    .justify_start()
-                    .on_click(cx.listener(move |_, _, _, cx| {
-                        cx.emit(ConversationEvent::RegisterSource(project.clone()))
-                    })),
+                button_with(
+                    ("conversation-project", index),
+                    project.display_name().to_owned(),
+                    action_options(selected, true, ButtonAlign::Start),
+                    cx,
+                )
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.select_project(id.clone());
+                    cx.notify();
+                })),
             );
         }
-        view = view
-            .child(div().child("新しい会話のソースを選択"))
-            .children(sources.iter().enumerate().map(|(index, source)| {
-                let primary = source.clone();
-                let sub = source.clone();
-                div()
-                    .id(("conversation-source", index))
-                    .flex()
-                    .flex_col()
-                    .gap_1()
-                    .child(source.display().to_string())
-                    .child(
-                        div()
-                            .flex()
-                            .gap_1()
-                            .child(
-                                action_button("Primary", self.primary.as_ref() == Some(source), cx)
-                                    .on_click(cx.listener(move |this, _, _, cx| {
-                                        if this.sub.as_ref() == Some(&primary) {
-                                            this.sub = None;
-                                        }
-                                        this.primary = Some(primary.clone());
-                                        cx.notify();
-                                    })),
-                            )
-                            .when(self.primary.as_ref() != Some(source), |view| {
-                                view.child(
-                                    action_button(
-                                        "Sub（任意）",
-                                        self.sub.as_ref() == Some(source),
-                                        cx,
-                                    )
-                                    .on_click(cx.listener(
-                                        move |this, _, _, cx| {
-                                            this.sub = if this.sub.as_ref() == Some(&sub) {
-                                                None
-                                            } else {
-                                                Some(sub.clone())
-                                            };
-                                            cx.notify();
-                                        },
-                                    )),
-                                )
-                            }),
-                    )
-            }));
+        if let Some(project) = self.selected_project.clone() {
+            view = view.child(
+                button_with(
+                    "conversation-add-repository",
+                    tr(&locale, "conversation.add-repository"),
+                    action_options(false, true, ButtonAlign::Start),
+                    cx,
+                )
+                .on_click(cx.listener(move |_, _, _, cx| {
+                    cx.emit(ConversationEvent::RegisterSource(project.clone()))
+                })),
+            );
+        }
+        view = view.child(div().child(tr(&locale, "conversation.select-source")));
+        view = view.children(sources.iter().enumerate().map(|(index, source)| {
+            let primary_source = source.clone();
+            div()
+                .flex()
+                .flex_col()
+                .gap(tokens::spacing::XS)
+                .child(
+                    div()
+                        .whitespace_nowrap()
+                        .child(source.display().to_string()),
+                )
+                .child(
+                    div().flex().gap(tokens::spacing::XS).child(
+                        button_with(
+                            ("conversation-source-primary", index),
+                            tr(&locale, "conversation.primary"),
+                            action_options(
+                                self.primary.as_ref() == Some(source),
+                                false,
+                                ButtonAlign::Center,
+                            ),
+                            cx,
+                        )
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            if this.sub.as_ref() == Some(&primary_source) {
+                                this.sub = None;
+                            }
+                            this.primary = Some(primary_source.clone());
+                            cx.notify();
+                        })),
+                    ),
+                )
+        }));
         if let (Some(project), Some(primary)) =
             (self.selected_project.clone(), self.primary.clone())
         {
             let sub = self.sub.clone();
             view = view.child(
-                action_button("会話を作成", true, cx)
-                    .w_full()
-                    .justify_start()
-                    .on_click(cx.listener(move |_, _, _, cx| {
-                        cx.emit(ConversationEvent::Create {
-                            project: project.clone(),
-                            primary: primary.clone(),
-                            sub: sub.clone(),
-                        });
-                    })),
+                button_with(
+                    "conversation-create",
+                    tr(&locale, "conversation.create"),
+                    action_options(true, true, ButtonAlign::Start),
+                    cx,
+                )
+                .on_click(cx.listener(move |_, _, _, cx| {
+                    cx.emit(ConversationEvent::Create {
+                        project: project.clone(),
+                        primary: primary.clone(),
+                        sub: sub.clone(),
+                    });
+                })),
             );
         }
-        view = view.children(
-            self.records
-                .iter()
-                .filter(|record| {
-                    project_of(&self.projects, record)
-                        .is_some_and(|project| Some(project.id()) == self.selected_project.as_ref())
-                })
-                .enumerate()
-                .map(|(index, record)| {
-                    let id = record.id.clone();
-                    let active = self.active.as_ref() == Some(&id);
-                    let colors = theme::colors(cx);
-                    let scope_focused = sf_ui_kit::focus_scope::is_view_focused(
-                        crate::view::features::id::VIEW_PROJECT_TASKS,
-                        cx,
-                    );
-                    div()
-                        .id(("project-conversation", index))
-                        .h(tokens::size::BUTTON_MD)
-                        .w_full()
-                        .px(tokens::spacing::XS)
-                        .flex()
-                        .items_center()
-                        .justify_start()
-                        .rounded(tokens::radius::CONTROL)
-                        .border_1()
-                        .border_color(if active {
-                            colors.accent_base
-                        } else {
-                            gpui::rgba(0x00000000)
-                        })
-                        .bg(if active {
-                            if scope_focused {
-                                colors.surface_pressed
-                            } else {
-                                colors.selection_row
-                            }
-                        } else {
-                            colors.surface_raised
-                        })
-                        .text_size(tokens::typography::FONT_SM)
-                        .text_color(colors.text_primary)
-                        .when(!active, |row| {
-                            row.hover(move |style| style.bg(colors.surface_hover))
-                        })
-                        .child(record.title.clone())
-                        .on_click(cx.listener(move |_, _, _, cx| {
-                            cx.emit(ConversationEvent::Switch(id.clone()))
-                        }))
-                }),
-        );
-        view = view.children(
-            self.records
-                .iter()
-                .filter(|record| {
-                    project_of(&self.projects, record).is_none()
-                        && !record.workspace.open_documents.is_empty()
-                })
-                .enumerate()
-                .map(|(index, record)| {
-                    let id = record.id.clone();
-                    div()
-                        .id(("scratch-draft", index))
-                        .p_2()
-                        .rounded(tokens::radius::CONTROL)
-                        .bg(theme::colors(cx).surface_raised)
-                        .child("未所属の下書き（Project外）")
-                        .on_click(cx.listener(move |_, _, _, cx| {
-                            cx.emit(ConversationEvent::Switch(id.clone()))
-                        }))
-                }),
-        );
-        if let Some(record) = self
+        let visible_records = self
             .records
             .iter()
-            .find(|record| Some(&record.id) == self.context.as_ref())
-        {
-            let primary = if record.source_role == SourceRole::Primary {
-                record.workspace.root.clone()
-            } else {
-                record
-                    .other_workspace
+            .filter(|record| {
+                project_of(&self.projects, record)
+                    .is_some_and(|project| Some(project.id()) == self.selected_project.as_ref())
+            })
+            .collect::<Vec<_>>();
+        view = view.children(visible_records.iter().enumerate().map(|(index, record)| {
+            let id = record.id.clone();
+            let active = self.active.as_ref() == Some(&id);
+            let mut options = ButtonOptions::new(ButtonSize::Md);
+            options.variant = ButtonVariant::Soft;
+            options.selected = active;
+            options.full_width = true;
+            options.align = ButtonAlign::Start;
+            button_with(
+                ("conversation-record", index),
+                tr(&locale, "conversation.record-title").replace("{n}", &(index + 1).to_string()),
+                options,
+                cx,
+            )
+            .on_click(
+                cx.listener(move |_, _, _, cx| cx.emit(ConversationEvent::Switch(id.clone()))),
+            )
+        }));
+        let active_record = self
+            .records
+            .iter()
+            .find(|record| {
+                self.context
                     .as_ref()
-                    .and_then(|workspace| workspace.root.clone())
-            };
-            let sub = record.sub_root.clone();
+                    .or(self.active.as_ref())
+                    .is_some_and(|id| &record.id == id)
+            })
+            .cloned();
+        if let Some(record) = active_record {
+            let number = self
+                .records
+                .iter()
+                .position(|candidate| candidate.id == record.id)
+                .map_or(1, |index| index + 1);
+            let title =
+                tr(&locale, "conversation.record-title").replace("{n}", &number.to_string());
+            let root = record
+                .workspace
+                .root
+                .as_ref()
+                .map(|root| root.display().to_string())
+                .unwrap_or_default();
             view = view
-                .child(format!(
-                    "操作対象（Editor / Terminal / Git）: {}",
-                    record.title
-                ))
                 .child(
-                    action_button(
-                        format!(
-                            "Primary: {}",
-                            primary
-                                .as_ref()
-                                .map(|root| root.display().to_string())
-                                .unwrap_or_default()
-                        ),
-                        record.source_role == SourceRole::Primary,
+                    div()
+                        .whitespace_nowrap()
+                        .child(tr(&locale, "conversation.target").replace("{title}", &title)),
+                )
+                .child(
+                    button_with(
+                        "conversation-target-primary",
+                        tr(&locale, "conversation.primary-path").replace("{path}", &root),
+                        action_options(true, true, ButtonAlign::Start),
                         cx,
                     )
-                    .w_full()
-                    .justify_start()
                     .on_click(cx.listener(|_, _, _, cx| {
-                        cx.emit(ConversationEvent::Source(SourceRole::Primary))
+                        cx.emit(ConversationEvent::Source(
+                            sf_app_core::state::SourceRole::Primary,
+                        ))
                     })),
                 );
-            if let Some(sub) = sub {
-                view = view.child(
-                    action_button(
-                        format!("Sub: {}", sub.display()),
-                        record.source_role == SourceRole::Sub,
-                        cx,
-                    )
-                    .w_full()
-                    .justify_start()
-                    .on_click(cx.listener(|_, _, _, cx| {
-                        cx.emit(ConversationEvent::Source(SourceRole::Sub))
-                    })),
-                );
-            }
         }
         view
     }

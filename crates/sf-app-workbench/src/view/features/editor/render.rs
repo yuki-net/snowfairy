@@ -1,5 +1,6 @@
-use super::*;
+﻿use super::*;
 use sf_ui_kit::components::info_bar;
+use sf_ui_kit::tokens;
 
 impl Focusable for Editor {
     fn focus_handle(&self, _: &App) -> FocusHandle {
@@ -46,7 +47,8 @@ impl Render for Editor {
             .on_mouse_up(MouseButton::Left, cx.listener(Self::editor_mouse_up))
             .child(TextSurface {
                 source: cx.entity(),
-            });
+            })
+            .child(div().h(tokens::size::EDITOR_BOTTOM_SPACE));
         div()
             .size_full()
             .flex()
@@ -94,15 +96,6 @@ impl Render for Editor {
             .on_action(cx.listener(Self::redo))
             .on_action(cx.listener(Self::find))
             .on_action(cx.listener(Self::find_next))
-            .child(
-                scroll_viewport(
-                    "source-scroll",
-                    ScrollAxis::Both,
-                    &self.editor_scroll,
-                    content,
-                    cx,
-                )
-                .size_full(),
-            )
+            .child(self.render_markdown_layout(content, cx))
     }
 }

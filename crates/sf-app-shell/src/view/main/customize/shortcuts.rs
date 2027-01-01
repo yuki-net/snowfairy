@@ -13,6 +13,14 @@ impl Shell {
     )> {
         let mut candidates = Vec::new();
         for command in declaration::BUILTIN_COMMANDS {
+            if matches!(
+                command.id,
+                id::COMMAND_CYCLE_TAB_DISPLAY
+                    | id::COMMAND_TOGGLE_SIDEBAR_COLUMNS
+                    | id::COMMAND_OPEN_EXTENSIONS
+            ) {
+                continue;
+            }
             let declaration = command.declaration();
             candidates.push((
                 self.t(declaration.label.as_str()),

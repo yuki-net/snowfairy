@@ -222,7 +222,7 @@ pub fn info_hint(
     id: String,
     open: bool,
     text: impl Into<SharedString>,
-    on_toggle: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+    on_hover: impl Fn(&bool, &mut Window, &mut App) + 'static,
     on_dismiss: impl Fn(&(), &mut Window, &mut App) + 'static,
     cx: &App,
 ) -> Popup {
@@ -236,29 +236,27 @@ pub fn info_hint(
         .items_center()
         .justify_center()
         .rounded_full()
-        .cursor_pointer()
-        .text_color(if open {
-            colors.text_primary
-        } else {
-            colors.text_tertiary
-        })
-        .hover(move |style| style.text_color(colors.text_primary))
-        .child(Icon::new(IconName::Info).size(px(12.0)).color(if open {
-            colors.text_primary
-        } else {
-            colors.text_tertiary
-        }))
-        .on_click(on_toggle);
+        .text_color(colors.text_tertiary)
+        .child(
+            Icon::new(IconName::Info)
+                .size(px(12.0))
+                .color(colors.text_tertiary),
+        )
+        .on_hover(on_hover);
     let text = text.into();
     Popup::new(trigger, PopupPlacement::BelowStart, PopupScope::default())
+        .offset_y(px(6.0))
         .on_dismiss(on_dismiss)
         .when(open, |popup| {
             popup.content(
                 surface(SurfaceVariant::Popover, cx)
-                    .max_w(px(260.0))
-                    .p_3()
-                    .text_size(tokens::typography::FONT_SM)
-                    .text_color(colors.text_secondary)
+                    .max_w(px(300.0))
+                    .px(tokens::spacing::SM)
+                    .py(tokens::spacing::XS)
+                    .text_size(tokens::typography::FONT_CAPTION)
+                    .line_height(tokens::typography::LINE_HEIGHT_CAPTION)
+                    .whitespace_normal()
+                    .text_color(colors.text_primary)
                     .child(text),
             )
         })

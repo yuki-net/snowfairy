@@ -60,6 +60,12 @@ impl Editor {
             search_matches: Vec::new(),
             views: HashMap::new(),
             scroll_positions: HashMap::new(),
+            markdown_modes: HashMap::new(),
+            markdown_preview_scroll: ScrollState::new(),
+            markdown_split_ratio: 0.5,
+            markdown_split_bounds: Rc::new(RefCell::new(None)),
+            markdown_controls_hovered: false,
+            markdown_hovered_option: None,
         };
         if initial_snapshot {
             editor.submit(false, |_| Ok(()), cx);

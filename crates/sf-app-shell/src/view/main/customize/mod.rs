@@ -7,10 +7,8 @@
 use super::*;
 use crate::model::chrome as declaration;
 use crate::state::chrome::ChromeSlot;
-use sf_protocol::extension_ui::{
-    ChromeRegion, ChromeSlotSource, ChromeSurface, ChromeWidget, SidebarColumns, TabDisplay,
-};
-use sf_ui_kit::components::{ButtonSize, button, icon_button};
+use sf_protocol::extension_ui::{ChromeRegion, ChromeSlotSource, ChromeSurface, ChromeWidget};
+use sf_ui_kit::components::{IconName, icon_button};
 
 /// 編集中に運ぶバー項目。位置は ID だけで表し、ドロップ先で解決する。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -39,8 +37,9 @@ impl Render for ChromeDragPreview {
     }
 }
 
+mod actions;
+mod context_menu;
 mod editor;
-mod editor_parts;
 mod picker;
 mod shortcuts;
 
@@ -56,12 +55,20 @@ impl Shell {
         self.shell.header_menu_open = false;
         self.shell.workspace_menu_open = false;
         self.shell.settings_menu_open = false;
-        cx.notify();
-    }
-
-    pub(super) fn close_chrome_customizer(&mut self, cx: &mut Context<Self>) {
-        self.customize_open = false;
-        self.custom_shortcut_picker = None;
+        self.shell.tool_picker = None;
+        self.chrome_context_menu = None;
+        self.tab_context = None;
+        self.branch_open = false;
+        self.open_view_in_zone(
+            ZonePosition::Main,
+            crate::model::ids::VIEW_TOOLBAR_CUSTOMIZE.into(),
+            cx,
+        );
+        self.shell.focused_panel = self
+            .shell
+            .layout
+            .find_tab(&PanelTab::tool(crate::model::ids::VIEW_TOOLBAR_CUSTOMIZE));
+        self.refresh_feature_activation(cx);
         cx.notify();
     }
 
@@ -109,6 +116,7 @@ impl Shell {
                 ChromeWidget::CursorPosition
                 | ChromeWidget::LineEnding
                 | ChromeWidget::Encoding => IconName::Pencil,
+                ChromeWidget::Quota => IconName::ChartBar,
             },
             ChromeSlotSource::Custom(id) => self
                 .shell
@@ -126,8 +134,15 @@ impl Shell {
         surface: ChromeSurface,
         region: ChromeRegion,
         cx: &mut Context<Self>,
-    ) -> gpui::Div {
-        let mut row = div().flex().items_center().gap(tokens::spacing::XS);
+    ) -> gpui::Stateful<gpui::Div> {
+        let surface_id = surface.id();
+        let mut row = div()
+            .id(ElementId::Name(
+                format!("chrome-region-{surface_id}-{region:?}").into(),
+            ))
+            .flex()
+            .items_center()
+            .gap(tokens::spacing::XS);
         for slot in self.shell.chrome.slots(surface, region) {
             if slot.visibility == sf_protocol::extension_ui::ChromeItemVisibility::PanelControls
                 && !self.shell.show_panel_controls
@@ -138,7 +153,11 @@ impl Shell {
             row = row.child(self.chrome_slot_wrapper(content, &slot, cx));
         }
         if self.customize_open {
-            row = row.child(self.render_chrome_drop_zone(surface, region, None, cx));
+            row = row.on_drop(
+                cx.listener(move |this, dragged: &DraggedChromeItem, _, cx| {
+                    this.drop_chrome_item(dragged, surface, region, None, cx);
+                }),
+            );
         }
         row
     }
@@ -206,10 +225,14 @@ impl Shell {
         };
         let preview_label = label.clone();
         let drop_id = slot.id.clone();
+        let hide_id = slot.id.clone();
         let surface = slot.surface;
         let region = slot.region;
+        let group = format!("chrome-edit-{}", slot.id);
         div()
-            .id(ElementId::Name(format!("chrome-edit-{}", slot.id).into()))
+            .id(ElementId::Name(group.clone().into()))
+            .relative()
+            .group(group.clone())
             .cursor(CursorStyle::OpenHand)
             .on_drag(drag, move |_, _, _, cx| {
                 cx.new(|_| ChromeDragPreview {
@@ -222,96 +245,25 @@ impl Shell {
                 }),
             )
             .child(content)
-            .into_any_element()
-    }
-
-    /// 領域末尾のドロップ先。編集中だけ表示する。
-    pub(super) fn render_chrome_drop_zone(
-        &self,
-        surface: ChromeSurface,
-        region: ChromeRegion,
-        before: Option<&str>,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let before = before.map(str::to_owned);
-        div()
-            .id(ElementId::Name(
-                format!("chrome-drop-{}-{region:?}", surface.id()).into(),
-            ))
-            .h(px(22.0))
-            .px(px(6.0))
-            .rounded(tokens::radius::CONTROL)
-            .border_1()
-            .border_color(theme::colors(cx).border_default)
-            .flex()
-            .items_center()
-            .text_size(tokens::typography::FONT_XS)
-            .text_color(theme::colors(cx).text_tertiary)
-            .child("＋")
-            .on_drop(
-                cx.listener(move |this, dragged: &DraggedChromeItem, _, cx| {
-                    this.drop_chrome_item(dragged, surface, region, before.as_deref(), cx);
-                }),
+            .child(
+                sf_ui_kit::components::remove_badge_button(
+                    ElementId::Name(format!("chrome-remove-{}", slot.id).into()),
+                    cx.listener(move |this, _, _, cx| {
+                        this.hide_chrome_item(&hide_id, cx);
+                    }),
+                    cx,
+                )
+                .debug_selector({
+                    let id = slot.id.clone();
+                    move || format!("chrome-remove-{id}")
+                })
+                .absolute()
+                .top(px(-4.0))
+                .right(px(-4.0))
+                .opacity(0.0)
+                .group_hover(group, |style| style.opacity(1.0)),
             )
             .into_any_element()
-    }
-
-    fn drop_chrome_item(
-        &mut self,
-        dragged: &DraggedChromeItem,
-        surface: ChromeSurface,
-        region: ChromeRegion,
-        before: Option<&str>,
-        cx: &mut Context<Self>,
-    ) {
-        if dragged.id == before.unwrap_or_default() {
-            return;
-        }
-        if self
-            .shell
-            .chrome
-            .move_slot(&dragged.id, surface, region, before)
-        {
-            self.customize_surface = surface;
-            cx.notify();
-        }
-    }
-
-    fn hide_chrome_item(&mut self, id: &str, cx: &mut Context<Self>) {
-        if self.shell.chrome.set_slot_hidden(id, true) {
-            cx.notify();
-        }
-    }
-
-    fn show_chrome_item(&mut self, id: &str, cx: &mut Context<Self>) {
-        if self.shell.chrome.show_slot_at_default(id) {
-            cx.notify();
-        }
-    }
-
-    pub(super) fn customize_chrome_command(
-        &mut self,
-        command: &sf_protocol::extension_ui::CommandId,
-        cx: &mut Context<Self>,
-    ) -> bool {
-        match command.as_str() {
-            id::COMMAND_CUSTOMIZE_CHROME => {
-                let surface = self.customize_surface;
-                self.open_chrome_customizer(surface, cx);
-                true
-            }
-            id::COMMAND_CYCLE_TAB_DISPLAY => {
-                self.shell.chrome.cycle_tab_display();
-                cx.notify();
-                true
-            }
-            id::COMMAND_TOGGLE_SIDEBAR_COLUMNS => {
-                self.shell.chrome.toggle_sidebar_columns();
-                cx.notify();
-                true
-            }
-            _ => false,
-        }
     }
 }
 

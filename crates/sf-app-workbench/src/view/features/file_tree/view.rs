@@ -8,19 +8,28 @@ impl FilesFeature {
         let scope_focused =
             sf_ui_kit::focus_scope::is_view_focused(crate::view::features::id::VIEW_FILES, cx);
 
-        let active_path = self.active_path.as_deref();
+        let selected_path = match &self.selection {
+            Some(FilesSelection::File(path)) => Some(path.clone()),
+            Some(FilesSelection::Root) => None,
+            None => self.active_path.clone(),
+        };
+        let root_selected = matches!(self.selection, Some(FilesSelection::Root));
 
         let mut content = div().id("files-scroll").flex().flex_col().flex_1().child(
             list_row(
                 ("workspace-root", 0usize),
                 ListRowSize::Tree,
-                false,
-                false,
+                root_selected,
+                root_selected && scope_focused,
                 0,
                 cx,
             )
             .debug_selector(|| "files-workspace-row".into())
             .font_weight(gpui::FontWeight::SEMIBOLD)
+            .on_click(cx.listener(|this, _, _, cx| {
+                this.selection = Some(FilesSelection::Root);
+                cx.notify();
+            }))
             .child(div().min_w(px(0.0)).truncate().child(workspace_name)),
         );
 
@@ -28,8 +37,7 @@ impl FilesFeature {
             let entry = &file_row.entry;
             let path = entry.path.clone();
             let is_file = entry.kind == sf_protocol::workspace::FileEntryKind::File;
-            let is_selected_file =
-                is_file && active_path.map(|p| p == path.as_path()).unwrap_or(false);
+            let is_selected_file = is_file && selected_path.as_deref() == Some(path.as_path());
             let selected_focused = is_selected_file && scope_focused;
             let file_info = crate::view::features::file_tree::display_info(
                 &entry.path,
@@ -77,11 +85,19 @@ impl FilesFeature {
             .child(div().min_w(px(0.0)).truncate().child(label));
 
             content = if is_file {
-                content.child(row.on_click(cx.listener(move |_, _, window, cx| {
-                    cx.emit(UiCommand::OpenPath(file_path.clone()));
-                    let _ = window;
-                    cx.notify();
-                })))
+                let selected_now = is_selected_file;
+                content.child(row.on_click(cx.listener(
+                    move |this, event: &gpui::ClickEvent, _, cx| {
+                        let open = selected_now || event.click_count() >= 2;
+                        if open {
+                            this.selection = None;
+                            cx.emit(UiCommand::OpenPath(file_path.clone()));
+                        } else {
+                            this.selection = Some(FilesSelection::File(file_path.clone()));
+                        }
+                        cx.notify();
+                    },
+                )))
             } else {
                 // 展開も折りたたみも core（EditorSession）が判断する。
                 content.child(row.on_click(cx.listener(move |_, _, _, cx| {

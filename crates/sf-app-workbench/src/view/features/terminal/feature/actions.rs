@@ -120,6 +120,9 @@ impl TerminalFeature {
         let became_visible = visible && !self.tab_visible;
         self.tab_visible = visible;
         self.pending_auto_start = visible;
+        if became_visible {
+            self.focus_on_activate = true;
+        }
         // 表示中は、コンテキスト切替などで未起動に戻ったときも1回だけ起動を試みる。
         // 表示領域のサイズが未確定なら、初回描画後の次フレームに任せる。
         if visible {

@@ -1,8 +1,12 @@
 use super::*;
 use crate::model::chrome as declaration;
 use crate::state::chrome::ChromeSlot;
+use crate::view::main::customize::DraggedChromeItem;
 use sf_protocol::extension_ui::{ChromeItemVisibility, ChromeRegion, ChromeSlotSource};
-use sf_ui_kit::components::{Popup, PopupPlacement, PopupScope, icon_button};
+use sf_ui_kit::components::{
+    ButtonOptions, ButtonSize, ButtonVariant, Popup, PopupPlacement, PopupScope, button_with,
+    icon_button,
+};
 
 impl Shell {
     /// 上バーの利用者配置から Start / Center / End の項目を並べる。
@@ -11,13 +15,13 @@ impl Shell {
         region: ChromeRegion,
         window: &Window,
         cx: &mut Context<Self>,
-    ) -> gpui::Div {
+    ) -> AnyElement {
         let mut row = div().flex().items_center().gap(tokens::spacing::XS);
-        for slot in self
+        let slots = self
             .shell
             .chrome
-            .slots(sf_protocol::extension_ui::ChromeSurface::TopBar, region)
-        {
+            .slots(sf_protocol::extension_ui::ChromeSurface::TopBar, region);
+        for slot in slots {
             if slot.visibility == ChromeItemVisibility::PanelControls
                 && !self.shell.show_panel_controls
             {
@@ -51,14 +55,22 @@ impl Shell {
             row = row.child(content);
         }
         if self.customize_open {
-            row = row.child(self.render_chrome_drop_zone(
-                sf_protocol::extension_ui::ChromeSurface::TopBar,
-                region,
-                None,
-                cx,
-            ));
+            return row
+                .id(ElementId::Name(format!("chrome-topbar-{region:?}").into()))
+                .on_drop(
+                    cx.listener(move |this, dragged: &DraggedChromeItem, _, cx| {
+                        this.drop_chrome_item(
+                            dragged,
+                            sf_protocol::extension_ui::ChromeSurface::TopBar,
+                            region,
+                            None,
+                            cx,
+                        );
+                    }),
+                )
+                .into_any_element();
         }
-        row
+        row.into_any_element()
     }
 
     fn render_top_bar_slot(
@@ -211,6 +223,15 @@ fn panel_toggle_button(
     state: controls::PanelState,
     cx: &gpui::App,
 ) -> gpui::Stateful<gpui::Div> {
-    sf_ui_kit::components::header_button(id, controls::PanelToggleIcon::new(position, state), cx)
-        .w(tokens::size::HEADER_BUTTON)
+    let mut options = ButtonOptions::new(ButtonSize::Md);
+    options.variant = ButtonVariant::Bar;
+    options.icon_only = true;
+    options.focused = matches!(state, controls::PanelState::Open);
+    button_with(
+        id,
+        controls::PanelToggleIcon::new(position, state),
+        options,
+        cx,
+    )
+    .w(tokens::size::HEADER_BUTTON)
 }

@@ -144,6 +144,7 @@ impl Shell {
             }
             id::COMMAND_OPEN_SETTINGS_PAGE => self.open_settings_view(cx),
             id::COMMAND_OPEN_EXTENSIONS => self.open_extensions_view(cx),
+            id::COMMAND_OPEN_KEYMAP_PAGE => self.open_keymap_view(cx),
             id::COMMAND_OPEN_QUICK_SEARCH => self.open_quick_search(window, cx),
             id::COMMAND_OPEN_NOTIFICATIONS => {
                 self.focus_view_in_zone(

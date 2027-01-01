@@ -141,20 +141,20 @@ pub const BUILTIN_COMMANDS: &[BuiltinCommand] = &[
         62,
         &[],
     ))),
-    palette(invoke(command(
+    invoke(command(
         crate::model::ids::COMMAND_CYCLE_TAB_DISPLAY,
         "command.cycle-tab-display",
         "panel",
         63,
         &[],
-    ))),
-    palette(invoke(command(
+    )),
+    invoke(command(
         crate::model::ids::COMMAND_TOGGLE_SIDEBAR_COLUMNS,
         "command.toggle-sidebar-columns",
         "panel",
         64,
         &[],
-    ))),
+    )),
     palette(invoke(command(
         crate::model::ids::COMMAND_OPEN_WORKSPACE,
         "command.open-workspace",
@@ -240,18 +240,25 @@ pub const BUILTIN_COMMANDS: &[BuiltinCommand] = &[
         &[],
     ),
     command(
-        crate::model::ids::COMMAND_OPEN_EXTENSIONS,
-        "view.extensions",
-        "blocks",
+        crate::model::ids::COMMAND_OPEN_KEYMAP_PAGE,
+        "settings.menu.keymap",
+        "keyboard",
         38,
         &[],
     ),
+    invoke(command(
+        crate::model::ids::COMMAND_OPEN_EXTENSIONS,
+        "view.extensions",
+        "blocks",
+        39,
+        &[],
+    )),
     command(
         crate::model::ids::COMMAND_OPEN_QUICK_SEARCH,
         "command.open-quick-search",
         "search",
         3,
-        &[],
+        &["shift-shift"],
     ),
     command(
         crate::model::ids::COMMAND_OPEN_NOTIFICATIONS,

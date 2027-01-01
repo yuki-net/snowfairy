@@ -54,7 +54,6 @@ impl DockLayout {
         }
     }
 
-    /// 空Zoneへの初回追加はPanelを生成する。空のPanelを追加先として残さない。
     pub fn open_tab(&mut self, position: ZonePosition, tab: PanelTab) -> Result<PanelId, ()> {
         if let Some(id) = self.find_tab(&tab) {
             self.panel_mut(&id).unwrap().activate(tab);
@@ -167,6 +166,15 @@ impl DockLayout {
         Ok(id)
     }
 
+    pub fn remove_empty_panel(&mut self, id: &PanelId) -> bool {
+        self.zone_for_panel(id).is_some_and(|position| {
+            self.zones
+                .get_mut(&position)
+                .unwrap()
+                .remove_empty_panel(id)
+        })
+    }
+
     pub fn finish_empty_close(&mut self, id: &PanelId) -> bool {
         self.zone_for_panel(id).is_some_and(|position| {
             self.zones
@@ -239,5 +247,63 @@ impl DockLayout {
             zone.finish_animations(now);
         }
         changed
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn empty_panel_is_added_beside_a_side_panel() {
+        let mut layout = DockLayout::default();
+        let first = layout
+            .open_tab(ZonePosition::Left, PanelTab::tool("files"))
+            .unwrap();
+        let added = layout
+            .add_empty_panel_below(&first)
+            .expect("empty panel added");
+        assert!(
+            layout
+                .panel(&added)
+                .is_some_and(|panel| panel.tabs.is_empty())
+        );
+        assert_eq!(layout.zone_for_panel(&added), Some(ZonePosition::Left));
+    }
+
+    #[test]
+    fn empty_panel_right_is_removed_without_disturbing_the_source_panel() {
+        let mut layout = DockLayout::default();
+        let files = PanelTab::tool("files");
+        let first = layout.open_tab(ZonePosition::Main, files.clone()).unwrap();
+        let added = layout
+            .add_empty_panel_right(&first)
+            .expect("empty panel added");
+        assert_ne!(added, first);
+        assert_eq!(layout.zone_for_panel(&added), Some(ZonePosition::Main));
+        assert!(layout.can_add_empty_panel_below(&added));
+        assert!(layout.remove_empty_panel(&added));
+        assert!(layout.panel(&added).is_none());
+        assert!(
+            layout
+                .panel(&first)
+                .is_some_and(|panel| panel.tabs == vec![files])
+        );
+    }
+
+    #[test]
+    fn non_empty_and_over_limit_panels_reject_removal_or_addition() {
+        let mut layout = DockLayout::default();
+        let first = layout
+            .open_tab(ZonePosition::Main, PanelTab::tool("files"))
+            .unwrap();
+        assert!(!layout.remove_empty_panel(&first));
+        let mut added = Vec::new();
+        while let Some(id) = layout.add_empty_panel_right(&first) {
+            added.push(id);
+        }
+        assert_eq!(added.len(), 3);
+        assert!(layout.add_empty_panel_right(&first).is_none());
+        assert!(layout.add_empty_panel_below(&first).is_some());
     }
 }

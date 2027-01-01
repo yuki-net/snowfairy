@@ -1,16 +1,14 @@
-use std::ops::Range;
-
 use crate::view::time::{Duration, Instant};
 
 use gpui::{
-    App, Bounds, Context, CursorStyle, Element, ElementId, ElementInputHandler, Entity,
-    EntityInputHandler, FocusHandle, Focusable, GlobalElementId, LayoutId, Modifiers, MouseButton,
-    MouseDownEvent, PaintQuad, Pixels, Point, ShapedLine, Style, TextRun, UTF16Selection,
-    UnderlineStyle, Window, actions, div, fill, point, prelude::*, px, relative, size,
+    App, Context, Entity, FocusHandle, Focusable, Modifiers, Subscription, Window, actions, div,
+    prelude::*, px,
 };
 
 use crate::view::{
-    components::{Icon, IconName, ScrollAxis, ScrollState, scroll_viewport},
+    components::{
+        Icon, IconName, ScrollAxis, ScrollState, SearchInput, SearchInputEvent, scroll_viewport,
+    },
     features::command_search::{CommandSearchProvider, SearchItem, SearchProvider},
 };
 use sf_protocol::extension_ui::CommandId;
@@ -122,17 +120,14 @@ type QuickSearchEventHandler = dyn Fn(QuickSearchEvent, &mut Window, &mut Contex
 
 pub(crate) struct QuickSearch {
     focus_handle: FocusHandle,
+    search: Entity<SearchInput>,
+    _search_subscription: Subscription,
+    pending_submit: bool,
     universal: bool,
     category: SearchCategory,
     locale: sf_ui_kit::localization::Localizer,
-    query: String,
     path_title: Option<String>,
     input_mode: Option<QuickInputMode>,
-    selected_range: Range<usize>,
-    selection_reversed: bool,
-    marked_range: Option<Range<usize>>,
-    last_layout: Option<ShapedLine>,
-    last_bounds: Option<Bounds<Pixels>>,
     provider: CommandSearchProvider,
     matches: Vec<SearchItem>,
     selected_index: usize,
@@ -140,25 +135,10 @@ pub(crate) struct QuickSearch {
     results_scroll: ScrollState,
 }
 
-mod input_handler;
 mod quick_search;
 mod render;
 #[cfg(test)]
 mod tests;
-mod text_element;
-
-fn byte_offset_from_utf16(text: &str, target: usize) -> usize {
-    let mut utf8 = 0;
-    let mut utf16 = 0;
-    for ch in text.chars() {
-        if utf16 >= target {
-            break;
-        }
-        utf8 += ch.len_utf8();
-        utf16 += ch.len_utf16();
-    }
-    utf8
-}
 
 fn previous_selection(current: usize, len: usize) -> Option<usize> {
     (len > 0).then(|| current.checked_sub(1).unwrap_or(len - 1))
@@ -170,17 +150,4 @@ fn next_selection(current: usize, len: usize) -> Option<usize> {
 
 fn selected_command(matches: &[SearchItem], selected_index: usize) -> Option<CommandId> {
     matches.get(selected_index).map(|item| item.command.clone())
-}
-
-fn clamp_query_range(query: &str, range: Range<usize>) -> Range<usize> {
-    let len = query.len();
-    let mut start = range.start.min(len);
-    let mut end = range.end.min(len).max(start);
-    while start > 0 && !query.is_char_boundary(start) {
-        start -= 1;
-    }
-    while end < len && !query.is_char_boundary(end) {
-        end += 1;
-    }
-    start..end
 }

@@ -5,6 +5,7 @@
 mod drop;
 mod model;
 mod mutation;
+mod mutation_empty_panel;
 mod persist;
 mod query;
 mod refs;

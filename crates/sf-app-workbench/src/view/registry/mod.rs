@@ -1,4 +1,4 @@
-//! 組み込み Feature と Composition Root が渡す拡張を同じ目録へ登録する。
+﻿//! 組み込み Feature と Composition Root が渡す拡張を同じ目録へ登録する。
 
 use sf_app_shell::extension_ui::FeatureRegistry;
 use sf_protocol::extension_ui::FeatureDescriptor;
@@ -20,10 +20,11 @@ pub fn registry(extensions: impl IntoIterator<Item = FeatureDescriptor>) -> Feat
                 sf_protocol::extension_ui::ZonePosition::Right,
                 [sf_protocol::extension_ui::ZonePosition::Right],
                 "view.notifications",
-                "problems",
+                "bell",
                 0,
             )
-            .hidden_in_picker(),
+            .hidden_in_picker()
+            .feature_owned_scroll(),
         )
         .contributes(
             sf_protocol::extension_ui::UiContribution::settings_view(
@@ -39,6 +40,39 @@ pub fn registry(extensions: impl IntoIterator<Item = FeatureDescriptor>) -> Feat
                 "view.extensions",
                 "blocks",
             )
+            .feature_owned_scroll(),
+        )
+        .contributes(
+            sf_protocol::extension_ui::UiContribution::view(
+                id::VIEW_QUOTA,
+                sf_protocol::extension_ui::UiSlot::ToolDock,
+                "view.quota",
+                "chart-bar",
+                60,
+            )
+            .hidden_in_picker()
+            .feature_owned_scroll(),
+        )
+        .contributes(
+            sf_protocol::extension_ui::UiContribution::view(
+                id::VIEW_KEYMAP,
+                sf_protocol::extension_ui::UiSlot::ToolDock,
+                "view.keymap",
+                "keyboard",
+                65,
+            )
+            .hidden_in_picker()
+            .feature_owned_scroll(),
+        )
+        .contributes(
+            sf_protocol::extension_ui::UiContribution::view(
+                id::VIEW_TOOLBAR_CUSTOMIZE,
+                sf_protocol::extension_ui::UiSlot::ToolDock,
+                "view.toolbar-customize",
+                "settings",
+                66,
+            )
+            .hidden_in_picker()
             .feature_owned_scroll(),
         );
     let builtin = sf_app_shell::chrome::declaration::builtin_chrome();
@@ -68,6 +102,7 @@ pub fn registry(extensions: impl IntoIterator<Item = FeatureDescriptor>) -> Feat
                 "search",
                 5,
             )
+            .hidden_in_picker()
             .feature_owned_scroll(),
         ),
         sf_editor::descriptor(),

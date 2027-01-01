@@ -97,6 +97,27 @@ impl Shell {
         cx.notify();
     }
 
+    pub fn open_keymap_view(&mut self, cx: &mut Context<Self>) {
+        self.open_view_in_zone(ZonePosition::Main, ViewId::new(id::VIEW_KEYMAP), cx);
+        self.shell.focused_panel = self
+            .shell
+            .layout
+            .find_tab(&PanelTab::tool(ViewId::new(id::VIEW_KEYMAP)));
+        self.shell.settings_menu_open = false;
+        self.refresh_feature_activation(cx);
+        cx.notify();
+    }
+
+    pub fn open_quota_view(&mut self, cx: &mut Context<Self>) {
+        self.open_view_in_zone(ZonePosition::Main, ViewId::new(id::VIEW_QUOTA), cx);
+        self.shell.focused_panel = self
+            .shell
+            .layout
+            .find_tab(&PanelTab::tool(ViewId::new(id::VIEW_QUOTA)));
+        self.refresh_feature_activation(cx);
+        cx.notify();
+    }
+
     pub fn select_tab_in_panel(
         &mut self,
         panel_id: PanelId,

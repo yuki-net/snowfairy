@@ -45,17 +45,22 @@ fn zone_toggle_commands_resolve_to_the_panel_icon() {
 }
 
 #[test]
-fn tab_context_exposes_customization_entries() {
-    for action in [
-        TabContextAction::Customize,
-        TabContextAction::CustomShortcut,
-    ] {
-        let item = TAB_CONTEXT_ITEMS
+fn tab_context_has_only_tab_actions() {
+    assert!(
+        TAB_CONTEXT_ITEMS
             .iter()
-            .find(|item| item.action == Some(action))
-            .expect("カスタマイズ項目がある");
-        assert!(item.label.starts_with("tab.context."));
-    }
+            .all(|item| item.id.starts_with("tab.context."))
+    );
+    assert!(
+        TAB_CONTEXT_ITEMS
+            .iter()
+            .any(|item| item.action == Some(TabContextAction::Close))
+    );
+    assert!(
+        TAB_CONTEXT_ITEMS
+            .iter()
+            .any(|item| item.action == Some(TabContextAction::Pin))
+    );
 }
 
 #[test]

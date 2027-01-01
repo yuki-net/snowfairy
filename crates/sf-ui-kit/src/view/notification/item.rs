@@ -11,38 +11,18 @@ pub enum NotificationPlacement {
 }
 
 fn remove_badge(id: u64, placement: NotificationPlacement, cx: &gpui::App) -> Stateful<Div> {
-    let colors = theme::colors(cx);
     let badge_id = match placement {
         NotificationPlacement::List => format!("notification-delete-{id}"),
         NotificationPlacement::Toast => format!("notification-toast-delete-{id}"),
     };
-    div()
-        .id(SharedString::from(badge_id))
-        .size(px(14.0))
-        .flex_shrink_0()
-        .flex()
-        .items_center()
-        .justify_center()
-        .rounded_full()
-        .border_1()
-        .border_color(colors.border_default)
-        .bg(colors.surface_raised)
-        .text_size(tokens::typography::FONT_SM)
-        .line_height(tokens::typography::FONT_SM)
-        .text_color(colors.text_secondary)
-        .cursor_pointer()
-        .occlude()
-        .hover(move |style| {
-            style
-                .border_color(colors.status_danger_text)
-                .bg(colors.surface_hover)
-                .text_color(colors.status_danger_text)
-        })
-        .child("×")
-        .on_click(move |_, _, cx| match placement {
+    crate::view::components::remove_badge_button(
+        ElementId::Name(badge_id.into()),
+        move |_, _, cx| match placement {
             NotificationPlacement::List => cx.global_mut::<Store>().delete(id),
             NotificationPlacement::Toast => cx.global_mut::<Store>().dismiss_popup(id),
-        })
+        },
+        cx,
+    )
 }
 
 /// 通知 1 件。重大度アイコン・タイトル・本文・時刻・ホバー時の削除バッジを共通化する。

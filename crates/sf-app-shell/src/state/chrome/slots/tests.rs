@@ -67,6 +67,14 @@ fn custom_shortcuts_are_placed_on_the_selected_surface() {
             ChromeSurface::TopBar,
         )
         .unwrap();
+    assert!(
+        chrome
+            .slots(ChromeSurface::TopBar, ChromeRegion::End)
+            .iter()
+            .all(|slot| slot.id != id),
+        "picked shortcut waits in the palette until placed"
+    );
+    assert!(chrome.place_slot(&id, ChromeSurface::TopBar, ChromeRegion::End, None));
     let top = chrome.slots(ChromeSurface::TopBar, ChromeRegion::End);
     assert!(top.iter().any(|slot| slot.id == id));
     assert_eq!(chrome.custom_shortcuts().len(), 1);

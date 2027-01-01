@@ -59,7 +59,10 @@ fn every_parent_row_is_classification_only() {
             branch
         );
     }
-    assert_eq!(catalog.nav_pages().len(), page_ids.len());
+    assert_eq!(
+        catalog.nav_pages().len() + catalog.appended_pages().count(),
+        page_ids.len()
+    );
 }
 
 /// ツリーの見出しIDを深さ優先で集める。
@@ -89,6 +92,8 @@ fn control_kind_decides_which_values_are_accepted() {
     let toggle = SettingDefinition {
         key: SettingKey::new("test.toggle"),
         page: "test.page",
+        section: None,
+        mark: None,
         label: "test.toggle",
         description: None,
         control: SettingControl::Toggle,
@@ -148,7 +153,7 @@ fn default_terminal_profile_is_a_project_overridable_choice() {
         "候補は Host が公開する profile から供給する"
     );
     assert_eq!(definition.page, "terminal.startup");
-    assert_eq!(nav_path_ids("terminal.startup"), ["editor"]);
+    assert_eq!(nav_path_ids("terminal.startup"), ["terminal"]);
 }
 
 #[test]

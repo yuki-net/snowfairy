@@ -111,20 +111,4 @@ pub const TAB_CONTEXT_ITEMS: &[TabContextItem] = &[
         TabContextVisibility::WhenPinned,
         true,
     ),
-    tab_item(
-        "tab.context.customize",
-        "tab.context.customize",
-        Some(TabContextAction::Customize),
-        TabContextEnabled::Always,
-        TabContextVisibility::Always,
-        true,
-    ),
-    tab_item(
-        "tab.context.custom-shortcut",
-        "tab.context.custom-shortcut",
-        Some(TabContextAction::CustomShortcut),
-        TabContextEnabled::Always,
-        TabContextVisibility::Always,
-        false,
-    ),
 ];

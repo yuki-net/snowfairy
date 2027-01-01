@@ -66,14 +66,6 @@ fn result_selection_wraps_with_up_and_down() {
 }
 
 #[test]
-fn clamp_range_handles_out_of_bounds_and_empty_query() {
-    assert_eq!(clamp_query_range("", 0..18), 0..0);
-    assert_eq!(clamp_query_range("", 10..20), 0..0);
-    assert_eq!(clamp_query_range("hello", 0..10), 0..5);
-    assert_eq!(clamp_query_range("hello", 2..4), 2..4);
-}
-
-#[test]
 fn enter_executes_the_currently_selected_command() {
     let matches = vec![search_item("command.first"), search_item("command.second")];
     assert_eq!(

@@ -1,4 +1,4 @@
-use super::*;
+﻿use super::*;
 use crate::model::chrome::{
     self as declaration, TabContextAction, TabContextEnabled, TabContextVisibility,
 };
@@ -20,6 +20,25 @@ impl Shell {
         let can_split = self.shell.layout.can_split_tab(&panel_id, &tab);
         let split_horizontal = can_split && split_edge != Some(PanelEdge::Top);
         let split_vertical = can_split && split_edge == Some(PanelEdge::Top);
+        let (has_any_unpinned, has_other_unpinned) = self
+            .shell
+            .layout
+            .panel(&panel_id)
+            .map(|panel| {
+                let mut any = false;
+                let mut other = false;
+                for candidate in &panel.tabs {
+                    if panel.pinned.contains(candidate) || !self.shell.view_visible(candidate) {
+                        continue;
+                    }
+                    any = true;
+                    if *candidate != tab {
+                        other = true;
+                    }
+                }
+                (any, other)
+            })
+            .unwrap_or((false, false));
         let items = declaration::TAB_CONTEXT_ITEMS
             .iter()
             .filter(|item| match item.visible {
@@ -34,8 +53,12 @@ impl Shell {
                 let key = item.id;
                 let enabled = item.action.is_some()
                     && match (item.action, item.enabled) {
+                        (Some(TabContextAction::Close), _) => !pinned,
+                        (Some(TabContextAction::CloseOthers), _) => has_other_unpinned,
+                        (Some(TabContextAction::CloseAll), _) => has_any_unpinned,
                         (Some(TabContextAction::SplitHorizontal), _) => split_horizontal,
                         (Some(TabContextAction::SplitVertical), _) => split_vertical,
+                        (Some(TabContextAction::Pin), _) => true,
                         (_, TabContextEnabled::Always) => true,
                         (_, TabContextEnabled::WhenUnpinned) => !pinned,
                     };
@@ -70,50 +93,6 @@ impl Shell {
                                     TabContextAction::SplitHorizontal
                                     | TabContextAction::SplitVertical => {
                                         this.split_tab_in_panel(panel_id.clone(), tab.clone(), cx);
-                                    }
-                                    TabContextAction::Customize => {
-                                        let surface = this
-                                            .shell
-                                            .layout
-                                            .zone_for_panel(&panel_id)
-                                            .map(|position| match position {
-                                                ZonePosition::Left => {
-                                                    sf_protocol::extension_ui::ChromeSurface::LeftBar
-                                                }
-                                                ZonePosition::Right => {
-                                                    sf_protocol::extension_ui::ChromeSurface::RightBar
-                                                }
-                                                ZonePosition::Bottom => {
-                                                    sf_protocol::extension_ui::ChromeSurface::BottomBar
-                                                }
-                                                ZonePosition::Main => {
-                                                    sf_protocol::extension_ui::ChromeSurface::TopBar
-                                                }
-                                            })
-                                            .unwrap_or(sf_protocol::extension_ui::ChromeSurface::TopBar);
-                                        this.open_chrome_customizer(surface, cx);
-                                    }
-                                    TabContextAction::CustomShortcut => {
-                                        let surface = this
-                                            .shell
-                                            .layout
-                                            .zone_for_panel(&panel_id)
-                                            .map(|position| match position {
-                                                ZonePosition::Left => {
-                                                    sf_protocol::extension_ui::ChromeSurface::LeftBar
-                                                }
-                                                ZonePosition::Right => {
-                                                    sf_protocol::extension_ui::ChromeSurface::RightBar
-                                                }
-                                                ZonePosition::Bottom => {
-                                                    sf_protocol::extension_ui::ChromeSurface::BottomBar
-                                                }
-                                                ZonePosition::Main => {
-                                                    sf_protocol::extension_ui::ChromeSurface::TopBar
-                                                }
-                                            })
-                                            .unwrap_or(sf_protocol::extension_ui::ChromeSurface::TopBar);
-                                        this.open_custom_shortcut_picker(surface, cx);
                                     }
                                     _ => {
                                         let tabs = this

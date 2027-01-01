@@ -1,4 +1,5 @@
 use super::*;
+mod rails;
 use crate::model::panel_layout::Axis;
 
 impl Shell {
@@ -23,7 +24,9 @@ impl Shell {
                 self.shell.bottom_spans_left_layout(now),
                 self.shell.bottom_spans_right_layout(now),
             ),
-            self.shell.chrome.metrics(now, &self.shell.layout),
+            self.shell
+                .chrome
+                .metrics(now, &self.shell.layout, self.customize_open),
             now,
         );
         let mut frame = div()
@@ -94,6 +97,9 @@ impl Shell {
                     .w(px(bottom.width))
                     .h(px(gap)),
             );
+        }
+        if let Some(rails) = self.render_frame_chrome(&geometry, cx) {
+            frame = frame.child(rails);
         }
         *self.dock_geometry.borrow_mut() = Some(geometry);
         frame
@@ -193,12 +199,32 @@ impl Shell {
         &self,
         boundary: crate::model::dock_geometry::PanelBoundary,
         cx: &mut Context<Self>,
-    ) -> gpui::Div {
+    ) -> gpui::Stateful<gpui::Div> {
         let axis = boundary.axis;
+        let colors = theme::colors(cx);
+        let group = format!(
+            "panel-boundary-{:?}-{}-{}",
+            boundary.zone,
+            boundary.first.as_str(),
+            boundary.second.as_str()
+        );
+        let line = match axis {
+            Axis::Horizontal => div().w(px(2.0)).h_full(),
+            Axis::Vertical => div().w_full().h(px(2.0)),
+        }
+        .bg(colors.accent_base)
+        .opacity(0.0)
+        .group_hover(group.clone(), |style| style.opacity(0.3));
         let handle = div()
+            .id(ElementId::Name(group.clone().into()))
+            .relative()
+            .flex()
+            .items_center()
+            .justify_center()
+            .group(group)
             .min_w(px(0.0))
             .min_h(px(0.0))
-            .hover(|style| style.bg(theme::colors(cx).selection_row))
+            .child(line)
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(move |this, event: &MouseDownEvent, window, cx| {

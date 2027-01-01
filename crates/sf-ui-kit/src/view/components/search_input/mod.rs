@@ -116,6 +116,10 @@ impl SearchInput {
         cx.emit(SearchInputEvent::Changed(self.text.clone()));
         cx.notify();
     }
+    pub fn select_all(&mut self, cx: &mut Context<Self>) {
+        self.selection = 0..self.text.len();
+        cx.notify();
+    }
     pub fn set_placeholder(&mut self, placeholder: String, cx: &mut Context<Self>) {
         if self.placeholder != placeholder {
             self.placeholder = placeholder;

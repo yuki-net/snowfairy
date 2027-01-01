@@ -30,8 +30,9 @@ pub(crate) fn descriptor() -> FeatureDescriptor {
             UiSlot::ToolDock,
             "view.v2-panels",
             "extensions",
-            60,
+            50,
         )
+        .hidden_in_picker()
         .visible_when_workspace_open(),
     )
 }

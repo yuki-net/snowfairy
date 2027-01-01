@@ -7,12 +7,18 @@ use sf_app_shell::runtime::client_adapter::FileRow;
 use sf_app_shell::{commands::UiCommand, runtime::client_adapter::ClientSnapshot};
 use sf_ui_kit::theme;
 
+enum FilesSelection {
+    Root,
+    File(std::path::PathBuf),
+}
+
 pub struct FilesFeature {
     workspace_name: String,
     /// 表示行だけを受け取る。展開状態の所有は core（EditorSession）が持ち、
     /// View は状態を持たない。
     files: Vec<FileRow>,
     active_path: Option<std::path::PathBuf>,
+    selection: Option<FilesSelection>,
     languages: sf_protocol::language::LanguageRegistry,
     _focus_scope: Option<gpui::Subscription>,
 }
@@ -29,6 +35,7 @@ impl FilesFeature {
             workspace_name: String::new(),
             files: Vec::new(),
             active_path: None,
+            selection: None,
             languages: sf_protocol::language::LanguageRegistry::bundled(),
             _focus_scope: None,
         }
@@ -42,11 +49,15 @@ impl FilesFeature {
     pub fn update(&mut self, snapshot: &ClientSnapshot, cx: &mut Context<Self>) {
         self.workspace_name = snapshot.workspace_name.clone();
         self.files = snapshot.files.clone();
-        self.active_path = snapshot
+        let active_path = snapshot
             .tabs
             .iter()
             .find(|tab| tab.active)
             .and_then(|tab| tab.path.clone());
+        if self.active_path != active_path {
+            self.selection = None;
+        }
+        self.active_path = active_path;
         cx.notify();
     }
 }

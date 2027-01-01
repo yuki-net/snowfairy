@@ -1,4 +1,4 @@
-use gpui::{
+﻿use gpui::{
     App, Bounds, Context, CursorStyle, EntityInputHandler, FocusHandle, Focusable, MouseButton,
     MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, Render, UTF16Selection, Window,
     div, prelude::*, px,
@@ -8,12 +8,14 @@ use sf_app_shell::actions::*;
 use sf_editor::client_adapter::{ClientSnapshot, ClientWorker, DocumentClient};
 use sf_protocol::document::{Document, DocumentConnection, DocumentError};
 use sf_protocol::ids::DocumentId;
-use sf_ui_kit::components::{ScrollAxis, ScrollState, scroll_viewport};
+use sf_ui_kit::components::ScrollState;
 use sf_ui_kit::timer::Timer;
-use std::{collections::HashMap, ops::Range, time::Duration};
+use std::{cell::RefCell, collections::HashMap, ops::Range, rc::Rc, time::Duration};
 mod actions;
 mod ime;
 mod interactions;
+mod markdown;
+mod markdown_controls;
 use sf_editor::model::syntax;
 use sf_ui_kit::components::{
     LineLayout, TextSurface, TextSurfaceSource, caret_bounds, index_for_position,
@@ -24,6 +26,13 @@ pub enum EditorEvent {
     Snapshot(Box<ClientSnapshot>),
     Idle,
     Status(String),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum MarkdownViewMode {
+    Source,
+    Preview,
+    Split,
 }
 
 pub struct Editor {
@@ -64,6 +73,12 @@ pub struct Editor {
     search_matches: Vec<Range<usize>>,
     views: HashMap<DocumentId, (Range<usize>, bool)>,
     scroll_positions: HashMap<DocumentId, gpui::Point<gpui::Pixels>>,
+    markdown_modes: HashMap<DocumentId, MarkdownViewMode>,
+    markdown_preview_scroll: ScrollState,
+    markdown_split_ratio: f32,
+    markdown_split_bounds: Rc<RefCell<Option<Bounds<Pixels>>>>,
+    markdown_controls_hovered: bool,
+    markdown_hovered_option: Option<MarkdownViewMode>,
 }
 
 impl gpui::EventEmitter<EditorEvent> for Editor {}
