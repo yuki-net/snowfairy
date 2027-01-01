@@ -45,7 +45,6 @@ Web UI と、Web に現れる共通 UI の変更では、Playwright で実ブラ
 ```powershell
 cd web
 npm ci
-npm run build
 ```
 
 ### UI のみを確認する場合（Host なし）
@@ -53,7 +52,7 @@ npm run build
 `Run Web` を起動するか、次を実行する。
 
 ```powershell
-cargo web
+cargo dev-web
 ```
 
 Playwright で `http://127.0.0.1:4733/?demo=1` を開く。`?demo=1` はメモリー上のサンプル Workspace で UI を起動する。

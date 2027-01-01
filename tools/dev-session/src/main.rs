@@ -1,6 +1,6 @@
 use std::{
     env,
-    ffi::{OsStr, OsString},
+    ffi::OsString,
     fs, io,
     path::{Path, PathBuf},
     process::{Command, ExitCode},
@@ -14,12 +14,12 @@ use connect::{
 
 mod connect;
 
-/// 起動するもの。`HotReload` は Desktop の起動方法だけを差し替える。
+/// 起動するもの。インストール版の Desktop / Host 起動を再現するためのモード。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Mode {
-    HostOnly,
     Desktop,
-    HotReload,
+    Host,
+    DesktopHotReload,
 }
 
 /// 起動モードに応じて Host、Desktop、Hot Reload のいずれかを起動する。
@@ -29,18 +29,44 @@ fn run() -> Result<i32, Box<dyn std::error::Error>> {
         .and_then(Path::parent)
         .ok_or("worktree root is unavailable")?;
     let arguments: Vec<OsString> = env::args_os().skip(1).collect();
-    let mode = mode(&arguments)?;
-    // ランチャー自身のフラグはアプリへ渡さない。
-    let arguments = without_flags(&arguments, &["--hot-reload", "--host-only"]);
-    if mode == Mode::HotReload {
-        return hot_reload(root, &arguments);
+    let (mode, arguments) = mode(&arguments)?;
+    if mode == Mode::DesktopHotReload {
+        return hot_reload(root, arguments);
     }
-    // `--host-only` は Desktop を起動しないため、Host だけをビルドする。
-    let host_only = mode == Mode::HostOnly;
+    // Host モードは Desktop を起動しないため、Host だけをビルドする。
     let cargo = env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
+    let build_arguments: &[&str] = if mode == Mode::Host {
+        &[
+            "build",
+            "--locked",
+            "--target-dir",
+            "target/dev-build",
+            "-p",
+            "sf-host",
+            "-p",
+            "sf-extension-worker",
+            "--bins",
+        ]
+    } else {
+        &[
+            "build",
+            "--locked",
+            "--target-dir",
+            "target/dev-build",
+            "-p",
+            "sf-app-desktop",
+            "-p",
+            "sf-host",
+            "-p",
+            "sf-host-web",
+            "-p",
+            "sf-extension-worker",
+            "--bins",
+        ]
+    };
     let build = Command::new(cargo)
         .current_dir(root)
-        .arg(if host_only { "host-build" } else { "ide-build" })
+        .args(build_arguments)
         .status()?;
     if !build.success() {
         return Ok(build.code().unwrap_or(1));
@@ -53,14 +79,14 @@ fn run() -> Result<i32, Box<dyn std::error::Error>> {
     fs::create_dir(&bin)?;
     copy_binary(root, &bin, "snowfairy-host")?;
     copy_binary(root, &bin, "lapis-extension-host")?;
-    let status = if host_only {
+    let status = if mode == Mode::Host {
         let mut host = Command::new(bin.join(format!("snowfairy-host{}", env::consts::EXE_SUFFIX)));
         host.current_dir(root)
             .arg("--workspace")
             .arg(root)
             .arg("--certificate")
             .arg(session.join("host.der"))
-            .args(&arguments);
+            .args(arguments);
         eprintln!(
             "Host session: {}",
             session.file_name().unwrap().to_string_lossy()
@@ -70,12 +96,12 @@ fn run() -> Result<i32, Box<dyn std::error::Error>> {
         // Web ページは Host とは別プロセスの `snowfairy-web` で起動するため、ここでは
         // Host と同じ session には配置しない（docs/dev.md を参照）。
         let desktop = copy_binary(root, &bin, "snowfairy")?;
-        let hosts = argument_value(&arguments, "--local-host-directory")?
+        let hosts = argument_value(arguments, "--local-host-directory")?
             .map(PathBuf::from)
             .unwrap_or_else(|| session.join("hosts"));
         // Host を別の Run で起動する場合は、招待 URL が現れるまで待ってから接続する。
-        let invite_url = wait_for_invite_url(root, &arguments)?;
-        let arguments = without_option(&arguments, "--invite-url");
+        let invite_url = wait_for_invite_url(root, arguments)?;
+        let arguments = without_option(arguments, "--invite-url");
         let remote = uses_host_file(&arguments) || invite_url.is_some();
         if !remote {
             prepare_extensions(root, &session, &hosts)?;
@@ -109,17 +135,20 @@ fn run() -> Result<i32, Box<dyn std::error::Error>> {
     Ok(status.code().unwrap_or(1))
 }
 
-/// ランチャーのフラグから起動モードを決める。同時指定は受け付けない。
-fn mode(arguments: &[OsString]) -> Result<Mode, Box<dyn std::error::Error>> {
-    match (
-        has_flag(arguments, "--hot-reload"),
-        has_flag(arguments, "--host-only"),
-    ) {
-        (true, true) => Err("--hot-reload と --host-only は同時に指定できません".into()),
-        (true, false) => Ok(Mode::HotReload),
-        (false, true) => Ok(Mode::HostOnly),
-        (false, false) => Ok(Mode::Desktop),
-    }
+/// 先頭のモード名から起動モードを決め、アプリへ渡す引数を返す。
+fn mode(arguments: &[OsString]) -> Result<(Mode, &[OsString]), Box<dyn std::error::Error>> {
+    let Some(name) = arguments.first() else {
+        return Err("起動モードを指定してください: desktop / host / desktop-hot-reload".into());
+    };
+    let mode = match name.to_str() {
+        Some("desktop") => Mode::Desktop,
+        Some("host") => Mode::Host,
+        Some("desktop-hot-reload") => Mode::DesktopHotReload,
+        _ => {
+            return Err("起動モードを指定してください: desktop / host / desktop-hot-reload".into());
+        }
+    };
+    Ok((mode, &arguments[1..]))
 }
 
 /// 同梱拡張宣言の source 根。
@@ -169,19 +198,6 @@ fn prepare_extensions(
         return Err("開発用拡張の準備に失敗しました".into());
     }
     Ok(())
-}
-
-/// ランチャー自身のフラグを取り除いた引数を返す。
-fn without_flags(arguments: &[OsString], flags: &[&str]) -> Vec<OsString> {
-    arguments
-        .iter()
-        .filter(|argument| {
-            !flags
-                .iter()
-                .any(|flag| argument.as_os_str() == OsStr::new(flag))
-        })
-        .cloned()
-        .collect()
 }
 
 /// Desktop を修正版 dx で Hot Reload 起動する。Windows x64 専用。

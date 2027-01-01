@@ -86,11 +86,11 @@ cd web
 npm ci
 ```
 
-`npm run build` で `web/dist` を作成してから、`snowfairy-web` を別プロセスで起動してページを配信します（`Run Web`）。Desktop の「この Host 接続」設定では接続先を選んで招待リンクをコピーします。ページ URL は Desktop の設定値として保存しません。Host に接続しないデモの確認は `Run Web` に `?demo=1` を付けて開きます。起動手順は [開発時の起動](../docs/dev.md) を参照してください。
+`cargo dev-web` で起動時に `npm run build` を実行して `web/dist` を作成し、ページを配信します（`Run Web` 相当）。Desktop の「この Host 接続」設定では接続先を選んで招待リンクをコピーします。ページ URL は Desktop の設定値として保存しません。Host に接続しないデモの確認は `http://127.0.0.1:4733/?demo=1` を開きます。起動手順は [開発時の起動](../docs/dev.md) を参照してください。
 
 `npm run build` は Wasm を生成し、`dist` に HTML・JS・CSS・Wasm を揃えます。Node.js 24（`tsc` 用）と `wasm-bindgen-cli` 0.2.129 が必要です。型チェックだけを行う場合は `npm run typecheck` を使います。
 
-`snowfairy-web --dev` の監視と再読み込みは、Host に接続しないデモ用です。配信中の Web に変更を反映するには `npm run build` を再実行し、ブラウザーを再読み込みします。
+`cargo dev-web --watch`（`snowfairy-web --watch`）の監視と再読み込みは、Host に接続しないデモ用です。起動時に1回ビルドし、変更のたびに再ビルドしてブラウザーを再読み込みします。
 
 WebGPU が使えない環境では `?backend=webgl` を付けてください。
 

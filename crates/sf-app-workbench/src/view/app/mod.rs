@@ -66,13 +66,13 @@ mod invite_link_tests {
         let token = "ab".repeat(32);
         let sha256 = "cd".repeat(32);
         let scheme =
-            format!("snowfairy://connect?host=127.0.0.1:4773&token={token}&sha256={sha256}");
+            format!("snowfairy://connect?host=127.0.0.1:4783&token={token}&sha256={sha256}");
         assert_eq!(
             invite_link_in(Some(format!("  {scheme}  "))).as_deref(),
             Some(scheme.as_str())
         );
         assert!(
-            invite_link_in(Some(format!("#/connect?host=127.0.0.1:4773&token={token}"))).is_some()
+            invite_link_in(Some(format!("#/connect?host=127.0.0.1:4783&token={token}"))).is_some()
         );
         // ページ URL や無関係なコピーは接続に使わない。
         assert_eq!(

@@ -8,7 +8,8 @@ pub(crate) struct Options {
     pub(crate) listen: SocketAddr,
     pub(crate) dist: PathBuf,
     pub(crate) root: PathBuf,
-    pub(crate) dev: bool,
+    pub(crate) build: bool,
+    pub(crate) watch: bool,
 }
 
 impl Options {
@@ -17,12 +18,14 @@ impl Options {
             listen: SocketAddr::from(([127, 0, 0, 1], WEB_PAGE_PORT)),
             dist: PathBuf::from(DEFAULT_DIST),
             root: PathBuf::from("."),
-            dev: false,
+            build: false,
+            watch: false,
         };
         let mut values = arguments.iter();
         while let Some(argument) = values.next() {
             match argument.as_str() {
-                "--dev" => options.dev = true,
+                "--build" => options.build = true,
+                "--watch" => options.watch = true,
                 "--host" => {
                     // Vite と同じく、指定なしで全インターフェースを待ち受ける。
                     options.listen = SocketAddr::from(([0, 0, 0, 0], options.listen.port()));
@@ -48,6 +51,6 @@ impl Options {
 }
 
 fn usage() -> String {
-    "usage: snowfairy-web [--dev] [--host] [--listen <addr>] [--dist <directory>] [--root <directory>]"
+    "usage: snowfairy-web [--build] [--watch] [--host] [--listen <addr>] [--dist <directory>] [--root <directory>]"
         .to_owned()
 }

@@ -50,8 +50,8 @@ pub fn env() -> Env {
     // 待受を張らないため、案内先は実際に待ち受けた Host を模した値にする。
     let invitation = Arc::new(InvitationMaterial::new(b"certificate"));
     invitation.settle(vec![
-        "100.64.1.23:4773".parse().unwrap(),
-        "192.168.1.5:4773".parse().unwrap(),
+        "100.64.1.23:4783".parse().unwrap(),
+        "192.168.1.5:4783".parse().unwrap(),
     ]);
     let handler = HostRemoteHandler::new(host.clone())
         .with_auth(auth.clone())

@@ -16,20 +16,31 @@ fn last_host_directory_is_used_for_extension_trust() {
 }
 
 #[test]
-fn launcher_flags_are_not_forwarded_to_the_app() {
+fn launcher_mode_is_the_first_argument_and_forwarded_arguments_follow() {
+    assert!(mode(&[]).is_err());
+    assert!(mode(&[OsString::from("--host-only")]).is_err());
     let arguments = vec![
-        OsString::from("--hot-reload"),
+        OsString::from("desktop"),
         OsString::from("--host"),
         OsString::from("target/dev-desktop/desktop.host"),
-        OsString::from("--host-only"),
     ];
+    let (resolved, forwarded) = mode(&arguments).unwrap();
+    assert_eq!(resolved, Mode::Desktop);
     assert_eq!(
-        without_flags(&arguments, &["--hot-reload", "--host-only"]),
-        vec![
+        forwarded,
+        [
             OsString::from("--host"),
             OsString::from("target/dev-desktop/desktop.host"),
         ]
     );
+    let host_arguments = [OsString::from("host")];
+    let (resolved, forwarded) = mode(&host_arguments).unwrap();
+    assert_eq!(resolved, Mode::Host);
+    assert!(forwarded.is_empty());
+    let hot_reload_arguments = [OsString::from("desktop-hot-reload")];
+    let (resolved, forwarded) = mode(&hot_reload_arguments).unwrap();
+    assert_eq!(resolved, Mode::DesktopHotReload);
+    assert!(forwarded.is_empty());
 }
 
 #[test]
@@ -48,7 +59,7 @@ fn host_file_is_detected_from_the_arguments() {
 fn invite_url_file_is_replaced_by_the_open_invite_argument() {
     let base = env::temp_dir().join("snowfairy-dev-session-invite-url-tests");
     fs::create_dir_all(&base).unwrap();
-    let url = "snowfairy://connect?host=127.0.0.1:4773&token=aa&sha256=bb";
+    let url = "snowfairy://connect?host=127.0.0.1:4783&token=aa&sha256=bb";
     fs::write(base.join("desktop.url"), format!("{url}\r\n")).unwrap();
     let arguments = vec![
         OsString::from("--invite-url"),
@@ -71,21 +82,15 @@ fn invite_url_file_is_replaced_by_the_open_invite_argument() {
 }
 
 #[test]
-fn launcher_modes_are_exclusive_and_default_to_desktop() {
-    let both = vec![
-        OsString::from("--hot-reload"),
-        OsString::from("--host-only"),
-    ];
-    assert!(mode(&both).is_err());
-    assert_eq!(
-        mode(&[OsString::from("--hot-reload")]).unwrap(),
-        Mode::HotReload
-    );
-    assert_eq!(
-        mode(&[OsString::from("--host-only")]).unwrap(),
-        Mode::HostOnly
-    );
-    assert_eq!(mode(&[]).unwrap(), Mode::Desktop);
+fn launcher_modes_are_explicit() {
+    assert!(mode(&[]).is_err());
+    assert!(mode(&[OsString::from("--hot-reload")]).is_err());
+    let desktop = [OsString::from("desktop")];
+    let host = [OsString::from("host")];
+    let hot_reload = [OsString::from("desktop-hot-reload")];
+    assert_eq!(mode(&desktop).unwrap().0, Mode::Desktop);
+    assert_eq!(mode(&host).unwrap().0, Mode::Host);
+    assert_eq!(mode(&hot_reload).unwrap().0, Mode::DesktopHotReload);
 }
 
 #[test]

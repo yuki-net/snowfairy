@@ -4,8 +4,8 @@ pub(crate) const RELOAD_SCRIPT: &str =
     r#"new EventSource("/__reload").addEventListener("reload", () => location.reload());"#;
 
 /// 開発時だけ再読み込み用のスクリプトを差し込む。
-pub(crate) fn inject_reload(html: &str, dev: bool) -> String {
-    if !dev {
+pub(crate) fn inject_reload(html: &str, watch: bool) -> String {
+    if !watch {
         return html.to_owned();
     }
     let script = r#"<script type="module" src="/__reload.js"></script>"#;
