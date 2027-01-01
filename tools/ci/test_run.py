@@ -25,7 +25,8 @@ def route_with(*steps, **kwargs) -> Route:
 
 
 def invoke(argv) -> int:
-    with patch.object(sys, "argv", ["run", *argv]):
+    with patch.object(sys, "argv", ["run", *argv]), \
+         patch.dict(os.environ, {"CI_CHANGED_PATHS_FILE": ""}):
         return run.main()
 
 
