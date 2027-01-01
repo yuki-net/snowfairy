@@ -17,7 +17,6 @@ impl DockLayout {
             self.set_zone_open(position, false);
             true
         } else if value >= policy.close_threshold && maximum >= policy.interactive_min_extent {
-            self.set_zone_open(position, true);
             let other = match position {
                 ZonePosition::Left => self.zone(ZonePosition::Right),
                 ZonePosition::Right => self.zone(ZonePosition::Left),
@@ -31,6 +30,7 @@ impl DockLayout {
             if limit <= 0.0 {
                 return false;
             }
+            self.set_zone_open(position, true);
             self.zones.get_mut(&position).unwrap().extent_ratio =
                 (value.clamp(policy.interactive_min_extent, maximum) / maximum).min(limit);
             true

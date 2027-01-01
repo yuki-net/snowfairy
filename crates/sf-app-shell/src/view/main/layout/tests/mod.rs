@@ -1,6 +1,7 @@
 use super::*;
 
 mod resize_handle;
+mod zone_reveal;
 
 struct Empty;
 impl Render for Empty {

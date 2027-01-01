@@ -1,5 +1,3 @@
-//! 限られた範囲で使う時間遷移とイージング。
-
 use std::time::Duration;
 
 use gpui::Rgba;
@@ -13,7 +11,6 @@ pub fn ease_in_out(progress: f32) -> f32 {
     t * t * (3.0 - 2.0 * t)
 }
 
-/// CSS の `cubic-bezier(x1, y1, x2, y2)` と同じ曲線を返す。
 pub fn cubic_bezier(x1: f32, y1: f32, x2: f32, y2: f32, progress: f32) -> f32 {
     if progress <= 0.0 {
         return 0.0;

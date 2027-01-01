@@ -15,7 +15,6 @@ pub enum PanelState {
     Close,
 }
 
-/// パネル開閉の面を表す PanelToggle アイコン。アイコンを回転して各ドックへ流用する。
 #[derive(IntoElement)]
 pub struct PanelToggleIcon {
     position: ZonePosition,

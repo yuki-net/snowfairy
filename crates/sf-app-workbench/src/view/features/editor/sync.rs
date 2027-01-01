@@ -246,6 +246,7 @@ impl Editor {
         let changed_document = self.document_id != snapshot.active;
         self.document_id = snapshot.active.clone();
         if changed_document {
+            self.markdown_split_dragging.set(false);
             let offset = self
                 .document_id
                 .as_ref()

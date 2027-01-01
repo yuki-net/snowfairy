@@ -82,6 +82,7 @@ struct Fixture {
     handle: ResizeHandle,
     starts: Rc<Cell<usize>>,
     options: ResizeHandleOptions,
+    blocked: Rc<Cell<bool>>,
 }
 
 impl Render for Fixture {
@@ -91,12 +92,24 @@ impl Render for Fixture {
             starts.set(starts.get() + 1);
         });
         div()
+            .relative()
             .w(px(8.0))
             .h(px(100.0))
             .flex()
             .items_center()
             .justify_center()
             .child(self.handle.render(self.options, on_start, cx))
+            .when(self.blocked.get(), |root| {
+                root.child(
+                    div()
+                        .id("test-resize-occluder")
+                        .absolute()
+                        .left_0()
+                        .top_0()
+                        .size_full()
+                        .occlude(),
+                )
+            })
     }
 }
 
@@ -116,6 +129,7 @@ fn resize_handle_tracks_coordinates_hover_press_drag_and_release(cx: &mut gpui::
         handle: handle.clone(),
         starts: starts.clone(),
         options: ResizeHandleOptions::default(),
+        blocked: Rc::new(Cell::new(false)),
     });
     visual.simulate_resize(size(px(200.0), px(100.0)));
     visual.update(|window, cx| {
@@ -195,6 +209,7 @@ fn active_session_holds_pressed_opacity_and_thickness(cx: &mut gpui::TestAppCont
         handle: handle.clone(),
         starts: Rc::new(Cell::new(0)),
         options: ResizeHandleOptions::default().active(true),
+        blocked: Rc::new(Cell::new(false)),
     });
     visual.simulate_resize(size(px(200.0), px(20.0)));
     visual.update(|window, cx| {
@@ -205,4 +220,50 @@ fn active_session_holds_pressed_opacity_and_thickness(cx: &mut gpui::TestAppCont
     assert_eq!(state.opacity.target, 1.0);
     assert_eq!(state.thickness.target, HOVER_THICKNESS);
     assert_eq!(state.center_color.target, accent);
+}
+
+#[gpui::test]
+fn occluded_resize_handle_neither_hovers_nor_starts(cx: &mut gpui::TestAppContext) {
+    cx.update(|cx| {
+        theme::init(
+            &sf_protocol::extension_ui::ThemeId::new("snowfairy.dark"),
+            None,
+            cx,
+        );
+    });
+    let starts = Rc::new(Cell::new(0));
+    let blocked = Rc::new(Cell::new(false));
+    let handle = ResizeHandle::new(ResizeAxis::Horizontal, "occluded-resize-handle");
+    let (_view, visual) = cx.add_window_view(|_, _| Fixture {
+        handle: handle.clone(),
+        starts: starts.clone(),
+        options: ResizeHandleOptions::default(),
+        blocked: blocked.clone(),
+    });
+    visual.simulate_resize(size(px(200.0), px(100.0)));
+    visual.update(|window, cx| {
+        window.refresh();
+        window.draw(cx).clear();
+    });
+    let bounds = visual.debug_bounds("occluded-resize-handle").unwrap();
+
+    blocked.set(true);
+    visual.update(|window, cx| {
+        window.refresh();
+        window.draw(cx).clear();
+    });
+    visual.simulate_mouse_move(bounds.center(), None, Modifiers::none());
+    visual.update(|window, cx| {
+        window.refresh();
+        window.draw(cx).clear();
+    });
+    assert!(!handle.inner.state.borrow().interaction.hovered);
+
+    visual.simulate_mouse_down(bounds.center(), MouseButton::Left, Modifiers::none());
+    visual.update(|window, cx| {
+        window.refresh();
+        window.draw(cx).clear();
+    });
+    assert_eq!(starts.get(), 0);
+    assert!(!handle.inner.state.borrow().interaction.pressed);
 }

@@ -19,7 +19,7 @@ fn init_theme(cx: &mut gpui::TestAppContext) {
     });
 }
 
-fn shell_fixture<'a>(
+pub(super) fn shell_fixture<'a>(
     cx: &'a mut gpui::TestAppContext,
     label: &str,
     open_left: bool,

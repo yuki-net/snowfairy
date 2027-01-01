@@ -29,6 +29,7 @@ impl Editor {
             return;
         };
         if self.markdown_mode() != mode {
+            self.markdown_split_dragging.set(false);
             self.markdown_modes.insert(id, mode);
             cx.notify();
         }

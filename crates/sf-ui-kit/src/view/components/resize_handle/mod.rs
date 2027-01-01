@@ -1,6 +1,9 @@
 use std::{cell::RefCell, rc::Rc, time::Duration};
 
-use gpui::{App, Bounds, ElementId, Pixels, Point, Rgba, Window, canvas, div, prelude::*, px};
+use gpui::{
+    App, Bounds, ElementId, HitboxBehavior, Pixels, Point, Rgba, Window, canvas, div, prelude::*,
+    px,
+};
 
 use crate::model::time::Instant;
 use crate::view::motion::{Transition, ease_in_out};
@@ -127,11 +130,11 @@ impl ResizeHandle {
                     if prepaint.is_animating(now) {
                         window.request_animation_frame();
                     }
-                    frame
+                    (frame, window.insert_hitbox(bounds, HitboxBehavior::Normal))
                 },
-                move |bounds, frame, window, _| {
+                move |bounds, (frame, hitbox), window, _| {
                     paint::paint(window, axis, bounds, frame);
-                    painter.register_mouse_handlers(bounds, on_start, window);
+                    painter.register_mouse_handlers(hitbox, on_start, window);
                     #[cfg(test)]
                     painter.record_frame(frame);
                 },

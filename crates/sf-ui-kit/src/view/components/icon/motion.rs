@@ -17,7 +17,6 @@ pub enum AnimatedIconPart {
     PaneFill,
 }
 
-/// 24x24 viewBox 上の矩形パーツ。アニメーションできるのはここに宣言した幅だけ。
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct RectPartMotion {
     pub part: AnimatedIconPart,
@@ -28,7 +27,6 @@ pub struct RectPartMotion {
     pub open_width: f32,
 }
 
-/// アニメーションを許可したアイコン。アセットに `data-part` があっても、ここに無ければ動かない。
 pub const ANIMATED_ICONS: &[IconName] = &[IconName::PanelToggle];
 
 const PANEL_TOGGLE_PARTS: &[RectPartMotion] = &[RectPartMotion {

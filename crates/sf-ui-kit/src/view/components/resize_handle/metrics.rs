@@ -8,9 +8,7 @@ const GRADIENT_EDGE_MAX: f32 = 0.95;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ResizeAxis {
-    /// 左右に動く境界。線は縦になる。
     Horizontal,
-    /// 上下に動く境界。線は横になる。
     Vertical,
 }
 

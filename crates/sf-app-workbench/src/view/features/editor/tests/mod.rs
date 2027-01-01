@@ -116,4 +116,5 @@ fn body(editor: &gpui::Entity<Editor>, cx: &mut gpui::TestAppContext) -> String 
     })
 }
 
+mod markdown_tests;
 mod pending_input_tests;

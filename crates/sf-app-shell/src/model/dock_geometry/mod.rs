@@ -68,7 +68,6 @@ pub struct DockGeometry {
     pub panels: BTreeMap<PanelId, DockRect>,
     pub panel_boundaries: Vec<PanelBoundary>,
     pub gap: f32,
-    /// フレームの下に残す帯の高さ。フッター表示中はその高さ、非表示時はフレーム余白。
     pub bottom_band: f32,
 }
 

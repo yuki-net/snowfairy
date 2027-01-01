@@ -37,6 +37,14 @@ impl Shell {
         cx: &mut Context<Self>,
     ) {
         if !panel_resize_enabled(viewport) {
+            if force_reveal {
+                let position = match target {
+                    ResizeTarget::Left => ZonePosition::Left,
+                    ResizeTarget::Right => ZonePosition::Right,
+                    ResizeTarget::Bottom => ZonePosition::Bottom,
+                };
+                self.toggle_zone(position, cx);
+            }
             return;
         }
         let gap = f32::from(tokens::spacing::GAP);
