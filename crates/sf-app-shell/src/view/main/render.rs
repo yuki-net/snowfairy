@@ -97,6 +97,16 @@ impl Shell {
                     .as_ref()
                     .map(|resize| resize_handles::panel_axis(resize.boundary.axis).cursor())
             });
+        let main_content = self.render_main(window, cx);
+        let zone_handles = {
+            let geometry = self.dock_geometry.borrow().clone();
+            match geometry {
+                Some(geometry) => {
+                    self.render_zone_handles(&geometry, sf_ui_kit::time::Instant::now(), cx)
+                }
+                None => div().absolute().left_0().top_0().size_full(),
+            }
+        };
         div()
             .size_full()
             .relative()
@@ -142,7 +152,7 @@ impl Shell {
                         ),
                 )
             })
-            .child(self.render_main(window, cx))
+            .child(main_content)
             .when(bottom_mounted, |root| {
                 root.child(
                     div()
@@ -153,6 +163,7 @@ impl Shell {
                         .child(self.render_footer(full_bottom, cx)),
                 )
             })
+            .child(zone_handles)
             .child(crate::view::chrome::window_controls_overlay(
                 cx.listener(|_, _, _, cx| cx.emit(UiCommand::CloseWindow)),
                 controls_visible,

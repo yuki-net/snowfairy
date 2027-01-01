@@ -68,6 +68,8 @@ pub struct DockGeometry {
     pub panels: BTreeMap<PanelId, DockRect>,
     pub panel_boundaries: Vec<PanelBoundary>,
     pub gap: f32,
+    /// フレームの下に残す帯の高さ。フッター表示中はその高さ、非表示時はフレーム余白。
+    pub bottom_band: f32,
 }
 
 #[derive(Clone, Debug)]
@@ -309,12 +311,14 @@ impl DockGeometry {
             );
         }
         let mut geometry = Self::from_zones(layout, frame, zones, gap);
+        geometry.bottom_band = bottom_band;
         geometry.frame_margin = chrome.frame_top - chrome.top_height;
         geometry
     }
 
     pub fn reflow(&self, layout: &DockLayout) -> Self {
         let mut geometry = Self::from_zones(layout, self.frame, self.zones.clone(), self.gap);
+        geometry.bottom_band = self.bottom_band;
         geometry.frame_margin = self.frame_margin;
         geometry
     }

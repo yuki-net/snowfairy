@@ -72,7 +72,6 @@ impl Shell {
         if let Some(rails) = self.render_frame_chrome(&geometry, cx) {
             frame = frame.child(rails);
         }
-        frame = frame.child(self.render_zone_handles(&geometry, now, cx));
         *self.dock_geometry.borrow_mut() = Some(geometry);
         frame
     }

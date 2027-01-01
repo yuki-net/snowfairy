@@ -240,3 +240,30 @@ fn panel_boundary_handle_drags_a_split_boundary(cx: &mut gpui::TestAppContext) {
     });
     assert!(shell.read_with(visual, |shell, _| shell.shell.panel_resize.is_none()));
 }
+
+#[gpui::test]
+fn bottom_reveal_handle_sits_below_the_frame_in_the_footer_strip(cx: &mut gpui::TestAppContext) {
+    let (shell, visual) = shell_fixture(cx, "a", true);
+    visual.simulate_resize(size(px(1200.0), px(800.0)));
+    visual.update(|window, cx| {
+        window.refresh();
+        window.draw(cx).clear();
+    });
+    let (frame_bottom, main_left, main_width, bottom_band) = shell.read_with(visual, |shell, _| {
+        let geometry = shell.dock_geometry.borrow().clone().unwrap();
+        let main = geometry.zones.get(&ZonePosition::Main).unwrap();
+        (
+            geometry.frame.y + geometry.frame.height,
+            main.x,
+            main.width,
+            geometry.bottom_band,
+        )
+    });
+    assert!(bottom_band >= 7.0);
+    let bounds = visual.debug_bounds("shell-resize-handle-bottom").unwrap();
+    assert!((f32::from(bounds.origin.y) - (frame_bottom + 2.0)).abs() < 0.01);
+    assert!((f32::from(bounds.origin.x) - main_left).abs() < 1.0);
+    assert!((f32::from(bounds.size.width) - main_width).abs() < 1.0);
+    assert!((f32::from(bounds.size.width) - main_width).abs() < 1.0);
+    assert_eq!(f32::from(bounds.size.height), 5.0);
+}

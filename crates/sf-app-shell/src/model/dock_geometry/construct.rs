@@ -71,6 +71,7 @@ impl DockGeometry {
             panels,
             panel_boundaries,
             gap,
+            bottom_band: 0.0,
         }
     }
 }

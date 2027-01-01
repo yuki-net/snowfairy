@@ -9,6 +9,9 @@ use sf_ui_kit::components::{
 };
 use sf_ui_kit::time::Instant;
 
+const BOTTOM_REVEAL_OFFSET: f32 = 2.0;
+const BOTTOM_REVEAL_MIN_FOOTER: f32 = RESIZE_HANDLE_HITBOX + BOTTOM_REVEAL_OFFSET;
+
 fn lerp_slot(from: ResizeHandleRect, to: ResizeHandleRect, t: f32) -> ResizeHandleRect {
     let mix = |a: f32, b: f32| a + (b - a) * t;
     ResizeHandleRect {
@@ -56,9 +59,14 @@ fn reveal_rect(position: ZonePosition, geometry: &DockGeometry) -> ResizeHandleR
             let main_width = main.map_or(frame.width, |rect| rect.width);
             let main_bottom = main.map_or(frame.height, |rect| rect.y + rect.height - frame.y);
             let lane_top = (main_bottom.min(frame.height) - gap).max(0.0);
+            let fallback_top = lane_top + (gap - hitbox) / 2.0;
+            let footer_top = frame.height + BOTTOM_REVEAL_OFFSET;
+            let footer_progress = (geometry.bottom_band / BOTTOM_REVEAL_MIN_FOOTER).clamp(0.0, 1.0);
+            let top = fallback_top + (footer_top - fallback_top) * footer_progress;
+            let max_top = (frame.height + geometry.bottom_band - hitbox).max(0.0);
             ResizeHandleRect {
                 left: main_left,
-                top: lane_top + (gap - hitbox) / 2.0,
+                top: top.clamp(0.0, max_top),
                 width: main_width,
                 height: hitbox,
             }
@@ -111,7 +119,7 @@ fn boundary_rect(
 }
 
 impl Shell {
-    pub(super) fn render_zone_handles(
+    pub(crate) fn render_zone_handles(
         &self,
         geometry: &DockGeometry,
         now: Instant,
@@ -164,12 +172,14 @@ impl Shell {
                 cx,
             );
             let max_left = (frame.width - slot.width).max(0.0);
-            let max_top = (frame.height - slot.height).max(0.0);
+            let max_top = (frame.height + geometry.bottom_band - slot.height).max(0.0);
+            let left = frame.x + slot.left.clamp(0.0, max_left);
+            let top = frame.y + slot.top.clamp(0.0, max_top);
             layer = layer.child(
                 div()
                     .absolute()
-                    .left(px(slot.left.clamp(0.0, max_left)))
-                    .top(px(slot.top.clamp(0.0, max_top)))
+                    .left(px(left))
+                    .top(px(top))
                     .w(px(slot.width))
                     .h(px(slot.height))
                     .child(handle),
