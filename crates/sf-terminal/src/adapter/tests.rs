@@ -121,12 +121,31 @@ fn terminal_pty_accepts_input_and_returns_output() {
     } else {
         "printf 'snowfairy-terminal-%s\\n' smoke\n"
     };
+    let mut output = String::new();
+    let mut sequences = Vec::new();
+    // シェルの初期プロンプトが届く前にコマンドを送ると入力を取りこぼす。
+    let ready = Instant::now() + Duration::from_secs(10);
+    while Instant::now() < ready {
+        for event in backend.drain(&id).unwrap() {
+            if let TerminalEvent::Delta(delta) = event {
+                sequences.push(delta.revision);
+                screen.apply_delta(&delta).unwrap();
+                output = screen.plain_text();
+            }
+        }
+        if !output.trim().is_empty() {
+            break;
+        }
+        thread::sleep(Duration::from_millis(50));
+    }
+    assert!(
+        !output.trim().is_empty(),
+        "terminal prompt did not become ready: {output:?}"
+    );
     backend
         .input(&id, &TerminalInput::Text(command.to_owned()))
         .unwrap();
     let deadline = Instant::now() + Duration::from_secs(8);
-    let mut output = String::new();
-    let mut sequences = Vec::new();
     while Instant::now() < deadline {
         for event in backend.drain(&id).unwrap() {
             if let TerminalEvent::Delta(delta) = event {
