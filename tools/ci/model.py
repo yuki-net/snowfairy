@@ -86,18 +86,8 @@ class Route:
     dylint: str = ""
     # route が使う Rust toolchain。rustc_private を使う dylint だけ nightly にする。
     toolchain: str = RUST_TOOLCHAIN
-    # actions/cache ではなく rust-cache を使うか（Rust のビルドを含む route）。
-    cache: bool = False
-    # rust-cache の shared-key に付ける接尾辞（キーは `rust-<os><cache_key>`）。
-    # 同じ接尾辞の route は同じキャッシュを共有する。成果物が他 route と
-    # 噛み合わない route だけ独立させる。キャッシュはキー単位で不変で、
-    # 既にあるキーへの保存は失敗する。保存者を変えるときは接尾辞も変えること。
-    cache_key: str = ""
-    # そのキーを保存する OS。1 つのキーにつき 1 route だけが保存する。
-    # 2 route が同じキーへ同時に保存すると、GitHub は後から来た方を
-    # "Unable to reserve cache" で捨てるので、負けた route は数分かけた
-    # 圧縮とアップロードを丸ごと失う（先に終わった軽い route が勝つ）。
-    cache_save_os: tuple[str, ...] = ()
+    # 失敗した step があっても後続 step を実行し、全診断を集める（lint 用）。
+    continue_on_failure: bool = False
     # route の既定作業ディレクトリ（リポジトリルートからの相対パス）。
     working_directory: str = ""
 

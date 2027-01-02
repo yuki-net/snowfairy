@@ -2,6 +2,7 @@
 
 surfaceは repository / rust_core / host / desktop のいずれか。
 backend は rust_core + host のエイリアスとして残す。
+cargo の対象 crate は `tools/ci/verification.py` のスコープ表を正本にする。
 """
 
 import argparse
@@ -9,18 +10,28 @@ from pathlib import Path
 import subprocess
 import sys
 
-
 ROOT = Path(__file__).resolve().parents[1]
-STAGES = ("architecture", "format", "check", "test", "lint", "build")
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
-# surface → cargo scopeのマップ
-SURFACE_SCOPES = {
-    "repository": [],  # repository の check/test/lint/build は cargo を使わない
-    "rust_core": ["--workspace", "--all-targets", "--exclude", "sf-app-desktop", "--exclude", "sf-app-workbench", "--exclude", "sf-editor", "--exclude", "sf-files", "--exclude", "sf-terminal", "--exclude", "sf-host", "--exclude", "sf-ui-kit", "--exclude", "sf-app-shell"],
-    "host": ["-p", "sf-host", "--all-targets"],
-    "desktop": ["-p", "sf-app-desktop", "--all-targets", "-p", "sf-app-workbench", "-p", "sf-editor", "-p", "sf-files", "-p", "sf-terminal", "-p", "sf-app-launcher", "-p", "sf-ui-kit", "-p", "sf-app-shell"],
-    "backend": ["--workspace", "--all-targets", "--exclude", "sf-app-desktop", "--exclude", "sf-app-workbench", "--exclude", "sf-editor", "--exclude", "sf-files", "--exclude", "sf-terminal", "--exclude", "sf-ui-kit", "--exclude", "sf-app-shell"],
-}
+from tools.ci.verification import scope_args  # noqa: E402
+
+STAGES = ("architecture", "format", "check", "test", "lint", "build")
+SURFACES = ("repository", "rust_core", "host", "desktop", "backend")
+
+
+def surface_args(surface: str) -> list[str]:
+    if surface == "repository":
+        return []
+    if surface == "rust_core":
+        return scope_args("rust_core")
+    if surface == "host":
+        return scope_args("host")
+    if surface == "desktop":
+        return scope_args("desktop")
+    if surface == "backend":
+        return [*scope_args("rust_core"), *scope_args("host")]
+    raise SystemExit(f"unknown surface: {surface}")
 
 
 def commands(surface, stage):
@@ -38,14 +49,12 @@ def commands(surface, stage):
         return cmds if cmds else [[sys.executable, "-c", "pass"]]
     if stage == "format":
         return [["cargo", "fmt", "--all", "--", "--check"]]
-    
-    # repository の check/test/lint/build は cargo コマンドを持たない
+
     if surface == "repository":
         return [[sys.executable, "-c", "pass"]]
-    
+
     action = "clippy" if stage == "lint" else stage
-    scope = SURFACE_SCOPES.get(surface, SURFACE_SCOPES["backend"])
-    command = ["cargo", action, "--locked", *scope]
+    command = ["cargo", action, "--locked", *surface_args(surface), "--all-targets"]
     if stage == "lint":
         command += ["--", "-D", "warnings"]
     return [command]
@@ -60,7 +69,7 @@ def run(surface, stage=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("surface", choices=("repository", "rust_core", "host", "desktop", "backend"))
+    parser.add_argument("surface", choices=SURFACES)
     parser.add_argument("stage", nargs="?", choices=STAGES)
     args = parser.parse_args()
     try:

@@ -1,82 +1,100 @@
 # CI の検証
 
 CI で走る検証は、ローカルでも同じものが同じコマンドで走ります。GitHub Actions は最後の確認として使う。
+検証の正本は `tools/ci/` に置き、`.github/workflows/ci.yml` は matrix を展開して `run.py` に委譲するだけです。
 
 ## 何が正本か
 
-- `tools/ci/routes/<route>.py`（1 route 1 ファイル）が route の検証内容の正本。OS ごとの差分 step は `tools/ci/routes/platforms/<route>_<os>.py` に置くだけで効く。
-- `tools/ci/paths.py` が変更 path → route の対応の正本。`tools/ci/plan.py` が両者を route × OS の matrix にし、`tools/ci/run.py` が 1 route をローカル / GitHub 共通で実行する。
-- `.github/workflows/ci.yml` は `plan` / `ci`（matrix）/ `policy` / `gate` の 4 job だけを持ち、step は書かない。検証を追加するときは route ファイルを、path の振り分けを変えるときは `paths.py` を編集する（`plan.py` のテストが YAML への直書きを検出して落とす）。
-- コード・構成検査（`sf-lint-cli`）と HIR が要る lint（`sf-dylint`）は別リポジトリ `yuki-net/sf-lints` が持つ。`sf-lint-cli` は `tools/ci/sf_lints.py` が `LINT_TAG` で固定した版のバイナリを同じ release の `SHA256SUMS` で検証して `target/sf-lints/` に置く（版を上げるときは、その版が出す違反を同じ PR で直す）。取得できないときは同じ版で取得済みの内容で続ける。`dylint` route も同じ `LINT_TAG` を `cargo dylint --git` へ渡して本体 workspace 全体に掛ける（Linux は desktop を check できないため Windows だけで走らせる）。
+- 検証スイート（何を保証するか）: `tools/ci/routes/<route>.py`（1 route 1 ファイル）。
+- crate の検証スコープ: `tools/ci/verification.py` の `SCOPE_PACKAGES`。`tools/check.py` の cargo scope と lint の backend scope もここから引く。
+- workspace の crate 名・種別・path 依存: `tools/ci/workspace.py` が各 `crates/*/Cargo.toml` から読む。
+- path → 検証スイート: `tools/ci/paths.py`。crate 配下の通常ファイルは workspace の依存グラフと `SCOPE_PACKAGES` から導出し、`OVERRIDE_RULES` は crate に当てはまらない path と明示的な追加だけを持つ。
+- 実行プロファイル（どう実行するか）: `tools/ci/profiles.py`。検証スイートを独立に並列実行する lane として定義し、cache を共有できる lane は同じキーを読む。matrix の job 名は `<検証内容> / <OS>`。
+- `tools/ci/plan.py` が選択された検証スイートを実行プロファイル × OS の matrix にし、`tools/ci/run.py` が 1 job をローカル / GitHub 共通で実行する。
+- `tools/ci/routes/platforms/<route>_<os>.py` は OS 固有の追加 step を置く場所。ファイルを置くだけで効く。
 
-## route と OS の決め方
+## OS と実行プロファイル
 
-- ファイル名・route key・`name` に OS は書かない。走らせる OS は `Route.runs_on` が持ち、GitHub の job 名はそこから組み立てる。`runs_on` に無い OS では job 自体が生まれず、**skip で緑にならない**。
-- `runs_on` に無い OS の step が要るときは `platforms/<route>_<os>.py` に `STEPS` を置くだけ（route ファイルは編集しない）。`python -m tools.ci.run --list` の `platform` 列で読み込みを確認できる。
-- runner を絞るときは `python -m tools.ci.plan --only-os linux`。route 定義も ci.yml も変えずに済む。
-- `format`・`lint`・`dylint` は path 規則ではなく、Rust を含む route が選ばれたら自動で足す（`plan.py`）。領域ごとに重複させない。`dylint` は本体 workspace 全体を解析するので、ルールを触っていない PR でも本体コードの違反を拾う。toolchain（`yuki-net/sf-lints/crates/sf-dylint/rust-toolchain.toml` と同じ nightly）と `cargo-dylint` の版はその route が持つ。
+- 開発機は Windows。develop 向け PR は `--prefer-os windows` で、Windows 実装がある検証スイートは Windows だけで走らせる。Linux の実行は現状 Format のみで、意図的に最小にしている（将来の Linux 対応で増やす）。
+- `main` 向け PR・手動の full 実行は全 OS。`--only-os` で runner を絞れる。
+- 実行プロファイルは `repository`・`format`・`lint`・`dylint`・`core`（Rust Core）・`host`・`extensions`・`desktop`・`web`。native の4スイートは独立した lane で並列に走らせ、wall time が合計にならないようにする。
+- job の中の検証スイート名（Rust Core / Host / Desktop / Web / Extensions など）は従来の論理名を残す。
+- `runs_on` に無い OS の job は生まれない（skip で緑にならない）。
 
-## どの範囲を見るか（plan / watch のモード）
+## 参考: 検証スイート（routes）
+
+| route | 内容 |
+| --- | --- |
+| `repository` | Python ツール・拡張・文書 path・CI 定義の検査 |
+| `format` | rustfmt（Linux のみ） |
+| `lint` | sf-lint-cli と clippy。失敗しても後続 step を実行して全診断を集める |
+| `dylint` | nightly + rustc-dev の HIR ルール（Windows） |
+| `rust_core` | backend workspace の architecture と test |
+| `host` | sf-host の test / build |
+| `extensions` | 拡張 fixture・native / PTY・smoke・packaging |
+| `desktop` | GPUI Desktop と Web wasm entry の native test / build |
+| `web` | wasm ビルド・Node テスト・ページサーバーのテスト（E2E は現段階で持たない） |
+| `dev_commands` | 開発起動コマンドと dev-session のテスト |
+
+## 差分の範囲（plan / watch のモード）
 
 既定は「PR の差分＋未コミット」。
 
 | モード | コマンド | 見る範囲 |
 | --- | --- | --- |
-| 既定 | （指定なし） | `base...HEAD`（three-dot）と未コミット（staged/unstaged/untracked）の**和** |
+| 既定 | （指定なし） | `base...HEAD`（three-dot）と未コミット（staged/unstaged/untracked）の和 |
 | 未コミットだけ | `--worktree` | 作業ツリーの変更だけ |
-| 全部 | `--full`（`--no-diff` も可） | diff を取らず全 route |
+| 全部 | `--full`（`--no-diff` も可） | diff を取らず全スイート |
 
-- three-dot なのは、base 側にしか無いコミットを「削除」と誤認しないため。未コミットには `git diff HEAD` に加えて `ls-files --others` を含める。
-- `--reason` で選択理由を出せる。base が解決できない（浅い clone、CI 外）場合は全 route に倒す。**取りこぼすより回しすぎる方を選ぶ**。
-- **CI 定義（`tools/ci/`、`tools/check.py`、`.github/workflows/`）の変更は全 route**。どの route が壊れたか分からないため。
+- three-dot なのは、base 側にしか無いコミットを「削除」と誤認しないため。
+- base が解決できない場合は全スイートに倒す（取りこぼすより回しすぎる方を選ぶ）。
+- CI では `plan` が変更 path を `.ci/plan/changed-paths.json` に書き、artifact で各 job に配る。`run.py` はそのファイルで `Step.paths` を判定するため、job の checkout が浅くても step の絞り込みが効く。
 
 ## step 単位の skip（`Step.paths`）
 
-route が選ばれても、その中の step が変更 path に無関係なことがある。`Step.paths` にパターンを書くと、変更 path がどれかに一致したときだけその step を実行する（判定は `paths.py` の `matches` と同じ規則）。
+route が選ばれても、その中の step が変更 path に無関係なことがある。`Step.paths` にパターンを書くと、変更 path がどれかに一致したときだけその step を実行する。判定は `paths.matches` と同じ規則。
 
-- `paths` が空の step は常に実行する。「その route の本体」は絞らない。
-- 1 つも一致しなければ `skip <step> (no matching path)` を notice に出し、結果には skipped として残す。base が解決できないときは全 step を実行する（安全側）。
-- 絞るのは入力が本当に分かれている step だけにする。その変更に必要な検証まで落とすなら `paths` を書かない。
+- `paths` が空の step は常に実行する。
+- 一致しなければ `skip <step> (no matching path)` を notice に出し、skipped として残す。
+- base が解決できない・変更 path ファイルが null のときは全 step を実行する（安全側）。
 
-## GitHub での起動と範囲
+## GitHub での起動とキャッシュ
 
-- `pull_request`（すべての PR。stacked PR も検証する）、`push`（`develop` / `main`）、`workflow_dispatch`（`full` 入力あり）で起動する。
-- PR の **base ブランチで範囲を変える**: `main` への PR は全 route・全 OS、それ以外は変更 path から選択で **Windows 優先**（`--prefer-os windows`。Windows 実装が無い route だけ元の OS）。手動実行は base が無いので全 route。
-- Rust のビルドキャッシュは `Swatinem/rust-cache`。キーは `rust-<os><cache_key>` で、`cache_key` と保存の可否は route が持つ（`tools/ci/model.py` の `cache_key` / `cache_save_os`）。build 成果物の共有キーは `rust-<os>-build`、Desktop（GPUI の成果物は Host と噛み合わない）は `rust-<os>-desktop`、dylint（nightly の `target/dylint*` だけ）は `rust-<os>-dylint`。
-- **1 つのキーにつき保存する route は 1 本**にする（`-build` は Windows が Host、Linux が Rust Core）。同じキーを 2 route が保存すると、GitHub は先に予約した方だけを残し、後続は `Unable to reserve cache` で捨てる。先に終わるのは軽い route なので、重い route が毎回 cold になる。この不変条件は `validate()` が定義時に検査する。
-- **キャッシュはキー単位で不変**で、既にあるキーへの保存は失敗する。保存者を変えるときは `cache_key` の接尾辞も変え、新しいキーを作る（古いキーは LRU で消える）。
-- Lint は**キーを読むだけで保存しない**。clippy の成果物は `RUSTC_WRAPPER` が違うため build / test の fingerprint と噛み合わず、他 route は 1 つも再利用できない。復元自体は cargo レジストリ（依存 crate の取得）に効くので残す。
-- **PR では保存しない**（PR のキャッシュは他の PR から見えない）。キャッシュの実在と容量は `gh api --paginate "repos/<owner>/<repo>/actions/caches?per_page=100" --jq '[.actions_caches[].size_in_bytes] | add'` で確認する（リポジトリ上限は 10 GiB）。
+- `pull_request`、`push`（`develop` / `main`）、`workflow_dispatch`（`full` 入力）で起動する。
+- 保護パス `AGENTS.md`・`Cargo.toml`・`.github/`・`tools/check*.py`・`tools/ci/` の変更は `Policy` が notice で通知する。マージゲートは CODEOWNERS（`@yuki-net/reviews`）。
+- Rust キャッシュは `Swatinem/rust-cache@v2`。キーは `rust-<os><cache_key>`（profile ごと）で、追加キーは `Cargo.lock` のハッシュ、環境ハッシュは無効にする。`Cargo.toml` / `.cargo/config.toml` の小さな変更で全依存キャッシュを捨てないため。
+- 保存者は 1 キーにつき 1 profile。`core` は Windows / Linux の `-core` を保存し、`host` / `extensions` / `lint` はそれを読むだけ、`dylint` は `-dylint`、`desktop` は `-desktop`、`web` は `-web` を保存する。保存は push（develop / main）のときだけで、PR と workflow_dispatch では保存しない。
+- `core` と `desktop` は workspace crate キャッシュを試す（`cache-workspace-crates: true`）。効果と容量は `.ci` の計測と Actions の cache 容量で確認しながら調整する（リポジトリ上限は 10 GiB）。
+- 独立 lane を並列に走らせるので、native の wall time は各 lane の最大値になる。1 job に直列化すると合計時間になり開発速度を落とすため、重いスイートは並列を保つ。
 
-## 保護パス（policy）
+## 保護パス（policy）とマージゲート
 
-`AGENTS.md`・`Cargo.toml`・`.github/`・`tools/check*.py`・`tools/ci/` の**保護パス**を PR が変更したら、`Policy` チェックが **notice と job summary で通知**する。
-このチェックは失敗しない。**マージのゲートは CODEOWNERS**（`@yuki-net/reviews`）で、保護パスを変更する PR は `reviews` の承認が必要。ラベル・コメントによる免除は無い（AI と人間が同じアカウントのため）。`Gate` は policy に依存しない。ローカルでは `python -m tools.ci.policy --base origin/develop` で確認できる（notice を出しても終了コードは 0）。
+`protected_paths.py` が保護パスを定義し、`tools/ci/policy.py` が notice と job summary で通知する。このチェックは失敗しない。**マージのゲートは CODEOWNERS**（`@yuki-net/reviews`）で、保護パスを変更する PR は `reviews` の承認が必要。`Gate` は `plan` と `ci` の結果を検証する必須チェック。
 
 ## ローカルで回す（入口）
 
 ```powershell
 python -m tools.ci.run --list                  # route / runs_on / 前提を確認
-python -m tools.ci.run <route>                # route 全体（--step / --os / --json / --base も使える）
-python -m tools.ci.watch                      # PR の差分 + 未コミットを GitHub と同じ並列で
+python -m tools.ci.run <route>                # 1 検証スイート（--step / --os / --json / --base も使える）
+python -m tools.ci.run --job <profile> --checks <a,b>  # 実行プロファイルの job を 1 つ実行
+python -m tools.ci.watch                      # PR の差分 + 未コミットを CI と同じ job 単位で並列に
 python -m tools.ci.plan --selected --reason    # 選択 route と理由だけ表示
 python -m tools.ci.measure <route>             # step 別の所要時間
-python tools/check.py <surface> [stage]        # repository / rust_core / host / desktop の検証（CI と同じ入口）
+python -m tools.ci.lint --fast                 # コミット時向けの静的 lint（sf-lint-cli + CI 不変条件）
+python -m tools.ci.lint                        # full lint（clippy / dylint も含め全結果を集約）
+python tools/check.py <surface> [stage]        # repository / rust_core / host / desktop の検証
 ```
 
-- 成功した step の出力は捨て、失敗した step だけ末尾 40 行を表示する。全文は `.ci/logs/<route>/<step>.log`、状態は `.ci/state/<job>.json` に残る。`--json` は成否だけの機械向け出力。
-- 前提（cargo / node / wasm-bindgen / cargo-dylint）が無い route は既定で失敗する（`--no-strict` で従来の skip に戻せるが、その場合は検証済みではない）。手元では手元の OS の step を実行し、`--os` は「その OS の variant として実行する」の意味でローカルでも使える。
+- 成功した step の出力は捨て、失敗した step だけ末尾 40 行を表示する。全文は `.ci/logs/<route>/<step>.log`、状態は `.ci/state/<job>.json` に残る。
+- 前提（cargo / node / wasm-bindgen / cargo-dylint）が無い route は既定で失敗する（`--no-strict` で skip に戻せるが、検証済みではない）。
 - `{npm}` / `{runner_temp}` は対象 OS のコマンド名・一時ディレクトリに展開する。step の上限は `Step.timeout_minutes`（無指定なら `Route.timeout_minutes` − 10 分）。
-
-## GitHub での見え方
-
-job 名は matrix の `name`、失敗の注釈は `::error file=...,line=...`、実行時間の表は job サマリ（`$GITHUB_STEP_SUMMARY`）。route の再実行は matrix の `route.job` 単位、実行 OS は `route.os` から `run.py --os` へ渡す。Actions UI の step 単位プログレスバーだけは失われ、代替は job サマリの表。
 
 ## 検証を追加するとき
 
-1. `tools/ci/routes/<route>.py` の `Route.steps` に `Step` を足す（step は shell 文字列ではなく argv で書く。`&&` に頼ると失敗検出が抜ける）
-2. 必要なら `Route` の前提（`rust` / `node` / ...）を埋める。OS 固有なら `platforms/<route>_<os>.py` に `STEPS` を置く
-3. 新しい path を検証対象にするなら `tools/ci/paths.py` の `PATH_RULES` も更新する
-4. `python -m tools.ci.run <route> --step <新しい step 名>` でローカル確認
+1. crate の検証対象を変えるなら `tools/ci/verification.py` の `SCOPE_PACKAGES` を直す（`tools/check.py` と lint scope も自動で追随する）。
+2. step を足すなら `tools/ci/routes/<route>.py` の `Route.steps` に `Step` を足す（argv で書く）。
+3. 新しい実行プロファイルが必要なら `tools/ci/profiles.py` に `Profile` を足す。既存の profile に入るなら足さない。
+4. 例外 path があるなら `tools/ci/paths.py` の `OVERRIDE_RULES` に最小限で足す（通常は crate 名と依存グラフから導出される）。
+5. `python -m tools.ci.run <route> --step <新しい step 名>` でローカル確認する。
 
-route 自体を追加するときは、`routes/<new>.py` に `Route`（`runs_on` 必須）を書き、`routes/__init__.py` の import と `ORDER`、`paths.py` の `PATH_RULES` に足す。
+`sf-lints` の `sf-lint-cli` / `sf-dylint` は別リポジトリ。版は `tools/ci/sf_lints.py` の `LINT_TAG` で固定し、`SHA256SUMS` で検証して取得する。版を上げるときは、その版が出す違反を同じ PR で直す。

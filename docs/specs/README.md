@@ -39,7 +39,7 @@
 | git 拡張 | [yuki-net/sf-ext-git](https://github.com/yuki-net/sf-ext-git) | [Git の拡張境界](remote.md)、[責務と依存方向](architecture.md) | 別リポジトリの Extension API v2 拡張（id `snowfairy.git`）。本体は型も画面も持たない |
 | extensions API | [crates/sf-extension-api](../../crates/sf-extension-api/README.md) | [拡張の入口](../../crates/sf-host-extensions/README.md)、[拡張ワーカー](../../crates/sf-extension-worker/README.md)、[拡張の例（テンプレート）](https://github.com/yuki-net/sf-ext-templates/tree/main/external-extension) | native ABI v1 と WIT v1。署名検証は導入の既定で必須 |
 | 拡張の境界・依存追加 | [拡張・Git・Terminal・パネル UI の境界](extension-boundary.md) | [責務と依存方向](architecture.md)、`tools/ci/sf_lints.py` | 依存ルールと逆流ポイントの一覧は extension-boundary.md。検査が強制しない規則もここで判断する |
-| CI / 開発コマンド | [CI の検証](../ci.md) | [開発時の起動](../dev.md)、`tools/ci/paths.py` | 変更 path → route の対応の正本は `tools/ci/paths.py` |
+| CI / 開発コマンド | [CI の検証](../ci.md) | [開発時の起動](../dev.md)、`tools/ci/paths.py` | 変更 crate → 検証スイートの対応の正本は `tools/ci/verification.py` と `tools/ci/workspace.py`。path の例外は `tools/ci/paths.py` |
 | docs / 公開サイト | `yuki-net/sf-web-docs`（別リポジトリ） | [docs の分類](../README.md) | 利用者に見える仕様はサイト、内部契約はこのディレクトリ |
 | 配布・更新 | [配布と更新の内部契約](release.md) | [リリース手順](../releases.md) | manifest や layout の field 一覧は `tools/release/` の実装が正本 |
 

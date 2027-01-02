@@ -1,4 +1,4 @@
-"""Lint route: clippy を OS ごとに 1 回だけ走らせる。
+"""Lint route: sf-lint-cli と clippy を OS ごとに 1 回だけ走らせる。
 
 clippy は `RUSTC_WRAPPER` が変わるためほぼフル再コンパイルになる。領域ごとに
 分けると同じ依存を何度もコンパイルするので、OS 単位でまとめる。
@@ -7,47 +7,25 @@ clippy は `RUSTC_WRAPPER` が変わるためほぼフル再コンパイルに�
 クレートの診断が出なくなるため。JSON で診断を集め、`diagnostics.py` が注釈と
 サマリに変換し、1 件でもあれば step を失敗させる（collect-then-fail）。
 
-- Linux: desktop（GPUI）はシステムライブラリが要るため backend に絞る
+- Linux: desktop（GPUI）を含まない rust_core スコープに絞る
 - Windows: workspace 全体（host / desktop / launcher を含む）
 """
 
 import sys
 
 from tools.ci.model import Route, Step
+from tools.ci.verification import scope_args
 
-BACKEND_SCOPE = [
-    "--workspace",
-    "--all-targets",
-    "--exclude",
-    "sf-app-desktop",
-    "--exclude",
-    "sf-app-workbench",
-    "--exclude",
-    "sf-editor",
-    "--exclude",
-    "sf-files",
-    "--exclude",
-    "sf-terminal",
-    "--exclude",
-    "sf-app-launcher",
-    "--exclude",
-    "sf-host",
-]
+BACKEND_SCOPE = ["--all-targets", *scope_args("rust_core")]
 
 ROUTE = Route(
     key="lint",
     name="Lint",
-    # 開発ブランチでは Windows のみで見る（手元の検証環境と OS を揃える）。
-    # 本番ブランチや手動の full 実行では plan が全 OS を選ぶので、両 OS で検証する。
     runs_on=("linux", "windows"),
     timeout_minutes=45,
     rust=True,
     rust_components="clippy",
-    # clippy の成果物は RUSTC_WRAPPER が違うため build / test の
-    # fingerprint と噛み合わず、他 route は 1 つも再利用できない。復元は
-    # cargo レジストリ（依存 crate の取得）に効くので残し、保存だけを譲る。
-    cache=True,
-    cache_key="-build",
+    continue_on_failure=True,
     steps=(
         Step("Run sf-lint-cli", [sys.executable, "-m", "tools.ci.sf_lints"]),
         Step(

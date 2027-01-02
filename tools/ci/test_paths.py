@@ -1,232 +1,56 @@
-"""tools/ci/paths.py のユニットテスト。"""
+"""検証スイート選択（crate メタデータ由来）と差分取得の検査。"""
 
-import unittest
-import sys
 import subprocess
 import tempfile
-import re
+import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from tools.ci.routes import ORDER, ROUTES
-from tools.ci.paths import ALL_JOBS, PATH_RULES, jobs_for_paths, worktree_paths
-from tools.ci.gate import errors
-from tools.ci.paths import changed_paths
+from tools.ci.paths import (
+    ALL_JOBS,
+    OVERRIDE_RULES,
+    RUST_SUITES,
+    changed_paths,
+    jobs_for_paths,
+    suites_for_path,
+    worktree_paths,
+)
+from tools.ci.routes import ORDER
+from tools.ci.verification import SCOPE_PACKAGES
+from tools.ci.workspace import WORKSPACE
 
 
 class TestPathRouting(unittest.TestCase):
-    """path routingロジックのテスト。"""
+    """crate の依存関係と実行スコープから、影響する検証スイートを導く。"""
 
-    def test_client_persistence_and_locales_select_rust_core(self):
-        self.assertEqual(
-            jobs_for_paths(["crates/sf-app-core/src/state/mod.rs"]),
-            {"rust_core", "host", "desktop", "web"},
-        )
-        self.assertEqual(jobs_for_paths(["crates/sf-app-desktop/src/adapter/persistence/mod.rs"]), {"desktop"})
-        self.assertEqual(jobs_for_paths(["assets/locales/ja-JP/messages/common.json"]), {"repository", "rust_core", "desktop"})
-
-    def test_route_names_match_the_workflow(self):
-        """route の表示名は CI のジョブ名になるため、jobs.py を正とする。"""
-        workflow = (Path(__file__).resolve().parents[2] / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-        for key in ORDER:
-            self.assertIn(key, ROUTES)
-        for key in ORDER:
-            self.assertIn(ROUTES[key].name, {route.name for route in ROUTES.values()})
-        self.assertIn("name: Plan", workflow)
-        self.assertIn("name: Gate", workflow)
-        self.assertIn("python -m tools.ci.run", workflow)
-
-    def test_all_jobs_matches_route_keys(self):
-        """path ルール側の job 名が jobs.py の route key と一致する。"""
-        self.assertEqual(ALL_JOBS, set(ROUTES))
-
-    def test_format_is_centralized_in_one_route(self):
-        """整形チェックは 1 route に集約し、rustfmt を導入する。"""
-        format_routes = [
-            route
-            for route in ROUTES.values()
-            if any(any("fmt" in part for part in step.command) for step in route.steps)
-        ]
-        self.assertEqual([route.key for route in format_routes], ["format"])
-        self.assertRegex(ROUTES["format"].rust_components, r"\brustfmt\b")
-
-    def test_desktop_path_runs_desktop(self):
-        self.assertIn("desktop", jobs_for_paths(["crates/sf-app-desktop/src/main.rs"]))
-
-    def test_dioxus_manifest_runs_the_identity_check(self):
-        """Dioxus.toml の表示名は dx が読むため、app-identity の一致 test を走らせる。
-
-        この規則が無いと crates/sf-app-desktop/ の汎用規則で desktop だけが走り、
-        Dioxus.toml の name だけを変える改名が CI 緑のまま drift する。
-        """
-        self.assertEqual(
-            jobs_for_paths(["crates/sf-app-desktop/Dioxus.toml"]),
-            {"desktop", "rust_core"},
-        )
-
-    def test_web_identity_sources_run_the_identity_check(self):
-        """main.ts と prototype.rs の表示名は app-identity の test が読む。
-
-        汎用の web/ 規則だけだと Web job しか走らず、これらの path だけを
-        変えたときに app-identity の一致 test が CI で動かない。
-        """
-        for path in ("web/src/main.ts", "crates/sf-app-web-wasm/src/adapter/prototype/mod.rs"):
+    def test_ui_crate_change_runs_only_ui_surfaces(self):
+        for crate in ("sf-ui-kit", "sf-app-shell", "sf-editor", "sf-files"):
             self.assertEqual(
-                jobs_for_paths([path]),
-                {"web", "rust_core"},
-                path,
+                jobs_for_paths([f"crates/{crate}/src/lib.rs"]),
+                {"desktop", "web"},
+                crate,
             )
 
-    def test_app_identity_inputs_run_the_identity_check(self):
-        """app-identity が include する manifest と Web の直書きも rust_core を起こす。"""
-        for path, expected in [
-            ("crates/sf-app-desktop/Cargo.toml", {"desktop", "rust_core"}),
-            ("crates/sf-host/Cargo.toml", {"host", "desktop", "rust_core"}),
-            ("web/index.html", {"web", "rust_core"}),
-            ("web/src/main.ts", {"web", "rust_core"}),
-        ]:
-            with self.subTest(path=path):
-                self.assertEqual(jobs_for_paths([path]), expected)
+    def test_ui_crate_change_does_not_select_rust_core(self):
+        self.assertNotIn("rust_core", jobs_for_paths(["crates/sf-ui-kit/src/lib.rs"]))
 
-    def test_extension_paths_run_both_backends(self):
-        """拡張の contract は Host と Client の両方から参照するため両方の job を実行する。"""
-        for path in ["crates/sf-host-extensions/src/lib.rs", "crates/sf-host-extension-runtime/src/lib.rs"]:
-            with self.subTest(path=path):
-                self.assertEqual(jobs_for_paths([path]), {"rust_core", "host", "desktop", "extensions"})
-
-    def test_worktree_ui_test_runs_only_desktop(self):
-        self.assertEqual(
-            jobs_for_paths(["crates/sf-app-desktop/tests/environment_worktrees.rs"]),
-            {"desktop"},
-        )
-
-    def test_fixtures_run_extension_surfaces(self):
-        self.assertEqual(
-            jobs_for_paths(["tests/fixtures/native-extension/src/lib.rs"]),
-            {"repository", "rust_core", "extensions"},
-        )
-
-    def test_extension_packaging_scripts_also_run_host_tests(self):
-        self.assertEqual(jobs_for_paths(["tools/extensions/package.py"]), {"repository", "rust_core", "host", "extensions"})
-
-    def test_extension_runtime_and_process_adapters_run_the_extensions_route(self):
-        """拡張の native 実行と PTY の実装は extensions route でも検証する。
-"""
-        self.assertEqual(
-            jobs_for_paths(["crates/sf-extension-worker/src/lib.rs"]),
-            {"rust_core", "host", "desktop", "extensions"},
-        )
-        self.assertEqual(
-            jobs_for_paths(["crates/sf-host-platform/src/adapter/process/mod.rs"]),
-            {"rust_core", "host", "desktop", "extensions"},
-        )
-
-    def test_examples_run_repository_and_the_routes_that_build_them(self):
-        """例は rust_core と extensions route がビルドし、repository が検査する。"""
-        self.assertEqual(
-            jobs_for_paths(["tests/fixtures/native-extension/src/lib.rs"]),
-            {"repository", "rust_core", "extensions"},
-        )
-
-    def test_terminal_extension_runs_only_the_surfaces_it_affects(self):
-        """Terminal 拡張は契約と実装で影響する surface が分かれる。"""
-        # 契約は crates/sf-protocol の terminal モジュールへ移したが、Client からも参照するため
-        # wasm を含む Web も検証する。
-        self.assertEqual(
-            jobs_for_paths(["crates/sf-protocol/src/terminal/mod.rs"]),
-            {"rust_core", "host", "desktop", "web"},
-        )
-        # バンドル拡張の同梱 package 宣言は crates/sf-host/bundled/ へ集約した（#462）。
-        # stage/package と Client の宣言 test の両方が参照するため全 surface を検証する。
-        self.assertEqual(
-            jobs_for_paths(["crates/sf-host/bundled/terminal/extension.json"]),
-            {"repository", "rust_core", "host", "desktop", "web", "extensions"},
-        )
-        self.assertEqual(
-            jobs_for_paths(["crates/sf-host/bundled/terminal/views.json"]),
-            {"repository", "rust_core", "host", "desktop", "web", "extensions"},
-        )
-        self.assertEqual(
-            jobs_for_paths(["crates/sf-extension-api/src/lib.rs"]),
-            {"rust_core", "host", "desktop", "extensions"},
-        )
-        # Terminal の Host 実装は crates/sf-terminal/src/adapter/ に集約した（#492, #494, #694）。
-        # wasm ではビルドしないため web 面は起こさない。
-        for path in (
-            "crates/sf-terminal/src/adapter/mod.rs",
-            "crates/sf-terminal/src/adapter/local.rs",
-        ):
-            self.assertEqual(
-                jobs_for_paths([path]), {"rust_core", "host", "desktop"}, path
-            )
-        # Terminal の Client 実装は crates/sf-terminal/ へ統合した（#461, #654）。
-        # renderer は Host 側からも参照するため host 面も、wasm でビルドされるため
-        # web 面も検証する。
-        expected_client = {"rust_core", "host", "desktop", "web"}
-        for path in (
-            "crates/sf-terminal/src/lib.rs",
-            "crates/sf-terminal/Cargo.toml",
-        ):
-            self.assertEqual(jobs_for_paths([path]), expected_client, path)
-
-    def test_bundled_declaration_paths_run_all_extension_surfaces(self):
-        """crates/sf-host/bundled/ の宣言は stage と Client の test の両方に影響する。"""
-        self.assertEqual(
-            jobs_for_paths(["crates/sf-host/bundled/terminal/contributions.json"]),
-            {"repository", "rust_core", "host", "desktop", "web", "extensions"},
-        )
-
-    def test_ui_path_runs_desktop_and_web(self):
-        """sf-app-workbench の UI は wasm でもビルドされるため Web ジョブも実行する。"""
-        for path in (
-            "crates/sf-app-workbench/src/view/root/mod.rs",
-            "crates/sf-app-workbench/src/assets/IBMPlexSans-Regular.ttf",
-        ):
-            self.assertEqual(jobs_for_paths([path]), {"desktop", "web"}, path)
-
-    def test_client_paths_run_ui_surfaces(self):
-        """workbench は Desktop と Web の UI に組み込まれる。"""
-        for path in ("crates/sf-app-shell/src/model/layout", "crates/sf-ui-kit/assets/themes/dark.json"):
-            self.assertEqual(jobs_for_paths([path]), {"rust_core", "desktop", "web"}, path)
-
-    def test_state_path_runs_web_for_wasm_build(self):
-        """sf-app-core の state は wasm ビルドの依存に入るため Web ジョブも実行する。"""
+    def test_shared_client_crate_reaches_the_surfaces_that_compile_it(self):
         self.assertEqual(
             jobs_for_paths(["crates/sf-app-core/src/state/mod.rs"]),
-            {"rust_core", "host", "desktop", "web"},
+            {"rust_core", "desktop", "web"},
         )
 
-    def test_web_host_paths_run_web(self):
-        for path in (
-            "crates/sf-app-core/src/state/web_host/mod.rs",
-            "crates/sf-terminal/src/state/terminal_extension/web_projection.rs",
-            "crates/sf-app-web-wasm/src/wiring/entry.rs",
-            "crates/sf-app-web-wasm/src/wiring/startup.rs",
-        ):
-            self.assertIn("web", jobs_for_paths([path]), path)
+    def test_contract_change_reaches_every_compiling_surface(self):
+        self.assertEqual(
+            jobs_for_paths(["crates/sf-protocol/src/lib.rs"]),
+            {"rust_core", "host", "desktop", "web", "extensions"},
+        )
 
-    def test_wasm_build_dependency_paths_run_web(self):
-        """sf-app-workbench / sf-app-shell / 機能 crate の変更で Web ジョブが選ばれる。"""
-        for path in (
-            "crates/sf-app-workbench/src/view/mod.rs",
-            "crates/sf-app-core/src/state/mod.rs",
-            "crates/sf-editor/src/state/mod.rs",
-            "crates/sf-terminal/src/state/mod.rs",
-            "crates/sf-app-core/src/lib.rs",
-            "crates/sf-protocol/src/lib.rs",
-            "crates/sf-protocol/src/document/mod.rs",
-            "crates/sf-protocol/src/extension_ui/mod.rs",
-        ):
-            self.assertIn("web", jobs_for_paths([path]), path)
-
-    def test_host_internal_path_runs_only_host(self):
-        self.assertEqual(jobs_for_paths(["crates/sf-host/src/main.rs"]), {"host"})
-        self.assertEqual(jobs_for_paths(["crates/sf-host/src/terminal.rs"]), {"host"})
-
-    def test_host_readme_runs_only_repository(self):
-        """Host の README は記述だけなので、コードの job を起こさない。"""
-        self.assertEqual(jobs_for_paths(["crates/sf-host/README.md"]), {"repository"})
+    def test_terminal_change_reaches_host_desktop_and_web(self):
+        for path in ("crates/sf-terminal/src/lib.rs", "crates/sf-terminal/Cargo.toml"):
+            self.assertEqual(
+                jobs_for_paths([path]), {"host", "desktop", "web"}, path
+            )
 
     def test_host_public_boundary_runs_desktop(self):
         for path in (
@@ -234,154 +58,164 @@ class TestPathRouting(unittest.TestCase):
             "crates/sf-host/src/adapter/client/mod.rs",
             "crates/sf-host/src/adapter/profile/mod.rs",
         ):
-            self.assertEqual(jobs_for_paths([path]), {"host", "desktop"})
-        # Cargo manifest は app-identity の一致 test が読む。
-        self.assertEqual(
-            jobs_for_paths(["crates/sf-host/Cargo.toml"]),
-            {"host", "desktop", "rust_core"},
-        )
+            self.assertEqual(jobs_for_paths([path]), {"host", "desktop"}, path)
 
-    def test_protocol_and_client_transport_keep_cross_surface_ci(self):
-        expected = {"rust_core", "host", "desktop", "web"}
-        self.assertEqual(jobs_for_paths(["crates/sf-protocol/src/lib.rs"]), expected)
-        self.assertEqual(jobs_for_paths(["crates/sf-app-core/src/lib.rs"]), expected)
-        self.assertEqual(jobs_for_paths(["crates/sf-client/src/lib.rs"]), expected)
-
-    def test_protocol_readmes_run_only_repository(self):
-        for path in ("crates/sf-protocol/README.md", "crates/sf-extension-api/README.md"):
-            self.assertEqual(jobs_for_paths([path]), {"repository"}, path)
-
-    def test_backend_transport_runs_rust_surfaces(self):
-        expected = {"rust_core", "host", "desktop"}
-        self.assertEqual(jobs_for_paths(["crates/sf-host-remote/src/lib.rs"]), expected)
-
-    def test_web_page_server_runs_web_and_rust_surfaces(self):
-        expected = {"rust_core", "host", "desktop", "web"}
-        self.assertEqual(jobs_for_paths(["crates/sf-host-web/src/main.rs"]), expected)
-
-    def test_rust_core_path_runs_rust_core(self):
-        jobs = jobs_for_paths(["crates/sf-protocol/src/workspace/mod.rs"])
-        self.assertIn("rust_core", jobs)
+    def test_host_generic_paths_run_host(self):
+        self.assertEqual(jobs_for_paths(["crates/sf-host/src/terminal.rs"]), {"host"})
 
     def test_host_domain_path_runs_rust_surfaces(self):
         self.assertEqual(
             jobs_for_paths(["crates/sf-host-runtime/src/model/document.rs"]),
-            {"rust_core", "host", "desktop"},
+            {"rust_core", "host", "desktop", "extensions", "web"},
         )
 
-    def test_web_path_runs_web(self):
-        for path in ("web/package.json", "crates/sf-app-web-wasm/src/lib.rs"):
-            self.assertIn("web", jobs_for_paths([path]), path)
+    def test_app_identity_inputs_add_the_identity_check(self):
+        cases = {
+            "crates/sf-app-desktop/Dioxus.toml": {"desktop", "rust_core"},
+            "crates/sf-app-desktop/Cargo.toml": {"desktop", "rust_core"},
+            "crates/sf-host/Cargo.toml": {"host", "desktop", "rust_core"},
+            "web/index.html": {"web", "rust_core"},
+            "web/src/main.ts": {"web", "rust_core"},
+            "crates/sf-app-web-wasm/src/adapter/prototype/mod.rs": {"web", "desktop", "rust_core"},
+        }
+        for path, expected in cases.items():
+            self.assertEqual(jobs_for_paths([path]), expected, path)
 
-    def test_ci_definitions_run_every_route(self):
-        """CI 定義を変えたときは、どの route が壊れたか分からないので全部回す。"""
-        for path in ("tools/ci/run.py", "tools/ci/routes/host.py", ".github/workflows/ci.yml"):
-            self.assertEqual(jobs_for_paths([path]), ALL_JOBS, path)
-
-    def test_docs_specs_do_not_build_the_site(self):
-        self.assertEqual(jobs_for_paths(["docs/specs/architecture.md"]), {"repository"})
-
-    def test_agent_skills_run_only_repository(self):
-        """エージェント向けスキルは手順書なので、Python・構成の検査だけを回す。"""
+    def test_readme_only_changes_run_repository(self):
         for path in (
-            ".agents/skills/run-ci/SKILL.md",
-            ".agents/skills/deslop/SKILL.md",
-            ".agents/skills/verify-snowfairy/SKILL.md",
+            "crates/sf-app-workbench/README.md",
+            "crates/sf-host/README.md",
+            "crates/sf-protocol/README.md",
+            "crates/sf-extension-api/README.md",
         ):
             self.assertEqual(jobs_for_paths([path]), {"repository"}, path)
 
-    def test_cargo_toml_runs_all_rust(self):
-        jobs = jobs_for_paths(["Cargo.toml"])
-        self.assertIn("repository", jobs)
-        self.assertIn("rust_core", jobs)
-        self.assertIn("host", jobs)
-        self.assertIn("desktop", jobs)
+    def test_web_wasm_crate_generic_path_runs_desktop_and_web(self):
+        self.assertEqual(
+            jobs_for_paths(["crates/sf-app-web-wasm/src/wiring/entry.rs"]),
+            {"desktop", "web"},
+        )
+
+    def test_environment_worktree_test_runs_only_desktop(self):
+        self.assertEqual(
+            jobs_for_paths(["crates/sf-app-desktop/tests/environment_worktrees.rs"]),
+            {"desktop"},
+        )
+
+    def test_fixtures_run_repository_and_extensions(self):
+        self.assertEqual(
+            jobs_for_paths(["tests/fixtures/native-extension/src/lib.rs"]),
+            {"repository", "extensions"},
+        )
+
+    def test_extension_packaging_scripts_run_extension_surfaces(self):
+        self.assertEqual(
+            jobs_for_paths(["tools/extensions/package.py"]),
+            {"repository", "rust_core", "host", "extensions"},
+        )
+
+    def test_bundled_declaration_paths_run_all_extension_surfaces(self):
+        self.assertEqual(
+            jobs_for_paths(["crates/sf-host/bundled/terminal/contributions.json"]),
+            {"repository", "rust_core", "host", "desktop", "web", "extensions"},
+        )
+
+    def test_ci_definitions_run_every_route(self):
+        for path in ("tools/ci/run.py", "tools/ci/routes/host.py", ".github/workflows/ci.yml"):
+            self.assertEqual(jobs_for_paths([path]), ALL_JOBS, path)
+
+    def test_tools_and_docs_run_repository(self):
+        self.assertEqual(jobs_for_paths(["tools/release/cli.py"]), {"repository"})
+        self.assertEqual(jobs_for_paths(["docs/specs/architecture.md"]), {"repository"})
+        self.assertEqual(jobs_for_paths([".agents/skills/run-ci/SKILL.md"]), {"repository"})
+
+    def test_release_registry_runs_desktop_because_the_launcher_embeds_it(self):
+        self.assertEqual(
+            jobs_for_paths(["tools/release/trusted-keys.json"]),
+            {"repository", "desktop"},
+        )
+
+    def test_cargo_config_runs_all_rust_surfaces(self):
+        for path in ("Cargo.toml", "Cargo.lock"):
+            self.assertEqual(jobs_for_paths([path]), RUST_SUITES | {"repository"}, path)
+        self.assertEqual(
+            jobs_for_paths([".cargo/config.toml"]),
+            RUST_SUITES | {"repository", "dev_commands"},
+        )
+
+    def test_gpui_patch_runs_desktop(self):
+        self.assertEqual(
+            jobs_for_paths(["tools/patches/gpui-0.2.2-windows.patch"]), {"desktop"}
+        )
+
+    def test_locales_run_rust_core_and_desktop(self):
+        self.assertEqual(
+            jobs_for_paths(["assets/locales/ja-JP/messages/common.json"]),
+            {"repository", "rust_core", "desktop"},
+        )
+
+    def test_windows_dev_commands_are_selected(self):
+        for path in (
+            "tools/stop_dev_host.ps1",
+            "tools/test_dev_commands.py",
+            "tools/test_dev_session.py",
+            "tools/dev-session/src/main.rs",
+            ".run/Run Desktop.run.xml",
+            ".cargo/config.toml",
+        ):
+            self.assertIn("dev_commands", jobs_for_paths([path]), path)
+        self.assertNotIn("dev_commands", jobs_for_paths(["tools/other.py"]))
 
     def test_unknown_path_runs_all(self):
-        """未知のpathは安全側に倒して全jobを実行する。"""
-        jobs = jobs_for_paths(["unknown-file.txt"])
-        self.assertEqual(jobs, ALL_JOBS | {"repository"})
+        self.assertEqual(jobs_for_paths(["unknown-file.txt"]), ALL_JOBS)
         self.assertEqual(jobs_for_paths(["Cargo.toml.extra"]), ALL_JOBS)
 
     def test_empty_paths_runs_nothing(self):
         self.assertEqual(jobs_for_paths([]), set())
 
-    def test_infrastructure_runs_rust_core_and_host(self):
-        """infrastructureはRust CoreとHostの両方に影響する。"""
-        jobs = jobs_for_paths(["crates/sf-host-platform/src/lib.rs"])
-        self.assertIn("rust_core", jobs)
-        self.assertIn("host", jobs)
-
-    def test_tools_paths_run_repository(self):
-        self.assertIn("repository", jobs_for_paths(["tools/check.py"]))
-
-    def test_release_tooling_runs_repository(self):
-        """リリース CLI は Python テストだけが読み、Rust 側は静的 fixture を読む。"""
-        for path in (
-            "tools/release/cli.py",
-            "tools/release/manifest.py",
-            "tools/release/layout.py",
-            "tools/release/package.py",
-        ):
-            self.assertEqual(jobs_for_paths([path]), {"repository"})
-
-    def test_release_registry_runs_desktop_because_the_launcher_embeds_it(self):
-        self.assertEqual(jobs_for_paths(["tools/release/trusted-keys.json"]), {"repository", "desktop"})
-
-    def test_launcher_runs_desktop_and_rust_core(self):
-        self.assertEqual(jobs_for_paths(["crates/sf-app-launcher/src/main.rs"]), {"desktop", "rust_core"})
-
-    def test_ci_workflow_runs_repository(self):
-        self.assertIn("repository", jobs_for_paths([".github/workflows/ci.yml"]))
-
-    def test_gpui_patch_runs_desktop(self):
-        self.assertIn("desktop", jobs_for_paths(["tools/patches/gpui-0.2.2-windows.patch"]))
-
-    def test_multiple_paths_combine_jobs(self):
-        """複数のpathが異なるjobを要求する場合、合体される。"""
+    def test_multiple_paths_combine(self):
         jobs = jobs_for_paths([
             "crates/sf-app-desktop/src/main.rs",
             "crates/sf-host/src/main.rs",
         ])
-        self.assertIn("desktop", jobs)
-        self.assertIn("host", jobs)
+        self.assertEqual(jobs, {"desktop", "host"})
 
-    def test_path_rules_are_exhaustive(self):
-        """PATH_RULES の pattern が重複していないことを確認。"""
+    def test_every_crate_is_covered_by_a_scope(self):
+        covered = {name for packages in SCOPE_PACKAGES.values() for name in packages}
+        self.assertEqual(covered, set(WORKSPACE))
+
+    def test_every_crate_source_selects_at_least_one_route(self):
+        for name in WORKSPACE:
+            suites = suites_for_path(f"crates/{name}/src/lib.rs")
+            self.assertTrue(suites, name)
+            self.assertTrue(suites <= set(ORDER), name)
+
+    def test_override_rules_are_exhaustive_and_unique(self):
         seen = set()
-        for patterns, _ in PATH_RULES:
+        for patterns, routes in OVERRIDE_RULES:
+            self.assertTrue(routes, patterns)
+            self.assertTrue(routes <= set(ORDER), patterns)
             for pattern in patterns:
                 self.assertNotIn(pattern, seen, f"重複するpattern: {pattern}")
                 seen.add(pattern)
 
-    def test_windows_dev_commands_are_selected(self):
-        for path in ("tools/stop_dev_host.ps1", "tools/test_dev_commands.py", "tools/test_dev_session.py", "tools/dev-session/src/main.rs", ".run/Run Desktop.run.xml", ".cargo/config.toml"):
-            self.assertIn("dev_commands", jobs_for_paths([path]))
-        self.assertNotIn("dev_commands", jobs_for_paths(["tools/other.py"]))
+    def test_scope_dependency_validation_runs(self):
+        from tools.ci.verification import validate_scopes
 
-    def test_gate_checks_mapped_jobs_and_expected_skips(self):
-        for route, path in (("desktop", "crates/sf-app-desktop/src/main.rs"), ("host", "crates/sf-host/src/main.rs")):
-            selected = sorted(jobs_for_paths([path]))
-            needs = {
-                "plan": {"result": "success"},
-                "ci": {"result": "success"},
-            }
-            self.assertEqual(errors(selected, needs, len(selected)), [])
-            if not selected:
-                self.assertTrue(errors(selected, needs, 1))
-                continue
-            for result in ("failure", "cancelled", "timed_out", "skipped"):
-                needs["ci"]["result"] = result
-                self.assertTrue(errors(selected, needs, len(selected)), result)
-            needs["ci"]["result"] = "success"
-            needs["plan"]["result"] = "failure"
-            self.assertTrue(errors(selected, needs, len(selected)))
+        validate_scopes()
 
+
+class TestGitDiff(unittest.TestCase):
     def test_diff_uses_given_parent_for_stacked_pr_and_push(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
+
             def git(*args):
-                return subprocess.check_output(["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "-c", "core.hooksPath=", *args], cwd=root).decode().strip()
+                return subprocess.check_output(
+                    ["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                     "-c", "core.hooksPath=", *args], cwd=root
+                ).decode().strip()
+
             git("init")
             (root / "parent.txt").write_text("a")
             git("add", ".")
@@ -402,7 +236,6 @@ class TestPathRouting(unittest.TestCase):
                 self.assertEqual(set(changed_paths(child)), {"child.txt", "renamed.txt"})
 
     def test_diff_ignores_commits_that_only_the_base_has(self):
-        """PR の差分は merge-base から見る（base 側の変更を削除と誤認しない）。"""
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
 
@@ -418,26 +251,20 @@ class TestPathRouting(unittest.TestCase):
             git("add", ".")
             git("commit", "-m", "base")
             base = git("rev-parse", "HEAD")
-
-            # base 側にだけ進んだコミット。
             (root / "base-only.txt").write_text("x")
             git("add", ".")
             git("commit", "-m", "base only")
             moved_base = git("rev-parse", "HEAD")
-
-            # base から分岐した feature。
             git("checkout", "-b", "feature", base)
             (root / "feature-only.txt").write_text("y")
             git("add", ".")
             git("commit", "-m", "feature")
-
             with patch("tools.ci.paths.ROOT", root):
                 self.assertEqual(
                     changed_paths(moved_base, include_worktree=False), ["feature-only.txt"]
                 )
 
     def test_changed_paths_includes_uncommitted_and_untracked(self):
-        """未コミットの変更と新規ファイルを PR の差分に足す。"""
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
 
@@ -452,18 +279,12 @@ class TestPathRouting(unittest.TestCase):
             (root / "tracked.txt").write_text("a")
             git("add", ".")
             git("commit", "-m", "base")
-
             (root / "tracked.txt").write_text("b")
             (root / "untracked.txt").write_text("new")
-
             with patch("tools.ci.paths.ROOT", root):
                 self.assertEqual(worktree_paths(), ["tracked.txt", "untracked.txt"])
-                self.assertEqual(
-                    changed_paths("HEAD", include_worktree=False), []
-                )
-                self.assertEqual(
-                    changed_paths("HEAD"), ["tracked.txt", "untracked.txt"]
-                )
+                self.assertEqual(changed_paths("HEAD", include_worktree=False), [])
+                self.assertEqual(changed_paths("HEAD"), ["tracked.txt", "untracked.txt"])
 
 
 if __name__ == "__main__":

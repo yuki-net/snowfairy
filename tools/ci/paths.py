@@ -1,159 +1,108 @@
-"""変更 path から実行すべき route を決める。
+"""変更 path から実行すべき検証スイートを決める。
 
-ルーティングは「route 同士の関係」なので、route ごとの定義
-（`tools/ci/routes/`）ではなく 1 箇所にまとめる。1 つの path が
-複数の route を要求する（例: `crates/sf-host*` 配下は rust_core / host / desktop）
-ため、`PATH_RULES` は パターン群 → route 集合 の表として持つ。
-
-判定は次に一致した規則を採用する（上から順に見て、そこで打ち切る）。
-そのため狭い規則を先に並べる。どの規則にも当たらない path は、安全側に
-倒して全 route を実行する。
+crate 配下の通常ファイルは workspace の Cargo.toml（crate 名・path 依存）と
+`tools/ci/verification.py` のスコープ表から導出する。手書きの path 規則は
+「crate に当てはまらないファイル」と「identity 検査など明示的な追加」だけ。
+どの規則にも当たらない path は安全側に倒して全スイートを実行する。
 """
 
+from __future__ import annotations
+
+import fnmatch
 import subprocess
 
 from tools.ci.model import ROOT
 from tools.ci.routes import ORDER, ROUTES
+from tools.ci.verification import SCOPE_PACKAGES, affected_suites
+from tools.ci.workspace import WORKSPACE
 
-# どの規則にも当たらない変更で走らせる route の集合。
 ALL_JOBS = frozenset(ROUTES)
 
-# path パターン → 実行すべき route の集合。優先度順（狭いパターンを先に）。
-PATH_RULES = [
-    (["tools/stop_dev_host.ps1", "tools/test_dev_commands.py", "tools/test_dev_session.py",
-      "tools/dev-session/", ".run/"], {"repository", "dev_commands"}),
-    # CI の定義そのものと、CI を動かすスクリプト。どの route が壊れたか
-    # 分からないので全 route を回す。
-    (["tools/check.py", "tools/test_check.py", "tools/ci/", ".github/workflows/"],
-     set(ALL_JOBS)),
-    # Desktop 関連。
-    (["crates/sf-app-launcher/"], {"desktop", "rust_core"}),
-    # Worktree の UI 接続テスト（#577）。実拡張のプロセス・DLL を起こさず Desktop の
-    # 状態と保存先だけを見るため、Desktop のテストとしてだけ実行する（#578）。
-    (["crates/sf-app-desktop/tests/environment_worktrees.rs"], {"desktop"}),
-    # Dioxus.toml の application.name / bundle.short_description は dx（Hot Reload）が
-    # 独立に読む。表示名との一致は app-identity の test が検査するため、Dioxus.toml
-    # だけの変更でも rust_core を起こす。crates/sf-app-desktop/ の汎用規則より先に置く。
-    (["crates/sf-app-desktop/Dioxus.toml"], {"desktop", "rust_core"}),
-    # 枠組み（Window / Panel / Tab / Extension UI）は Desktop と Web の両方が組み立てる。
-    (["crates/sf-app-shell/"], {"rust_core", "desktop", "web"}),
-    # 機能 crate は Desktop / Web の UI と wasm ビルドの両方に組み込まれる。
-    # Terminal は Host 側の描画契約も共有するため host 面も検証する。
-    (["crates/sf-editor/", "crates/sf-files/"], {"rust_core", "desktop", "web"}),
-    # Terminal の Host 実装は Host と Desktop だけが組み立てる（wasm ではビルドしない）。
-    (["crates/sf-terminal/src/adapter/"], {"rust_core", "host", "desktop"}),
-    (["crates/sf-terminal/"], {"rust_core", "host", "desktop", "web"}),
-    # app-identity の test は Cargo manifest と Web の表示名の直書きも include して
-    # 検査する。単独の変更でも rust_core を起こさないと、改名の drift が CI 緑のまま残る。
-    (["crates/sf-app-desktop/Cargo.toml"], {"desktop", "rust_core"}),
-    (["web/index.html"], {"web", "rust_core"}),
-    # 共有 UI は wasm でもビルドされるため、workbench の変更は Web も検証する。
-    # README は記述だけなので repository だけで検証する。
-    (["crates/sf-app-workbench/README.md"], {"repository"}),
-    (["crates/sf-app-workbench/src/view/", "crates/sf-app-workbench/src/assets/"], {"desktop", "web"}),
-    (["crates/sf-app-workbench/"], {"desktop", "web"}),
-    (["crates/sf-app-desktop/"], {"desktop"}),
-    # wasm でもビルドされるため web 面も検証する。
-    # protocol から移した Client 共通の通信実装（Host の remote/web からも参照する）と、
-    # sf-app-shell から移した GPUI 非依存の Client 状態を持つ（#698）。route は両者の和集合。
-    (["crates/sf-app-core/"], {"rust_core", "host", "desktop", "web"}),
-    (["crates/sf-client/"], {"rust_core", "host", "desktop", "web"}),
-    # devtools は debug の sf-app-workbench 内 module（wasm ではビルドしない）。
-    (["vendor/gpui/"], {"desktop"}),
-    (["tools/patches/gpui-"], {"desktop"}),
+RUST_SUITES = frozenset(
+    key
+    for key in ROUTES
+    if ROUTES[key].rust and key not in {"repository", "dev_commands"}
+)
 
-    # Host 関連。
-    # 領域の README はコード変更ではないため repository だけで検証する
-    # （未分類のままだと全 job が走る）。
-    (["crates/sf-host/README.md"], {"repository"}),
-    # Desktop が直接利用する公開境界は両 surface を検証する。
-    (["crates/sf-host/Cargo.toml"], {"host", "desktop", "rust_core"}),
-    (["crates/sf-host/src/lib.rs", "crates/sf-host/src/adapter/client/", "crates/sf-host/src/adapter/profile/"],
-     {"host", "desktop"}),
-    # バンドル拡張の同梱 package 宣言（#462 で crates/sf-host/bundled/ へ集約）。stage/package の
-    # 検証に加え、Client の表示・設定宣言を読む test があるため広く検証する。
-    (["crates/sf-host/bundled/"], {"repository", "rust_core", "host", "desktop", "web", "extensions"}),
-    (["crates/sf-host/"], {"host"}),
-
-    # Backend 共通（Host 以外）。
-    (["crates/sf-host-extensions/", "crates/sf-host-extension-runtime/"],
-     {"rust_core", "host", "desktop", "extensions"}),
-    (["crates/sf-host-runtime/"], {"rust_core", "host", "desktop"}),
-    # 拡張の native 実行と PTY は extensions route が持つため、その実装を
-    # 含む adapter だけを先に拾う。
-    (["crates/sf-extension-worker/"],
-     {"rust_core", "host", "desktop", "extensions"}),
-    (["crates/sf-host-platform/src/adapter/process/"], {"rust_core", "host", "desktop", "extensions"}),
-    (["crates/sf-host-platform/"], {"rust_core", "host", "desktop"}),
-    (["crates/sf-host-remote/"], {"rust_core", "host", "desktop"}),
-    (["crates/sf-host-web/"], {"rust_core", "host", "desktop", "web"}),
-
-    # Protocol / Client transport。
-    # 領域の README はコード変更ではないため repository だけで検証する。
-    (["crates/sf-protocol/README.md", "crates/sf-extension-api/README.md"], {"repository"}),
-    # native ABI の crate 本体は wasm ではビルドしない。WIT を含む領域全体は
-    # extensions / web の検証も必要なので、狭い規則を先に置く。
-    (["crates/sf-extension-api/src/", "crates/sf-extension-api/Cargo.toml"],
-     {"rust_core", "host", "desktop", "extensions"}),
-    (["crates/sf-extension-api/"],
-     {"rust_core", "host", "desktop", "web", "extensions"}),
-    (["crates/sf-protocol/"], {"rust_core", "host", "desktop", "web"}),
-    # UI プリミティブは Desktop と Web の両方が組み立てる。
-    (["crates/sf-ui-kit/"], {"rust_core", "desktop", "web"}),
-    # MCP の登録ハブは Host の実行基盤が読み込む。
-    (["crates/sf-mcp/"], {"rust_core", "host"}),
-
-    # Extensions。
-    # テスト用拡張は rust_core がビルドし、extensions route が native / PTY を
-    # 実行する。fixture 自体は repository の検査対象でもある。
-    (["tests/fixtures/"], {"repository", "rust_core", "extensions"}),
-
-    # Web。
-    # main.ts と prototype.rs の表示名は app-identity の一致 test が読む。
-    # Dioxus.toml と同じく、変更時は Web に加えて rust_core も起こす。
-    (["web/src/main.ts", "crates/sf-app-web-wasm/src/adapter/prototype/mod.rs"], {"web", "rust_core"}),
-    (["web/"], {"web"}),
-
-    # 運用ツール（tools/）。狭い規則を汎用の tools/ より先に置く。
-    # package 生成と Host の読み込みを同じ fixture で検証する。
-    (["tools/extensions/"], {"repository", "rust_core", "host", "extensions"}),
-    # launcher は tools/release/trusted-keys.json を build 時に埋め込む。
-    (["tools/release/trusted-keys.json"], {"repository", "desktop"}),
-    (["tools/release/"], {"repository"}),
-    (["tools/"], {"repository"}),
-
-    # Cargo 設定。
-    (["Cargo.toml"], {"repository", "rust_core", "host", "desktop", "web"}),
-    (["Cargo.lock"], {"repository", "rust_core", "host", "desktop", "web"}),
-    ([".cargo/"], {"repository", "rust_core", "host", "desktop", "dev_commands"}),
-
-    # ドキュメント。
-    (["docs/"], {"repository"}),
-    # エージェント向けスキルは手順書なので、Python・構成の検査だけを行う。
-    ([".agents/"], {"repository"}),
-    (["assets/locales/"], {"repository", "rust_core", "desktop"}),
-]
-
-
+# 完全一致・前方一致に加え、`*` があるパターンは glob として扱う。
 def matches(path: str, pattern: str) -> bool:
-    """path が規則のパターンに当たるか。"""
+    if "*" in pattern or "?" in pattern:
+        return fnmatch.fnmatchcase(path, pattern)
     return path == pattern or (pattern.endswith(("/", "-")) and path.startswith(pattern))
 
 
+# ここに一致した path は、下の crate 導出より優先してこの集合になる。
+OVERRIDE_RULES: list[tuple[tuple[str, ...], set[str]]] = [
+    (("tools/ci/", ".github/workflows/", "tools/check.py", "tools/test_check.py"), set(ALL_JOBS)),
+    (
+        (
+            "tools/stop_dev_host.ps1",
+            "tools/test_dev_commands.py",
+            "tools/test_dev_session.py",
+            "tools/dev-session/",
+            ".run/",
+        ),
+        {"repository", "dev_commands"},
+    ),
+    # ドキュメントだけの変更は repository の検査に落とす。
+    (("crates/*/README.md",), {"repository"}),
+    # Desktop / Host / Web の表示名は app-identity のテスト（sf-protocol）でも読む。
+    (("crates/sf-app-desktop/Dioxus.toml", "crates/sf-app-desktop/Cargo.toml"), {"desktop", "rust_core"}),
+    (("crates/sf-host/bundled/",), {"repository", "rust_core", "host", "desktop", "web", "extensions"}),
+    (("crates/sf-host/Cargo.toml",), {"host", "desktop", "rust_core"}),
+    (("crates/sf-host/src/lib.rs", "crates/sf-host/src/adapter/client/", "crates/sf-host/src/adapter/profile/"), {"host", "desktop"}),
+    (("crates/sf-host/",), {"host"}),
+    (("crates/sf-app-web-wasm/src/adapter/prototype/mod.rs",), {"web", "desktop", "rust_core"}),
+    (("crates/sf-app-desktop/tests/environment_worktrees.rs",), {"desktop"}),
+    (("crates/sf-app-desktop/",), {"desktop"}),
+    (("web/index.html", "web/src/main.ts"), {"web", "rust_core"}),
+    (("web/",), {"web"}),
+    # Extensions の fixture と packaging は repository も検査する。
+    (("tests/fixtures/",), {"repository", "extensions"}),
+    (("tools/extensions/",), {"repository", "rust_core", "host", "extensions"}),
+    # Desktop が patch する GPUI は desktop で検証する。
+    (("vendor/gpui/", "tools/patches/gpui-"), {"desktop"}),
+    (("tools/release/trusted-keys.json",), {"repository", "desktop"}),
+    (("tools/release/", "tools/", "docs/", ".agents/"), {"repository"}),
+    (("assets/locales/",), {"repository", "rust_core", "desktop"}),
+    # Cargo 設定は全 Rust スイートに影響し得る。
+    (("Cargo.toml", "Cargo.lock"), set(RUST_SUITES) | {"repository"}),
+    ((".cargo/",), set(RUST_SUITES) | {"repository", "dev_commands"}),
+]
+
+
+def _crate_suites(path: str) -> set[str] | None:
+    """`crates/<dir>/...` を workspace の crate に解決し、影響スイートを返す。"""
+    if not path.startswith("crates/"):
+        return None
+    parts = path.split("/")
+    if len(parts) < 2:
+        return None
+    directory = f"crates/{parts[1]}"
+    for name, crate in WORKSPACE.items():
+        if crate.directory == directory:
+            return affected_suites(name)
+    return None
+
+
+def suites_for_path(path: str) -> set[str] | None:
+    """1 path に対する検証スイート。None は「未知 path」を表す。"""
+    for patterns, routes in OVERRIDE_RULES:
+        if any(matches(path, pattern) for pattern in patterns):
+            return set(routes)
+    return _crate_suites(path)
+
+
 def jobs_for_paths(paths: list[str]) -> set[str]:
-    """変更された path から実行すべき route のセットを返す。"""
+    """変更された path から実行すべきスイートの集合を返す。"""
     if not paths:
         return set()
-
     jobs: set[str] = set()
     for path in paths:
-        for patterns, route_set in PATH_RULES:
-            if any(matches(path, pattern) for pattern in patterns):
-                jobs.update(route_set)
-                break
-        else:
-            # 未知の path は安全側に倒して全 route を実行。
+        suites = suites_for_path(path)
+        if suites is None:
             return set(ALL_JOBS)
+        jobs.update(suites)
     return jobs
 
 
@@ -165,7 +114,6 @@ def _git(*args: str) -> str | None:
             cwd=ROOT,
             text=True,
             encoding="utf-8",
-            # git の改行警告などを判定結果に混ぜない。
             stderr=subprocess.DEVNULL,
         )
     except (subprocess.CalledProcessError, FileNotFoundError):
@@ -177,22 +125,13 @@ def _lines(output: str) -> list[str]:
 
 
 def pr_paths(base_ref: str) -> list[str] | None:
-    """PR が base から持ち込む変更。
-
-    `A...B`（three-dot）は merge-base からの差分になる。base 側にしか無い
-    コミットを「削除」と誤認しないため、PR の差分はこちらで見る。base が
-    HEAD の祖先なら結果は `A..B` と同じ。解決できなければ None。
-    """
+    """PR が base から持ち込む変更（three-dot）。解決できなければ None。"""
     output = _git("diff", "--no-renames", "--name-only", "--relative", f"{base_ref}...HEAD")
     return None if output is None else _lines(output)
 
 
 def worktree_paths() -> list[str] | None:
-    """まだコミットしていない変更（staged + unstaged + untracked）。
-
-    `git diff HEAD` は untracked を含まないので、`ls-files --others` で足す。
-    新規ディレクトリを足したときに route を取りこぼさないため。
-    """
+    """まだコミットしていない変更（staged + unstaged + untracked）。"""
     tracked = _git("diff", "--no-renames", "--name-only", "--relative", "HEAD")
     untracked = _git("ls-files", "--others", "--exclude-standard")
     if tracked is None or untracked is None:
@@ -201,14 +140,7 @@ def worktree_paths() -> list[str] | None:
 
 
 def changed_paths(base_ref: str = "origin/develop", include_worktree: bool = True) -> list[str] | None:
-    """変更された path のリストを返す。
-
-    - `include_worktree=True`: PR の差分と、まだコミットしていない変更の和。
-      手元では「PR 全体＋いま触っている所」、CI では作業ツリーが clean なので
-      PR の差分だけになる。
-    - base が解決できない場合（浅い clone、CI 外など）は None を返し、
-      呼び出し側が「全 route を実行」に倒せるようにする。
-    """
+    """変更された path のリスト。base が解決できなければ None（全スイート）。"""
     committed = pr_paths(base_ref)
     if committed is None:
         return None
@@ -218,3 +150,7 @@ def changed_paths(base_ref: str = "origin/develop", include_worktree: bool = Tru
     if pending is None:
         return committed
     return sorted(set(committed) | set(pending))
+
+
+# 既存の呼び出し・テスト用に、override 規則を PATH_RULES としても公開する。
+PATH_RULES = list(OVERRIDE_RULES)
