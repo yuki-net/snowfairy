@@ -61,7 +61,7 @@ route が選ばれても、その中の step が変更 path に無関係なこ�
 ## GitHub での起動とキャッシュ
 
 - `pull_request`、`push`（`develop` / `main`）、`workflow_dispatch`（`full` 入力）で起動する。
-- 保護パス `AGENTS.md`・`Cargo.toml`・`.github/`・`tools/check*.py`・`tools/ci/` の変更は `Policy` が notice で通知する。マージゲートは CODEOWNERS（`@yuki-net/reviews`）。
+- 保護パス `**/AGENTS.md`・`Cargo.toml`・`.github/workflows/`・`.github/CODEOWNERS`・`tools/check*.py`・`tools/ci/`・`tools/release/` の変更は `Policy` が notice で通知する。マージには CI の `Gate` が必須で、強制マージ用の bypass は GitHub rulesets で管理する。
 - Rust キャッシュは `Swatinem/rust-cache@v2`。キーは `rust-<os><cache_key>`（profile ごと）で、追加キーは `Cargo.lock` のハッシュ、環境ハッシュは無効にする。`Cargo.toml` / `.cargo/config.toml` の小さな変更で全依存キャッシュを捨てないため。
 - 保存者は 1 キーにつき 1 profile。`core` は Windows / Linux の `-core` を保存し、`host` / `extensions` / `lint` はそれを読むだけ、`dylint` は `-dylint`、`desktop` は `-desktop`、`web` は `-web` を保存する。保存は push（develop / main）のときだけで、PR と workflow_dispatch では保存しない。
 - `core` と `desktop` は workspace crate キャッシュを試す（`cache-workspace-crates: true`）。効果と容量は `.ci` の計測と Actions の cache 容量で確認しながら調整する（リポジトリ上限は 10 GiB）。
@@ -69,7 +69,8 @@ route が選ばれても、その中の step が変更 path に無関係なこ�
 
 ## 保護パス（policy）とマージゲート
 
-`protected_paths.py` が保護パスを定義し、`tools/ci/policy.py` が notice と job summary で通知する。このチェックは失敗しない。**マージのゲートは CODEOWNERS**（`@yuki-net/reviews`）で、保護パスを変更する PR は `reviews` の承認が必要。`Gate` は `plan` と `ci` の結果を検証する必須チェック。
+`protected_paths.py` が保護パス（`**/AGENTS.md`・`Cargo.toml`・`.github/workflows/`・`.github/CODEOWNERS`・`tools/check*.py`・`tools/ci/`・`tools/release/`）を定義し、`tools/ci/policy.py` が **notice と job summary で通知**する。
+このチェックは失敗せず、現在はレビュー承認をマージ条件にしない。`develop` と `main` では CI の `Gate`（`plan` と `ci` の結果を検証する必須チェック）が必須で、強制マージ用の bypass は GitHub rulesets で管理する。ローカルでは `python -m tools.ci.policy --base origin/develop` で確認できる（notice を出しても終了コードは 0）。
 
 ## ローカルで回す（入口）
 

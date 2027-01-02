@@ -100,10 +100,9 @@ python -m tools.ci.watch --worktree
 
 保護パスの正本は `tools/ci/protected_paths.py` の `PROTECTED` と `.github/CODEOWNERS`。代表例:
 
-- `tools/ci/`
-- `tools/check*.py`
-- `AGENTS.md`
+- `**/AGENTS.md`
 - `Cargo.toml`
-- `.github/`
+- `.github/workflows/`、`.github/CODEOWNERS`
+- `tools/ci/`、`tools/check*.py`、`tools/release/`
 
-これらを変更する PR は `Policy` が notice を出し、`@yuki-net/reviews` の承認が必要になる。AI だけで承認・マージしない。`.agents/skills/` は現在 `repository` route で検証する。
+これらを変更する PR は `Policy` が notice を出す。現在はレビュー承認をマージ条件にせず、CI の `Gate` が必須。強制マージ用の bypass は GitHub rulesets で管理する。`.agents/skills/` は現在 `repository` route で検証する。

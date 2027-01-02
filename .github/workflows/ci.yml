@@ -157,9 +157,10 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: python -m tools.ci.run --job ${{ matrix.route.job }} --checks "${{ join(matrix.route.checks, ',') }}" --changed-paths-file .ci/plan/changed-paths.json --no-prerequisite-check --os ${{ matrix.route.os }}
 
-  # 保護パス（CI 定義・lint 水準）の変更を検出する。path routing ではなく PR 全体の
-  # 性質なので route にせず、PR のときだけ独立した job として走らせる。
-  # 変更があれば notice と job summary で通知する。マージのゲートは CODEOWNERS。
+  # 保護パスの変更を検出する。path routing ではなく PR 全体の性質なので route にせず、
+  # PR のときだけ独立した job として走らせる。
+  # 変更があれば notice と job summary で通知する。マージには CI の Gate が必須で、
+  # 強制マージ用の bypass は GitHub rulesets で管理する。
   policy:
     name: Policy
     runs-on: ubuntu-latest

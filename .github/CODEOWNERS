@@ -1,27 +1,16 @@
-# 保護パス。ここに載っている path を変更する PR は、
-# @yuki-net/reviews（人間）のレビューが必要。
-#
-# AI（GitHub App）はこの team に入れないこと。
-# App のレビューは Code Owner 承認として扱われないため、
-# AI だけでは保護パスをマージできない。
+# 保護パスの変更を Policy が通知する。現在はレビュー承認をマージ条件にしない。
+# CI の Gate は必須。強制マージ用の bypass は GitHub rulesets で管理する。
+# レビュー必須に戻す場合は、rulesets と同時に更新する。
 
-# 規約
-/AGENTS.md                             @yuki-net/reviews
+# AI への指示
+**/AGENTS.md                             @yuki-net/reviews
+
 # workspace の lint 水準（[workspace.lints]）
 /Cargo.toml                            @yuki-net/reviews
 
-# CI・検査
-/.github/                              @yuki-net/reviews
+# CI・検査・リリース
+/.github/workflows/                    @yuki-net/reviews
+/.github/CODEOWNERS                    @yuki-net/reviews
 /tools/ci/                             @yuki-net/reviews
 /tools/check*.py                       @yuki-net/reviews
-
-# 公開契約・リリース
-/crates/sf-protocol/                  @yuki-net/reviews
-/crates/sf-extension-api/             @yuki-net/reviews
 /tools/release/                        @yuki-net/reviews
-
-# OSS ポリシー
-/LICENSE                               @yuki-net/reviews
-/SECURITY.md                           @yuki-net/reviews
-/CONTRIBUTING.md                       @yuki-net/reviews
-

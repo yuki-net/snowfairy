@@ -230,6 +230,7 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(jobs, ["plan", "ci", "policy", "gate"])
 
     def test_policy_runs_only_on_pull_requests(self):
+        """保護パスは PR のときだけ通知する。マージには CI の Gate が必須。"""
         workflow = WORKFLOW.read_text(encoding="utf-8")
         self.assertIn("if: github.event_name == 'pull_request'", workflow)
         self.assertIn("needs: [plan, ci]", workflow)

@@ -41,6 +41,10 @@ class MainTests(unittest.TestCase):
         self.assertNotIn("web", output.getvalue())
         self.assertEqual(errors.getvalue(), "")
         summary.assert_called_once()
+        summary_text = summary.call_args.args[0]
+        self.assertIn("merge gate: CI (`Gate`)", summary_text)
+        self.assertIn("強制マージ: GitHub rulesets の bypass", summary_text)
+        self.assertNotIn("merge gate: CODEOWNERS", summary_text)
 
     def test_unprotected_change_passes(self):
         with patch.object(policy, "pr_paths", return_value=["web/src/x.ts"]):
