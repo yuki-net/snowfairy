@@ -100,10 +100,12 @@ impl Shell {
                     };
                     let open = self.shell.layout.zone_open(zone);
                     let command = command.clone();
+                    let motion = self.icon_motion(&slot.id);
                     panel_toggle_button(
                         ElementId::Name(slot.id.clone().into()),
                         position,
                         panel_state(open),
+                        motion,
                         cx,
                     )
                     .on_click(cx.listener(move |this, _, window, cx| {
@@ -221,6 +223,7 @@ fn panel_toggle_button(
     id: ElementId,
     position: controls::ZonePosition,
     state: controls::PanelState,
+    motion: sf_ui_kit::components::IconMotion,
     cx: &gpui::App,
 ) -> gpui::Stateful<gpui::Div> {
     let mut options = ButtonOptions::new(ButtonSize::Md);
@@ -229,9 +232,19 @@ fn panel_toggle_button(
     options.focused = matches!(state, controls::PanelState::Open);
     button_with(
         id,
-        controls::PanelToggleIcon::new(position, state),
+        controls::PanelToggleIcon::new(position, state, motion),
         options,
         cx,
     )
     .w(tokens::size::HEADER_BUTTON)
+}
+
+impl Shell {
+    fn icon_motion(&self, id: &str) -> sf_ui_kit::components::IconMotion {
+        self.icon_motions
+            .borrow_mut()
+            .entry(id.to_owned())
+            .or_default()
+            .clone()
+    }
 }

@@ -34,32 +34,29 @@ class CheckTests(unittest.TestCase):
             self.assertEqual(execute.call_count, 1)
             self.assertEqual(execute.call_args.kwargs, {"cwd": check.ROOT, "check": True})
 
-    def test_backend_and_desktop_keep_ci_scopes_and_lint_errors(self):
+    def test_backend_and_desktop_use_the_shared_verification_scopes(self):
+        from tools.ci.verification import scope_packages
+
+        expected_args = {
+            "backend": [
+                *[arg for name in scope_packages("rust_core") for arg in ("-p", name)],
+                *[arg for name in scope_packages("host") for arg in ("-p", name)],
+            ],
+            "desktop": [
+                arg for name in scope_packages("desktop") for arg in ("-p", name)
+            ],
+        }
         for surface in ("backend", "desktop"):
             for stage in ("check", "test", "lint", "build"):
                 with self.subTest(surface=surface, stage=stage):
                     command, = check.commands(surface, stage)
                     self.assertIn("--all-targets", command)
                     self.assertIn("--locked", command)
-                    if surface == "backend":
-                        self.assertIn("--workspace", command)
-                        self.assertEqual(command.count("--exclude"), 7)
-                        self.assertIn("sf-app-desktop", command)
-                        self.assertIn("sf-app-workbench", command)
-                        self.assertIn("sf-editor", command)
-                        self.assertIn("sf-files", command)
-                        self.assertIn("sf-terminal", command)
-                        self.assertIn("sf-ui-kit", command)
-                        self.assertIn("sf-app-shell", command)
-                    else:
-                        self.assertNotIn("--exclude", command)
-                        self.assertIn("sf-app-desktop", command)
-                        self.assertIn("sf-app-workbench", command)
-                        self.assertIn("sf-editor", command)
-                        self.assertIn("sf-files", command)
-                        self.assertIn("sf-terminal", command)
-                        self.assertIn("sf-ui-kit", command)
-                        self.assertIn("sf-app-shell", command)
+                    self.assertNotIn("--exclude", command)
+                    self.assertNotIn("--workspace", command)
+                    start = command.index("-p")
+                    end = command.index("--all-targets")
+                    self.assertEqual(command[start:end], expected_args[surface])
                     if stage == "lint":
                         self.assertEqual(command[-3:], ["--", "-D", "warnings"])
 

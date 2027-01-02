@@ -30,6 +30,7 @@ impl DockLayout {
             if limit <= 0.0 {
                 return false;
             }
+            self.set_zone_open(position, true);
             self.zones.get_mut(&position).unwrap().extent_ratio =
                 (value.clamp(policy.interactive_min_extent, maximum) / maximum).min(limit);
             true

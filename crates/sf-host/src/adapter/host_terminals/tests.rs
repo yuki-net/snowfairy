@@ -93,6 +93,9 @@ fn embedded_host_terminals_start_and_read_a_session_through_the_wire() {
     let host = BackendHost::start().unwrap();
     let workspace = host.register_workspace(&root).unwrap();
     let session = SessionId::try_new("terminal-test-session").unwrap();
+    let events = crate::BackendClient::from(host.clone())
+        .subscribe_workspace(workspace.clone())
+        .unwrap();
 
     let profiles = match dispatch(
         &host,
@@ -147,10 +150,6 @@ fn embedded_host_terminals_start_and_read_a_session_through_the_wire() {
         revision: snapshot.revision,
     };
     // 出力は要求への応答ではなく Workspace の event として届く。
-    let events = crate::BackendClient::from(host.clone())
-        .subscribe_workspace(workspace.clone())
-        .unwrap();
-
     // ConPTY の初期化問い合わせが終わるまで待ってから入力する。
     let deadline = Instant::now() + Duration::from_secs(10);
     while screen.model.plain_text().trim().is_empty() {

@@ -5,7 +5,7 @@ description: Snowfairy の変更をコミット・push・PR する前に、GitHu
 
 # run-ci
 
-Snowfairy の CI は `tools/ci/` が正本。`.github/workflows/ci.yml` は route を matrix に展開するだけで、検証の中身は `tools/ci/routes/<route>.py` が持つ。ローカルでも同じ `tools/ci` を直接実行する。
+Snowfairy の CI は `tools/ci/` が正本。`.github/workflows/ci.yml` は実行プロファイル × OS の matrix を展開するだけで、検証の中身は `tools/ci/routes/<route>.py` が持つ。ローカルでも同じ `tools/ci` を直接実行する。
 
 ## 前提
 
@@ -25,7 +25,7 @@ python -m tools.ci.plan --selected --reason --base origin/develop
 - 正本は `develop`。`--base` の既定も `origin/develop` で、PR 全体を `origin/develop...HEAD` と未コミット変更の和で見る。
 - 作業中の未コミット分だけを見るときは `--worktree`。
 - stacked PR では `--base <依存元ブランチ>` を明示する。
-- `--reason` は選択理由を stderr に出す。route が想定と違うときは、先に `tools/ci/paths.py` の path 規則を確認する。
+- `--reason` は選択理由を stderr に出す。route が想定と違うときは、まず crate の依存関係と `tools/ci/verification.py`（検証スコープ）、`tools/ci/paths.py`（例外 path）を確認する。
 
 ### 2. 選択された route を実行する
 
@@ -33,10 +33,11 @@ python -m tools.ci.plan --selected --reason --base origin/develop
 python -m tools.ci.watch --worktree
 ```
 
-- `watch` は選択 route を GitHub と同じ並列で実行し、進捗と失敗 step を 1 画面に出す。
+- `watch` は選択された検証スイートを実行プロファイル単位の job にまとめ、GitHub と同じ並列で実行する。
 - コミット済みの差分まで含めて PR 前に確認するときは、`--worktree` を外して `python -m tools.ci.watch`。
-- 1 route だけ確認するときは `python -m tools.ci.run <route>`。
-- Rust を含む route が選ばれると、`format` と `lint` は自動で追加される。
+- 1 検証スイートだけ確認するときは `python -m tools.ci.run <route>`。
+- Rust を含む検証スイートが選ばれると、`format`・`lint`・`dylint` は自動で追加される。
+- コミット前の軽い検査は `python -m tools.ci.lint --fast`、全 lint の結果をまとめて見るときは `python -m tools.ci.lint`。
 - route 一覧と必要な前提は `python -m tools.ci.run --list`。
 
 主な route:
@@ -83,7 +84,7 @@ python -m tools.ci.watch --worktree
 - ドキュメント、`.agents/`、Python の運用ツールだけなら `repository` で足りる。
 - `tools/ci/`、`tools/check.py`、`tools/test_check.py`、`.github/workflows/` の変更は、どの route が壊れたか分からないため全 route が選ばれる（OS は `--prefer-os windows` の対象）。`tools/release/` だけの変更は `repository` のみだが、`tools/release/trusted-keys.json` は launcher が build 時に埋め込むため `desktop` も選ばれる。
 - アーキテクチャの構文・依存・path 規則は `python tools/check.py repository architecture`（`sf-lint-cli`）、HIR 規則は `dylint` route で確認する。規則そのもののテストは sf-lints の `cargo test` が持つ。
-- 未知の path は安全側に倒して全 route が選ばれる。恒久的に追加した path なら `tools/ci/paths.py` に規則を足す。
+- 未知の path は安全側に倒して全 route が選ばれる。新しい crate は `tools/ci/verification.py` の `SCOPE_PACKAGES` に割り当てる。例外 path は `tools/ci/paths.py` の `OVERRIDE_RULES` に最小限で足す。
 - 前提が無くて route が実行できない場合、`run.py` は既定で終了コード 1 を返す（`--no-strict` で従来の skip に戻せるが、これは「検証済み」ではない）。未実行の route と不足している前提を報告する。
 - macOS など CI に無い OS の挙動は、ローカルで代替できない。確認していない OS を「確認済み」と書かない。
 

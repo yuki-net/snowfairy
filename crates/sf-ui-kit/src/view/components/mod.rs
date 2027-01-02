@@ -13,6 +13,7 @@ mod panel_ui;
 mod popup;
 mod range_field;
 mod remove_badge;
+mod resize_handle;
 mod row;
 mod scroll;
 mod search_input;
@@ -38,7 +39,10 @@ pub use dialog::{
 };
 pub use empty_state::{empty_state, text_empty_state};
 pub use floating::{floating_panel, floating_tree};
-pub use icon::{FileIcon, FileIconId, Icon, IconAssets, IconName};
+pub use icon::{
+    ANIMATED_ICONS, AnimatedIcon, AnimatedIconPart, FileIcon, FileIconId, Icon, IconAssets,
+    IconMotion, IconName, IconState, RectPartMotion, animated_parts,
+};
 pub use icon_button::{
     ButtonAlign, ButtonHeight, ButtonOptions, ButtonPadding, ButtonSize, ButtonVariant,
     action_button, action_button_with_id, bar_button, button, button_with, header_button,
@@ -53,6 +57,11 @@ pub use panel_ui::{
 pub use popup::{Popup, PopupPlacement, PopupScope};
 pub use range_field::range_field;
 pub use remove_badge::remove_badge_button;
+pub use resize_handle::{
+    HOVER_THICKNESS, REGULAR_THICKNESS, RESIZE_HANDLE_HITBOX, ResizeAxis, ResizeHandle,
+    ResizeHandleOptions, ResizeHandleRect, ResizePalette, ResizeStart, apply_opacity,
+    centered_handle_rect, create_resize_palette, gradient_ratio, pointer_gradient_ratio,
+};
 pub use row::{ListRowSize, ROW_LEADING_PADDING, list_row};
 #[cfg(all(debug_assertions, not(target_family = "wasm")))]
 pub use scroll::scroll_surface;

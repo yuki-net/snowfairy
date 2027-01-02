@@ -370,6 +370,121 @@ class StepPathsTests(unittest.TestCase):
         self.assertIsNone(execute.call_args.kwargs["changed"])
 
 
+class JobExecutionTests(unittest.TestCase):
+    def test_changed_paths_file_round_trip(self):
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "paths.json"
+            self.assertEqual(run.load_changed_paths_file(str(target)), (False, None))
+            target.write_text('["a", "b"]', encoding="utf-8")
+            self.assertEqual(run.load_changed_paths_file(str(target)), (True, ["a", "b"]))
+            target.write_text("null", encoding="utf-8")
+            self.assertEqual(run.load_changed_paths_file(str(target)), (True, None))
+            target.write_text('"not-a-list"', encoding="utf-8")
+            with self.assertRaises(ValueError):
+                run.load_changed_paths_file(str(target))
+
+    def test_continue_on_failure_runs_later_steps_and_collects_all(self):
+        route = route_with(
+            Step("first-fail", [sys.executable, "-c", "import sys; sys.exit(2)"]),
+            Step("second-pass", [sys.executable, "-c", "print('ok')"]),
+            continue_on_failure=True,
+        )
+        payload = run.execute(route, None, quiet=True)
+        self.assertFalse(payload["ok"])
+        self.assertEqual([step["name"] for step in payload["steps"]], ["first-fail", "second-pass"])
+        self.assertTrue(payload["steps"][1]["ok"])
+
+    def test_execute_job_runs_all_selected_checks_in_one_job(self):
+        from tools.ci.profiles import Profile
+
+        routes = {
+            "host": Route(
+                key="host", name="Host", runs_on=("windows",), timeout_minutes=5,
+                steps=(Step("Host step", [sys.executable, "-c", "print('host')"]),),
+            ),
+            "desktop": Route(
+                key="desktop", name="Desktop", runs_on=("windows",), timeout_minutes=5,
+                steps=(Step("Desktop step", [sys.executable, "-c", "print('desktop')"]),),
+            ),
+        }
+        profile = Profile(key="native", name="Native Rust", checks=("host", "desktop"), timeout_minutes=30)
+        with tempfile.TemporaryDirectory() as directory, \
+             patch.dict(os.environ, {state.ENV: directory}), \
+             patch.object(run, "profile_for_key", return_value=profile), \
+             patch.object(run, "route_for", side_effect=lambda key: routes[key]), \
+             patch.object(report, "on_github", return_value=False):
+            payload = run.execute_job("native", ["host", "desktop"], quiet=True, os_name="windows")
+        self.assertTrue(payload["ok"])
+        self.assertEqual(payload["checks"], ["host", "desktop"])
+        self.assertEqual(
+            [step["name"] for step in payload["steps"]],
+            ["Host step", "Desktop step"],
+        )
+
+    def test_execute_job_selects_steps_from_changed_paths(self):
+        from tools.ci.profiles import Profile
+
+        routes = {
+            "host": Route(
+                key="host", name="Host", runs_on=("windows",), timeout_minutes=5,
+                steps=(
+                    Step("host-path-step", [sys.executable, "-c", "pass"], paths=("crates/sf-host/",)),
+                    Step("always", [sys.executable, "-c", "pass"]),
+                ),
+            ),
+        }
+        profile = Profile(key="native", name="Native Rust", checks=("host",), timeout_minutes=30)
+        with tempfile.TemporaryDirectory() as directory, \
+             patch.dict(os.environ, {state.ENV: directory}), \
+             patch.object(run, "profile_for_key", return_value=profile), \
+             patch.object(run, "route_for", side_effect=lambda key: routes[key]), \
+             patch.object(report, "on_github", return_value=False):
+            payload = run.execute_job(
+                "native", ["host"], quiet=True, os_name="windows",
+                changed=["crates/sf-app-desktop/src/lib.rs"],
+            )
+        self.assertTrue(payload["ok"])
+        self.assertTrue(payload["steps"][0]["skipped"])
+        self.assertNotIn("skipped", payload["steps"][1])
+
+    def test_execute_job_filters_steps_with_step_option(self):
+        from tools.ci.profiles import Profile
+
+        routes = {
+            "host": Route(
+                key="host", name="Host", runs_on=("windows",), timeout_minutes=5,
+                steps=(
+                    Step("first", [sys.executable, "-c", "print('first')"]),
+                    Step("second", [sys.executable, "-c", "print('second')"]),
+                ),
+            ),
+        }
+        profile = Profile(key="native", name="Native Rust", checks=("host",), timeout_minutes=30)
+        with tempfile.TemporaryDirectory() as directory, \
+             patch.dict(os.environ, {state.ENV: directory}), \
+             patch.object(run, "profile_for_key", return_value=profile), \
+             patch.object(run, "route_for", side_effect=lambda key: routes[key]), \
+             patch.object(report, "on_github", return_value=False):
+            payload = run.execute_job(
+                "native", ["host"], quiet=True, os_name="windows", only=["second"]
+            )
+            with self.assertRaises(SystemExit):
+                run.execute_job("native", ["host"], quiet=True, os_name="windows", only=["missing"])
+        self.assertTrue(payload["ok"])
+        self.assertEqual([step["name"] for step in payload["steps"]], ["second"])
+
+    def test_execute_job_rejects_unknown_check_names(self):
+        from tools.ci.profiles import Profile
+
+        profile = Profile(key="native", name="Native Rust", checks=("host",), timeout_minutes=30)
+        with patch.object(run, "profile_for_key", return_value=profile), \
+             tempfile.TemporaryDirectory() as directory, \
+             patch.dict(os.environ, {state.ENV: directory}):
+            with self.assertRaises(SystemExit) as raised:
+                run.execute_job("native", ["host", "typo"], quiet=True, os_name="windows")
+        self.assertIn("typo", str(raised.exception))
+
+
 def cargo_message(level="warning", file="src/lib.rs", line=1, column=1):
     return json.dumps({
         "reason": "compiler-message",

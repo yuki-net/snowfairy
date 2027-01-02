@@ -74,7 +74,6 @@ define_icons! {
     PreviewSource => ("icons/preview-source.svg", include_bytes!("../../../../assets/icons/preview-source.svg")),
     PreviewSplit => ("icons/preview-split.svg", include_bytes!("../../../../assets/icons/preview-split.svg")),
     PanelToggle => ("icons/panel-toggle.svg", include_bytes!("../../../../assets/icons/panel-toggle.svg")),
-    PanelToggleOpen => ("icons/panel-toggle-open.svg", include_bytes!("../../../../assets/icons/panel-toggle-open.svg")),
     Undo2 => ("icons/undo-2.svg", include_bytes!("../../../../assets/icons/undo-2.svg")),
     WandSparkles => ("icons/wand-sparkles.svg", include_bytes!("../../../../assets/icons/wand-sparkles.svg")),
     QuotaAntigravity => ("icons/quota-antigravity.svg", include_bytes!("../../../../assets/icons/quota-antigravity.svg")),

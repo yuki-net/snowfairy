@@ -64,6 +64,11 @@ impl Editor {
             markdown_preview_scroll: ScrollState::new(),
             markdown_split_ratio: 0.5,
             markdown_split_bounds: Rc::new(RefCell::new(None)),
+            markdown_split_handle: sf_ui_kit::components::ResizeHandle::new(
+                sf_ui_kit::components::ResizeAxis::Horizontal,
+                "markdown-split-handle",
+            ),
+            markdown_split_dragging: Rc::new(Cell::new(false)),
             markdown_controls_hovered: false,
             markdown_hovered_option: None,
         };

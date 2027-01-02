@@ -175,9 +175,13 @@ def failure_lines(entries: list[dict], states: dict[str, dict], palette: Palette
         reason = found.get("failure") or found.get("last_line")
         if reason:
             lines.append(f"    {reason[:160]}")
-        logs = ROOT / ".ci" / "logs" / entry["job"]
-        if logs.exists():
-            lines.append(palette.paint(f"    logs: {logs}", DIM))
+        log_dirs = [
+            ROOT / ".ci" / "logs" / check
+            for check in entry.get("checks", [entry["job"]])
+        ]
+        for logs in log_dirs:
+            if logs.exists():
+                lines.append(palette.paint(f"    logs: {logs}", DIM))
     return lines
 
 
@@ -313,12 +317,21 @@ def terminate(process: subprocess.Popen) -> None:
             process.kill()
 
 
-def spawn(job: str, state_dir: Path) -> subprocess.Popen:
+def spawn(entry: dict, state_dir: Path) -> subprocess.Popen:
     """job を子プロセスで起動する。OS は子プロセスが自分で決める。"""
     environment = dict(os.environ)
     environment[state.ENV] = str(state_dir)
     return subprocess.Popen(
-        [sys.executable, "-m", "tools.ci.run", job, "--quiet"],
+        [
+            sys.executable,
+            "-m",
+            "tools.ci.run",
+            "--job",
+            entry["job"],
+            "--checks",
+            ",".join(entry["checks"]),
+            "--quiet",
+        ],
         cwd=ROOT,
         env=environment,
         stdin=subprocess.DEVNULL,
@@ -391,7 +404,7 @@ def run(entries: list[dict], jobs: int, colors: bool, scope: str = "") -> int:
         while queue or running:
             while queue and len(running) < jobs:
                 entry = queue.pop(0)
-                running[entry["job"]] = spawn(entry["job"], state_dir)
+                running[entry["job"]] = spawn(entry, state_dir)
             for job, process in list(running.items()):
                 code = process.poll()
                 if code is not None:

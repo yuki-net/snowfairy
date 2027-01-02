@@ -1,24 +1,30 @@
-"""tools/ci/plan.py と jobs.py の整合を検査する。
+"""plan / verification / profiles の整合を検査する。
 
-job 定義を jobs.py に集約したので、workflow 側が matrix を展開するだけで
-済むことを保証するテストを置く。YAML に job を書き足すドリフトを防ぐ。
+検証スイートは「何を保証するか」、実行プロファイルは「どう実行するか」。
+workflow は matrix を展開して run.py に委譲するだけであることを保証する。
 """
 
 import json
 import re
 import sys
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
 from tools.ci import plan
-from tools.ci.model import ROOT, RUST_TOOLCHAIN
+from tools.ci.model import ROOT, RUNNERS, RUST_TOOLCHAIN
+from tools.ci.paths import ALL_JOBS, OVERRIDE_RULES, suites_for_path
+from tools.ci.profiles import PROFILES, profile_for, profile_oses, validate_profiles
 from tools.ci.routes import ORDER, ROUTES, route_for
-from tools.ci.model import RUNNERS
-from tools.ci.paths import PATH_RULES
-from tools.ci.routes import job_name
+from tools.ci.verification import SCOPE_PACKAGES
+from tools.ci.workspace import WORKSPACE
 
 WORKFLOW = ROOT / ".github/workflows/ci.yml"
+
+
+def entry_summary(entry):
+    return (entry["job"], entry["os"], tuple(entry["checks"]))
 
 
 class PlanTests(unittest.TestCase):
@@ -30,88 +36,123 @@ class PlanTests(unittest.TestCase):
         )
         self.assertEqual(keys, sorted(keys, key=ORDER.index))
 
+    def test_ui_only_change_does_not_select_rust_core(self):
+        keys = plan.route_keys(["crates/sf-ui-kit/src/lib.rs"])
+        self.assertNotIn("rust_core", keys)
+        self.assertIn("desktop", keys)
+        self.assertIn("web", keys)
+
     def test_unknown_path_selects_every_route(self):
         self.assertEqual(plan.route_keys(["unknown-file.txt"]), list(ORDER))
 
-    def test_matrix_entries_only_reference_known_routes(self):
+    def test_matrix_groups_checks_by_execution_profile(self):
         entries = plan.matrix(list(ORDER))
-        # 1 route が複数 OS で走る場合は route × OS のエントリになる。
-        self.assertEqual(list(dict.fromkeys(entry["job"] for entry in entries)), list(ORDER))
-        self.assertEqual(len(entries), sum(len(route_for(key).runs_on) for key in ORDER))
+        self.assertEqual(
+            [entry_summary(entry) for entry in entries],
+            [
+                ("repository", "linux", ("repository",)),
+                ("repository", "windows", ("repository", "dev_commands")),
+                ("format", "linux", ("format",)),
+                ("lint", "linux", ("lint",)),
+                ("lint", "windows", ("lint",)),
+                ("dylint", "windows", ("dylint",)),
+                ("core", "linux", ("rust_core",)),
+                ("core", "windows", ("rust_core",)),
+                ("host", "windows", ("host",)),
+                ("extensions", "windows", ("extensions",)),
+                ("desktop", "windows", ("desktop",)),
+                ("web", "linux", ("web",)),
+                ("web", "windows", ("web",)),
+            ],
+        )
+
+    def test_matrix_entries_only_reference_known_checks_and_profiles(self):
+        entries = plan.matrix(list(ORDER))
         for entry in entries:
-            route = route_for(entry["job"])
-            self.assertIn(entry["os"], route.runs_on)
-            expected = job_name(route, entry["os"])
-            self.assertEqual(entry["name"], expected)
-            self.assertEqual(entry["timeout"], route.timeout_minutes)
+            profile = next(item for item in PROFILES if item.key == entry["job"])
+            self.assertEqual(entry["name"], f"{profile.name} / { {'linux': 'Linux', 'windows': 'Windows'}[entry['os']] }")
+            self.assertEqual(entry["timeout"], profile.timeout_minutes)
             self.assertEqual(entry["runner"], RUNNERS[entry["os"]])
-            self.assertIs(entry["cache"], route.cache)
-            self.assertEqual(entry["cache_key"], route.cache_key)
-            self.assertIs(entry["cache_save"], entry["os"] in route.cache_save_os)
+            self.assertIs(entry["cache"], profile.cache)
+            self.assertEqual(entry["cache_key"], profile.cache_key)
+            self.assertIs(entry["cache_save"], entry["os"] in profile.cache_save_os)
+            self.assertIs(entry["cache_workspace_crates"], profile.cache_workspace_crates)
+            for check in entry["checks"]:
+                self.assertEqual(profile_for(check).key, profile.key)
+                self.assertIn(entry["os"], route_for(check).runs_on)
             self.assertNotIn("runs_on", entry)
             self.assertNotIn("cache_paths", entry)
             self.assertNotIn("workdir", entry)
             self.assertNotIn("requires", entry)
-            json.dumps(entry)  # matrix は JSON へ直列化できること
+            json.dumps(entry)
 
-    def test_matrix_expands_every_os_a_route_runs_on(self):
-        """`runs_on` の全 OS が matrix のエントリになる。"""
-        for key in ORDER:
-            route = route_for(key)
-            entries = plan.matrix([key])
-            self.assertEqual([entry["os"] for entry in entries], list(route.runs_on), key)
+    def test_matrix_expands_every_os_a_profile_supports(self):
+        for entry in plan.matrix(list(ORDER)):
+            profile = next(item for item in PROFILES if item.key == entry["job"])
+            self.assertIn(entry["os"], profile_oses(profile))
 
     def test_matrix_can_be_filtered_by_os(self):
-        """runner を切り替えるときは `--only-os` で OS を絞る。"""
         entries = plan.matrix(list(ORDER), only_os="linux")
         self.assertTrue(entries)
         self.assertEqual({entry["os"] for entry in entries}, {"linux"})
-        self.assertEqual([entry["job"] for entry in entries], [
-            key for key in ORDER if "linux" in route_for(key).runs_on
-        ])
-        windows = [entry["job"] for entry in plan.matrix(list(ORDER), only_os="windows")]
-        self.assertEqual(windows, [key for key in ORDER if "windows" in route_for(key).runs_on])
+        self.assertEqual(
+            {entry["job"] for entry in entries},
+            {"repository", "format", "lint", "core", "web"},
+        )
+        windows = plan.matrix(list(ORDER), only_os="windows")
+        self.assertEqual({entry["os"] for entry in windows}, {"windows"})
+        self.assertEqual(
+            {entry["job"] for entry in windows},
+            {"repository", "lint", "dylint", "core", "host", "extensions", "desktop", "web"},
+        )
         self.assertEqual(plan.matrix([], only_os="linux"), [])
 
-    def test_prefer_os_keeps_one_job_per_route_except_always_all_os(self):
-        """develop は Windows に寄せる。全 OS で見たい route だけは両方残す。"""
+    def test_prefer_os_keeps_one_job_per_profile_except_always_all_os(self):
         entries = plan.matrix(list(ORDER), prefer_os="windows")
-        for route in ROUTES.values():
-            got = sorted(entry["os"] for entry in entries if entry["job"] == route.key)
-            if route.always_all_os:
-                self.assertEqual(got, sorted(route.runs_on), route.key)
-            else:
-                expected = ["windows"] if "windows" in route.runs_on else [route.runs_on[0]]
-                self.assertEqual(got, expected, route.key)
+        by_job = {}
+        for entry in entries:
+            by_job.setdefault(entry["job"], []).append(entry["os"])
+        self.assertEqual(by_job["repository"], ["windows"])
+        self.assertEqual(by_job["format"], ["linux"])
+        self.assertEqual(by_job["lint"], ["windows"])
+        self.assertEqual(by_job["dylint"], ["windows"])
+        self.assertEqual(by_job["core"], ["windows"])
+        self.assertEqual(by_job["host"], ["windows"])
+        self.assertEqual(by_job["extensions"], ["windows"])
+        self.assertEqual(by_job["desktop"], ["windows"])
+        self.assertEqual(by_job["web"], ["windows"])
 
     def test_develop_plan_prefers_windows_but_keeps_linux_only_routes(self):
-        """develop 向け PR の計画結果: 整形以外は Windows のみ。"""
         entries = plan.matrix(list(ORDER), prefer_os="windows")
-        by_job: dict[str, list[str]] = {}
-        for entry in entries:
-            by_job.setdefault(entry["job"], []).append(entry["os"])
-        for key in ("repository", "rust_core", "web", "lint"):
-            self.assertEqual(by_job[key], ["windows"], key)
-        self.assertEqual(by_job["format"], ["linux"])
+        repository = next(entry for entry in entries if entry["job"] == "repository")
+        self.assertEqual(repository["checks"], ["repository", "dev_commands"])
+        self.assertEqual(
+            next(entry for entry in entries if entry["job"] == "core")["checks"],
+            ["rust_core"],
+        )
+        for key in ("host", "extensions", "desktop"):
+            self.assertEqual(
+                next(entry for entry in entries if entry["job"] == key)["checks"],
+                [key],
+            )
 
     def test_full_plan_keeps_every_os(self):
-        """本番ブランチ・手動フル実行では引き続き全 OS の route が選ばれる。"""
         entries = plan.matrix(list(ORDER))
-        by_job: dict[str, list[str]] = {}
-        for entry in entries:
-            by_job.setdefault(entry["job"], []).append(entry["os"])
-        for key in ("repository", "rust_core", "web", "lint"):
-            self.assertEqual(sorted(by_job[key]), ["linux", "windows"], key)
+        for key in ("repository", "lint", "core", "web"):
+            self.assertEqual(
+                sorted(entry["os"] for entry in entries if entry["job"] == key),
+                ["linux", "windows"],
+                key,
+            )
 
     def test_job_name_appends_the_runner_os(self):
-        """job 名は route 名に runner の OS を足して組み立てる。"""
-        self.assertEqual(plan.matrix(["host"])[0]["name"], "Host / Windows")
-        self.assertEqual(plan.matrix(["repository"])[0]["name"], "Repository / Linux")
+        host = plan.matrix(["host"])[0]
+        self.assertEqual(host["name"], "Host / Windows")
+        self.assertEqual(host["checks"], ["host"])
+        repository = plan.matrix(["repository"])[0]
+        self.assertEqual(repository["name"], "Repository / Linux")
 
     def test_routes_declare_only_known_os(self):
-        """`runs_on` の typo は matrix を作る前に落とす。"""
-        from dataclasses import replace
-
         from tools.ci.routes import validate
 
         route = route_for("web")
@@ -122,68 +163,50 @@ class PlanTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate({"empty": replace(route, runs_on=())})
 
-    def test_validate_rejects_two_routes_saving_the_same_cache_key(self):
-        """1 つのキーの保存者が 2 route になると、片方の保存が必ず捨てられる。
-
-        GitHub のキャッシュはキーごとに 1 つで、後から予約した方は
-        "Unable to reserve cache" で失敗する。どちらが勝つかは終了順なので、
-        重い route が毎回 cold になる。定義時に落とす。
-        """
-        from dataclasses import replace
-
-        from tools.ci.routes import validate
-
-        host = route_for("host")
+    def test_profile_validation_rejects_two_writers_of_one_cache_key(self):
+        core = next(profile for profile in PROFILES if profile.key == "core")
+        copy = replace(core, key="copy", checks=("host",), timeout_minutes=10)
+        profiles = tuple(
+            profile for profile in PROFILES if profile.key != "host"
+        ) + (copy,)
         with self.assertRaises(ValueError) as raised:
-            validate({"host": host, "copy": replace(host, key="copy")})
-        self.assertIn("rust-windows", str(raised.exception))
-        with self.assertRaises(ValueError):
-            validate({"host": replace(host, cache_save_os=("linux",))})
-        # 保存者を 1 本にすれば、同じキーを読む route はいくつでも置ける。
-        validate({"host": host, "reader": replace(host, key="reader", cache_save_os=())})
+            validate_profiles(profiles)
+        self.assertIn("core", str(raised.exception))
 
-    def test_validate_rejects_a_cache_key_without_a_saver(self):
-        """保存者が居ないキーは永久に空のままで、復元の待ち時間だけを払う。"""
-        from dataclasses import replace
-
-        from tools.ci.routes import validate
-
-        host = route_for("host")
+    def test_profile_validation_rejects_a_cache_key_without_saver(self):
         with self.assertRaises(ValueError) as raised:
-            validate({"reader": replace(host, key="reader", cache_save_os=())})
-        self.assertIn("rust-windows", str(raised.exception))
+            validate_profiles((
+                *[replace(p, cache=False, cache_save_os=()) if p.key == "core" else p for p in PROFILES],
+            ))
+        self.assertIn("-core", str(raised.exception))
+
+    def test_verification_scopes_cover_workspace_crates(self):
+        covered = {name for packages in SCOPE_PACKAGES.values() for name in packages}
+        self.assertEqual(covered, set(WORKSPACE))
 
     def test_matrix_carries_working_directory_indirectly(self):
-        """作業ディレクトリは matrix ではなく run.py が route から解決する。"""
         workflow = WORKFLOW.read_text(encoding="utf-8")
         self.assertNotIn("matrix.route.workdir", workflow)
         self.assertNotIn("matrix.route.requires", workflow)
 
     def test_matrix_entries_avoid_shell_injection(self):
-        """step は argv で持つので、matrix に shell 文字列を渡さない。"""
         for entry in plan.matrix(list(ORDER)):
             self.assertNotIn("shell", entry)
 
-    def test_matrix_carries_the_route_toolchain(self):
-        """toolchain は route から matrix で運び、YAML に直書きしない。
-
-        既定は CI の固定値で、rustc_private を使う dylint だけが nightly を持つ。
-        """
+    def test_matrix_carries_the_profile_toolchain(self):
         workflow = WORKFLOW.read_text(encoding="utf-8")
         self.assertIn("toolchain: ${{ matrix.route.toolchain }}", workflow)
         for entry in plan.matrix(list(ORDER)):
-            self.assertEqual(entry["toolchain"], route_for(entry["job"]).toolchain)
+            self.assertEqual(entry["toolchain"], route_for(entry["checks"][0]).toolchain)
         self.assertEqual(route_for("lint").toolchain, RUST_TOOLCHAIN)
         self.assertNotEqual(route_for("dylint").toolchain, RUST_TOOLCHAIN)
 
     def test_workflow_installs_dylint_from_the_matrix_version(self):
-        """dylint の導入版も route から来る（YAML に版を直書きしない）。"""
         workflow = WORKFLOW.read_text(encoding="utf-8")
         self.assertIn("if: matrix.route.dylint", workflow)
         self.assertIn("cargo-dylint@${{ matrix.route.dylint }}", workflow)
 
     def test_lint_collects_clippy_diagnostics_instead_of_failing_early(self):
-        """clippy の step は -D warnings で止めず、JSON 診断を集めてから失敗させる。"""
         steps = [step for step in route_for("lint").steps if "clippy" in step.command]
         self.assertTrue(steps, "lint route に clippy の step が無い")
         for step in steps:
@@ -191,9 +214,9 @@ class PlanTests(unittest.TestCase):
             self.assertIn("--message-format=json", step.command)
             self.assertIn("--keep-going", step.command)
             self.assertNotIn("-D", step.command)
+        self.assertTrue(route_for("lint").continue_on_failure)
 
     def test_lint_runs_sf_lint_cli(self):
-        """コード・構成検査は clippy より先に回す。"""
         first = route_for("lint").steps[0]
         self.assertEqual(first.name, "Run sf-lint-cli")
         self.assertEqual(list(first.command), [sys.executable, "-m", "tools.ci.sf_lints"])
@@ -213,38 +236,45 @@ class PlanTests(unittest.TestCase):
         self.assertIn("needs: [plan, ci]", workflow)
         self.assertIn("python -m tools.ci.policy", workflow)
 
-    def test_workflow_delegates_every_route_to_run_py(self):
-        """step 列を YAML に書かず、run.py に委譲していること。"""
+    def test_workflow_delegates_every_job_to_run_py(self):
         workflow = WORKFLOW.read_text(encoding="utf-8")
-        self.assertIn("python -m tools.ci.run ${{ matrix.route.job }}", workflow)
+        self.assertIn("python -m tools.ci.run --job ${{ matrix.route.job }}", workflow)
+        self.assertIn("--checks \"${{ join(matrix.route.checks, ',') }}\"", workflow)
+        self.assertIn("--changed-paths-file .ci/plan/changed-paths.json", workflow)
+        self.assertNotIn("CI_CHANGED_PATHS_FILE", workflow)
         for step in ("python tools/check.py", "cargo test", "npm run build"):
             self.assertNotIn(step, workflow)
 
     def test_workflow_passes_the_matrix_os_to_run_py(self):
-        """CI は matrix の OS を `--os` で run.py に渡す。"""
         workflow = WORKFLOW.read_text(encoding="utf-8")
         self.assertIn("--os ${{ matrix.route.os }}", workflow)
 
     def test_workflow_uses_the_matrix_runner_and_rust_cache(self):
-        """YAML は runner 名を matrix から受け、Rust は rust-cache に任せる。"""
         workflow = WORKFLOW.read_text(encoding="utf-8")
         self.assertIn("runs-on: ${{ matrix.route.runner }}", workflow)
         self.assertIn("Swatinem/rust-cache@v2", workflow)
-        self.assertIn("shared-key: rust-${{ matrix.route.os }}", workflow)
-        # 計測 step は du / find を使うので、Windows でも bash で動かす。
+        self.assertIn("shared-key: rust-${{ matrix.route.os }}${{ matrix.route.cache_key }}", workflow)
+        self.assertIn("add-rust-environment-hash-key: false", workflow)
+        self.assertIn("cache-workspace-crates: ${{ matrix.route.cache_workspace_crates }}", workflow)
+        self.assertIn("save-if: ${{ github.event_name == 'push' && matrix.route.cache_save }}", workflow)
         self.assertIn("name: Report restored cache", workflow)
         self.assertIn("shell: bash", workflow)
         self.assertNotIn("matrix.route.runs_on", workflow)
         self.assertNotIn("actions/cache@", workflow)
 
+    def test_workflow_uploads_and_downloads_changed_paths(self):
+        workflow = WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("actions/upload-artifact@v4", workflow)
+        self.assertIn("actions/download-artifact@v4", workflow)
+        self.assertIn("--write-paths .ci/plan/changed-paths.json", workflow)
+        self.assertIn("name: ci-paths", workflow)
+
     def test_workflow_has_a_manual_full_run_input(self):
-        """手動実行では、差分を見ずに全 route・全 OS で回せる。"""
         workflow = WORKFLOW.read_text(encoding="utf-8")
         self.assertIn("inputs.full", workflow)
         self.assertIn('"${{ inputs.full }}" = "true"', workflow)
 
     def test_workflow_scopes_main_and_develop_differently(self):
-        """main は全 route、develop は Windows 優先。"""
         workflow = WORKFLOW.read_text(encoding="utf-8")
         self.assertIn('if [ "${BASE_REF}" = "main" ]', workflow)
         self.assertIn("scope=(--full)", workflow)
@@ -254,12 +284,12 @@ class PlanTests(unittest.TestCase):
         workflow = WORKFLOW.read_text(encoding="utf-8")
         self.assertIn("matrix:\n        route: ${{ fromJSON(needs.plan.outputs.matrix) }}", workflow)
 
-    def test_every_route_key_is_reachable_from_paths(self):
-        """全 route が path routing から選ばれ得る（選ばれない route は定義ミス）。"""
+    def test_every_route_key_is_reachable_from_paths_or_auto_added(self):
         reachable = set()
-        for _, jobs in PATH_RULES:
-            reachable.update(jobs)
-        # format / lint / dylint は path 規則ではなく rust route から自動で足す。
+        for _, routes in OVERRIDE_RULES:
+            reachable.update(routes)
+        for name in WORKSPACE:
+            reachable.update(suites_for_path(f"crates/{name}/src/lib.rs") or ())
         reachable.update({"format", "lint", "dylint"})
         self.assertEqual(reachable, set(ROUTES))
 
@@ -313,6 +343,25 @@ class PlanTests(unittest.TestCase):
              patch("sys.argv", ["plan", "--selected"]), redirect_stdout(buffer):
             self.assertEqual(plan.main(), 0)
         self.assertEqual(json.loads(buffer.getvalue()), list(ORDER))
+
+    def test_plan_writes_changed_paths_json(self):
+        import io
+        import tempfile
+        from contextlib import redirect_stdout
+
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "paths.json"
+            buffer = io.StringIO()
+            with patch.object(plan, "changed_paths", return_value=["web/package.json"]), \
+                 patch("sys.argv", ["plan", "--selected", "--base", "origin/develop", "--write-paths", str(target)]), \
+                 redirect_stdout(buffer):
+                self.assertEqual(plan.main(), 0)
+            self.assertEqual(json.loads(target.read_text(encoding="utf-8")), ["web/package.json"])
+            with patch.object(plan, "changed_paths", return_value=None), \
+                 patch("sys.argv", ["plan", "--selected", "--write-paths", str(target)]), \
+                 redirect_stdout(io.StringIO()):
+                self.assertEqual(plan.main(), 0)
+            self.assertIsNone(json.loads(target.read_text(encoding="utf-8")))
 
 
 if __name__ == "__main__":
